@@ -366,6 +366,17 @@ let bones = {};
    mesure le 28/11, la peau passait jusqu'a 2 cm sous le sol en marchant, 3,3 cm au trot, et flottait a d'autres moments.
    On garde toute la surface du pied sous la cheville (semelle, talon, dessus du pied pour quand elle est a genoux),
    decimee sur une grille de 1,6 cm : environ deux cents sommets par pied (mesure : ~0,3 ms par image). */
+/* Recherche en deux temps du point le plus bas : points grossiers (une case = un sommet), puis TOUS les vrais sommets autour du plus bas
+   d'entre eux. Mesure : pied retourne a quatre pattes, la grille seule laissait passer la peau 4,9 mm sous le sol. */
+function voisinsFins(P, region, coarse, r) {
+  const h = new Map(), key = (x, y, z) => x + ',' + y + ',' + z, W = new THREE.Vector3(), cs = r;
+  for (const i of region) { W.fromBufferAttribute(P, i); const k = key(Math.floor(W.x / cs), Math.floor(W.y / cs), Math.floor(W.z / cs)); let a = h.get(k); if (!a) h.set(k, (a = [])); a.push(i); }
+  const NB = new Map(), V = new THREE.Vector3();
+  for (const c of coarse) { if (NB.has(c)) continue; V.fromBufferAttribute(P, c); const cx = Math.floor(V.x / cs), cy = Math.floor(V.y / cs), cz = Math.floor(V.z / cs), out = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const a = h.get(key(cx + dx, cy + dy, cz + dz)); if (a) for (const j of a) if (j !== c && W.fromBufferAttribute(P, j).distanceToSquared(V) <= r * r) out.push(j); }
+    NB.set(c, Int32Array.from(out)); }
+  return NB;
+}
 function footPoints() {
   const cand = [];
   vrm.scene.traverse((o) => { if (o.isSkinnedMesh && !/^wear_/.test(o.name)) cand.push(o); });
@@ -378,17 +389,94 @@ function footPoints() {
   const P = corps.geometry.attributes.position, W = new THREE.Vector3();
   const H = bones.hips.getWorldPosition(new THREE.Vector3());
   const fL = bones.lFoot.getWorldPosition(new THREE.Vector3()), fR = bones.rFoot.getWorldPosition(new THREE.Vector3());
-  const hAnk = Math.min(fL.y, fR.y), grid = { L: new Map(), R: new Map() };
+  const hAnk = Math.min(fL.y, fR.y), grid = { L: new Map(), R: new Map() }, top = { L: new Map(), R: new Map() }, region = [];
   for (let i = 0; i < P.count; i++) {
     corps.getVertexPosition(i, W); W.applyMatrix4(corps.matrixWorld);
     if (W.y > hAnk) continue;                                            // sous la cheville : semelle, talon, dessus du pied
     const k = (W.x - H.x) * (fL.x - H.x) > 0 ? 'L' : 'R';
     if (W.distanceTo(k === 'L' ? fL : fR) > 0.32) continue;
+    region.push(i);
     const key = Math.round(W.x / 0.016) + ',' + Math.round(W.y / 0.016) + ',' + Math.round(W.z / 0.016);
     const prev = grid[k].get(key); if (prev && prev[1] <= W.y) continue;   // une case de 1,6 cm = son sommet le plus bas (erreur < 1 mm sur la courbe du talon, cout divise par deux)
     grid[k].set(key, [i, W.y]);
+    const pt = top[k].get(key); if (!pt || pt[1] < W.y) top[k].set(key, [i, W.y]);   // et son sommet le plus haut : le dessus du pied, quand le pied est retourne
   }
-  return { mesh: corps, L: [...grid.L.values()].map((x) => x[0]), R: [...grid.R.values()].map((x) => x[0]) };
+  const rawF = { L: vrm.humanoid.getRawBoneNode('leftFoot'), R: vrm.humanoid.getRawBoneNode('rightFoot') };
+  const out = { mesh: corps, L: [...grid.L.values()].map((x) => x[0]), R: [...grid.R.values()].map((x) => x[0]),
+    LT: [...top.L.values()].map((x) => x[0]), RT: [...top.R.values()].map((x) => x[0]),
+    raw: rawF, q0: { L: rawF.L ? rawF.L.getWorldQuaternion(new THREE.Quaternion()) : null, R: rawF.R ? rawF.R.getWorldQuaternion(new THREE.Quaternion()) : null } };
+  out.NB = voisinsFins(P, region, [...out.L, ...out.R, ...out.LT, ...out.RT], 0.02);
+  return out;
+}
+/* Reste du corps (bassin, ventre, buste, cuisses, genoux et tibias, bras) : vrais sommets de peau par os, a la place des spheres estimees
+   (mesure : genou flechi a quatre pattes -20 mm, bas-ventre a plat ventre -8 mm avec les spheres). Chaque groupe garde une borne
+   prudente (distance max a son os + marge) : il n'est examine que s'il PEUT etre plus bas que le minimum courant (debout : jamais). */
+function bodyPoints() {
+  let corps = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') corps = o; });
+  if (!corps || !corps.skeleton) return null;
+  const H = vrm.humanoid, bonesS = corps.skeleton.bones, tgt = new Map();
+  for (const n of ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftShoulder', 'rightShoulder', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm']) {
+    const bn = H.getRawBoneNode(n), i = bn ? bonesS.indexOf(bn) : -1; if (i >= 0) tgt.set(i, { bone: bn, name: n }); }
+  for (const nm of ['LeftBreast', 'RightBreast', 'LeftButtock', 'RightButtock']) { const bn = vrm.scene.getObjectByName(nm), i = bn ? bonesS.indexOf(bn) : -1; if (i >= 0) tgt.set(i, { bone: bn, name: nm }); }
+  try { H.update(); } catch (_) {}
+  rig.updateMatrixWorld(true); corps.updateWorldMatrix(true, false);
+  const P = corps.geometry.attributes.position, SI = corps.geometry.attributes.skinIndex, SW = corps.geometry.attributes.skinWeight, W = new THREE.Vector3(), B = new THREE.Vector3();
+  const G = new Map(), region = [];
+  for (let i = 0; i < P.count; i++) {
+    let bw = 0, bj = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bj = SI.getComponent(i, k); } }
+    const t = tgt.get(bj); if (!t) continue;
+    region.push(i);
+    let g = G.get(bj); if (!g) G.set(bj, (g = { bone: t.bone, name: t.name, cells: new Map(), R: 0 }));
+    W.fromBufferAttribute(P, i); const key = Math.round(W.x / 0.03) + ',' + Math.round(W.y / 0.03) + ',' + Math.round(W.z / 0.03);
+    if (!g.cells.has(key)) g.cells.set(key, i);
+    corps.getVertexPosition(i, W).applyMatrix4(corps.matrixWorld); g.R = Math.max(g.R, W.distanceTo(t.bone.getWorldPosition(B)));
+  }
+  const groups = [...G.values()].map((g) => ({ bone: g.bone, name: g.name, pts: [...g.cells.values()], R: g.R * 1.3 + 0.03 }));   // marge : la peau suit aussi les os voisins quand une articulation plie
+  const out = { mesh: corps, groups };
+  out.NB = voisinsFins(P, region, groups.flatMap((g) => g.pts), 0.035);
+  return out;
+}
+/* Doigts : vrais sommets (pour verifier qu'aucun doigt ne traverse le sol apres le poignet d'appui). */
+function fingerSkinPoints() {
+  let corps = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') corps = o; });
+  if (!corps || !corps.skeleton) return null;
+  const H = vrm.humanoid, bonesS = corps.skeleton.bones, side = new Map(), pouceB = new Set();
+  for (const S of ['left', 'right']) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) for (const j of ['Metacarpal', 'Proximal', 'Intermediate', 'Distal']) {
+    const bn = H.getRawBoneNode(S + f + j), i = bn ? bonesS.indexOf(bn) : -1; if (i >= 0) { side.set(i, S === 'left' ? 'L' : 'R'); if (f === 'Thumb') pouceB.add(i); } }
+  const pouce = new Set();
+  const P = corps.geometry.attributes.position, SI = corps.geometry.attributes.skinIndex, SW = corps.geometry.attributes.skinWeight, W = new THREE.Vector3(), grid = { L: new Map(), R: new Map() }, region = [];
+  for (let i = 0; i < P.count; i++) {
+    let bw = 0, bj = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bj = SI.getComponent(i, k); } }
+    const s = side.get(bj); if (!s) continue;
+    region.push(i); W.fromBufferAttribute(P, i); if (pouceB.has(bj)) pouce.add(i);
+    const key = Math.round(W.x / 0.012) + ',' + Math.round(W.y / 0.012) + ',' + Math.round(W.z / 0.012);
+    if (!grid[s].has(key)) grid[s].set(key, i);
+  }
+  const out = { mesh: corps, L: [...grid.L.values()], R: [...grid.R.values()], pouce };
+  out.NB = voisinsFins(P, region, [...out.L, ...out.R], 0.016);
+  return out;
+}
+/* Paume : vrais sommets de la peau portes par l'os de la main (paume, dos, poignet ; pas les doigts). Quand la main sert d'appui
+   (roue, pompes, a quatre pattes), c'est elle qui touche le sol ; une sphere de 3,5 cm autour de l'os laissait les doigts
+   traverser le sol (mesure : -110 mm en roue, -72 mm en pompes) et la paume flotter. Une case de 1 cm = un sommet. */
+function handPoints() {
+  const corps = (() => { let c = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') c = o; }); return c; })();
+  if (!corps || !corps.skeleton) return null;
+  const hb = { L: vrm.humanoid.getRawBoneNode('leftHand'), R: vrm.humanoid.getRawBoneNode('rightHand') }; if (!hb.L || !hb.R) return null;
+  const bi = { L: corps.skeleton.bones.indexOf(hb.L), R: corps.skeleton.bones.indexOf(hb.R) }; if (bi.L < 0 || bi.R < 0) return null;
+  try { vrm.humanoid.update(); } catch (_) {}
+  rig.updateMatrixWorld(true); corps.updateWorldMatrix(true, false);
+  const P = corps.geometry.attributes.position, SI = corps.geometry.attributes.skinIndex, SW = corps.geometry.attributes.skinWeight, W = new THREE.Vector3(), grid = { L: new Map(), R: new Map() }, region = [];
+  for (let i = 0; i < P.count; i++) {
+    let bw = 0, bj = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bj = SI.getComponent(i, k); } }
+    const s = bj === bi.L ? 'L' : bj === bi.R ? 'R' : null; if (!s) continue;
+    W.fromBufferAttribute(P, i); region.push(i);
+    const key = Math.round(W.x / 0.01) + ',' + Math.round(W.y / 0.01) + ',' + Math.round(W.z / 0.01);
+    if (!grid[s].has(key)) grid[s].set(key, i);
+  }
+  const out = { mesh: corps, L: [...grid.L.values()], R: [...grid.R.values()] };
+  out.NB = voisinsFins(P, region, [...out.L, ...out.R], 0.015);
+  return out;
 }
 const groups = { top: [], bottom: [], full: [], shoes: [], hair: [], glasses: [] };
 const OUTFIT_SHOW = {
@@ -503,6 +591,9 @@ function onLoaded(gltf, label, isDemo) {
     const L = te('LeftToe_End', 'leftToes'), R = te('RightToe_End', 'rightToes'); body.toeEnd = L && R ? { L, R } : null; }   // bout des orteils, par rapport à leur base
   body.anchL = wp('leftFoot'); body.anchR = wp('rightFoot');   // position des pieds au sol, au repos : cibles pour l'IK jambes (postures porteuses)
   try { body.footPts = footPoints(); } catch (e) { body.footPts = null; console.warn('pieds', e); }
+  try { body.handPts = handPoints(); } catch (e) { body.handPts = null; console.warn('paumes', e); }
+  try { body.bodyPts = bodyPoints(); } catch (e) { body.bodyPts = null; console.warn('corps', e); }
+  try { body.fingerPts = fingerSkinPoints(); } catch (e) { body.fingerPts = null; console.warn('doigts', e); }
   body.legDir = (vrm.meta && vrm.meta.metaVersion === '0') ? 1 : -1;   // VRM 0.x regarde dans l'autre sens
   const seat = body.lower + body.foot - 0.07;
   stool.scale.set(1, seat, 1);

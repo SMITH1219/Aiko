@@ -123,6 +123,7 @@ function footLock(b, dt, w) {
   }
   FL.ok = true;
 }
+function clipGlisse(g, b) { const F = g && g.clip && clipFlight(g.clip, b); return !!(F && F.glisse); }
 function footLockReset() { FL.L.on = FL.R.on = false; FL.L.w = FL.R.w = 0; FL.ok = false; }
 /* ---------- Transitions : un nouveau geste part de la pose réelle du corps, jamais d'à-coup ---------- */
 const XF = { snap: null, rigY: 0, hp: new THREE.Vector3(), t: 1, dur: 0.45, last: null, list: null };
@@ -148,6 +149,111 @@ function groundBody(b, w, upOnly, noHands, noRLeg) {
   const m = groundMin(b, noHands, noRLeg);
   if (isFinite(m) && (!upOnly || m < -0.003)) { rig.position.y -= m * w; rig.updateMatrixWorld(true); }   // upOnly : simple garde-fou (rien ne passe sous le sol), sans recoller au sol
 }
+const _fsq = new THREE.Quaternion(), _fsq2 = new THREE.Quaternion(), _fsd = new THREE.Vector3();
+function footSets(FP, k) {                                                // pied debout : la semelle ; pied retourne (a quatre pattes, a genoux) : le dessus ; entre les deux : les deux
+  if (!FP[k + 'T'] || !FP.raw || !FP.raw[k] || !FP.q0 || !FP.q0[k]) return [FP[k]];
+  FP.raw[k].getWorldQuaternion(_fsq).multiply(_fsq2.copy(FP.q0[k]).invert());
+  _fsd.set(0, -1, 0).applyQuaternion(_fsq);
+  return _fsd.y < -0.5 ? [FP[k]] : _fsd.y > 0.5 ? [FP[k + 'T']] : [FP[k], FP[k + 'T']];
+}
+/* Main au sol : les captures n'ont pas de poignet, la main reste dans l'axe de l'avant-bras. En appui sur les mains (roue, pompes),
+   ou allongee (main sur la tranche, paume en l'air), les doigts plongeaient dans le sol (mesure : majeur -110 mm en roue, pouce -72 mm
+   en pompes, auriculaire -26 mm en abdos). Methode unique, la vraie peau des doigts decide : a chaque pas, le point des doigts le plus bas.
+   - si c'est le pouce : le pouce seul se souleve (la paume reste a plat) ;
+   - sinon : parmi les mouvements du poignet (flexion-extension -80/+90°, inclinaison ±23°, rotation de l'avant-bras ±70°), celui qui releve
+     le mieux ce point par radian, de l'angle exact necessaire (rotation de Rodrigues), dans la limite de son amplitude restante. */
+const _hpl = { w: new THREE.Vector3(), m: new THREE.Vector3(), t: new THREE.Vector3(), i: new THREE.Vector3(), l: new THREE.Vector3(), f: new THREE.Vector3(), r: new THREE.Vector3(), d: new THREE.Vector3(), a: new THREE.Vector3(), v: new THREE.Vector3(), c: new THREE.Vector3(), lowP: new THREE.Vector3(), q: new THREE.Quaternion(), wq: new THREE.Quaternion(), pq: new THREE.Quaternion() };
+function _hplRot(bone, axis, ang) {                                       // tourne un os normalise autour d'un axe du MONDE
+  bone.getWorldQuaternion(_hpl.wq); bone.parent.getWorldQuaternion(_hpl.pq);
+  _hpl.q.setFromAxisAngle(axis, ang).multiply(_hpl.wq);
+  bone.quaternion.copy(_hpl.pq.invert().multiply(_hpl.q));
+}
+function _hplAngle(v, a, y0, lim) {                                       // plus petit angle t in [0, lim] qui amene le point (poignet + v) a 0,8 mm au-dessus du sol
+  const av = a.dot(v), c1 = v.y - a.y * av, s1 = a.z * v.x - a.x * v.z, k0 = a.y * av, yt = 0.0008;
+  const y = (t) => y0 + c1 * Math.cos(t) + s1 * Math.sin(t) + k0;
+  for (let k = 1; k <= 16; k++) { const t = k / 16 * lim; if (y(t) >= yt) { let lo = (k - 1) / 16 * lim, hi = t; for (let it = 0; it < 10; it++) { const mid = (lo + hi) / 2; if (y(mid) >= yt) hi = mid; else lo = mid; } return hi; } }
+  return lim;                                                             // pas atteignable : tout ce qui reste
+}
+function handPlant(b) {
+  if (window.__noHandPlant || !vrm || !b.lHand || !b.rHand) return false;
+  if (b.lHand.getWorldPosition(_hpl.w).y > 0.25 && b.rHand.getWorldPosition(_hpl.w).y > 0.25) return false;   // cas courant : mains loin du sol, cout nul
+  const H = vrm.humanoid, FG = body.fingerPts; if (!FG) return false;
+  let did = false;
+  try { H.update(); } catch (_) {}
+  rig.updateMatrixWorld(true);
+  for (const S of ['L', 'R']) {
+    const hand = S === 'L' ? b.lHand : b.rHand, p = S === 'L' ? 'left' : 'right';
+    const rh = H.getRawBoneNode(p + 'Hand'), mp = H.getRawBoneNode(p + 'MiddleProximal'), ip = H.getRawBoneNode(p + 'IndexProximal'), lp = H.getRawBoneNode(p + 'LittleProximal');
+    if (!rh || !mp || !ip || !lp) continue;                              // positions sur les os BRUTS : la peau les suit (silhouette comprise)
+    const W = rh.getWorldPosition(_hpl.w).clone(); if (W.y > 0.25) continue;
+    let lowI = -1;
+    const bas = () => { try { H.update(); } catch (_) {} rh.updateWorldMatrix(false, true);   // plus bas sommet REEL des doigts (grille puis voisinage fin) ; seule la main est remise a jour
+      const A = FG[S]; if (_pbY.length < A.length) _pbY = new Float32Array(A.length * 2);
+      let c0 = Infinity; for (let k = 0; k < A.length; k++) { const y = FG.mesh.getVertexPosition(A[k], _hpl.t).applyMatrix4(FG.mesh.matrixWorld).y; _pbY[k] = y; if (y < c0) c0 = y; }
+      let lo = Infinity, li = -1;
+      for (let k = 0; k < A.length; k++) { if (_pbY[k] > c0 + 0.01) continue; if (_pbY[k] < lo) { lo = _pbY[k]; li = A[k]; }   // tous les points grossiers a moins d'1 cm du plus bas : plusieurs doigts au contact
+        const nb = FG.NB.get(A[k]); if (nb) for (const j of nb) { const y = FG.mesh.getVertexPosition(j, _hpl.t).applyMatrix4(FG.mesh.matrixWorld).y; if (y < lo) { lo = y; li = j; } } }
+      lowI = li; if (li >= 0) FG.mesh.getVertexPosition(li, _hpl.lowP).applyMatrix4(FG.mesh.matrixWorld);
+      return lo; };
+    if (bas() >= -0.0005) continue;                                      // aucun doigt ne traverse le sol : rien
+    did = true;
+    // axes anatomiques du poignet, pris une fois sur la pose de depart
+    mp.getWorldPosition(_hpl.m); ip.getWorldPosition(_hpl.i); lp.getWorldPosition(_hpl.l);
+    const f = _hpl.f.copy(_hpl.m).sub(W).normalize().clone(), r = _hpl.r.copy(_hpl.i).sub(_hpl.l);
+    const d = (S === 'L' ? new THREE.Vector3().crossVectors(r, f) : new THREE.Vector3().crossVectors(f, r));   // dos de la main. Verifie sur la pose de repos VRM (paumes vers le sol, pouces devant) :
+    // gauche : doigts +X, index devant (+Z) -> Z x X = +Y ; droite : doigts -X -> (-X) x Z = +Y. Dans les deux cas, vers le haut = dos.
+    d.addScaledVector(f, -d.dot(f)); if (d.lengthSq() < 1e-8) continue; d.normalize();
+    const axes = [[new THREE.Vector3().crossVectors(f, d).normalize(), -1.4, Math.PI / 2, 1.0],   // flexion (-) / extension (+, vers le dos de la main)
+                  [d, -0.4, 0.4, 0.5],                                                             // inclinaison radiale / cubitale
+                  [f, -1.2, 1.2, 0.4]];                                                            // rotation de l'avant-bras (pronation / supination)
+    const used = [0, 0, 0];
+    const tm = H.getNormalizedBoneNode(p + 'ThumbMetacarpal') || H.getNormalizedBoneNode(p + 'ThumbProximal'), rtm = H.getRawBoneNode(p + 'ThumbMetacarpal') || H.getRawBoneNode(p + 'ThumbProximal');
+    let tt = 0;
+    for (let it = 0; it < 10; it++) {
+      const lo = it ? bas() : bas(); if (lo >= -0.0005) break;
+      if (FG.pouce.has(lowI) && tm && rtm && tt < 0.8) {                  // le pouce touche : lui seul se souleve
+        const A0 = rtm.getWorldPosition(_hpl.m), v = _hpl.v.copy(_hpl.lowP).sub(A0), Rv = v.length(); if (Rv < 1e-3) break;
+        const axT = new THREE.Vector3(0, 1, 0).cross(v).normalize(); if (!isFinite(axT.x)) break;
+        const add = Math.min(0.8 - tt, _hplAngle(v, axT, A0.y, 0.8 - tt) + 0.01); if (add <= 1e-3) break;
+        _hplRot(tm, axT, add); tt += add; continue;
+      }
+      const v = _hpl.v.copy(_hpl.lowP).sub(W);
+      let best = null;
+      for (let j = 0; j < 3; j++) { const [ax, mn, mx, wgt] = axes[j];
+        const rate = _hpl.c.crossVectors(ax, v).y, sg = rate >= 0 ? 1 : -1, rest = sg > 0 ? mx - used[j] : used[j] - mn;   // remontee par radian, amplitude restante
+        if (rest < 1e-3 || Math.abs(rate) < 1e-4) continue;
+        const sc = Math.abs(rate) * wgt; if (!best || sc > best.sc) best = { j, sg, rest, sc }; }
+      if (!best) break;
+      const ax = axes[best.j][0], axs = ax.clone().multiplyScalar(best.sg);
+      const t = Math.min(best.rest, _hplAngle(v, axs, W.y, best.rest) + 0.005);
+      _hplRot(hand, axs, t); used[best.j] += best.sg * t;
+    }
+    if (window.__hpLog) window.__hpLog.push([S, 'flex-ext', +(used[0] * 57.3).toFixed(1), 'incl', +(used[1] * 57.3).toFixed(1), 'rot', +(used[2] * 57.3).toFixed(1), 'pouce', +(tt * 57.3).toFixed(1), 'reste', +(bas() * 1000).toFixed(1)]);
+  }
+  if (did) { try { H.update(); } catch (_) {} for (const n of ['leftHand', 'rightHand']) { const r = H.getRawBoneNode(n); if (r) r.updateWorldMatrix(false, true); } }   // os BRUTS des mains (la peau les suit)
+  return did;
+}
+/* Apres le poignet : seule la main a bouge. Si sa paume traverse le sol, le corps remonte d'autant (pas de re-ancrage complet). */
+function palmLift(b, w) {
+  const HP = body.handPts; if (!HP || !w) return;
+  let lo = Infinity;
+  for (const k of ['L', 'R']) { const h = k === 'L' ? b.lHand : b.rHand; if (!h || h.getWorldPosition(_gv).y > 0.30) continue;
+    lo = Math.min(lo, plusBasFin(HP.mesh, HP.NB, [HP[k]], 0.008)); }
+  if (lo < -0.0005) { rig.position.y -= lo * w; rig.updateMatrixWorld(true); }
+}
+/* Plus bas sommet reel : points grossiers, puis TOUS les vrais sommets autour de chaque point grossier assez bas (a moins de `marge`
+   du plus bas) — plusieurs contacts (deux doigts, deux talons) : le vrai minimum peut etre sous un autre point que le plus bas grossier. */
+let _pbY = new Float32Array(1024);
+function plusBasFin(Mx, NB, sets, marge) {
+  let n = 0; for (const S of sets) n += S.length; if (_pbY.length < n) _pbY = new Float32Array(n * 2);
+  let k = 0, bv = Infinity; for (const S of sets) for (const i of S) { const v = Mx.getVertexPosition(i, _gv).applyMatrix4(Mx.matrixWorld).y; _pbY[k++] = v; if (v < bv) bv = v; }
+  if (!NB) return bv;
+  let best = bv; k = 0;
+  for (const S of sets) for (const i of S) { if (_pbY[k++] > bv + marge) continue;
+    const nb = NB.get(i); if (nb) for (const j of nb) { const v = Mx.getVertexPosition(j, _gv).applyMatrix4(Mx.matrixWorld).y; if (v < best) best = v; } }
+  return best;
+}
+let GM_DOIGTS = false;                                                    // vrai seulement pour le re-ancrage APRES la main au sol : les doigts deviennent des appuis
 function groundMin(b, noHands, noRLeg) {   // noHands : gestes de TOUCHER — la main qui va vers le corps n'est pas un appui (vu : elle soulevait tout le corps, bassin 0,20↔0,76 m, boucle)          // le point le plus bas du corps (pieds, genoux, bassin, buste, tête) se pose exactement sur le sol
   rig.updateMatrixWorld(true);
   const fy = body.anchL ? body.anchL.y : 0.07;
@@ -155,42 +261,62 @@ function groundMin(b, noHands, noRLeg) {   // noHands : gestes de TOUCHER — la
   if (groundBody.v !== vrm) { groundBody.v = vrm; groundBody.te = null; }
   if (!groundBody.te) groundBody.te = [vrm.scene.getObjectByName('LeftToe_End'), vrm.scene.getObjectByName('RightToe_End')];
   for (const e of groundBody.te) if (e) C.push([e, 0.012]);
-  if (!noHands) for (const h of [b.lHand, b.rHand]) if (h) C.push([h, 0.035]);
+  const FP0 = body.footPts && !window.__oldFeet ? body.footPts : null, HP = FP0 && body.handPts && !noHands && !window.__oldHands ? body.handPts : null;
+  const lowH = HP ? ['L', 'R'].filter((k) => { const h = k === 'L' ? b.lHand : b.rHand; return h && h.getWorldPosition(_gv).y < 0.30; }) : [];   // main basse : sa vraie peau (paume) au lieu d'une sphere autour de l'os
+  if (!noHands) for (const h of [b.lHand, b.rHand]) if (h && !lowH.includes(h === b.lHand ? 'L' : 'R')) C.push([h, 0.035]);
   if (noRLeg) for (let i = C.length - 1; i >= 0; i--) if (/^(Normalized_)?Right(Foot|Toe|ToeBase|Toe_End|Leg|LowerLeg)/.test(C[i][0] && C[i][0].name || '') || C[i][0] === b.rFoot || C[i][0] === b.rToes || C[i][0] === b.rLowLeg) C.splice(i, 1);   // jambe droite POSÉE ensuite par IK (demi-tailleur) : elle n'est pas un appui   // mains : en appui (roue, équilibre, pompes), elles se posent sur le sol au lieu de passer dessous   // bout des orteils : sur la pointe des pieds, il ne s'enfonce plus dans le sol
   const FP = body.footPts && !window.__oldFeet ? body.footPts : null;
   if (FP) for (let i = C.length - 1; i >= 0; i--) { const o = C[i][0]; if (o && (o === b.lFoot || o === b.rFoot || o === b.lToes || o === b.rToes || /Toe_End/.test(o.name || ''))) C.splice(i, 1); }   // pieds : la vraie peau remplace les points estimes
+  const BP = FP && body.bodyPts && !window.__oldBody ? body.bodyPts : null;
+  if (BP) for (let i = C.length - 1; i >= 0; i--) { const o = C[i][0]; if (o && (o === b.lLowLeg || o === b.rLowLeg || o === b.lUpLeg || o === b.rUpLeg || o === b.hips || o === b.chest || o === b.spine)) C.splice(i, 1); }   // reste du corps : idem (la tete garde sa sphere : elle n'est pas dans ce maillage)
   let m = Infinity, mo = null; for (const [o, r] of C) if (o) { const v = o.getWorldPosition(_gv).y - r; if (v < m) { m = v; mo = o.name; } }
   if (FP) {                                                   // vraie peau des pieds : os bruts mis a jour d'abord (la peau les suit, pas le rig normalise)
     try { vrm.humanoid.update(); } catch (_) {}
     rig.updateMatrixWorld(true);
     const M = FP.mesh;
-    for (const k of noRLeg ? ['L'] : ['L', 'R']) for (const i of FP[k]) { const v = M.getVertexPosition(i, _gv).applyMatrix4(M.matrixWorld).y; if (v < m) { m = v; mo = 'peau ' + k; } }
+    const fin = (Mx, NB, sets, nom, marge = 0.008) => { const v = plusBasFin(Mx, NB, sets, marge); if (v < m) { m = v; mo = nom; } };
+    for (const k of noRLeg ? ['L'] : ['L', 'R']) fin(M, FP.NB, footSets(FP, k), 'peau ' + k);
+    for (const k of lowH) fin(HP.mesh, HP.NB, [HP[k]], 'paume ' + k);
+    if (GM_DOIGTS && body.fingerPts) for (const k of lowH) fin(body.fingerPts.mesh, body.fingerPts.NB, [body.fingerPts[k]], 'doigts ' + k);   // apres le poignet : le corps ne peut plus redescendre a travers les doigts
+    if (BP) {                                                             // un groupe n'est examine que s'il PEUT etre plus bas que le minimum courant
+      const cand = [], grossier = [];
+      for (const g of BP.groups) { if (noRLeg && g.name === 'rightLowerLeg') continue; const lb = g.bone.getWorldPosition(_gv).y - g.R; if (lb < m) cand.push([lb, g]); }
+      cand.sort((x, y) => x[0] - y[0]);
+      let mc = m;
+      for (const [lb, g] of cand) { if (lb >= mc + 0.015) break;           // 1) points grossiers seulement
+        let bi = -1, bv = Infinity; for (const i of g.pts) { const v = BP.mesh.getVertexPosition(i, _gv).applyMatrix4(BP.mesh.matrixWorld).y; if (v < bv) { bv = v; bi = i; } }
+        grossier.push([bv, bi, g]); if (bv < mc) mc = bv; }
+      for (const [bv, bi, g] of grossier) { if (bv >= m + 0.015) continue; // 2) affinage seulement la ou le vrai minimum peut se trouver (grille 3 cm : ecart < 1,5 cm)
+        let v0 = bv; const nb = BP.NB.get(bi); if (nb) for (const j of nb) { const v = BP.mesh.getVertexPosition(j, _gv).applyMatrix4(BP.mesh.matrixWorld).y; if (v < v0) v0 = v; }
+        if (v0 < m) { m = v0; mo = 'peau ' + g.name; } }
+    }
   }
   if (window.__gbLog) window.__gbLog.push([mo, +m.toFixed(3), +rig.position.y.toFixed(3), b.rUpLeg.rotation.toArray().slice(0,3).map((x) => +x.toFixed(2)), +b.rLowLeg.rotation.x.toFixed(2), +b.hips.rotation.x.toFixed(2), +b.hips.position.y.toFixed(3)]);
   return m;
 }
-/* Phases de vol des anciens clips (sans donnees d'appui) : la course se definit par une alternance d'appuis et de vols,
-   au plus un pied au sol (rapport contact/foulee sous 50 %). L'ancrage recollait le corps au sol a chaque image :
-   apres le passage sur la vraie peau des pieds, la course ne quittait plus jamais le sol (mesure le 28/11).
-   On parcourt le clip une fois : pour chaque image, hauteur du point le plus bas au-dessus du sol de la capture.
-   Une image est en vol si les deux pieds sont nettement plus hauts que le sol. En vol, h = hauteur au-dessus de la
-   ligne qui va du decollage a l'atterrissage (comme la preparation des mouvements de la bibliotheque). */
-const FLIGHT_THR = 0.012;
+/* Phases de vol des anciens clips (sans donnees d'appui). Un vol, c'est une CHUTE LIBRE : le bassin de la capture accelere vers le bas
+   a environ -g, pendant au moins 0,1 s et au plus 0,6 s (un vol humain ne dure pas plus), et les pieds quittent vraiment le sol de la capture.
+   (Un critere geometrique seul - pieds plus hauts que le sol - est trompe par le sol de la capture qui derive de plusieurs cm :
+   mesure le 28/11, Aiko flottait de 1 a 26 cm en danse, tai-chi, sport.) Mesure sur les clips : course -11/-9/-9/-6 m/s2 sur 4 images,
+   trot -9..-12 sur 5, sport (sauts) -9..-13 sur 8 ; tai-chi, etirement, marches : jamais.
+   En vol, h = hauteur du point le plus bas au-dessus de la ligne decollage -> atterrissage. */
 function clipFlight(c, b) {
   if (c._flv === vrm && c._fl) return c._fl;
   c._flv = vrm; c._fl = null;
   try {
     const list = [...new Set(Object.values(b).filter((o) => o && o.isObject3D))];
     const sq = list.map((o) => o.quaternion.clone()), sp = list.map((o) => o.position.clone()), ry = rig.position.clone();
-    const n = c.n, L = new Float32Array(n), g = { clip: c, t: 0, speed: 1 };
+    const n = c.n, L = new Float32Array(n), g = { clip: c, t: 0, speed: 1 }, lp = c.loop !== false;
     const FP = body.footPts, M = FP && FP.mesh, V = new THREE.Vector3(), inv = new THREE.Matrix4();
     const Hk = { L: new Float32Array(n), R: new Float32Array(n) }, Zk = { L: new Float32Array(n), R: new Float32Array(n) };
+    const Yh = new Float32Array(n), rh = vrm.humanoid.getRawBoneNode('hips') || b.hips;   // hauteur reelle du bassin (dy est en fraction de la hauteur de repos, x1,05)
     for (let i = 0; i < n; i++) {
       list.forEach((o, k) => { o.quaternion.copy(sq[k]); o.position.copy(sp[k]); });
       if (b.hips) b.hips.position.set(body.hipsX || 0, body.hipsY, body.hipsZ || 0);
       rig.position.set(ry.x, 0, ry.z);
       g.t = i / c.fps; applyClip(g, 1, b); rig.updateMatrixWorld(true);
       L[i] = groundMin(b);                                               // (met aussi a jour les os bruts : la peau est a jour)
+      Yh[i] = rh.getWorldPosition(V).y;
       if (FP) {
         inv.copy(rig.matrixWorld).invert();
         const hz = b.hips.getWorldPosition(V).applyMatrix4(inv).z;
@@ -200,37 +326,58 @@ function clipFlight(c, b) {
       }
     }
     list.forEach((o, k) => { o.quaternion.copy(sq[k]); o.position.copy(sp[k]); }); rig.position.copy(ry); rig.updateMatrixWorld(true);
-    // appui d'un pied : il RECULE par rapport au bassin (sur place, c'est le sol qui defile) ET il est pres de son point le plus bas.
-    // Ni l'un ni l'autre ne suffit seul : le pied recule encore juste apres le decollage, et le sol de la capture derive de plusieurs cm.
-    const appui = {};
-    for (const k of ['L', 'R']) {
-      const H = Hk[k], Z = Zk[k], mn = Math.min(...H), dZ = new Float32Array(n);
-      for (let i = 0; i < n; i++) dZ[i] = (Z[(i + 1) % n] - Z[(i - 1 + n) % n]) / 2;
-      let sm_ = 0; for (let i = 0; i < n; i++) if (H[i] - mn < 0.03) sm_ += dZ[i];
-      const sg = sm_ < 0 ? -1 : 1;                                       // sens du recul en appui
-      let vmax = 0; for (let i = 0; i < n; i++) vmax = Math.max(vmax, dZ[i] * sg);
-      appui[k] = Array.from(H, (h, i) => (dZ[i] * sg > 0.3 * vmax && h - mn < 0.05) || h - mn < FLIGHT_THR);   // pied a son plus bas = pose (danse sur place : il ne recule pas)
+    const ix = (i) => (lp ? (i + n) % n : Math.max(0, Math.min(n - 1, i)));
+    const air = new Array(n).fill(false), h = new Float32Array(n);
+    if (FP && n >= 5) {
+      const G = 9.81, acc = Array.from({ length: n }, (_, i) => (Yh[ix(i - 1)] - 2 * Yh[i] + Yh[ix(i + 1)]) * c.fps * c.fps);
+      const cand = acc.map((x) => x < -0.5 * G);
+      if (!cand.every(Boolean)) {
+        let s0 = 0; if (lp) while (cand[s0]) s0++;                       // on part d'une image en appui (series qui passent la couture)
+        for (let k = 0; k < n;) {
+          const i = (s0 + k) % n; if (!cand[i]) { k++; continue; }
+          const r = []; while (k < n && cand[(s0 + k) % n]) { r.push((s0 + k) % n); k++; }
+          const T = r.length / c.fps, m = r.reduce((s, j) => s + acc[j], 0) / r.length;
+          if (r.length < 3 || T > 0.6 || m < -1.5 * G || m > -0.6 * G) continue;      // trop court, trop long, ou pas une chute libre
+          if (!lp && (r[0] === 0 || r[r.length - 1] === n - 1)) continue;
+          const ia = ix(r[0] - 1), ie = ix(r[r.length - 1] + 1), hh = r.map((j, q) => Math.max(0, L[j] - (L[ia] + (L[ie] - L[ia]) * (q + 1) / (r.length + 1))));
+          if (Math.max(...hh) < 0.005) continue;                          // les pieds ne quittent pas le sol (descente rapide accroupie) : pas un vol
+          r.forEach((j, q) => { air[j] = true; h[j] = hh[q]; });
+        }
+      }
     }
-    let air = Array.from({ length: n }, (_, i) => FP ? !appui.L[i] && !appui.R[i] : false);
-    air = air.map((a, i) => a && (air[(i - 1 + n) % n] || air[(i + 1) % n]));   // une image isolee est du bruit, pas un vol
-    const h = new Float32Array(n);
-    for (let i = 0; i < n; i++) if (air[i]) {
-      let a = i, e = i; let guard = 0;
-      while (air[(a - 1 + n) % n] && guard++ < n) a = (a - 1 + n) % n;
-      guard = 0; while (air[(e + 1) % n] && guard++ < n) e = (e + 1) % n;
-      if (air.every((x) => x)) break;
-      const ia = (a - 1 + n) % n, ie = (e + 1) % n, len = ((ie - ia + n) % n) || n, k = ((i - ia + n) % n) / len;
-      h[i] = Math.max(0, L[i] - (L[ia] + (L[ie] - L[ia]) * k));         // au-dessus de la ligne decollage -> atterrissage
+    // Bassin lisse (comme le lissage du bassin + tolerance de pied des jeux) : l'ancrage exact image par image fait sauter le bassin
+    // de quelques mm a chaque fois que le point le plus bas passe du talon aux orteils (mesure : plateaux et bosses de 4-9 mm en marchant,
+    // qui secouent la poitrine). On lisse la hauteur du bassin dans un tube : le pied peut flotter de 2,5 mm au plus, s'enfoncer de 1 mm au plus.
+    const e = new Float32Array(n);
+    if (FP) {
+      const H = Array.from({ length: n }, (_, i) => Yh[i] - (L[i] - h[i])), S = H.slice(), T = new Array(n);   // hauteur du bassin au-dessus du sol, ancrage exact
+      const at = (i) => S[lp ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+      for (let it = 0; it < 3000; it++) {
+        for (let i = 0; i < n; i++) T[i] = (at(i - 1) + 2 * S[i] + at(i + 1)) / 4;
+        for (let i = 0; i < n; i++) S[i] = Math.min(H[i] + 0.0025, Math.max(H[i] - 0.001, T[i]));
+      }
+      for (let i = 0; i < n; i++) e[i] = S[i] - H[i];                   // ecart du point le plus bas au sol (+ = flotte)
     }
-    if (Math.max(...h) < 0.005) { air.fill(false); h.fill(0); }          // « vol » de moins de 5 mm : pas un vol
-    c._fl = { h, air, part: air.filter(Boolean).length / n };
+    // locomotion SUR PLACE (marche, course...) : le pied d'appui recule sous le bassin comme sur un tapis roulant. Le verrouillage du pied
+    // ne doit pas le planter (mesure : il le retenait jusqu'a 16 cm puis le relachait, la jambe tiree de 12 mm, a-coups du bassin).
+    // Critere : vitesse avant-arriere mediane du pied le plus bas, SIGNEE (marches/course : -0,8 a -3,5 m/s ; danses : -0,1 a +0,7 m/s).
+    const vz = [];
+    if (FP) for (let i = 0; i < n - (lp ? 0 : 1); i++) { const i1 = ix(i + 1); if (air[i] || air[i1]) continue;
+      const k0 = Hk.L[i] <= Hk.R[i] ? 'L' : 'R', k1 = Hk.L[i1] <= Hk.R[i1] ? 'L' : 'R'; if (k0 !== k1) continue;
+      vz.push((Zk[k0][i1] - Zk[k0][i]) * c.fps); }
+    vz.sort((x, y) => x - y);
+    const vAppui = vz.length ? vz[vz.length >> 1] : 0, glisse = vAppui < -0.3;
+    c._fl = { h, air, L, Hk, Zk, Yh, e, glisse, vAppui, part: air.filter(Boolean).length / n };
   } catch (e) { console.warn('vol', e); c._fl = null; }
   return c._fl;
 }
-function groundClip(g, b, w) {                                          // ancrage qui respecte les phases de vol du clip
+function groundClip(g, b, w, k = 1) {                                   // ancrage qui respecte les phases de vol du clip
+  // w : poids de l'ancrage (assise/allongee = 0). k : poids du geste. Pendant les fondus d'entree et de sortie, la pose affichee
+  // est un melange : elle doit quand meme toucher le sol (mesure : -25 a -30 mm, ou +48 a +56 mm en hip-hop, quand l'ancrage suivait k).
   const F = clipFlight(g.clip, b), n = g.clip.n;
   let hv = 0;
-  if (F && g._fr !== undefined) { const f = g._fr, i0 = Math.floor(f) % n, i1 = (i0 + 1) % n, t = f - Math.floor(f); hv = F.h[i0] + (F.h[i1] - F.h[i0]) * t; }
+  if (F && g._fr !== undefined) { const lp = g.clip.loop !== false, f = lp ? g._fr : Math.max(0, Math.min(n - 1, g._fr)), i0 = Math.floor(f) % n, i1 = lp ? (i0 + 1) % n : Math.min(n - 1, i0 + 1), t = f - Math.floor(f);
+    hv = (F.h[i0] + (F.h[i1] - F.h[i0]) * t + (window.__noBassinLisse ? 0 : F.e[i0] + (F.e[i1] - F.e[i0]) * t)) * k; }
   const m = groundMin(b);
   if (!isFinite(m)) return;
   rig.position.y -= (m - hv) * w;                                       // en appui hv = 0 : exactement l'ancrage habituel
@@ -951,11 +1098,13 @@ function romApply(dt) {
   }
 }
 /* ── Mouvement secondaire : poitrine et fessier suivent l'inertie du corps (ressort amorti), sans jamais exagérer ── */
-// Limites relevees d'apres la mesure : a 0,044 m le sein butait sur la limite 48 % du temps pendant une danse
-// (arret net, mouvement bride). A 0,10 m avec un gain de 1,8 l'amplitude mesuree sur le bout du sein rejoint les valeurs humaines
-// publiees (resultante 15,2 cm en course, dont 56 % de vertical ; Scurr, 21 participantes bonnet D).
+// Sein : ressort amorti regle sur les DEUX conditions mesurees (Scurr, bonnet D, sans soutien, par rapport au buste) :
+// course 15,2 +/- 4,2 cm, marche 4,2 +/- 1,0 cm. L'ancien ressort (raideur 125 = 1,8 Hz, amortissement 0,25) etait en resonance avec
+// la cadence de marche (1,8 pas/s) : 9,8 cm en marchant. Frequence propre mesuree sur un sein (lache puis libre) : 5 Hz pour 317 g,
+// amortissement 0,20 ; un sein plus lourd oscille plus lentement. Balayage 1,8 a 5 Hz : 3,5 Hz (raideur 484) donne le meilleur accord
+// avec les deux mesures a la fois -> marche 4,7 cm, course 13,2 cm, 62 % de vertical, aucune butee.
 const JIG_DEF = [   // os, raideur, amortissement, limite (m), gain
-  ['LeftBreast', 125, 5.6, 0.100, 1.8], ['RightBreast', 125, 5.6, 0.100, 1.8],   // poitrine lourde : balancement plus ample et plus lent, qui s'amortit en douceur
+  ['LeftBreast', 484, 8.8, 0.140, 2.6], ['RightBreast', 484, 8.8, 0.140, 2.6],   // 3,5 Hz, amortissement 0,20 (valeur mesuree)
   ['LeftButtock', 165, 7.2, 0.070, 2.1], ['RightButtock', 165, 7.2, 0.070, 2.1],   // chair plus souple : l'onde se propage et s'amortit, au lieu d'un petit tremblement sec
 ];
 const jig = [];

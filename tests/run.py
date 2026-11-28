@@ -126,30 +126,30 @@ async def main():
         ok('contact : la chair se creuse sous le doigt (3-22 mm) puis se referme',
            app['zone']=='poitrine' and 3<=app['prof']<=22 and 20<=app['rayon']<=45 and rel<app['prof']*0.5,
            {'zone':app['zone'],'creux_mm':round(app['prof'],2),'rayon_mm':round(app['rayon'],1),'apres_relache_mm':round(rel,2)})
-        # 12 ballottement de la poitrine : amplitude et repartition par axe conformes aux mesures humaines
-        #    (Scurr, 21 participantes bonnet D : resultante 15,2 +/- 4,2 cm en course, dont ~56 % de vertical)
-        r=json.loads(await pg.evaluate("""(async ()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60;
-          window.__nogest=0; window.__noautocam=1;
+        # 12 ballottement de la poitrine, dans les DEUX conditions mesurees (Scurr, bonnet D, sans soutien, deplacement relatif au buste) :
+        #    course 15,2 +/- 4,2 cm (dont ~56 % de vertical), marche 4,2 +/- 1,0 cm. (Avant : teste sur danse1, sans mesure publiee ;
+        #    la marche, jamais testee, ballottait a 9,8 cm : ressort a 1,8 Hz, en resonance avec la cadence de marche.)
+        r=json.loads(await pg.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60;
+          window.__nogest=1; window.__noautocam=1;
           const V=__T.THREE.Vector3, vrm=__T.vrmRef();
           const chest=vrm.humanoid.getNormalizedBoneNode('chest')||vrm.humanoid.getNormalizedBoneNode('upperChest')||vrm.humanoid.getNormalizedBoneNode('spine');
-          const hips=vrm.humanoid.getNormalizedBoneNode('hips');
           let tip=null; vrm.scene.traverse(o=>{ if(o.isBone&&o.name==='LeftBreast') tip=o; });
           const step=n=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; __T.animateFrame(); } };
-          const bouge=()=>{ const y0=hips.getWorldPosition(new V()).y; let lo=y0, hi=y0; for(let i=0;i<40;i++){ step(1); const y=hips.getWorldPosition(new V()).y; lo=Math.min(lo,y); hi=Math.max(hi,y); } return hi-lo>0.01; };
-          let pret=false;
-          for(let essai=0; essai<25 && !pret; essai++){ __T.libPlay('danse1',{reps:30}); await new Promise(r=>setTimeout(r,400)); pret=bouge(); }
-          if(!pret){ performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify({err:'clip danse1 non joue'}); }
-          const pts=[]; let clamp=0, tot=0;
-          for(let i=0;i<300;i++){ step(1);
-            for(const j of window.__t.jig) if(/Breast/.test(j.bone.name)){ tot++; if(j.off.clone().sub(j.sagOff).length()>j.lim*0.985) clamp++; }
-            const q=chest.getWorldQuaternion(new __T.THREE.Quaternion()).invert();
-            pts.push(tip.localToWorld(new V(0,0.085,0)).sub(chest.getWorldPosition(new V())).applyQuaternion(q).toArray()); }
-          const rng=a=>{ const v=pts.map(p=>p[a]); return (Math.max(...v)-Math.min(...v))*100; };
-          const ml=rng(0), ve=rng(1), ap=rng(2);
-          performance.now=pn; window.__freeze=0; window.__dt=0;
-          return JSON.stringify({res:+Math.hypot(ml,ve,ap).toFixed(1), vert:Math.round(100*ve/(ve+ml+ap)), butee:Math.round(100*clamp/Math.max(1,tot))}); })()"""))
-        ok('ballottement : amplitude humaine (11-19,4 cm), 45-65 % vertical, sans butee seche',
-           not r.get('err') and 11<=r.get('res',0)<=19.4 and 45<=r.get('vert',0)<=65 and r.get('butee',99)<=15, r)
+          const mesure=(clip)=>{ const g=__T.gstRef(); if(g) g.dur=Math.min(g.dur,g.t+0.01); step(90); __T.playGesture(clip); step(120);
+            const pts=[]; let clamp=0, tot=0;
+            for(let i=0;i<300;i++){ step(1);
+              for(const j of window.__t.jig) if(/Breast/.test(j.bone.name)){ tot++; if(j.off.clone().sub(j.sagOff).length()>j.lim*0.985) clamp++; }
+              const q=chest.getWorldQuaternion(new __T.THREE.Quaternion()).invert();
+              pts.push(tip.localToWorld(new V(0,0.085,0)).sub(chest.getWorldPosition(new V())).applyQuaternion(q).toArray()); }
+            const rng=a=>{ const v=pts.map(p=>p[a]); return (Math.max(...v)-Math.min(...v))*100; };
+            const ml=rng(0), ve=rng(1), ap=rng(2);
+            return {res:+Math.hypot(ml,ve,ap).toFixed(1), vert:Math.round(100*ve/(ve+ml+ap)), butee:Math.round(100*clamp/Math.max(1,tot))}; };
+          const out={course:mesure('course'), marche:mesure('marche')};
+          performance.now=pn; window.__freeze=0; window.__dt=0; window.__nogest=0;
+          return JSON.stringify(out); })()"""))
+        ok('ballottement en course : 11-19,4 cm (15,2 +/- 4,2 publies), 45-65 % vertical, sans butee seche',
+           11<=r['course']['res']<=19.4 and 45<=r['course']['vert']<=65 and r['course']['butee']<=15, r)
+        ok('ballottement en marche : 3,2-5,2 cm (4,2 +/- 1,0 publies)', 3.2<=r['marche']['res']<=5.2, r)
         # 13 marche lente : vraiment plus lente et moins haute que la marche normale
         #    (en marche lente le deplacement vertical du centre de masse tombe a environ la moitie de celui
         #    de la vitesse spontanee ; le clip livre sous ce nom faisait l'inverse : 5,60 cm a 2,79 Hz contre 4,53 a 1,82)
@@ -181,7 +181,33 @@ async def main():
           return JSON.stringify(res); })()"""))
         ok('pieds au sol : marche collee au sol (+-3 mm), course et trot jamais enfonces avec une vraie phase de vol (15-45 % des images)',
            -3<=r['marche'][0] and r['marche'][1]<=3 and all(r[c][0]>=-3 and 15<=r[c][2]<=45 for c in ('course','trot')), r)
-        ok('aucune erreur JS',not pg.errs,pg.errs); await pg.close(); await br.close()
+        ok('aucune erreur JS',not pg.errs,pg.errs); await pg.close()
+        # 15 sol : page SANS DESSIN (les appels de dessin WebGL sont neutralises, la logique est identique) - toute la peau, toute la duree
+        ctx2=await br.new_context(viewport={'width':200,'height':200})
+        await ctx2.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
+        p2=await ctx2.new_page(); p2.errs=[]; p2.on('pageerror',lambda e:p2.errs.append(str(e)))
+        await p2.goto(URL, wait_until='domcontentloaded', timeout=90000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret
+        await p2.wait_for_function("window.__T && __T.body && __T.body.footPts && __T.body.fingerPts && __T.vrmRef && __T.vrmRef()", timeout=120000); await p2.wait_for_timeout(2000)
+        r=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60; window.__noautocam=1; window.__nogest=1;
+          const V=__T.THREE.Vector3, W=new V(); let corps=null; __T.vrmRef().scene.traverse(o=>{ if(o.isSkinnedMesh&&o.name==='Body_corps') corps=o; }); const P=corps.geometry.attributes.position;
+          const low=()=>{ corps.updateWorldMatrix(true,false); let lo=1e9; for(let i=0;i<P.count;i++){ corps.getVertexPosition(i,W); W.applyMatrix4(corps.matrixWorld); if(W.y<lo) lo=W.y; } return lo; };
+          const run=(n)=>{ for(let f=0;f<n;f++){ window.__vt+=1000/60; __T.animateFrame(); } };
+          const stop=()=>{ const g=__T.gstRef(); if(g) g.dur=Math.min(g.dur,g.t+0.01); run(120); };
+          const joue=(c,lim)=>{ stop(); __T.playGesture(c); const G=__T.gstRef(), N=Math.ceil(Math.min(lim||99,G.dur+0.5)*60), a=[]; for(let f=0;f<N;f++){ window.__vt+=1000/60; __T.animateFrame(); if(f%6==0) a.push(low()); }
+            return [+(Math.min(...a)*1000).toFixed(1), +(Math.max(...a)*1000).toFixed(1), Math.round(100*a.filter(v=>v>0.01).length/a.length)]; };
+          const res={ marche:joue('marche'), taichi:joue('taichi',6), course:joue('course'), pompes:joue('pompes'), roue:joue('roue') };
+          stop(); __T.playGesture('pompes'); run(150); const H=__T.vrmRef().humanoid;
+          const dir=(p)=>{ const w=H.getRawBoneNode(p+'Hand').getWorldPosition(new V()), m=H.getRawBoneNode(p+'MiddleProximal').getWorldPosition(new V()), i=H.getRawBoneNode(p+'IndexProximal').getWorldPosition(new V()), l=H.getRawBoneNode(p+'LittleProximal').getWorldPosition(new V());
+            const f=m.sub(w).normalize(), r=i.sub(l), d=(p==='left'? r.clone().cross(f): f.clone().cross(r)); return d.addScaledVector(f,-d.dot(f)).normalize(); };
+          const hl=H.getRawBoneNode('leftUpperLeg').getWorldPosition(new V()), hr=H.getRawBoneNode('rightUpperLeg').getWorldPosition(new V()), X=hl.sub(hr).setY(0).normalize();
+          const dR=dir('right'), mir=dR.clone().addScaledVector(X,-2*dR.dot(X)); res.symetrie=Math.round(Math.acos(Math.max(-1,Math.min(1,dir('left').dot(mir))))*57.3);
+          performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify(res); })()"""))
+        ok('sol, transitions comprises : marche de bout en bout entre -3 et +3 mm (entree et sortie du geste incluses)', -3<=r['marche'][0] and r['marche'][1]<=3, r)
+        ok('pas de faux vol : tai-chi jamais au-dessus de +3 mm ni sous -3 mm', -3<=r['taichi'][0] and r['taichi'][1]<=3, r)
+        ok('course : vraie phase de vol (15-45 % des mesures), jamais enfoncee', r['course'][0]>=-3 and 15<=r['course'][2]<=45, r)
+        ok('mains au sol : pompes et roue, aucun point de la peau sous -3 mm (doigts compris)', r['pompes'][0]>=-3 and r['roue'][0]>=-3, r)
+        ok('main gauche symetrique de la droite dans les pompes (dos de la main a moins de 20° du miroir)', r['symetrie']<=20, r)
+        ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))
 threading.Thread(target=srv.serve_forever,daemon=True).start()

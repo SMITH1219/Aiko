@@ -194,6 +194,27 @@ function clipSmooth(c) {
   } catch (_) {}
   return c;
 }
+/* Couture de bouclage : la derniere image ne rejoint pas la premiere (mesure : tete +23,5° en salsa, pied droit 12-14° en marche,
+   hauteur du bassin 16 mm). On predit l'image suivante d'apres le dernier pas, et l'ecart avec la premiere image est reparti
+   sur tout le cycle (moitie au debut, moitie a la fin) : plus de saut au bouclage, pose d'origine deformee de la moitie de l'ecart au plus. */
+function clipLoopFix(c) {
+  try {
+    if (!c.loop || c.n < 6) return c;
+    const n = c.n, nb = c.bones.length, q = c.q, A = new THREE.Quaternion(), B = new THREE.Quaternion(), P = new THREE.Quaternion(), D = new THREE.Quaternion(), W = new THREE.Quaternion(), ax = new THREE.Vector3();
+    for (let j = 0; j < nb; j++) {
+      const o = (f) => (f * nb + j) * 4;
+      A.fromArray(q, o(n - 2)); B.fromArray(q, o(n - 1));
+      P.copy(A).invert().multiply(B); P.premultiply(B);                  // image suivante predite : meme rotation que le dernier pas
+      D.copy(P).invert().multiply(W.fromArray(q, o(0))); if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w);
+      const ang = 2 * Math.acos(Math.min(1, D.w)), sn = Math.sqrt(Math.max(0, 1 - D.w * D.w));
+      if (ang < 1e-4 || sn < 1e-6) continue;
+      ax.set(D.x / sn, D.y / sn, D.z / sn);
+      for (let i = 0; i < n; i++) { W.setFromAxisAngle(ax, ang * (i / n - 0.5)); B.fromArray(q, o(i)).multiply(W).normalize(); B.toArray(q, o(i)); }
+    }
+    if (c.dy && c.dy.length >= n) { const d = 2 * c.dy[n - 1] - c.dy[n - 2] - c.dy[0]; for (let i = 0; i < n; i++) c.dy[i] -= d * (i / n - 0.5); }
+  } catch (e) { console.warn('couture', e); }
+  return c;
+}
 async function loadClips() {
   try {
     const res = await fetch('./clips.json'); if (!res.ok) return;
@@ -201,8 +222,8 @@ async function loadClips() {
     for (const [n, c] of Object.entries(j)) {
       const q = new Int16Array(_u8(c.q)), dy = new Int16Array(_u8(c.dy));
       const f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] / 32767;
-      CLIPS[n] = clipSmooth({ fps: c.fps, n: c.n, loop: c.loop, bones: c.bones, q: f, dy: Array.from(dy, (v) => v / 10000),
-        rd: c.bones.map((b) => (/UpperLeg|LowerLeg/.test(b) ? [b.startsWith('left') ? 0.342 : -0.342, -0.9397, 0] : /Foot/.test(b) ? [0, -0.2, 0.98] : null)), fu: [null, null] });   // même squelette de capture : jambes écartées de 20° au repos (corrigé à l'affichage)
+      CLIPS[n] = clipSmooth(clipLoopFix({ fps: c.fps, n: c.n, loop: c.loop, bones: c.bones, q: f, dy: Array.from(dy, (v) => v / 10000),
+        rd: c.bones.map((b) => (/UpperLeg|LowerLeg/.test(b) ? [b.startsWith('left') ? 0.342 : -0.342, -0.9397, 0] : /Foot/.test(b) ? [0, -0.2, 0.98] : null)), fu: [null, null] }));   // même squelette de capture : jambes écartées de 20° au repos (corrigé à l'affichage)
     }
   } catch (e) { console.warn('clips', e); }
 }

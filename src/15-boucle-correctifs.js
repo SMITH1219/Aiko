@@ -373,9 +373,9 @@ function animateFrame() {
     if (sacT <= 0) { sacT = 0.6 + Math.random() * 2.2; sacX = (Math.random() - 0.5) * 0.09; sacY = (Math.random() - 0.5) * 0.05; }
     lookAtTarget.position.set(mouse.x * 0.5 + gazeCX + sacX, mouse.y * 0.35 + gazeCY + sacY, 0);
     { const _p = performance.now(); try { touchLiveUpdate(dt, b); } catch (e) { if (window.__tlErr) console.warn('toucher', e); } PERF.cur.toucher += performance.now() - _p; }   // réactions du corps AVANT les gestes : les mains se posent ensuite sur ce corps-là (sinon le bras bougeait sous la main posée)
-    if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, lw * (1 - poseCur.lie), false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }
+    if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
     if (gst && gst.clip) { const cw = ge * (1 - poseCur.lie) * (1 - poseCur.sit); applyClip(gst, cw, b);
-      if (clipAir(gst) === null) { if (!AIRBORNE.test(gst.name + ' ' + (gst.en || ''))) groundClip(gst, b, cw); }   // ancien mouvement : posé au sol à chaque image, sauf pendant ses vraies phases de vol (course)
+      if (clipAir(gst) === null) groundClip(gst, b, (1 - poseCur.lie) * (1 - poseCur.sit), ge);   // ancien mouvement : posé au sol à chaque image, sauf pendant ses vraies phases de vol (chute libre détectée : course, sauts, roue)
       else if (cw < 0.999) groundBody(b, 1);                               // début et fin (raccord avec la pose de repos) : posée au sol d'après la pose réellement affichée
       else { rig.position.y += clipGy(gst); clipPelvis(gst, 1, b); rig.updateMatrixWorld(true); } }   // mouvement préparé : hauteur calculée d'avance (appuis au sol, vrais temps de vol), garde-fou, bassin ajusté
     { // au repos aussi, le pied d'appui touche le sol : le déhanché de repos enfonçait la jambe d'appui de près de 3 cm dans le sol
@@ -385,8 +385,8 @@ function animateFrame() {
     xfadeApply(b, dt);
     if (gst && gst.clip && gst.clip.fo) { if (poseCur.lie < 0.3 && poseCur.sit < 0.3) clipFeet(gst, ge, b); footLockReset(); }   // mouvement préparé : appuis connus d'avance
     else if (gst && gst.clip && !AIRBORNE.test(gst.name + ' ' + (gst.en || '')) && poseCur.lie < 0.3 && poseCur.sit < 0.3) {
-      footLock(b, dt, ge);
-      if (clipAir(gst) === null) groundClip(gst, b, ge * (1 - poseCur.lie) * (1 - poseCur.sit));   // le verrouillage du pied retouche la jambe APRES l'ancrage : on repose au sol (mesure : pieds de -12 a +15 mm en marchant sinon)
+      if (!clipGlisse(gst, b)) footLock(b, dt, ge); else footLockReset();          // sur place, le pied d'appui glisse : on ne le plante pas
+      if (clipAir(gst) === null) groundClip(gst, b, (1 - poseCur.lie) * (1 - poseCur.sit), ge);   // le verrouillage du pied retouche la jambe APRES l'ancrage : on repose au sol (mesure : pieds de -12 a +15 mm en marchant sinon)
     } else footLockReset();
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
@@ -402,6 +402,18 @@ function animateFrame() {
     if (SKIN.ok && !window.__noContact) {                // mains et avant-bras : posés sur la peau, jamais dedans
       rig.updateMatrixWorld(true); skinUpdate();
       if (TOUCHW.l < 0.5) handContact(b.lArm, b.lLowArm, b.lHand); if (TOUCHW.r < 0.5) handContact(b.rArm, b.rLowArm, b.rHand);
+    }
+    if (b.lHand && b.rHand && poseCur.lie < 0.3 && poseCur.sit < 0.3 && !(lib && lw > 0 && lib.touch) && Math.min(b.lHand.getWorldPosition(_fv).y, b.rHand.getWorldPosition(_fv).y) < 0.3) {
+      // mains basses : APRÈS les bras définitifs (écartés du corps, posés sur la peau — mesuré : ils renfonçaient le pouce de 4-6 mm) →
+      // main au sol (poignet, pouce, pivot), puis le corps est reposé sur sa vraie peau (paume comprise)
+      if (handPlant(b)) {
+        GM_DOIGTS = true;                                                    // la main posée porte aussi par ses doigts : le corps ne redescend pas à travers eux
+        try {
+          if (gst && gst.clip && !gst.clip.fo && clipAir(gst) === null) groundClip(gst, b, (1 - poseCur.lie) * (1 - poseCur.sit), ge);
+          else if (lib && lw > 0 && (lib.ground || lib.legs)) groundBody(b, 1 - poseCur.lie, false, false, !!lib.legPlace);
+          else palmLift(b, (1 - poseCur.lie) * (1 - poseCur.sit));
+        } finally { GM_DOIGTS = false; }
+      }
     }
     // plantage au sol : après la flexion, on abaisse tout le corps pour que le point le plus bas (pied ou genou) touche le sol
     if (fpd && body.anchL) {

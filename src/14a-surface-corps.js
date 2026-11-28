@@ -29,8 +29,10 @@ function surfSetup() {
       SURF.src = new Int32Array(d.nv).fill(-1); SURF.ji = new Uint8Array(d.nv * 4); SURF.jw = new Float32Array(d.nv * 4); let far = 0;
       for (let v = 0; v < d.nv; v++) {
         const x = SURF.rest[v * 3], y = SURF.rest[v * 3 + 1], z = SURF.rest[v * 3 + 2], cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell); let bd = Infinity, bi = -1;
-        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const a = grid.get(key(cx + dx, cy + dy, cz + dz)); if (!a) continue;
-          for (const i of a) { hv.fromBufferAttribute(hp, i); const q = (hv.x - x) ** 2 + (hv.y - y) ** 2 + (hv.z - z) ** 2; if (q < bd) { bd = q; bi = i; } } }
+        for (let R = 1; R <= 3 && bi < 0; R++)                             // maillage clairseme (mollets : sommets de peau a ~2 cm) : la recherche s'elargit
+          for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) for (let dz = -R; dz <= R; dz++) { if (R > 1 && Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) < R) continue;
+            const a = grid.get(key(cx + dx, cy + dy, cz + dz)); if (!a) continue;
+            for (const i of a) { hv.fromBufferAttribute(hp, i); const q = (hv.x - x) ** 2 + (hv.y - y) ** 2 + (hv.z - z) ** 2; if (q < bd) { bd = q; bi = i; } } }
         if (bi < 0) { far++; continue; }
         SURF.src[v] = bi; hv.fromBufferAttribute(hp, bi); SURF.rest[v * 3] = hv.x; SURF.rest[v * 3 + 1] = hv.y; SURF.rest[v * 3 + 2] = hv.z;
         let sum = 0; for (let k = 0; k < 4; k++) { SURF.ji[v * 4 + k] = si.getComponent(bi, k); SURF.jw[v * 4 + k] = sw.getComponent(bi, k); sum += SURF.jw[v * 4 + k]; }
