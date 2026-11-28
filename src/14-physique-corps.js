@@ -990,7 +990,7 @@ function applyLib(def, gt, w, b) {
       hand.rotation.set(twAll * 0.35 * w, dev * w, fl * w);
     }
     if (SURF.xb) SURF.xb[hk] = tsw > 0 && !!def.touchXB;
-    if (tsw > 0) { SURFREQ[hk] = { up, lo, hand, w: tsw * tsw * (3 - 2 * tsw) * w, pole: _bf.pl.clone(), tip: def.touchTip, key: def.touchZone || def.name || 'touch', tg: (_bf.zo[hk] && _bf.zo[hk].point.clone()) || tg0.clone(), pref: tgREF, ref: zref, glide: def.touchGlide, fdir: def.touchFdir ? new THREE.Vector3().addScaledVector(_bf.X, def.touchFdir[0] * side).addScaledVector(_bf.Y, def.touchFdir[1]).addScaledVector(_bf.Z, def.touchFdir[2]).normalize() : null }; TOUCHW[hk] = tsw;
+    if (tsw > 0) { SURFREQ[hk] = { up, lo, hand, w: tsw * tsw * (3 - 2 * tsw) * w, pole: _bf.pl.clone(), tip: def.touchTip, key: def.touchZone || def.name || 'touch', tg: (_bf.zo[hk] && _bf.zo[hk].point.clone()) || tg0.clone(), pref: tgREF, ref: zref, glide: def.touchGlide, sty: def.touchStyle, fdir: def.touchFdir ? new THREE.Vector3().addScaledVector(_bf.X, def.touchFdir[0] * side).addScaledVector(_bf.Y, def.touchFdir[1]).addScaledVector(_bf.Z, def.touchFdir[2]).normalize() : null }; TOUCHW[hk] = tsw;
       if (tsw > 0.9 && def.touchZone && !TOUCH_STYLES[def.touchStyle]?.impact && _bf.zo[hk] && typeof tlSelfFeel === 'function') {   // ressenti CONTINU : vitesse réelle du point de contact sur la peau
         const zp = _bf.zo[hk].point, kp = '_zp' + hk, kv = '_v' + hk, dts = Math.max(1e-3, _simDt || 0.016);
         const vi = def[kp] ? Math.min(60, zp.distanceTo(def[kp]) / dts * 100) : 0; (def[kp] || (def[kp] = new THREE.Vector3())).copy(zp);

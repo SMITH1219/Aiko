@@ -207,6 +207,19 @@ async def main():
         ok('course : vraie phase de vol (15-45 % des mesures), jamais enfoncee', r['course'][0]>=-3 and 15<=r['course'][2]<=45, r)
         ok('mains au sol : pompes et roue, aucun point de la peau sous -3 mm (doigts compris)', r['pompes'][0]>=-3 and r['roue'][0]>=-3, r)
         ok('main gauche symetrique de la droite dans les pompes (dos de la main a moins de 20° du miroir)', r['symetrie']<=20, r)
+        # 16 creux sous SA main : quand elle se touche, la chair cede sous sa paume et la main reste posee dessus ; rien sur une zone osseuse ; la chair revient
+        r=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60; window.__noautocam=1; window.__nogest=1;
+          const B=window.__t.bones, T=window.__TOUCH; const run=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; __T.animateFrame(); } };
+          const stop=()=>{ const g=__T.gstRef(); if(g) g.dur=Math.min(g.dur,g.t+0.01); };
+          const prof=()=>Math.max(T.uTc.value[1].w*(T.uTn.value[1].w>0), T.uTc.value[2].w*(T.uTn.value[2].w>0))*1000;
+          const joue=(cas)=>{ stop(); run(120); __T.playGesture('touch:'+cas); run(140); const hk=(window.__srw&&window.__srw.l>(window.__srw.r||0))?'l':'r', sl=hk==='l'?1:2, pm=__T.surfPalm(B,hk);
+            return {prof:+prof().toFixed(1), paume:pm? +((pm.d+T.uTc.value[sl].w*(T.uTn.value[sl].w>0))*1000).toFixed(1):null}; };
+          const res={sein:joue('poitrine:pose'), deux:null, genou:null}; stop(); run(60); res.retour=+prof().toFixed(1);
+          res.genou=joue('genou:pose'); stop(); run(120); __T.playGesture('touch:soussein:porter:lr'); run(140);
+          res.deux=[+(T.uTc.value[1].w*(T.uTn.value[1].w>0)*1000).toFixed(1), +(T.uTc.value[2].w*(T.uTn.value[2].w>0)*1000).toFixed(1)]; stop(); run(60);
+          performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify(res); })()"""))
+        ok('creux sous sa main : sein 5-9 mm (main posee), paume a 1-4 mm de la peau creusee, deux mains a la fois, rien au genou, chair revenue en 1 s',
+           5<=r['sein']['prof']<=9 and r['sein']['paume'] is not None and 1<=r['sein']['paume']<=4 and min(r['deux'])>=5 and r['genou']['prof']<0.5 and r['retour']<0.5, r)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))

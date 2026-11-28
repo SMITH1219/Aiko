@@ -432,8 +432,10 @@ function animateFrame() {
     const _pm = performance.now();
     for (const hk of ['l', 'r']) { const q = SURFREQ[hk];                     // mains posées sur le corps : APRÈS la physique des chairs, sur la peau telle qu'elle est vraiment à cette image
       (window.__srw = window.__srw || {})[hk] = q ? q.w : 0;
-      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir); if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt); _srDone = true; }
+      CREUXM[hk].maj = false;
+      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir, q.sty); if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt); _srDone = true; }
       else if (SLOCK[hk] || HGOAL[hk]) { SLOCK[hk] = null; HGOAL[hk] = null; }
+      if (!CREUXM[hk].maj) creuxMain(hk, null, null, false, 0, null, dt);   // plus de contact : la chair revient
       SURFREQ[hk] = null; }
     try { if (propGrasp(b, dt)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('prise', e); }   // objet tenu : doigts refermés sur sa vraie surface
     try { eatTrack(b, dt, lib, gt, lw); } catch (e) { if (window.__tlErr) console.warn('manger', e); }   // aliment : amené au contact exact des lèvres ou de la langue
