@@ -179,9 +179,10 @@ function setRealistic(on) {
   if (on && !envTex) { const pm = new THREE.PMREMGenerator(renderer); envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
   scene.environment = on ? envTex : null;
   renderer.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-  rimA.intensity = on ? 1.1 : 0; rimB.intensity = on ? 0.9 : 0;
+  // contre-jours NEUTRES et égaux des deux côtés : l'ancien cyan (gauche) + rose (droite) donnait, vue de dos, une jambe/fesse grise et l'autre rouge, et un pli fessier rouge sombre
+  rimA.color.set(0xfff1e8); rimB.color.set(0xfff1e8); rimA.intensity = on ? 0.6 : 0; rimB.intensity = on ? 0.6 : 0;
   renderer.toneMappingExposure = on ? 1.0 : 1;
-  hemi.intensity = on ? 0.55 : 1.15;                       // moins de lumière plate : les volumes ressortent
+  hemi.intensity = on ? (window.__hemiR ?? 0.75) : 1.15; hemi.groundColor.set(on ? 0xa89890 : (window.__gnd ?? 0x9c9a9e));   // débouchage chaud (lumière renvoyée par la peau et le sol) : la peau à l'ombre reste chaude, jamais grise                       // moins de lumière plate : les volumes ressortent
   sun.color.set(on ? 0xfff6ee : 0xffffff); sun.intensity = on ? 2.3 : 1.7;   // lumière principale chaude, plus contrastée
   rim.color.set(on ? 0xffd9b8 : 0xc2410c); rim.intensity = on ? 1.1 : 0.45;  // contre-jour chaud : liseré lumineux sur les contours
   if (on && vrm) {

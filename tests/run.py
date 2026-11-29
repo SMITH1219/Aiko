@@ -36,6 +36,18 @@ async def main():
         info=json.loads(await pg.evaluate("JSON.stringify({vrm:!!(window.__t&&window.__t.vrm),bones:!!(window.__t&&window.__t.bones&&window.__t.bones.hips),errs:window.__errs||[]})"))
         ok('page chargée sans erreur',not pg.errs and not info['errs'],pg.errs or info['errs']); ok('avatar 3D chargé (squelette présent)',info['vrm'] and info['bones'],info)
         os.makedirs(os.path.join(ROOT,'tests','captures'),exist_ok=True); await pg.screenshot(path=os.path.join(ROOT,'tests','captures','corps.png'))
+        # 1b le monde (étape 1, l'appartement) : meubles chargés, Aiko dans la pièce et dans aucun meuble, le monde suit son déplacement, bouton réversible
+        for _ in range(40):
+            if await pg.evaluate("!!__T.MONDE.pret"): break
+            await pg.wait_for_timeout(500)
+        m=json.loads(await pg.evaluate("""(()=>{ const M=__T.MONDE, e=__T.mondeEtat(), g=M.group; const b0={x:M.base.x,z:M.base.z};
+          __T.WORLD.x=0.5; __T.WORLD.z=0.2; const pendant=__T.mondeEtat().aiko; __T.WORLD.x=0; __T.WORLD.z=0;
+          M.base.x+=0.5; M.base.z+=0.2; g.position.set(-M.base.x,0,-M.base.z); const apres=__T.mondeEtat().aiko, gp=[g.position.x,g.position.z];
+          M.base.x=b0.x; M.base.z=b0.z; g.position.set(-b0.x,0,-b0.z);
+          __T.mondeSet(false); const off=g.visible; __T.mondeSet(true); const on=g.visible;
+          return JSON.stringify({sol:M.sol, boite:M.boite, on:e.on, dans:e.aiko.dansLaPiece, heurte:e.aiko.heurte, n:e.objets.length, charges:M.charges||[], pendant, apres, gp, off, on2:on}); })()"""))
+        ok('monde : chambre chargée, sol mesuré et mis à zéro sous ses pieds, position conservée au recentrage, bouton réversible',
+           m['on'] and m['dans'] and not m['heurte'] and m['charges']==['chambre'] and m['sol'] is not None and m['boite']['max'][1]>2.2 and abs(m['pendant']['x']-m['apres']['x'])<1e-6 and abs(m['pendant']['z']-m['apres']['z'])<1e-6 and abs(m['gp'][0]+0.5)<1e-6 and m['off'] is False and m['on2'] is True, m)
         # 2 validation des outils
         res=[await pg.evaluate("(i)=>__T.runTool({server:'Web',tool:'recherche',input:JSON.parse(i)})",i) for i in ['{"q":"tour eiffel"}','{}','{"q":"x","evil":1}','{"q":5}','[1]']]
         ok('outil valide exécuté','330' in res[0],res[0][:80]); ok('4 appels invalides refusés',all('refusé' in r for r in res[1:]),res[1:])
@@ -186,8 +198,8 @@ async def main():
         ctx2=await br.new_context(viewport={'width':200,'height':200})
         await ctx2.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
         p2=await ctx2.new_page(); p2.errs=[]; p2.on('pageerror',lambda e:p2.errs.append(str(e)))
-        await p2.goto(URL, wait_until='domcontentloaded', timeout=90000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret
-        await p2.wait_for_function("window.__T && __T.body && __T.body.footPts && __T.body.fingerPts && __T.vrmRef && __T.vrmRef()", timeout=120000); await p2.wait_for_timeout(2000)
+        await p2.goto(URL, wait_until='domcontentloaded', timeout=300000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret
+        await p2.wait_for_function("window.__T && __T.body && __T.body.footPts && __T.body.fingerPts && __T.vrmRef && __T.vrmRef()", timeout=300000); await p2.wait_for_timeout(2000)
         r=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60; window.__noautocam=1; window.__nogest=1;
           const V=__T.THREE.Vector3, W=new V(); let corps=null; __T.vrmRef().scene.traverse(o=>{ if(o.isSkinnedMesh&&o.name==='Body_corps') corps=o; }); const P=corps.geometry.attributes.position;
           const low=()=>{ corps.updateWorldMatrix(true,false); let lo=1e9; for(let i=0;i<P.count;i++){ corps.getVertexPosition(i,W); W.applyMatrix4(corps.matrixWorld); if(W.y<lo) lo=W.y; } return lo; };

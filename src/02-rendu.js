@@ -110,7 +110,7 @@ stage.addEventListener('pointerdown', (e) => {
 });
 let pinchC0 = null, lastTap = 0;
 const FRAMES = [{ py: -0.38, dist: 3.9 }, { py: 0, dist: 2.2 }, { py: 0.27, dist: 0.95 }];   // corps entier, buste, visage
-function cycleFrame() { CAM.frame = (CAM.frame + 1) % FRAMES.length; const f = FRAMES[CAM.frame]; CAM.py = f.py * (body.k || 1); CAM.px = 0; CAM.dist = f.dist * (body.k || 1); }
+function cycleFrame() { CAM.frame = (CAM.frame + 1) % FRAMES.length; if (typeof camFit === 'function') { const kd = ['corps', 'buste', 'visage'][CAM.frame]; if (camFit(kd)) { AUTOCAM.fit = kd; camBtnSync(); return; } } const f = FRAMES[CAM.frame]; CAM.py = f.py * (body.k || 1); CAM.px = 0; CAM.dist = f.dist * (body.k || 1); }
 function camPan(dx, dy) { const k = CAM.dist * 0.0012; CAM.px = clamp(CAM.px - dx * k, -2, 2); CAM.py = clamp(CAM.py + dy * k, -1.4, 1.0); }
 
 stage.addEventListener('pointermove', (e) => {

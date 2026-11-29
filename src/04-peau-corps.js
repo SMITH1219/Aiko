@@ -1,33 +1,51 @@
 /* ── Peau réaliste : translucidité simulée (la lumière « déborde » chaudement dans l'ombre), pores, léger duvet ──
    Rendu seulement : les formes, morphs, vêtements et animations ne changent pas. */
-let poreTex = null;
-function makePores() {                     // carte de relief des pores, répétable sans couture, générée ici (aucun fichier)
-  const N = 256, h = new Float32Array(N * N);
+let poreTex = null, roughTex = null;
+/* Micro-relief de la peau (carte de détail répétée, recette des moteurs : Unreal « detail normal map », CryEngine « detail bump »),
+   générée ici, sans fichier. Trois échelles, comme la vraie peau : (1) les PORES, petits creux serrés et irréguliers ; (2) les LIGNES
+   de tension de la peau, fins sillons croisés en losanges (dermatoglyphes) ; (3) une légère ondulation. Une carte de RUGOSITÉ
+   l'accompagne : plus mate au fond des pores et des sillons, plus satinée sur les plateaux — c'est ce qui casse le reflet et ôte
+   l'aspect plastique (Unreal, personnage photoréaliste : « la rugosité augmente dans les pores et les rides »). L'ancienne carte (un seul
+   semis de creux, 256 px) donnait un grain de crépi uniforme. */
+function makePores() {
+  const N = 512, h = new Float32Array(N * N), rg = new Float32Array(N * N);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 2600; i++) {         // petits creux de tailles variées
-    const cx = rnd() * N, cy = rnd() * N, r = 0.7 + rnd() * 1.4, d = 0.5 + rnd() * 0.8, R = Math.ceil(r * 2.5);
-    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
-      const q = (x * x + y * y) / (r * r); if (q > 6) continue;
-      const X = (Math.floor(cx) + x + N) % N, Y = (Math.floor(cy) + y + N) % N;
-      h[Y * N + X] -= d * Math.exp(-q);
-    }
-  }
-  for (let i = 0; i < N * N; i++) h[i] += (rnd() - 0.5) * 0.18;   // grain fin
-  const img = new ImageData(N, N), k = 0.9;
+  const pit = (cx, cy, r, d, ro) => { const R = Math.ceil(r * 2.6);
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const q = (x * x + y * y) / (r * r); if (q > 6.5) continue;
+      const X = (Math.floor(cx) + x + N) % N, Y = (Math.floor(cy) + y + N) % N, e = Math.exp(-q); h[Y * N + X] -= d * e; rg[Y * N + X] += ro * e; } };
+  for (let i = 0; i < 9000; i++) { const big = rnd() < 0.08; pit(rnd() * N, rnd() * N, big ? 1.3 + rnd() * 0.9 : 0.55 + rnd() * 0.7, (big ? 0.7 : 0.35) * (0.5 + rnd()), 0.6); }   // pores : surtout fins, quelques-uns plus marqués
+  // lignes de tension : deux familles de sillons croisés (±35°), ondulés, d'intensité variable — le losange de la peau
+  for (const [ang, cnt] of [[0.61, 46], [-0.61, 46], [1.45, 18]]) {     // (ondulation commune à la famille ; lignes triées : la plus proche se trouve par dichotomie)
+    const ca = Math.cos(ang), sa = Math.sin(ang), ph = rnd() * 6.28, amp = 2 + rnd() * 4;
+    const L = []; for (let k = 0; k < cnt; k++) L.push({ off: rnd() * N, w: 0.5 + rnd() * 0.5, dep: (0.18 + rnd() * 0.3) * (window.__lineK ?? 0.55), ph2: rnd() * 6.28, fq: 0.035 + rnd() * 0.03 }); L.sort((p, q) => p.off - q.off);
+    const offs = L.map((l) => l.off);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x * ca + y * sa, v = ((-x * sa + y * ca - amp * Math.sin(u * 0.03 + ph)) % N + N) % N;
+      let lo = 0, hi = offs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (offs[m] < v) lo = m + 1; else hi = m; }
+      for (const j of [lo - 1, lo, lo + 1]) { const l = L[(j + L.length) % L.length]; let dd = Math.abs(v - l.off); if (dd > N / 2) dd = N - dd; if (dd > 3 * l.w) continue;
+        const sd = Math.sin(u * l.fq + l.ph2), fade = Math.max(0, 0.55 + 0.45 * Math.sin(u * 0.011 + l.ph2)) * (sd > 0 ? Math.pow(sd, 0.6) : 0), e = Math.exp(-(dd * dd) / (l.w * l.w)) * fade; h[y * N + x] -= l.dep * e; rg[y * N + x] += 0.45 * e; } } }
+  for (let i = 0; i < N * N; i++) h[i] += (rnd() - 0.5) * 0.08;   // grain très fin
+  const img = new ImageData(N, N), ri = new ImageData(N, N), k = 0.85;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const dx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
     let nx = -dx * k, ny = -dy * k, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     const o = (y * N + x) * 4; img.data[o] = (nx * 0.5 + 0.5) * 255; img.data[o + 1] = (ny * 0.5 + 0.5) * 255; img.data[o + 2] = (nz * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+    const r = Math.min(1, 0.86 + 0.22 * Math.min(1, rg[y * N + x])); ri.data[o] = ri.data[o + 1] = ri.data[o + 2] = r * 255; ri.data[o + 3] = 255;   // rugosité (canal vert lu par three.js) : 0,86 plateau → 1,08 pore (borné à 1)
   }
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.getContext('2d').putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(52, 52); t.colorSpace = THREE.NoColorSpace;
-  return t;
+  const tex = (im) => { const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.getContext('2d').putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(window.__poreRep ?? 40, window.__poreRep ?? 40); t.colorSpace = THREE.NoColorSpace; return t; };
+  roughTex = tex(ri);
+  return tex(img);
 }
 const SKIN_WRAP = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-  `float ndlW = dot( geometryNormal, directLight.direction );
-	vec3 wrapW = uWrap;            // le rouge passe plus loin sous la peau que le vert et le bleu
-	vec3 irrW = clamp( ( vec3( ndlW ) + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 ) * directLight.color;
+  `vec3 nS = normalize( geometryNormal - nDet_ );   // normale SANS les pores mais AVEC tous les reliefs du shader (aréoles, pubis…)
+	float ndlB = dot( geometryNormal, directLight.direction ), ndlR = dot( nS, directLight.direction );
+	vec3 ndlW = uSSS > 0.5 ? vec3( ndlR, mix( ndlR, ndlB, 0.55 ), ndlB ) : vec3( ndlB );   // Penner / FaceWorks : le rouge diffuse loin et ignore les pores, le bleu les suit
+	vec3 wrapW = uWrap * ( uSSS > 0.5 ? mix( 0.7, 2.6, vCurv ) : 1.0 );   // plus la peau est courbée (doigts, oreilles, nez, bord des seins), plus la lumière déborde dans l'ombre
+	vec3 irrW = clamp( ( ndlW + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );
+	irrW *= irrW * ( 3.0 - 2.0 * irrW ) * 0.35 + 0.65;            // terminateur adouci, sans perdre d'énergie dans la lumière
+	irrW *= directLight.color;
 	reflectedLight.directDiffuse += irrW * BRDF_Lambert( material.diffuseColor );`);
 const SKIN_TONE = 0xf7e2d4;                 // teint chaud doré (multiplie la texture de peau)
 
@@ -35,7 +53,7 @@ const SKIN_TONE = 0xf7e2d4;                 // teint chaud doré (multiplie la t
 // déborde un peu sur les côtés (fesses et cuisses assises ou allongées, genoux, hanches).
 const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu couvert (lu sur la texture des cheveux)
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
-const MONS = { uShB: { value: 0.004 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: 0.55 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
+const MONS = { uShB: { value: 0.004 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
 const AREO = { uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
 const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 } };
 // Contact : la chair se creuse sous le doigt ou la paume, et un bourrelet se forme autour (le volume ne disparait pas).
@@ -50,12 +68,15 @@ function squashPatch(sh) {
   sh.uniforms.uHair = HAIR_COL;
   Object.assign(sh.uniforms, AREO);
   Object.assign(sh.uniforms, MONS);
-  sh.fragmentShader = 'varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS;\n' + sh.fragmentShader
+  sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR;
+  sh.fragmentShader = 'vec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS;\n' + sh.fragmentShader
     .replace('#include <map_fragment>', '#include <map_fragment>\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D); float ang = atan(D.y, D.x); float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.74, R * 1.02, d)) * uAS; vec3 g = floor(vRest * 900.0); float mot = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float rad = fract(sin(floor(ang * 26.0) * 12.989) * 4375.85); vec3 cA = uSkinAvg * vec3(0.72, 0.52, 0.46) * (0.95 + 0.07 * mot) * mix(0.9, 1.04, smoothstep(0.18, 0.85, d / uAR)) * (1.0 - 0.05 * rad * (1.0 - smoothstep(0.2, 0.6, d / uAR))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); float ring = step(0.42, d / uAR) * (1.0 - step(0.86, d / uAR)); vec3 cc = (fract(vRest * 190.0) - 0.5); float bump = ring * step(0.9, hb) * (1.0 - smoothstep(0.12, 0.3, length(cc))); cA *= 1.0 + 0.14 * bump; float nr = uAR * 0.17; float nz = 1.0 - smoothstep(nr * 0.7, nr * 1.1, d); vec3 cN = uSkinAvg * vec3(0.58, 0.36, 0.33) * (1.0 + 0.12 * (1.0 - smoothstep(0.0, nr * 0.5, d))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * MOT, 1.0 - 0.012 * m1 * MOT, 1.0 - 0.02 * m1 * MOT) * (1.0 + 0.035 * m2 * MOT); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float p1 = d * 1900.0 + 2.6 * sin(ang * 7.0 + d * 300.0), p2 = ang * 22.0 + d * 650.0 + 1.7 * sin(d * 900.0); float w = sin(p1) * 0.55 * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + sin(p2) * 0.45 * (1.0 - smoothstep(0.35, 0.9, fwidth(p2))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00003 * w * smoothstep(0.12, 0.3, r) + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }')
+    .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0));');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
-  vCleft = aCleft; vUni = aUni; vScalp = aScalp; vAreo = aAreo; vRest = position; vMons = aMons;
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vAreo = aAreo; vRest = position; vMons = aMons;
   {
     vec4 wp = modelMatrix * vec4(transformed, 1.0);
     if (uSquash > 0.5 && wp.y < uFloor + 0.012) {
@@ -289,6 +310,23 @@ function cleftSetup() {
     } catch (_) {}
   } catch (e) { console.warn('sillon', e); }
 }
+const AREO_WR = { value: window.__awr ?? 1 }; window.__AWR = AREO_WR;
+const SSS_ON = { value: window.__noSSS ? 0 : 1 }; window.__SSS = SSS_ON;
+/* Courbure de la peau par sommet (pose de repos) : |Δnormale| / |Δposition| moyen sur les arêtes, en 1/m, ramené à 0-1
+   (rayon ≥ 25 cm → 0 ; rayon ≤ 2 cm → 1). Sert à la diffusion pré-intégrée : la lumière passe plus loin là où la peau est très courbée. */
+function skinCurv(g) {
+  if (g.getAttribute('aCurv')) return;
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), I = g.index, n = P.count; if (!N || !I) { g.setAttribute('aCurv', new THREE.BufferAttribute(new Float32Array(n), 1)); return; }
+  const sum = new Float32Array(n), cnt = new Float32Array(n), ix = I.array;
+  const edge = (a, b) => { const dx = P.getX(a) - P.getX(b), dy = P.getY(a) - P.getY(b), dz = P.getZ(a) - P.getZ(b), L = Math.hypot(dx, dy, dz); if (L < 1e-5) return;
+    const nx = N.getX(a) - N.getX(b), ny = N.getY(a) - N.getY(b), nz = N.getZ(a) - N.getZ(b); const c = Math.hypot(nx, ny, nz) / L; sum[a] += c; cnt[a]++; sum[b] += c; cnt[b]++; };
+  for (let t = 0; t < ix.length; t += 3) { edge(ix[t], ix[t + 1]); edge(ix[t + 1], ix[t + 2]); edge(ix[t + 2], ix[t]); }
+  const A = new Float32Array(n); for (let v = 0; v < n; v++) { const c = cnt[v] ? sum[v] / cnt[v] : 0; A[v] = Math.min(1, Math.max(0, (c - 4) / 46)); }
+  // un lissage (moyenne des voisins) : la courbure d'un maillage est bruitée d'un sommet à l'autre
+  const B = new Float32Array(n), C = new Float32Array(n); for (let t = 0; t < ix.length; t += 3) for (let j = 0; j < 3; j++) { const a = ix[t + j], b = ix[t + (j + 1) % 3]; B[a] += A[b]; C[a]++; B[b] += A[a]; C[b]++; }
+  for (let v = 0; v < n; v++) A[v] = C[v] ? (A[v] + B[v] / C[v]) * 0.5 : A[v];
+  g.setAttribute('aCurv', new THREE.BufferAttribute(A, 1)); window.__curvStat = window.__curvStat || []; let m = 0; for (const x of A) m += x; window.__curvStat.push([n, +(m / n).toFixed(3)]);
+}
 function skinUpgrade() {
   if (!vrm || !vrm.isGlb || window.__noskin || SKIN_WRAP === THREE.ShaderChunk.lights_physical_pars_fragment) return;
   if (!poreTex) poreTex = makePores();
@@ -296,10 +334,11 @@ function skinUpgrade() {
   vrm.scene.traverse((o) => {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.name !== 'Peau' || o.material.userData.skin) return;
     const old = o.material;
+    try { skinCurv(o.geometry); } catch (e) { console.warn('courbure', e); }
     if (made.has(old)) { o.material = made.get(old); return; }
     const m = new THREE.MeshPhysicalMaterial({
       name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.56, metalness: 0,
-      normalMap: poreTex, normalScale: new THREE.Vector2(window.__pore ?? 0.27, window.__pore ?? 0.27),
+      normalMap: poreTex, normalScale: new THREE.Vector2(window.__pore ?? 0.32, window.__pore ?? 0.32), roughnessMap: window.__noRoughMap ? null : roughTex,
       sheen: window.__sheen ?? 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.55,
       clearcoat: window.__cc ?? 0.04, clearcoatRoughness: 0.55,                 // peau mate et satinée, pas plastique
       envMapIntensity: 0.75, side: old.side,
@@ -309,7 +348,9 @@ function skinUpgrade() {
       // Ombres portées sur la peau : adoucies (la peau diffuse la lumière, une ombre n'y est jamais noire ni découpée)
       { const lf = THREE.ShaderChunk.lights_fragment_begin, re = /getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/;
         if (re.test(lf)) { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', lf.replace(re, (x) => { const tap = (ox, oy) => x.replace('vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( ' + ox + ' * uShB, ' + oy + ' * uShB, 0.0, 0.0 ) ) )');   // 5 lectures décalées : bord d'ombre fondu au lieu de crénelé
-          return 'mix( 1.0, ( ' + x + ' + ' + tap('1.0', '0.6') + ' + ' + tap('-0.6', '1.0') + ' + ' + tap('-1.0', '-0.6') + ' + ' + tap('0.6', '-1.0') + ' ) * 0.2, uShK * ( 1.0 - smoothstep( 0.3, 0.58, vMons.z ) ) )'; })); window.__shK = 1; } }
+          return 'mix( 1.0, ( ' + x + ' + ' + tap('1.0', '0.6') + ' + ' + tap('-0.6', '1.0') + ' + ' + tap('-1.0', '-0.6') + ' + ' + tap('0.6', '-1.0') + ' ) * 0.2, uShK * ( 1.0 - smoothstep( 0.3, 0.58, vMons.z ) ) )'; })); window.__shK = 1;
+          sh.fragmentShader = sh.fragmentShader.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? mix\( 1\.0,[\s\S]*?vDirectionalShadowCoord[\s\S]*?: 1\.0);/g, (x, e) => 'directLight.color *= skinShadow( ' + e + ' );');
+          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 skinShadow( float s ) { return uSSS > 0.5 ? vec3( pow( s, 0.6 ), pow( s, 1.0 ), pow( s, 1.12 ) ) : vec3( s ); }   // pénombre : la lumière rouge passe sous le bord de l\'ombre (Penner)\nvoid main() {'); } }
       squashPatch(sh); };
     m.customProgramCacheKey = () => 'aiko-skin-sq';
     made.set(old, m); o.material = m;

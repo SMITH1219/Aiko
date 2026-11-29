@@ -534,7 +534,7 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
     armIK(up, lo, hand, _hs.H, pole, 1);
     hand.parent.getWorldQuaternion(_hs.pq); hand.quaternion.copy(_hs.pq.invert().multiply(keep2));
   }
-  { const t0 = _RT(); if (!window.__noPalmClear) handNoPen(b, hk, up, lo, hand, pole, excl, w, 0, tip); _prof('handNoPen', t0); }   // aucun vrai sommet de la main sous la peau affichée
+  { const t0 = _RT(); if (!window.__noPalmClear) handNoPen(b, hk, up, lo, hand, pole, excl, w, window.__need ?? 0.0015, tip); _prof('handNoPen', t0); }   // marge visée de 1,5 mm : le solveur travaille sur des mesures vieilles de quelques images (mémoire, budget) et laissait un résidu de 1 à 3 mm selon le tirage (poitrine posée : −0,4 à −3 mm) — aucun vrai sommet de la main sous la peau affichée
   // 5. VERROU : il se pose quand le contact est bon, gèle la direction des doigts, et lâche si l'ancre devient injouable
   surfPropagate(b); ptFn(b, hk, hand, _hs.P, _hs.N);
   const dd = _hs.P.distanceTo(_hs.o.point), al = Math.acos(Math.max(-1, Math.min(1, -_hs.N.dot(_hs.o.normal)))), Lk = SLOCK[hk];

@@ -611,8 +611,10 @@ const PROPS_H = { verre: 0.06, tasse: 0.04, bouteille: 0.085, telephone: 0.005, 
 /* ================= TOUCHER : ses mains se posent sur son propre corps (n'importe quelle zone), caresse, tapote, tient ================= */
 const SOLE_K = { hips: [-0.15, 0, 0], spine: [0.6, 0, 0], chest: [0.4, 0, 0], neck: [-0.3, 0, 0], lUpLeg: [-1.55, 0, 0], lLowLeg: [0.05, 0, 0], rUpLeg: [-1.3, 0, 0.5], rLowLeg: [2.0, 0, 0] };   // assise au sol, jambe gauche devant ; la jambe droite est ensuite POSÉE par IK (def.legPlace) : cheville sur la cuisse gauche, genou vers l'extérieur
 const FOOTLOC = { r: null };
-const SEAT_KNEE = { hips: [-0.15, 0, 0], spine: [0.55, 0, 0.1], chest: [0.35, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.2], lLowLeg: [0.05, 0, 0], rUpLeg: [-2.05, 0, 0.3], rLowLeg: [2.2, 0, 0] };   // assise, genou droit relevé, pied à plat
-const SEAT_K = { hips: [-0.15, 0, 0], spine: [0.45, 0, 0.08], chest: [0.3, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.28], lLowLeg: [0.05, 0, 0], rUpLeg: [-1.55, 0, 0.28], rLowLeg: [0.05, 0, 0] };   // assise au sol, jambes devant un peu ouvertes   // axes locaux du pied (orteils, plante), mesurés une fois debout
+// Assise : le signe de l'écartement était INVERSÉ (mesuré : genou gauche à x −0,02 pour une hanche à +0,13, pied à −0,17 — les jambes se croisaient
+// et passaient l'une dans l'autre ; genou relevé du mollet sur la ligne médiane). Jambes maintenant parallèles, un peu ouvertes, chacune de son côté.
+const SEAT_KNEE = { hips: [-0.15, 0, 0], spine: [0.55, 0, 0.1], chest: [0.35, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, 0.15], lLowLeg: [0.05, 0, 0], rUpLeg: [-2.05, 0, -0.2], rLowLeg: [2.2, 0, 0] };   // assise, genou droit relevé, pied à plat
+const SEAT_K = { hips: [-0.15, 0, 0], spine: [0.45, 0, 0.08], chest: [0.3, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, 0.15], lLowLeg: [0.05, 0, 0], rUpLeg: [-1.55, 0, -0.15], rLowLeg: [0.05, 0, 0] };   // assise au sol, jambes devant un peu ouvertes   // axes locaux du pied (orteils, plante), mesurés une fois debout
 const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, plan de la caresse [axeA, axeB], pôle du coude]
   joue: ['head', [0.05, 0.0, 0.055], [1, 2], [0.6, -1, 0], { fdir: [0.15, 1, 0.1] }], menton: ['head', [0.0, -0.05, 0.10], [0, 2], [0.6, -1, 0.2]], levres: ['head', [0.0, -0.028, 0.115], [0, 1], [0.5, -1, 0.1]],
   // cou : l'extérieur est latéral-avant (la direction du décalage, surtout vers le bas, menait sous la clavicule)
@@ -810,12 +812,14 @@ function touchParse(t) {                                   // « caresse-toi le 
 }
 
 /* ================= CAMÉRA INTELLIGENTE : cadre selon ce qu'elle fait (danse = plan large qui tourne, objets/mains = buste, parole = buste) ================= */
-const AUTOCAM = { lastMode: 0, on: store.get('aiko.autocam', '1') !== '0', saved: null, lastUser: 0, mode: '' };
+const AUTOCAM = { lastMode: 0, on: store.get('aiko.autocam', '1') !== '0', saved: null, lastUser: 0, mode: '', hold: false, fit: '', t0: 0 };
 function autoCamUpdate(dt) {
+  if (vrm && !AUTOCAM.t0) AUTOCAM.t0 = performance.now();
+  if (AUTOCAM.t0 > 0 && performance.now() - AUTOCAM.t0 > 800 && !AUTOCAM.hold && !window.__noautocam) { AUTOCAM.t0 = -1; camFit('corps'); }   // au chargement : elle entière dans l'écran, à la bonne distance
   if (window.__noautocam) return;                                            // épreuves : la caméra reste où le test l'a mise
   const A = AUTOCAM, now = performance.now();
   if (!A.on || LESSON.on || currentPose === 'bed' || document.hidden || !vrm) { CAM.slow = false; return; }
-  if (now - A.lastUser < 9000) { CAM.slow = false; return; }
+  if (A.hold || now - A.lastUser < 9000) { CAM.slow = false; return; }    // dès que l'utilisateur a pris la caméra, elle reste à lui (jusqu'au bouton « Auto »)
   const g = gst, k = body.k || 1, tt = now / 1000;
   let mode = '';
   if (g && g.clip && !/saut|jump/i.test(g.name)) mode = 'danse';
@@ -834,7 +838,49 @@ function autoCamUpdate(dt) {
   else if (mode === 'mains') { CAM.dist = 2.0 * k; CAM.py = 0.02 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw + 0.12 * Math.sin(tt * 0.3); }
   else { CAM.dist = 2.2 * k; CAM.py = 0.1 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw + 0.1 * Math.sin(tt * 0.25); }
 }
-['pointerdown', 'wheel'].forEach((ev) => stage.addEventListener(ev, () => { AUTOCAM.lastUser = performance.now(); CAM.slow = false; }, { passive: true }));
+['pointerdown', 'wheel'].forEach((ev) => stage.addEventListener(ev, () => { AUTOCAM.lastUser = performance.now(); AUTOCAM.hold = true; AUTOCAM.saved = null; CAM.slow = false; camBtnSync(); }, { passive: true }));
+/* CADRAGE MESURÉ (recette des caméras de jeu « frame the bounds ») : on lit la boîte de ses os à l'image courante (debout, assise, allongée, en danse),
+   puis on calcule la distance qui la fait tenir ENTIÈRE dans l'écran, en hauteur ET en largeur (téléphone en portrait compris) — ni coupée, ni filmée de loin. */
+const _cfB = new THREE.Box3(), _cfV = new THREE.Vector3(), _cfC = new THREE.Vector3();
+const CF_BONES = { corps: null, buste: ['head', 'neck', 'upperChest', 'chest', 'spine', 'hips', 'leftShoulder', 'rightShoulder', 'leftUpperArm', 'rightUpperArm'], visage: ['head'] };
+function camFit(kind) {
+  if (!vrm || !vrm.humanoid) return false;
+  const H = vrm.humanoid, k = body.k || 1; _cfB.makeEmpty();
+  const names = CF_BONES[kind] || Object.keys(H.humanBones || {});
+  for (const n of names) { let o = null; try { o = H.getNormalizedBoneNode(n); } catch (_) {} if (o) _cfB.expandByPoint(o.getWorldPosition(_cfV)); }
+  if (_cfB.isEmpty()) return false;
+  if (kind === 'visage') { _cfB.min.addScalar(-0.1 * k); _cfB.max.addScalar(0.1 * k); _cfB.min.y -= 0.02 * k; _cfB.max.y += 0.06 * k; }
+  else if (kind === 'buste') { _cfB.min.addScalar(-0.1 * k); _cfB.max.addScalar(0.1 * k); _cfB.max.y += 0.07 * k; }
+  else { _cfB.min.addScalar(-0.09 * k); _cfB.max.addScalar(0.09 * k); _cfB.max.y += 0.06 * k; _cfB.min.y -= 0.02 * k; }   // tête : le sommet du crâne est ~15 cm au-dessus de l'os
+  const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw), fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  let w0 = 1e9, w1 = -1e9, d0 = 1e9, d1 = -1e9;
+  for (let i = 0; i < 8; i++) { const x = i & 1 ? _cfB.max.x : _cfB.min.x, z = i & 2 ? _cfB.max.z : _cfB.min.z; const u = x * rx + z * rz, v = x * fx + z * fz; w0 = Math.min(w0, u); w1 = Math.max(w1, u); d0 = Math.min(d0, v); d1 = Math.max(d1, v); }
+  _cfB.getCenter(_cfC);
+  const tv = Math.tan(camera.fov * Math.PI / 360), asp = Math.max(0.2, camera.aspect || 1);
+  let hf = 0; try { const hd = document.querySelector('header'), sh = stage.clientHeight || 1; hf = clamp((hd ? hd.offsetHeight : 0) / sh, 0, 0.25); } catch (_) {}   // le titre recouvre le haut de la scène : on cadre dans la partie libre
+  const dist = Math.max((_cfB.max.y - _cfB.min.y) / 2 / (tv * (1 - hf)), (w1 - w0) / 2 / (tv * asp)) * 1.04 + (d1 - d0) / 4;
+  CAM.dist = clamp(dist, CAM.min, CAM.max); CAM.pitch = kind === 'corps' ? 0.06 : 0.03;
+  CAM.py = _cfC.y - target.y + hf * (CAM.dist - (d1 - d0) / 4) * tv; CAM.px = (w0 + w1) / 2 - (target.x * rx + target.z * rz); CAM.slow = false;
+  return true;
+}
+/* Boutons de caméra posés sur la scène : Corps / Buste / Visage / Auto (la caméra intelligente reprend la main) */
+function camBtnSync() { const c = document.getElementById('camctl'); if (!c) return; for (const b of c.children) b.classList.toggle('on', b.dataset.k === 'auto' ? (AUTOCAM.on && !AUTOCAM.hold) : b.dataset.k === AUTOCAM.fit); }
+(function () {
+  const main = document.querySelector('main'); if (!main || document.getElementById('camctl')) return;
+  const st = document.createElement('style'); st.textContent = '#camctl{position:absolute;right:8px;top:calc(64px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:6px}#camctl .chip{min-height:30px;padding:4px 10px;font-size:12px;background:rgba(20,15,11,.55);backdrop-filter:blur(4px)}';
+  document.head.appendChild(st);
+  const c = document.createElement('div'); c.id = 'camctl'; c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Caméra');
+  for (const [k, lab] of [['corps', 'Corps'], ['buste', 'Buste'], ['visage', 'Visage'], ['auto', 'Auto']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.k = k; b.textContent = lab;
+    b.onclick = () => {
+      if (k === 'auto') { AUTOCAM.hold = false; AUTOCAM.saved = null; AUTOCAM.fit = ''; if (!AUTOCAM.on) { AUTOCAM.on = true; store.set('aiko.autocam', '1'); const ba = document.getElementById('btn-autocam'); if (ba) ba.classList.add('on'); } camFit('corps'); }
+      else { AUTOCAM.hold = true; AUTOCAM.saved = null; AUTOCAM.fit = k; CAM.frame = ['corps', 'buste', 'visage'].indexOf(k); camFit(k); }
+      camBtnSync();
+    };
+    c.appendChild(b);
+  }
+  main.appendChild(c); camBtnSync();
+})();
 (function () { const row = document.querySelector('[data-tab="reglages"]'); if (!row) return; const bt = document.createElement('button'); bt.className = 'chip' + (AUTOCAM.on ? ' on' : ''); bt.type = 'button'; bt.id = 'btn-autocam'; bt.textContent = 'Caméra auto';
   bt.onclick = () => { AUTOCAM.on = !AUTOCAM.on; bt.classList.toggle('on', AUTOCAM.on); store.set('aiko.autocam', AUTOCAM.on ? '1' : '0'); if (!AUTOCAM.on && AUTOCAM.saved) { Object.assign(CAM, AUTOCAM.saved); AUTOCAM.saved = null; } }; row.insertBefore(bt, row.firstChild); })();
 
@@ -928,6 +974,7 @@ function applyLib(def, gt, w, b) {
   rig.updateMatrixWorld(true);
   bfFrame(b);
   legPlaceApply(def, gt, w, b);
+  if ((def.legPlace || def.legs || def.ground) && !window.__noHU) try { vrm.humanoid.update(); } catch (_) {}                                // les ancres de membre (plante, mollet, cheville…) se lisent sur le squelette AFFICHÉ : on lui recopie d'abord la pose de cette image (jambe posée par l'IK comprise) — sinon la plante était lue 32 cm SOUS le sol, avant que la jambe soit placée
   bfAnchors(b);
   for (const [hk, side, up, lo, hand, pk] of [['r', 1, b.rArm, b.rLowArm, b.rHand, 'rPole'], ['l', -1, b.lArm, b.lLowArm, b.lHand, 'lPole']]) {
     const keys = def[hk]; if (!keys) continue;
