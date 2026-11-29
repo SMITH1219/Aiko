@@ -78,6 +78,10 @@ function surfSetup() {
     for (let v = 0; v < (SURF.h ? SURF.h.n0 : SURF.nv); v++) { let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (SURF.jw[v * 4 + k] > bw) { bw = SURF.jw[v * 4 + k]; bi = SURF.ji[v * 4 + k]; } vp[v] = partOf(d.bones[bi]); }
     SURF.part = new Uint8Array(SURF.idx.length / 3);
     for (let t = 0; t < SURF.part.length; t++) { const a = vp[SURF.idx[t * 3]], b = vp[SURF.idx[t * 3 + 1]], c = vp[SURF.idx[t * 3 + 2]]; SURF.part[t] = a === b || a === c ? a : b === c ? b : a; }
+    { // bord du trou laissé par un bras exclu (bit 1 : bras gauche, bit 2 : bras droit) — près de ce bord, le dedans/dehors n'a plus de sens
+      const vpart = [new Uint8Array(SURF.nv), new Uint8Array(SURF.nv)]; for (let t = 0; t < SURF.part.length; t++) { const p = SURF.part[t]; if (p) for (let j = 0; j < 3; j++) vpart[p - 1][SURF.idx[t * 3 + j]] = 1; }
+      SURF.bord = new Uint8Array(SURF.part.length);
+      for (let t = 0; t < SURF.part.length; t++) for (const p of [1, 2]) if (SURF.part[t] !== p) for (let j = 0; j < 3; j++) if (vpart[p - 1][SURF.idx[t * 3 + j]]) { SURF.bord[t] |= p; break; } }
     const _tbIds = new Map(); SURF.tb = new Int16Array(SURF.part.length); for (let t = 0; t < SURF.tb.length; t++) { const v = SURF.idx[t * 3]; let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (SURF.jw[v * 4 + k] > bw) { bw = SURF.jw[v * 4 + k]; bi = SURF.ji[v * 4 + k]; } const nm = v >= (SURF.h ? SURF.h.n0 : SURF.nv) ? (d.tete.bones[bi] || '') : (d.bones[bi] || ''); let id = _tbIds.get(nm); if (id === undefined) _tbIds.set(nm, id = _tbIds.size); SURF.tb[t] = id; }   /* os dominant de chaque triangle, identifié par son NOM (les deux maillages, corps et tête, ont leur propre numérotation) */
     SURF.geo = new THREE.BufferGeometry(); SURF.geo.setAttribute('position', new THREE.BufferAttribute(SURF.pos, 3)); SURF.geo.setIndex(new THREE.BufferAttribute(SURF.idx, 1));
     SURF.pos.set(SURF.rest);
@@ -186,6 +190,9 @@ function surfSigned(p, excl, out, maxd) {
     N.set(0, 0, 0); if (L) for (const k of L) N.add(_sgnFace(k, _sgn.m)); else _sgnFace(t, N); N.normalize();
   } else { const v = w.x >= 1 - e ? I[t * 3] : w.y >= 1 - e ? I[t * 3 + 1] : I[t * 3 + 2]; N.fromArray(SURF.nor, v * 3).normalize(); }   // sur un sommet : sa normale (somme des faces)
   const s = (p.x - o.point.x) * N.x + (p.y - o.point.y) * N.y + (p.z - o.point.z) * N.z;
+  // au bord du trou d'un bras exclu (épaule, aisselle, flanc), un point « dedans » à plus de 8 mm est presque toujours dans SON PROPRE bras,
+  // que la surface ne voit pas : vu, pouce à 5 cm à côté de la taille, contre le bras, compté « 51 mm dedans ». Compté dehors.
+  if (s < 0 && excl && SURF.bord && !window.__noBord && (SURF.bord[t] & (excl === 3 ? 3 : excl)) && Math.abs(d) > 0.008) return Math.abs(d);
   return s < 0 ? -Math.abs(d) : Math.abs(d);
 }
 window.__surfSigned = surfSigned;
@@ -285,6 +292,8 @@ function rawPalmFrame(b, hk, F, N2) {
 function tipPoint(b, hk, hand, P, N) {                 // bout de l'index (la pulpe du doigt est du côté de la paume)
   const set = b.hand && b.hand[hk], ch = set && set.Index; if (!ch || !ch.length) return false;
   if (!rawPalmFrame(b, hk, _hs.T, N)) return false;                                      // N = paume, dans l'espace affiché
+  const HR = body.handRig && body.handRig[hk], e = HR && HR.Index && HR.Index[2];
+  if (e && HR.pad >= 0 && !window.__noPad) { rigMats(e); rigVert(e, HR.pad, P); return true; }   // la VRAIE pulpe (sommet de la peau), pas un point sur l'axe
   const last = ch[ch.length - 1], prev = ch.length > 1 ? ch[ch.length - 2] : hand;
   wpos(last, _hs.P2); wpos(prev, _hs.P3);
   P.copy(_hs.P2).sub(_hs.P3).normalize().multiplyScalar(0.021).add(_hs.P2);
@@ -398,7 +407,8 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
   // doigts les replie ensuite jusqu'au contact.
   // Le pouce aussi, mesuré LEVÉ (la pose où son contrôleur l'écarte le plus du corps).
   const set = b.hand && b.hand[hk], F5 = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], keepF = !tip && set && F5.every((f) => set[f] && set[f].length);
-  const es = tip ? [HR.Hand, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : keepF ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : [HR.Hand];
+  // en bout de doigt, l'index compte aussi (sauf sa pulpe, le pivot) : sinon il se couchait sur la peau en s'y enfonçant de 4 à 7 mm (mâchoire, nez)
+  const es = tip ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : keepF ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : [HR.Hand];
   const FQ = _pr.FQ || (_pr.FQ = []); let nq = 0;
   if (keepF) { const sg = hk === 'r' ? -1 : 1; for (const f of F5) { for (const j of set[f]) { (FQ[nq] || (FQ[nq] = new THREE.Quaternion())).copy(j.quaternion); nq++; }
     if (f === 'Thumb') { const t0 = set.Thumb[0]; t0.rotation.x = 0.55; t0.rotation.z = 0; t0.rotation.y = 0; t0.updateWorldMatrix(false, true); }   // = freeT(0,55) du contrôleur du pouce
@@ -419,7 +429,7 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
         if (dc === null || dc - g.R > need + 0.003) for (const k of g.k) loin[k] = 1; }
       for (let k = 0; k < e.n; k++, o++) {
         rigVert(e, k, _hr.p); P[o * 3] = _hr.p.x; P[o * 3 + 1] = _hr.p.y; P[o * 3 + 2] = _hr.p.z; _pr.c.add(_hr.p);
-        if (loin[k] || (doigt && (k & 1))) { D[o] = 1; continue; }                // doigts : un sommet sur deux suffit ici (le contrôleur des doigts fait le travail fin ensuite)
+        if (loin[k] || (doigt && (k & 1)) || (tip && pass >= 0 && _hr.p.distanceToSquared(_pr.piv) < 0.000064)) { D[o] = 1; continue; }   // (bout de doigt : la pulpe, à moins de 8 mm du pivot, est LE contact voulu)                // doigts : un sommet sur deux suffit ici (le contrôleur des doigts fait le travail fin ensuite)
         // un point qui était loin de la peau et a peu bougé l'est encore (la distance ne change pas plus vite que la position ; +5 mm : la chair bouge aussi) — le dos de la main, surtout
         const mv = Math.hypot(_hr.p.x - M.P[k * 3], _hr.p.y - M.P[k * 3 + 1], _hr.p.z - M.P[k * 3 + 2]), frais = M.it - M.T[k] <= 8;
         if (frais && M.D[k] - mv - 0.005 > need + 0.003) { D[o] = 1; continue; }

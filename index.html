@@ -1369,6 +1369,19 @@ function rigidHandProxy() {
     const key = Math.round(W.x / e.vox) + ',' + Math.round(W.y / e.vox) + ',' + Math.round(W.z / e.vox);
     if (!e.cells.has(key)) { const q = W.clone(); q.i = i; e.cells.set(key, q); }
   }
+  // PULPE réelle de l'index (bout du doigt, côté paume) : le sommet de la dernière phalange le plus côté paume parmi ceux du dernier quart
+  // de sa longueur. Le contact « bout du doigt » visait un point à 21 mm de l'articulation, sur l'axe ; le vrai bout est à 28-29 mm et la
+  // pulpe 6-7 mm côté paume (mesuré) : l'index s'enfonçait de 5 à 7 mm dans la mâchoire, le nez, l'oreille.
+  for (const hk of ['l', 'r']) {
+    const e = out[hk].Index && out[hk].Index[2], h = out[hk].Hand; if (!e || !h) continue;
+    const hp = h.raw.getWorldPosition(new THREE.Vector3()), nm = (n) => H.getRawBoneNode((hk === 'l' ? 'left' : 'right') + n).getWorldPosition(new THREE.Vector3());
+    const F = nm('MiddleProximal').sub(hp).normalize(), T = nm('IndexProximal').sub(nm('LittleProximal')); T.addScaledVector(F, -T.dot(F)).normalize();
+    const N = new THREE.Vector3().crossVectors(F, T).normalize(); if (hk === 'l') N.negate();
+    const j = e.raw.getWorldPosition(new THREE.Vector3()), pts = [...e.cells.values()];
+    const ax = pts.reduce((m, p) => (p.distanceTo(j) > m.distanceTo(j) ? p : m), j).clone().sub(j), L = ax.length(); ax.normalize();
+    let best = -1e9, bk = -1; pts.forEach((p, k) => { const v = p.clone().sub(j), al = v.dot(ax); if (al < 0.7 * L) return; const sc = v.dot(N); if (sc > best) { best = sc; bk = k; } });
+    out[hk].pad = bk;                                                     // indice dans la liste des sommets de la dernière phalange de l'index
+  }
   const B = corps.bindMatrix;
   for (const e of ent.values()) {
     const pts = [...e.cells.values()], n = pts.length; e.n = n; e.idx = Int32Array.from(pts, (p) => p.i);
@@ -5906,11 +5919,13 @@ const FOOTLOC = { r: null };
 const SEAT_KNEE = { hips: [-0.15, 0, 0], spine: [0.55, 0, 0.1], chest: [0.35, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.2], lLowLeg: [0.05, 0, 0], rUpLeg: [-2.05, 0, 0.3], rLowLeg: [2.2, 0, 0] };   // assise, genou droit relevé, pied à plat
 const SEAT_K = { hips: [-0.15, 0, 0], spine: [0.45, 0, 0.08], chest: [0.3, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.28], lLowLeg: [0.05, 0, 0], rUpLeg: [-1.55, 0, 0.28], rLowLeg: [0.05, 0, 0] };   // assise au sol, jambes devant un peu ouvertes   // axes locaux du pied (orteils, plante), mesurés une fois debout
 const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, plan de la caresse [axeA, axeB], pôle du coude]
-  joue: ['head', [0.05, 0.0, 0.055], [1, 2], [0.6, -1, 0]], menton: ['head', [0.0, -0.05, 0.10], [0, 2], [0.6, -1, 0.2]], levres: ['head', [0.0, -0.028, 0.115], [0, 1], [0.5, -1, 0.1]],
-  cou: ['head', [0.04, -0.10, 0.02], [1, 2], [0.8, -1, -0.2]], nuque: ['head', [0.02, -0.07, -0.12], [0, 1], [0.8, -1, -0.5]], cheveux: ['head', [0.055, 0.10, -0.01], [1, 2], [1, 0.1, -0.2]],
-  epaule: ['sh', [0.12, 0.03, 0.05], [0, 2], [0.6, -1, 0.4]], soussein: ['sh', [-0.10, -0.245, 0.175], [0, 2], [1, -1, 0.2], { fdir: [0.15, 0.25, 1] }],
+  joue: ['head', [0.05, 0.0, 0.055], [1, 2], [0.6, -1, 0], { fdir: [0.15, 1, 0.1] }], menton: ['head', [0.0, -0.05, 0.10], [0, 2], [0.6, -1, 0.2]], levres: ['head', [0.0, -0.028, 0.115], [0, 1], [0.5, -1, 0.1]],
+  // cou : l'extérieur est latéral-avant (la direction du décalage, surtout vers le bas, menait sous la clavicule)
+  cou: ['head', [0.04, -0.10, 0.02], [1, 2], [0.8, -1, -0.2], { out: [1, 0.15, 0.55] }], nuque: ['head', [0.02, -0.07, -0.12], [0, 1], [0.8, -1, -0.5]], cheveux: ['head', [0.055, 0.10, -0.01], [1, 2], [1, 0.1, -0.2]],
+  // épaule : massée par la main OPPOSÉE, qui croise devant le buste (une main n'atteint pas sa propre épaule sans enfoncer le pouce dedans : −40/−60 mm, mesuré)
+  epaule: ['sh', [-0.12, 0.03, 0.05], [0, 2], [0.4, -0.6, 1], { hand: 'r' }], soussein: ['sh', [-0.10, -0.245, 0.175], [0, 2], [1, -1, 0.2], { fdir: [0.15, 0.25, 1] }],
   poitrine: ['sh', [-0.11, -0.178, 0.275], [0, 1], [1, -0.8, 0]], ventre: ['hips', [0.03, 0.15, 0.13], [0, 1], [1, -0.6, 0]],
-  taille: ['hips', [0.15, 0.10, 0.0], [1, 2], [1, -0.2, -0.6]], hanche: ['hips', [0.175, 0.0, 0.02], [1, 2], [1, -0.2, -0.6]], fesse: ['hips', [0.10, -0.06, -0.15], [0, 1], [1, -0.3, -1], { lean: 0.4 }],
+  taille: ['hips', [0.15, 0.10, 0.0], [1, 2], [1, -0.2, -0.6]], hanche: ['hips', [0.175, 0.0, 0.02], [1, 2], [1, -0.2, -0.6]], fesse: ['hips', [0.155, -0.05, -0.19], [0, 1], [1, -0.3, -1], { lean: 0.4 }],
   cuisse: ['hips', [0.22, -0.20, 0.09], [1, 2], [1, -0.5, 0], { lean: 0.9 }], cheville: ['chvD', [0.03, 0.03, -0.01], [0, 1], [1, -0.6, -0.6], { hand: 'r', grip: 1 }],
   // pied (dessus) : Meissner + Pacini très denses, top-3 des zones chatouilleuses (gargalesis) — accroupie comme pour la cheville
   pied: ['chvD', [0.04, -0.08, 0.03], [0, 2], [1, -0.6, -0.6], { hand: 'r', crouch: 1, tip: 1, out: [1, 0.3, 0.3] }],   // cou-de-pied externe, accroupie, BOUT DES DOIGTS : en squat profond le mollet frôle le cou-de-pied — pas la place d'une paume (vérifié : elle remontait sur le mollet) ; un humain y passe les doigts ; out = direction d'extérieur d'auteur (la règle « loin des hanches » pointerait vers le bas)
@@ -5922,12 +5937,17 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
   dos: ['hips', [0.08, 0.24, -0.135], [0, 1], [1, -0.4, -1]],                          // milieu du dos : la main passe derrière, plus haut que les reins
   aine: ['hips', [0.105, -0.07, 0.1], [0, 1], [1, -0.3, 0.2], { out: [0.35, -0.45, 1] }],   // pli de l'aine (entre la cuisse et le ventre, sur le côté)   // intérieur de la cuisse : assise au sol, jambes un peu ouvertes, main droite à mi-cuisse   // la plante regarde vers la GAUCHE : c'est la main gauche qui la touche, la droite tient le pied
   // aisselle : nerf intercostobrachial, peau fine, zone chatouilleuse n°1 — la main droite croise vers l'aisselle GAUCHE, le bras gauche se lève (main derrière la tête) pour l'exposer
-  aisselle: ['sh', [-0.13, -0.045, 0.02], [1, 2], [0.6, -1, 0.3], { hand: 'r', raise: 1 }],
+  // aisselle et fesse recalées sur CE corps (sculpté plus fort que celui pour lequel les décalages avaient été écrits) : les anciens points
+  // tombaient 4,4 et 7,9 cm DEDANS, la peau « la plus proche » sautait (sillon fessier, face interne du bras) — main à −33/−40 mm (mesuré, 29/11)
+  aisselle: ['sh', [-0.25, -0.095, 0.03], [1, 2], [0.6, -1, 0.3], { hand: 'r', raise: 1 }],
   genou: ['hips', [0.11, -0.40, 0.13], [0, 1], [1, -0.5, 0], { lean: 1.8 }],
   bras: ['sh', [-0.2, -0.2, 0.13], [1, 2], [1, -0.8, 0.2]],
   // zones fines du visage : contact du BOUT DE L'INDEX (tip), pas de la paume
-  oeil: ['head', [0.028, 0.025, 0.105], [0, 1], [0.6, -1, 0.1], { tip: 1 }], nez: ['head', [0.0, -0.002, 0.125], [0, 1], [0.5, -1, 0.1], { tip: 1 }],
-  oreille: ['head', [0.085, 0.038, -0.001], [0, 1], [0.8, -1, -0.2], { tip: 1 }], machoire: ['head', [0.045, -0.045, 0.06], [1, 2], [0.6, -1, 0], { tip: 1 }],
+  // œil, nez : coude levé vers l'avant (pôle relevé) — coude en bas, la main remontait de sous la poitrine et la paume se posait DEDANS (−30 mm, mesuré)
+  oeil: ['head', [0.028, 0.025, 0.105], [0, 1], [1, -0.4, 0.6], { tip: 1 }], nez: ['head', [0.0, -0.002, 0.125], [0, 1], [1, -0.4, 0.6], { tip: 1 }],
+  // mâchoire recalée sur CE visage (profil sondé : le bord de la mâchoire est à 1 cm sous l'os de la tête, pas 4,5 — l'ancien point flottait sous le menton,
+  // l'index touchait la gorge et la main restait sur le haut de la poitrine) ; coude levé vers l'avant (l'avant-bras ne remonte plus le long des seins)
+  oreille: ['head', [0.085, 0.038, -0.001], [0, 1], [0.8, -1, -0.2], { tip: 1 }], machoire: ['head', [0.05, -0.012, 0.065], [1, 2], [1, -0.4, 0.6], { tip: 1 }],
   front: ['head', [0.01, 0.075, 0.105], [0, 1], [0.6, -1, 0]], tempe: ['head', [0.055, 0.045, 0.05], [0, 1], [0.8, -1, -0.1]],
   crane: ['head', [0.01, 0.12, 0.01], [0, 2], [1, -0.6, -0.3]],
   reins: ['hips', [0.06, 0.13, -0.145], [0, 1], [1, -0.4, -1]],                       // bas du dos : la main passe derrière
@@ -6020,6 +6040,9 @@ function touchDef(zone, style, hand, force) {
     def[h2 + 'Pole'] = Z[3]; def[h2 + 'Hand'] = [[0, 'open'], [0.7, shape], [dur - 1.2, 'open']];
   }
   if (/^(avbL|poigL|mainL|cdL)$/.test(Z[0])) def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'hips', [-0.14, 0.26, 0.30]], [dur - 1.2, 'hips', [-0.14, 0.26, 0.30]], [dur, 'sh', [0.2, -0.4, 0.05]]];   // le bras gauche se présente devant le buste, décollé du ventre
+  if (Z[0] === 'cdL') {                                                      // COUDE : avant-bras levé, main vers le menton, coude PORTÉ EN AVANT de la poitrine — présenté comme l'avant-bras
+    // (le long du buste), la main droite devait traverser les seins pour l'atteindre : doigts à −40/−60 mm, mesuré
+    def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'sh', [-0.04, 0.12, 0.33]], [dur - 1.2, 'sh', [-0.04, 0.12, 0.33]], [dur, 'sh', [0.2, -0.4, 0.05]]]; def.lPole = [1, -1, 0.35]; }
   lastTouch = { zone, style, t: Date.now(), ...sense };
   if (sense.douleur > 0.15) def.flinch = { t: 0.95, amp: Math.min(1, 0.25 + sense.douleur) };   // plus ça fait mal, plus le sursaut est fort
   if (St.impact) {                                                           // IMPACT (fessée, claque) : la main part en arrière, frappe VITE, repart — et la chair encaisse le choc
@@ -6233,6 +6256,9 @@ function applyLib(def, gt, w, b) {
       else if (def.touchAnchor === 'cuD') zref.addScaledVector(_bf.cuN, 0.01);
       else if (def.touchAnchor === 'mlD') zref.addScaledVector(_bf.mlN, 0.01);
       else if (to) zref.addScaledVector(hz ? _bf.hX : _bf.X, to[0] * side).addScaledVector(hz ? _bf.hY : _bf.Y, to[1]).addScaledVector(hz ? _bf.hZ : _bf.Z, to[2]);
+      if (window.__zsDbg && def._zsT0 !== def) { def._zsT0 = def;                   // diagnostic : où tombe le point de zone d'auteur (dedans ? quelle peau ?)
+        const zq = {}, ex = def.touchXB ? 3 : (hk === 'l' ? 1 : 2), dz = surfSigned(zref, ex, zq, 0.25), a = _bf.anc[def.touchAnchor] || _bf.anc.sh;
+        window.__zsDbg.push({ hk, zone: def.touchZone, auteur_mm: dz == null ? null : Math.round(dz * 1000), zref: zref.toArray(), anc: a.toArray(), side, X: (hz ? _bf.hX : _bf.X).toArray(), Y: (hz ? _bf.hY : _bf.Y).toArray(), Z: (hz ? _bf.hZ : _bf.Z).toArray() }); }
       let found;
       const glide = def.touchGlide;                                           // caresse/frottement : l'ancre GLISSE sur la peau (jamais de verrou — il tuerait le mouvement)
       if (!glide && ZL && ZL.key === zkey && ZL.ref && ZL.ref.distanceTo(zref) < 0.14) { lockPoint(ZL, zo); found = true; }   // l'ancre est posée ET toujours près de la référence : le bras vise LE MÊME point de peau qu'elle
@@ -6544,6 +6570,10 @@ function surfSetup() {
     for (let v = 0; v < (SURF.h ? SURF.h.n0 : SURF.nv); v++) { let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (SURF.jw[v * 4 + k] > bw) { bw = SURF.jw[v * 4 + k]; bi = SURF.ji[v * 4 + k]; } vp[v] = partOf(d.bones[bi]); }
     SURF.part = new Uint8Array(SURF.idx.length / 3);
     for (let t = 0; t < SURF.part.length; t++) { const a = vp[SURF.idx[t * 3]], b = vp[SURF.idx[t * 3 + 1]], c = vp[SURF.idx[t * 3 + 2]]; SURF.part[t] = a === b || a === c ? a : b === c ? b : a; }
+    { // bord du trou laissé par un bras exclu (bit 1 : bras gauche, bit 2 : bras droit) — près de ce bord, le dedans/dehors n'a plus de sens
+      const vpart = [new Uint8Array(SURF.nv), new Uint8Array(SURF.nv)]; for (let t = 0; t < SURF.part.length; t++) { const p = SURF.part[t]; if (p) for (let j = 0; j < 3; j++) vpart[p - 1][SURF.idx[t * 3 + j]] = 1; }
+      SURF.bord = new Uint8Array(SURF.part.length);
+      for (let t = 0; t < SURF.part.length; t++) for (const p of [1, 2]) if (SURF.part[t] !== p) for (let j = 0; j < 3; j++) if (vpart[p - 1][SURF.idx[t * 3 + j]]) { SURF.bord[t] |= p; break; } }
     const _tbIds = new Map(); SURF.tb = new Int16Array(SURF.part.length); for (let t = 0; t < SURF.tb.length; t++) { const v = SURF.idx[t * 3]; let bw = -1, bi = 0; for (let k = 0; k < 4; k++) if (SURF.jw[v * 4 + k] > bw) { bw = SURF.jw[v * 4 + k]; bi = SURF.ji[v * 4 + k]; } const nm = v >= (SURF.h ? SURF.h.n0 : SURF.nv) ? (d.tete.bones[bi] || '') : (d.bones[bi] || ''); let id = _tbIds.get(nm); if (id === undefined) _tbIds.set(nm, id = _tbIds.size); SURF.tb[t] = id; }   /* os dominant de chaque triangle, identifié par son NOM (les deux maillages, corps et tête, ont leur propre numérotation) */
     SURF.geo = new THREE.BufferGeometry(); SURF.geo.setAttribute('position', new THREE.BufferAttribute(SURF.pos, 3)); SURF.geo.setIndex(new THREE.BufferAttribute(SURF.idx, 1));
     SURF.pos.set(SURF.rest);
@@ -6652,6 +6682,9 @@ function surfSigned(p, excl, out, maxd) {
     N.set(0, 0, 0); if (L) for (const k of L) N.add(_sgnFace(k, _sgn.m)); else _sgnFace(t, N); N.normalize();
   } else { const v = w.x >= 1 - e ? I[t * 3] : w.y >= 1 - e ? I[t * 3 + 1] : I[t * 3 + 2]; N.fromArray(SURF.nor, v * 3).normalize(); }   // sur un sommet : sa normale (somme des faces)
   const s = (p.x - o.point.x) * N.x + (p.y - o.point.y) * N.y + (p.z - o.point.z) * N.z;
+  // au bord du trou d'un bras exclu (épaule, aisselle, flanc), un point « dedans » à plus de 8 mm est presque toujours dans SON PROPRE bras,
+  // que la surface ne voit pas : vu, pouce à 5 cm à côté de la taille, contre le bras, compté « 51 mm dedans ». Compté dehors.
+  if (s < 0 && excl && SURF.bord && !window.__noBord && (SURF.bord[t] & (excl === 3 ? 3 : excl)) && Math.abs(d) > 0.008) return Math.abs(d);
   return s < 0 ? -Math.abs(d) : Math.abs(d);
 }
 window.__surfSigned = surfSigned;
@@ -6751,6 +6784,8 @@ function rawPalmFrame(b, hk, F, N2) {
 function tipPoint(b, hk, hand, P, N) {                 // bout de l'index (la pulpe du doigt est du côté de la paume)
   const set = b.hand && b.hand[hk], ch = set && set.Index; if (!ch || !ch.length) return false;
   if (!rawPalmFrame(b, hk, _hs.T, N)) return false;                                      // N = paume, dans l'espace affiché
+  const HR = body.handRig && body.handRig[hk], e = HR && HR.Index && HR.Index[2];
+  if (e && HR.pad >= 0 && !window.__noPad) { rigMats(e); rigVert(e, HR.pad, P); return true; }   // la VRAIE pulpe (sommet de la peau), pas un point sur l'axe
   const last = ch[ch.length - 1], prev = ch.length > 1 ? ch[ch.length - 2] : hand;
   wpos(last, _hs.P2); wpos(prev, _hs.P3);
   P.copy(_hs.P2).sub(_hs.P3).normalize().multiplyScalar(0.021).add(_hs.P2);
@@ -6864,7 +6899,8 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
   // doigts les replie ensuite jusqu'au contact.
   // Le pouce aussi, mesuré LEVÉ (la pose où son contrôleur l'écarte le plus du corps).
   const set = b.hand && b.hand[hk], F5 = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], keepF = !tip && set && F5.every((f) => set[f] && set[f].length);
-  const es = tip ? [HR.Hand, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : keepF ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : [HR.Hand];
+  // en bout de doigt, l'index compte aussi (sauf sa pulpe, le pivot) : sinon il se couchait sur la peau en s'y enfonçant de 4 à 7 mm (mâchoire, nez)
+  const es = tip ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : keepF ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : [HR.Hand];
   const FQ = _pr.FQ || (_pr.FQ = []); let nq = 0;
   if (keepF) { const sg = hk === 'r' ? -1 : 1; for (const f of F5) { for (const j of set[f]) { (FQ[nq] || (FQ[nq] = new THREE.Quaternion())).copy(j.quaternion); nq++; }
     if (f === 'Thumb') { const t0 = set.Thumb[0]; t0.rotation.x = 0.55; t0.rotation.z = 0; t0.rotation.y = 0; t0.updateWorldMatrix(false, true); }   // = freeT(0,55) du contrôleur du pouce
@@ -6885,7 +6921,7 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
         if (dc === null || dc - g.R > need + 0.003) for (const k of g.k) loin[k] = 1; }
       for (let k = 0; k < e.n; k++, o++) {
         rigVert(e, k, _hr.p); P[o * 3] = _hr.p.x; P[o * 3 + 1] = _hr.p.y; P[o * 3 + 2] = _hr.p.z; _pr.c.add(_hr.p);
-        if (loin[k] || (doigt && (k & 1))) { D[o] = 1; continue; }                // doigts : un sommet sur deux suffit ici (le contrôleur des doigts fait le travail fin ensuite)
+        if (loin[k] || (doigt && (k & 1)) || (tip && pass >= 0 && _hr.p.distanceToSquared(_pr.piv) < 0.000064)) { D[o] = 1; continue; }   // (bout de doigt : la pulpe, à moins de 8 mm du pivot, est LE contact voulu)                // doigts : un sommet sur deux suffit ici (le contrôleur des doigts fait le travail fin ensuite)
         // un point qui était loin de la peau et a peu bougé l'est encore (la distance ne change pas plus vite que la position ; +5 mm : la chair bouge aussi) — le dos de la main, surtout
         const mv = Math.hypot(_hr.p.x - M.P[k * 3], _hr.p.y - M.P[k * 3 + 1], _hr.p.z - M.P[k * 3 + 2]), frais = M.it - M.T[k] <= 8;
         if (frais && M.D[k] - mv - 0.005 > need + 0.003) { D[o] = 1; continue; }

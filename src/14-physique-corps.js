@@ -614,11 +614,13 @@ const FOOTLOC = { r: null };
 const SEAT_KNEE = { hips: [-0.15, 0, 0], spine: [0.55, 0, 0.1], chest: [0.35, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.2], lLowLeg: [0.05, 0, 0], rUpLeg: [-2.05, 0, 0.3], rLowLeg: [2.2, 0, 0] };   // assise, genou droit relevé, pied à plat
 const SEAT_K = { hips: [-0.15, 0, 0], spine: [0.45, 0, 0.08], chest: [0.3, 0, 0.12], neck: [-0.25, 0, 0], lUpLeg: [-1.55, 0, -0.28], lLowLeg: [0.05, 0, 0], rUpLeg: [-1.55, 0, 0.28], rLowLeg: [0.05, 0, 0] };   // assise au sol, jambes devant un peu ouvertes   // axes locaux du pied (orteils, plante), mesurés une fois debout
 const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, plan de la caresse [axeA, axeB], pôle du coude]
-  joue: ['head', [0.05, 0.0, 0.055], [1, 2], [0.6, -1, 0]], menton: ['head', [0.0, -0.05, 0.10], [0, 2], [0.6, -1, 0.2]], levres: ['head', [0.0, -0.028, 0.115], [0, 1], [0.5, -1, 0.1]],
-  cou: ['head', [0.04, -0.10, 0.02], [1, 2], [0.8, -1, -0.2]], nuque: ['head', [0.02, -0.07, -0.12], [0, 1], [0.8, -1, -0.5]], cheveux: ['head', [0.055, 0.10, -0.01], [1, 2], [1, 0.1, -0.2]],
-  epaule: ['sh', [0.12, 0.03, 0.05], [0, 2], [0.6, -1, 0.4]], soussein: ['sh', [-0.10, -0.245, 0.175], [0, 2], [1, -1, 0.2], { fdir: [0.15, 0.25, 1] }],
+  joue: ['head', [0.05, 0.0, 0.055], [1, 2], [0.6, -1, 0], { fdir: [0.15, 1, 0.1] }], menton: ['head', [0.0, -0.05, 0.10], [0, 2], [0.6, -1, 0.2]], levres: ['head', [0.0, -0.028, 0.115], [0, 1], [0.5, -1, 0.1]],
+  // cou : l'extérieur est latéral-avant (la direction du décalage, surtout vers le bas, menait sous la clavicule)
+  cou: ['head', [0.04, -0.10, 0.02], [1, 2], [0.8, -1, -0.2], { out: [1, 0.15, 0.55] }], nuque: ['head', [0.02, -0.07, -0.12], [0, 1], [0.8, -1, -0.5]], cheveux: ['head', [0.055, 0.10, -0.01], [1, 2], [1, 0.1, -0.2]],
+  // épaule : massée par la main OPPOSÉE, qui croise devant le buste (une main n'atteint pas sa propre épaule sans enfoncer le pouce dedans : −40/−60 mm, mesuré)
+  epaule: ['sh', [-0.12, 0.03, 0.05], [0, 2], [0.4, -0.6, 1], { hand: 'r' }], soussein: ['sh', [-0.10, -0.245, 0.175], [0, 2], [1, -1, 0.2], { fdir: [0.15, 0.25, 1] }],
   poitrine: ['sh', [-0.11, -0.178, 0.275], [0, 1], [1, -0.8, 0]], ventre: ['hips', [0.03, 0.15, 0.13], [0, 1], [1, -0.6, 0]],
-  taille: ['hips', [0.15, 0.10, 0.0], [1, 2], [1, -0.2, -0.6]], hanche: ['hips', [0.175, 0.0, 0.02], [1, 2], [1, -0.2, -0.6]], fesse: ['hips', [0.10, -0.06, -0.15], [0, 1], [1, -0.3, -1], { lean: 0.4 }],
+  taille: ['hips', [0.15, 0.10, 0.0], [1, 2], [1, -0.2, -0.6]], hanche: ['hips', [0.175, 0.0, 0.02], [1, 2], [1, -0.2, -0.6]], fesse: ['hips', [0.155, -0.05, -0.19], [0, 1], [1, -0.3, -1], { lean: 0.4 }],
   cuisse: ['hips', [0.22, -0.20, 0.09], [1, 2], [1, -0.5, 0], { lean: 0.9 }], cheville: ['chvD', [0.03, 0.03, -0.01], [0, 1], [1, -0.6, -0.6], { hand: 'r', grip: 1 }],
   // pied (dessus) : Meissner + Pacini très denses, top-3 des zones chatouilleuses (gargalesis) — accroupie comme pour la cheville
   pied: ['chvD', [0.04, -0.08, 0.03], [0, 2], [1, -0.6, -0.6], { hand: 'r', crouch: 1, tip: 1, out: [1, 0.3, 0.3] }],   // cou-de-pied externe, accroupie, BOUT DES DOIGTS : en squat profond le mollet frôle le cou-de-pied — pas la place d'une paume (vérifié : elle remontait sur le mollet) ; un humain y passe les doigts ; out = direction d'extérieur d'auteur (la règle « loin des hanches » pointerait vers le bas)
@@ -630,12 +632,17 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
   dos: ['hips', [0.08, 0.24, -0.135], [0, 1], [1, -0.4, -1]],                          // milieu du dos : la main passe derrière, plus haut que les reins
   aine: ['hips', [0.105, -0.07, 0.1], [0, 1], [1, -0.3, 0.2], { out: [0.35, -0.45, 1] }],   // pli de l'aine (entre la cuisse et le ventre, sur le côté)   // intérieur de la cuisse : assise au sol, jambes un peu ouvertes, main droite à mi-cuisse   // la plante regarde vers la GAUCHE : c'est la main gauche qui la touche, la droite tient le pied
   // aisselle : nerf intercostobrachial, peau fine, zone chatouilleuse n°1 — la main droite croise vers l'aisselle GAUCHE, le bras gauche se lève (main derrière la tête) pour l'exposer
-  aisselle: ['sh', [-0.13, -0.045, 0.02], [1, 2], [0.6, -1, 0.3], { hand: 'r', raise: 1 }],
+  // aisselle et fesse recalées sur CE corps (sculpté plus fort que celui pour lequel les décalages avaient été écrits) : les anciens points
+  // tombaient 4,4 et 7,9 cm DEDANS, la peau « la plus proche » sautait (sillon fessier, face interne du bras) — main à −33/−40 mm (mesuré, 29/11)
+  aisselle: ['sh', [-0.25, -0.095, 0.03], [1, 2], [0.6, -1, 0.3], { hand: 'r', raise: 1 }],
   genou: ['hips', [0.11, -0.40, 0.13], [0, 1], [1, -0.5, 0], { lean: 1.8 }],
   bras: ['sh', [-0.2, -0.2, 0.13], [1, 2], [1, -0.8, 0.2]],
   // zones fines du visage : contact du BOUT DE L'INDEX (tip), pas de la paume
-  oeil: ['head', [0.028, 0.025, 0.105], [0, 1], [0.6, -1, 0.1], { tip: 1 }], nez: ['head', [0.0, -0.002, 0.125], [0, 1], [0.5, -1, 0.1], { tip: 1 }],
-  oreille: ['head', [0.085, 0.038, -0.001], [0, 1], [0.8, -1, -0.2], { tip: 1 }], machoire: ['head', [0.045, -0.045, 0.06], [1, 2], [0.6, -1, 0], { tip: 1 }],
+  // œil, nez : coude levé vers l'avant (pôle relevé) — coude en bas, la main remontait de sous la poitrine et la paume se posait DEDANS (−30 mm, mesuré)
+  oeil: ['head', [0.028, 0.025, 0.105], [0, 1], [1, -0.4, 0.6], { tip: 1 }], nez: ['head', [0.0, -0.002, 0.125], [0, 1], [1, -0.4, 0.6], { tip: 1 }],
+  // mâchoire recalée sur CE visage (profil sondé : le bord de la mâchoire est à 1 cm sous l'os de la tête, pas 4,5 — l'ancien point flottait sous le menton,
+  // l'index touchait la gorge et la main restait sur le haut de la poitrine) ; coude levé vers l'avant (l'avant-bras ne remonte plus le long des seins)
+  oreille: ['head', [0.085, 0.038, -0.001], [0, 1], [0.8, -1, -0.2], { tip: 1 }], machoire: ['head', [0.05, -0.012, 0.065], [1, 2], [1, -0.4, 0.6], { tip: 1 }],
   front: ['head', [0.01, 0.075, 0.105], [0, 1], [0.6, -1, 0]], tempe: ['head', [0.055, 0.045, 0.05], [0, 1], [0.8, -1, -0.1]],
   crane: ['head', [0.01, 0.12, 0.01], [0, 2], [1, -0.6, -0.3]],
   reins: ['hips', [0.06, 0.13, -0.145], [0, 1], [1, -0.4, -1]],                       // bas du dos : la main passe derrière
@@ -728,6 +735,9 @@ function touchDef(zone, style, hand, force) {
     def[h2 + 'Pole'] = Z[3]; def[h2 + 'Hand'] = [[0, 'open'], [0.7, shape], [dur - 1.2, 'open']];
   }
   if (/^(avbL|poigL|mainL|cdL)$/.test(Z[0])) def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'hips', [-0.14, 0.26, 0.30]], [dur - 1.2, 'hips', [-0.14, 0.26, 0.30]], [dur, 'sh', [0.2, -0.4, 0.05]]];   // le bras gauche se présente devant le buste, décollé du ventre
+  if (Z[0] === 'cdL') {                                                      // COUDE : avant-bras levé, main vers le menton, coude PORTÉ EN AVANT de la poitrine — présenté comme l'avant-bras
+    // (le long du buste), la main droite devait traverser les seins pour l'atteindre : doigts à −40/−60 mm, mesuré
+    def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'sh', [-0.04, 0.12, 0.33]], [dur - 1.2, 'sh', [-0.04, 0.12, 0.33]], [dur, 'sh', [0.2, -0.4, 0.05]]]; def.lPole = [1, -1, 0.35]; }
   lastTouch = { zone, style, t: Date.now(), ...sense };
   if (sense.douleur > 0.15) def.flinch = { t: 0.95, amp: Math.min(1, 0.25 + sense.douleur) };   // plus ça fait mal, plus le sursaut est fort
   if (St.impact) {                                                           // IMPACT (fessée, claque) : la main part en arrière, frappe VITE, repart — et la chair encaisse le choc
@@ -941,6 +951,9 @@ function applyLib(def, gt, w, b) {
       else if (def.touchAnchor === 'cuD') zref.addScaledVector(_bf.cuN, 0.01);
       else if (def.touchAnchor === 'mlD') zref.addScaledVector(_bf.mlN, 0.01);
       else if (to) zref.addScaledVector(hz ? _bf.hX : _bf.X, to[0] * side).addScaledVector(hz ? _bf.hY : _bf.Y, to[1]).addScaledVector(hz ? _bf.hZ : _bf.Z, to[2]);
+      if (window.__zsDbg && def._zsT0 !== def) { def._zsT0 = def;                   // diagnostic : où tombe le point de zone d'auteur (dedans ? quelle peau ?)
+        const zq = {}, ex = def.touchXB ? 3 : (hk === 'l' ? 1 : 2), dz = surfSigned(zref, ex, zq, 0.25), a = _bf.anc[def.touchAnchor] || _bf.anc.sh;
+        window.__zsDbg.push({ hk, zone: def.touchZone, auteur_mm: dz == null ? null : Math.round(dz * 1000), zref: zref.toArray(), anc: a.toArray(), side, X: (hz ? _bf.hX : _bf.X).toArray(), Y: (hz ? _bf.hY : _bf.Y).toArray(), Z: (hz ? _bf.hZ : _bf.Z).toArray() }); }
       let found;
       const glide = def.touchGlide;                                           // caresse/frottement : l'ancre GLISSE sur la peau (jamais de verrou — il tuerait le mouvement)
       if (!glide && ZL && ZL.key === zkey && ZL.ref && ZL.ref.distanceTo(zref) < 0.14) { lockPoint(ZL, zo); found = true; }   // l'ancre est posée ET toujours près de la référence : le bras vise LE MÊME point de peau qu'elle

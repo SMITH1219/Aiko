@@ -504,6 +504,19 @@ function rigidHandProxy() {
     const key = Math.round(W.x / e.vox) + ',' + Math.round(W.y / e.vox) + ',' + Math.round(W.z / e.vox);
     if (!e.cells.has(key)) { const q = W.clone(); q.i = i; e.cells.set(key, q); }
   }
+  // PULPE réelle de l'index (bout du doigt, côté paume) : le sommet de la dernière phalange le plus côté paume parmi ceux du dernier quart
+  // de sa longueur. Le contact « bout du doigt » visait un point à 21 mm de l'articulation, sur l'axe ; le vrai bout est à 28-29 mm et la
+  // pulpe 6-7 mm côté paume (mesuré) : l'index s'enfonçait de 5 à 7 mm dans la mâchoire, le nez, l'oreille.
+  for (const hk of ['l', 'r']) {
+    const e = out[hk].Index && out[hk].Index[2], h = out[hk].Hand; if (!e || !h) continue;
+    const hp = h.raw.getWorldPosition(new THREE.Vector3()), nm = (n) => H.getRawBoneNode((hk === 'l' ? 'left' : 'right') + n).getWorldPosition(new THREE.Vector3());
+    const F = nm('MiddleProximal').sub(hp).normalize(), T = nm('IndexProximal').sub(nm('LittleProximal')); T.addScaledVector(F, -T.dot(F)).normalize();
+    const N = new THREE.Vector3().crossVectors(F, T).normalize(); if (hk === 'l') N.negate();
+    const j = e.raw.getWorldPosition(new THREE.Vector3()), pts = [...e.cells.values()];
+    const ax = pts.reduce((m, p) => (p.distanceTo(j) > m.distanceTo(j) ? p : m), j).clone().sub(j), L = ax.length(); ax.normalize();
+    let best = -1e9, bk = -1; pts.forEach((p, k) => { const v = p.clone().sub(j), al = v.dot(ax); if (al < 0.7 * L) return; const sc = v.dot(N); if (sc > best) { best = sc; bk = k; } });
+    out[hk].pad = bk;                                                     // indice dans la liste des sommets de la dernière phalange de l'index
+  }
   const B = corps.bindMatrix;
   for (const e of ent.values()) {
     const pts = [...e.cells.values()], n = pts.length; e.n = n; e.idx = Int32Array.from(pts, (p) => p.i);
