@@ -478,6 +478,52 @@ function handPoints() {
   out.NB = voisinsFins(P, region, [...out.L, ...out.R], 0.015);
   return out;
 }
+/* Main en COLLISIONNEURS par os (recette des jeux et de la VR : un collisionneur par phalange, collé à son os et ajusté au maillage — Meta
+   Interaction SDK, « bone proxy colliders ») : ici de VRAIS sommets de la peau, regroupés par l'os qui les porte, et recalculés avec la même
+   formule que la carte graphique (mélange des os, poids compris) — un mélange rigide par os se trompait de 4 à 6 mm aux articulations pliées
+   (mesuré). Un essai de repli se teste en quelques multiplications, sans re-skinner tout le maillage. Mesuré : bout des doigts 28-29 mm
+   au-delà de la dernière articulation, rayon 7-11 mm — l'ancien modèle (pulpe à 21 mm, rayon 2 mm) ne voyait pas le vrai bout du doigt. */
+function rigidHandProxy() {
+  let corps = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') corps = o; });
+  if (!corps || !corps.skeleton) return null;
+  try { vrm.humanoid.update(); } catch (_) {}
+  rig.updateMatrixWorld(true); corps.updateWorldMatrix(true, false);
+  const H = vrm.humanoid, BS = corps.skeleton.bones, ent = new Map(), out = { l: {}, r: {}, mesh: corps };
+  const J = { Thumb: ['Metacarpal', 'Proximal', 'Distal'], Index: ['Proximal', 'Intermediate', 'Distal'], Middle: ['Proximal', 'Intermediate', 'Distal'], Ring: ['Proximal', 'Intermediate', 'Distal'], Little: ['Proximal', 'Intermediate', 'Distal'] };
+  for (const [S, hk] of [['left', 'l'], ['right', 'r']]) {
+    const add = (name, vox) => { const raw = H.getRawBoneNode(name), i = raw ? BS.indexOf(raw) : -1; if (i < 0) return null;
+      const e = { name, raw, bone: i, vox, cells: new Map() }; ent.set(i, e); return e; };
+    for (const f in J) out[hk][f] = J[f].map((j) => add(S + f + j, 0.0065)).filter(Boolean);
+    out[hk].Hand = add(S + 'Hand', 0.014);          // toute la main (paume ET dos : le dos peut buter, vu — main sous le menton, dos dans le cou)
+  }
+  const P = corps.geometry.attributes.position, SI = corps.geometry.attributes.skinIndex, SW = corps.geometry.attributes.skinWeight, W = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    let bw = 0, bj = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bj = SI.getComponent(i, k); } }
+    const e = ent.get(bj); if (!e) continue;
+    corps.getVertexPosition(i, W).applyMatrix4(corps.matrixWorld);
+    const key = Math.round(W.x / e.vox) + ',' + Math.round(W.y / e.vox) + ',' + Math.round(W.z / e.vox);
+    if (!e.cells.has(key)) { const q = W.clone(); q.i = i; e.cells.set(key, q); }
+  }
+  const B = corps.bindMatrix;
+  for (const e of ent.values()) {
+    const pts = [...e.cells.values()], n = pts.length; e.n = n; e.idx = Int32Array.from(pts, (p) => p.i);
+    e.v = new Float32Array(n * 3); e.ji = new Uint16Array(n * 4); e.jw = new Float32Array(n * 4);
+    pts.forEach((p, k) => { W.fromBufferAttribute(P, p.i).applyMatrix4(B); e.v[k * 3] = W.x; e.v[k * 3 + 1] = W.y; e.v[k * 3 + 2] = W.z;
+      for (let q = 0; q < 4; q++) { e.ji[k * 4 + q] = SI.getComponent(p.i, q); e.jw[k * 4 + q] = SW.getComponent(p.i, q); } });
+    e.bones = [...new Set([...e.ji].filter((bi, q) => e.jw[q] > 0))];
+    // deux grappes le long de la phalange (moitié proche, moitié lointaine), chacune dans sa sphère : une seule distance suffit
+    // le plus souvent à savoir qu'une grappe entière est loin de la peau (ou toute dedans)
+    const inv = new THREE.Matrix4().copy(e.raw.matrixWorld).invert(), all = pts.map((p, k) => k);
+    const ctr0 = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, n));
+    const far = pts.reduce((m, p) => (p.distanceTo(ctr0) > m.distanceTo(ctr0) ? p : m), ctr0), ax = far.clone().sub(ctr0).normalize();
+    const parts = e.name.endsWith('Hand') ? [all] : [all.filter((k) => pts[k].clone().sub(ctr0).dot(ax) < 0), all.filter((k) => pts[k].clone().sub(ctr0).dot(ax) >= 0)].filter((a) => a.length);
+    e.cl = parts.map((ks) => { const c = ks.reduce((a, k) => a.add(pts[k]), new THREE.Vector3()).multiplyScalar(1 / ks.length);
+      const R = ks.reduce((m, k) => Math.max(m, pts[k].distanceTo(c)), 0) + 0.005;   // + marge : le mélange aux articulations écarte un peu la peau du repère de l'os
+      return { c: c.applyMatrix4(inv), R, k: Int16Array.from(ks) }; });
+    delete e.cells;
+  }
+  return out;
+}
 const groups = { top: [], bottom: [], full: [], shoes: [], hair: [], glasses: [] };
 const OUTFIT_SHOW = {
   nue:      { top: 0, bottom: 0, full: 0, shoes: 0 },
@@ -594,6 +640,7 @@ function onLoaded(gltf, label, isDemo) {
   try { body.handPts = handPoints(); } catch (e) { body.handPts = null; console.warn('paumes', e); }
   try { body.bodyPts = bodyPoints(); } catch (e) { body.bodyPts = null; console.warn('corps', e); }
   try { body.fingerPts = fingerSkinPoints(); } catch (e) { body.fingerPts = null; console.warn('doigts', e); }
+  try { body.handRig = rigidHandProxy(); } catch (e) { body.handRig = null; console.warn('main rigide', e); }
   body.legDir = (vrm.meta && vrm.meta.metaVersion === '0') ? 1 : -1;   // VRM 0.x regarde dans l'autre sens
   const seat = body.lower + body.foot - 0.07;
   stool.scale.set(1, seat, 1);

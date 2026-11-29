@@ -212,14 +212,33 @@ async def main():
           const B=window.__t.bones, T=window.__TOUCH; const run=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; __T.animateFrame(); } };
           const stop=()=>{ const g=__T.gstRef(); if(g) g.dur=Math.min(g.dur,g.t+0.01); };
           const prof=()=>Math.max(T.uTc.value[1].w*(T.uTn.value[1].w>0), T.uTc.value[2].w*(T.uTn.value[2].w>0))*1000;
-          const joue=(cas)=>{ stop(); run(120); __T.playGesture('touch:'+cas); run(140); const hk=(window.__srw&&window.__srw.l>(window.__srw.r||0))?'l':'r', sl=hk==='l'?1:2, pm=__T.surfPalm(B,hk);
-            return {prof:+prof().toFixed(1), paume:pm? +((pm.d+T.uTc.value[sl].w*(T.uTn.value[sl].w>0))*1000).toFixed(1):null}; };
+          // paume : la VRAIE peau de la paume (sommets portes par l'os de la main) contre la peau creusee affichee. L'ancien point modele
+          // (7,5 cm du poignet, 1,2 cm cote paume) est 1-2 mm AU-DELA de la vraie peau ; la main posee par lui avait le talon a -13/-26 mm dans le corps.
+          const HR=__T.body.handRig, Q=new __T.THREE.Vector3();
+          const paume=(hk)=>{ const e=HR[hk].Hand, M=HR.mesh; M.updateWorldMatrix(true,false); let m=1; for(let k=0;k<e.n;k++){ M.getVertexPosition(e.idx[k],Q).applyMatrix4(M.matrixWorld); const d=window.__surfSigned(Q,hk==='l'?1:2,null,0.06); if(d!=null) m=Math.min(m,d+window.__creuxEn(Q)); } return m; };
+          const joue=(cas)=>{ stop(); run(120); __T.playGesture('touch:'+cas); run(140); const hk=(window.__srw&&window.__srw.l>(window.__srw.r||0))?'l':'r';
+            return {prof:+prof().toFixed(1), paume:+(paume(hk)*1000).toFixed(1)}; };
           const res={sein:joue('poitrine:pose'), deux:null, genou:null}; stop(); run(60); res.retour=+prof().toFixed(1);
           res.genou=joue('genou:pose'); stop(); run(120); __T.playGesture('touch:soussein:porter:lr'); run(140);
           res.deux=[+(T.uTc.value[1].w*(T.uTn.value[1].w>0)*1000).toFixed(1), +(T.uTc.value[2].w*(T.uTn.value[2].w>0)*1000).toFixed(1)]; stop(); run(60);
           performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify(res); })()"""))
-        ok('creux sous sa main : sein 5-9 mm (main posee), paume a 1-4 mm de la peau creusee, deux mains a la fois, rien au genou, chair revenue en 1 s',
-           5<=r['sein']['prof']<=9 and r['sein']['paume'] is not None and 1<=r['sein']['paume']<=4 and min(r['deux'])>=5 and r['genou']['prof']<0.5 and r['retour']<0.5, r)
+        ok('creux sous sa main : sein 5-9 mm (main posee), vraie peau de la paume posee sur la peau creusee (-1,5 a +2 mm), deux mains a la fois, rien au genou, chair revenue en 1 s',
+           5<=r['sein']['prof']<=9 and r['sein']['paume'] is not None and -1.5<=r['sein']['paume']<=2 and min(r['deux'])>=5 and r['genou']['prof']<0.5 and r['retour']<0.5, r)
+        # 17 sa main sur son corps ne le traverse pas : VRAIE peau des doigts et de la paume contre la peau affichee (creux compris), tout le geste
+        #    (avant : mediane -8 a -18 mm, bouts des doigts jusqu'a -40 mm ; signe lu sur la pseudo-normale, fiable pres des aretes)
+        r=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60; window.__noautocam=1; window.__nogest=1;
+          const V=__T.THREE.Vector3, FG=__T.body.fingerPts, HP=__T.body.handPts, M=FG.mesh, P=new V(); const run=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; __T.animateFrame(); } };
+          const stop=()=>{ const g=__T.gstRef(); if(g) g.dur=Math.min(g.dur,g.t+0.01); run(90); };
+          const sets={}; for(const S of ['L','R']){ const a=new Set([...FG[S],...HP[S]]); for(const i of [...a]){ const nb=FG.NB.get(i)||HP.NB.get(i); if(nb) for(const j of nb) a.add(j); } sets[S]=[...a]; }
+          const mes=(S,ex)=>{ M.updateWorldMatrix(true,false); let m=1; for(const i of sets[S]){ M.getVertexPosition(i,P).applyMatrix4(M.matrixWorld); const d=window.__surfSigned(P,ex,null,0.04); if(d==null) continue; const e=d+window.__creuxEn(P); if(e<m) m=e; } return m; };
+          const res={};
+          for(const cas of ['poitrine:pose','poitrine:caresse','ventre:caresse','hanche:pose','cuisse:frotte','front:pose']){
+            stop(); __T.playGesture('touch:'+cas); const N=Math.round(__T.gstRef().dur*60)+20, a=[];
+            for(let f=0;f<N;f++){ window.__vt+=1000/60; __T.animateFrame(); if(f%6) continue; const W=window.__srw||{}; for(const hk of ['l','r']) if(W[hk]>0.6) a.push(mes(hk==='l'?'L':'R', hk==='l'?1:2)); }
+            a.sort((x,y)=>x-y); res[cas]=a.length? [+(a[a.length>>1]*1000).toFixed(1), +(a[Math.floor(a.length*0.1)]*1000).toFixed(1), a.length] : null; }
+          stop(); performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify(res); })()"""))
+        ok('sa main sur son corps ne le traverse pas (doigts et paume, vraie peau) : mediane >= -2 mm et 9 mesures sur 10 >= -5 mm, sur 6 touchers',
+           all(v and v[0]>=-2 and v[1]>=-5 for v in r.values()), r)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))

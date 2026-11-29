@@ -1343,6 +1343,52 @@ function handPoints() {
   out.NB = voisinsFins(P, region, [...out.L, ...out.R], 0.015);
   return out;
 }
+/* Main en COLLISIONNEURS par os (recette des jeux et de la VR : un collisionneur par phalange, collé à son os et ajusté au maillage — Meta
+   Interaction SDK, « bone proxy colliders ») : ici de VRAIS sommets de la peau, regroupés par l'os qui les porte, et recalculés avec la même
+   formule que la carte graphique (mélange des os, poids compris) — un mélange rigide par os se trompait de 4 à 6 mm aux articulations pliées
+   (mesuré). Un essai de repli se teste en quelques multiplications, sans re-skinner tout le maillage. Mesuré : bout des doigts 28-29 mm
+   au-delà de la dernière articulation, rayon 7-11 mm — l'ancien modèle (pulpe à 21 mm, rayon 2 mm) ne voyait pas le vrai bout du doigt. */
+function rigidHandProxy() {
+  let corps = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') corps = o; });
+  if (!corps || !corps.skeleton) return null;
+  try { vrm.humanoid.update(); } catch (_) {}
+  rig.updateMatrixWorld(true); corps.updateWorldMatrix(true, false);
+  const H = vrm.humanoid, BS = corps.skeleton.bones, ent = new Map(), out = { l: {}, r: {}, mesh: corps };
+  const J = { Thumb: ['Metacarpal', 'Proximal', 'Distal'], Index: ['Proximal', 'Intermediate', 'Distal'], Middle: ['Proximal', 'Intermediate', 'Distal'], Ring: ['Proximal', 'Intermediate', 'Distal'], Little: ['Proximal', 'Intermediate', 'Distal'] };
+  for (const [S, hk] of [['left', 'l'], ['right', 'r']]) {
+    const add = (name, vox) => { const raw = H.getRawBoneNode(name), i = raw ? BS.indexOf(raw) : -1; if (i < 0) return null;
+      const e = { name, raw, bone: i, vox, cells: new Map() }; ent.set(i, e); return e; };
+    for (const f in J) out[hk][f] = J[f].map((j) => add(S + f + j, 0.0065)).filter(Boolean);
+    out[hk].Hand = add(S + 'Hand', 0.014);          // toute la main (paume ET dos : le dos peut buter, vu — main sous le menton, dos dans le cou)
+  }
+  const P = corps.geometry.attributes.position, SI = corps.geometry.attributes.skinIndex, SW = corps.geometry.attributes.skinWeight, W = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    let bw = 0, bj = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bj = SI.getComponent(i, k); } }
+    const e = ent.get(bj); if (!e) continue;
+    corps.getVertexPosition(i, W).applyMatrix4(corps.matrixWorld);
+    const key = Math.round(W.x / e.vox) + ',' + Math.round(W.y / e.vox) + ',' + Math.round(W.z / e.vox);
+    if (!e.cells.has(key)) { const q = W.clone(); q.i = i; e.cells.set(key, q); }
+  }
+  const B = corps.bindMatrix;
+  for (const e of ent.values()) {
+    const pts = [...e.cells.values()], n = pts.length; e.n = n; e.idx = Int32Array.from(pts, (p) => p.i);
+    e.v = new Float32Array(n * 3); e.ji = new Uint16Array(n * 4); e.jw = new Float32Array(n * 4);
+    pts.forEach((p, k) => { W.fromBufferAttribute(P, p.i).applyMatrix4(B); e.v[k * 3] = W.x; e.v[k * 3 + 1] = W.y; e.v[k * 3 + 2] = W.z;
+      for (let q = 0; q < 4; q++) { e.ji[k * 4 + q] = SI.getComponent(p.i, q); e.jw[k * 4 + q] = SW.getComponent(p.i, q); } });
+    e.bones = [...new Set([...e.ji].filter((bi, q) => e.jw[q] > 0))];
+    // deux grappes le long de la phalange (moitié proche, moitié lointaine), chacune dans sa sphère : une seule distance suffit
+    // le plus souvent à savoir qu'une grappe entière est loin de la peau (ou toute dedans)
+    const inv = new THREE.Matrix4().copy(e.raw.matrixWorld).invert(), all = pts.map((p, k) => k);
+    const ctr0 = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, n));
+    const far = pts.reduce((m, p) => (p.distanceTo(ctr0) > m.distanceTo(ctr0) ? p : m), ctr0), ax = far.clone().sub(ctr0).normalize();
+    const parts = e.name.endsWith('Hand') ? [all] : [all.filter((k) => pts[k].clone().sub(ctr0).dot(ax) < 0), all.filter((k) => pts[k].clone().sub(ctr0).dot(ax) >= 0)].filter((a) => a.length);
+    e.cl = parts.map((ks) => { const c = ks.reduce((a, k) => a.add(pts[k]), new THREE.Vector3()).multiplyScalar(1 / ks.length);
+      const R = ks.reduce((m, k) => Math.max(m, pts[k].distanceTo(c)), 0) + 0.005;   // + marge : le mélange aux articulations écarte un peu la peau du repère de l'os
+      return { c: c.applyMatrix4(inv), R, k: Int16Array.from(ks) }; });
+    delete e.cells;
+  }
+  return out;
+}
 const groups = { top: [], bottom: [], full: [], shoes: [], hair: [], glasses: [] };
 const OUTFIT_SHOW = {
   nue:      { top: 0, bottom: 0, full: 0, shoes: 0 },
@@ -1459,6 +1505,7 @@ function onLoaded(gltf, label, isDemo) {
   try { body.handPts = handPoints(); } catch (e) { body.handPts = null; console.warn('paumes', e); }
   try { body.bodyPts = bodyPoints(); } catch (e) { body.bodyPts = null; console.warn('corps', e); }
   try { body.fingerPts = fingerSkinPoints(); } catch (e) { body.fingerPts = null; console.warn('doigts', e); }
+  try { body.handRig = rigidHandProxy(); } catch (e) { body.handRig = null; console.warn('main rigide', e); }
   body.legDir = (vrm.meta && vrm.meta.metaVersion === '0') ? 1 : -1;   // VRM 0.x regarde dans l'autre sens
   const seat = body.lower + body.foot - 0.07;
   stool.scale.set(1, seat, 1);
@@ -6585,6 +6632,29 @@ function surfClosest(p, excl, out, maxDist = Infinity, pref = null) {
   if (out) { (out.point || (out.point = new THREE.Vector3())).copy(_sf.q); (out.normal || (out.normal = new THREE.Vector3())).copy(_sf.n); out.tri = bt; (out.bary || (out.bary = new THREE.Vector3())).copy(_sf.bc); }
   return inside ? -d : d;
 }
+/* Distance signée ROBUSTE (Bærentzen & Aanæs 2005, « pseudo-normale ») : le signe se lit sur la normale de l'élément le plus proche —
+   la FACE si le point le plus proche est à l'intérieur du triangle, la somme des deux faces si c'est une ARÊTE, la normale du SOMMET sinon.
+   La normale lissée (interpolée) ment près des arêtes vives et des bords (flanc du torse, pli sous le sein) : vu, pouce à 5 cm À CÔTÉ de
+   la taille compté « 52 mm dedans », et deux points à 9 mm l'un de l'autre donnés l'un à +20 mm, l'autre à −17 mm. */
+const _sgn = { o: {}, a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), n: new THREE.Vector3(), m: new THREE.Vector3(), E: null };
+function _sgnFace(t, out) {
+  const I = SURF.idx, P = SURF.pos, a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+  _sgn.a.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]); _sgn.b.set(P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]);
+  return out.crossVectors(_sgn.a, _sgn.b).normalize();
+}
+function surfSigned(p, excl, out, maxd) {
+  const o = out || _sgn.o, d = surfClosest(p, excl, o, maxd); if (d === null || o.tri == null || o.tri < 0) return d;
+  const I = SURF.idx, t = o.tri, w = o.bary, e = 1e-3, z = (w.x < e) + (w.y < e) + (w.z < e), N = _sgn.n;
+  if (z === 0) _sgnFace(t, N);                                                // dans la face : sa normale
+  else if (z === 1) {                                                         // sur une arête : les deux faces qui la partagent
+    if (!_sgn.E) { _sgn.E = new Map(); const nv = SURF.nv + 1; for (let k = 0; k < I.length / 3; k++) for (let j = 0; j < 3; j++) { const u = I[k * 3 + j], v = I[k * 3 + (j + 1) % 3], key = Math.min(u, v) * nv + Math.max(u, v); const L = _sgn.E.get(key); if (L) L.push(k); else _sgn.E.set(key, [k]); } }
+    const ia = I[t * 3], ib = I[t * 3 + 1], ic = I[t * 3 + 2], [u, v] = w.x < e ? [ib, ic] : w.y < e ? [ia, ic] : [ia, ib], L = _sgn.E.get(Math.min(u, v) * (SURF.nv + 1) + Math.max(u, v));
+    N.set(0, 0, 0); if (L) for (const k of L) N.add(_sgnFace(k, _sgn.m)); else _sgnFace(t, N); N.normalize();
+  } else { const v = w.x >= 1 - e ? I[t * 3] : w.y >= 1 - e ? I[t * 3 + 1] : I[t * 3 + 2]; N.fromArray(SURF.nor, v * 3).normalize(); }   // sur un sommet : sa normale (somme des faces)
+  const s = (p.x - o.point.x) * N.x + (p.y - o.point.y) * N.y + (p.z - o.point.z) * N.z;
+  return s < 0 ? -Math.abs(d) : Math.abs(d);
+}
+window.__surfSigned = surfSigned;
 function surfTriBone(ti) {                                                    // l'os dominant du triangle (diagnostic)
   if (ti == null || ti < 0 || !SURF.names) return '?';
   const v = SURF.idx[ti * 3]; let bw = -1, bi = 0;
@@ -6704,13 +6774,163 @@ function surfAimWrist(b, hk, hand, zo, tg0) {           // où viser le POIGNET 
   const d = _NRD.get(hand); if (d) tg0.sub(d);          // l'IK pilote le rig : on retranche l'écart rig→affiché
   return tg0;
 }
+/* ══ LA VRAIE PEAU DE LA MAIN (collisionneurs par os, cf. rigidHandProxy) ══
+   Position affichée de ses sommets, même formule que la carte graphique (os mélangés, poids compris). Pour tester un repli de doigt
+   sans attendre l'image suivante, on recopie le rig normalisé vers les os affichés de CE doigt seulement (formule de three-vrm). */
+const _RT = performance.now.bind(performance);                               // horloge réelle (les tests remplacent performance.now par une horloge virtuelle)
+function _prof(k, t0) { const P = window.__prof; if (P) P[k] = (P[k] || 0) + _RT() - t0; }
+const _hr = { pre: new THREE.Matrix4(), M: {}, p: new THREE.Vector3(), c: new THREE.Vector3(), q: new THREE.Quaternion(), o: {}, d: new Float32Array(256), n: new Float32Array(768) };
+function rigMats(e) {
+  const HR = body.handRig, m = HR.mesh, sk = m.skeleton;
+  _hr.pre.multiplyMatrices(m.matrixWorld, m.bindMatrixInverse);
+  for (const bi of e.bones) { const M = _hr.M[bi] || (_hr.M[bi] = new THREE.Matrix4()); M.multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi]).premultiply(_hr.pre); }
+}
+function rigVert(e, k, out) {
+  const v = e.v, x = v[k * 3], y = v[k * 3 + 1], z = v[k * 3 + 2]; let px = 0, py = 0, pz = 0;
+  for (let q = 0; q < 4; q++) { const w = e.jw[k * 4 + q]; if (!w) continue; const M = _hr.M[e.ji[k * 4 + q]].elements;
+    px += w * (M[0] * x + M[4] * y + M[8] * z + M[12]); py += w * (M[1] * x + M[5] * y + M[9] * z + M[13]); pz += w * (M[2] * x + M[6] * y + M[10] * z + M[14]); }
+  return out.set(px, py, pz);
+}
+const _rcK = new Int16Array(256);
+function rigClear(e, DST, need) {                                            // vrai si toute la peau portée par cet os reste à plus de `need` de la surface
+  let mats = false;
+  for (const g of e.cl) {
+    _hr.c.copy(g.c).applyMatrix4(e.raw.matrixWorld);
+    const dc = DST(_hr.c, 0.06, _hr.o); if (dc === null || dc - g.R > need + 0.003) continue;   // la grappe entière est loin : inutile de voir ses sommets (+3 mm : le bourrelet du creux)
+    if (dc + g.R < need) return false;                                        // toute dedans (la distance ne varie pas plus vite que la position)
+    if (!mats) { rigMats(e); mats = true; }
+    const md = Math.abs(dc) + g.R + 0.025, n = _hr.o.normal, nx = n.x, ny = n.y, nz = n.z, cx = _hr.c.x, cy = _hr.c.y, cz = _hr.c.z;   // recherche bornée : aucun sommet n'est plus loin (creux compris, ≤ 22 mm)
+    let nk = 0, far = -1, fp = -1e9;
+    for (const k of g.k) {
+      rigVert(e, k, _hr.p); const pr = (_hr.p.x - cx) * nx + (_hr.p.y - cy) * ny + (_hr.p.z - cz) * nz;
+      if (dc + pr > need + 0.0035) { _rcK[nk++] = k; if (pr > fp) { fp = pr; far = k; } continue; }   // côté du doigt tourné à l'opposé de CETTE peau : distance ≈ dc + (v−c)·n (marge 3,5 mm : courbure ≤ 1,3 mm, bourrelet du creux ≤ 2 mm)
+      const d = DST(_hr.p, md); if (d !== null && d < need) return false;
+    }
+    if (far >= 0) {                                                          // ... sauf si une AUTRE peau vient de l'autre côté (doigt en étau : pouce entre le flanc et le bras, vu à −21 mm)
+      const d = DST(rigVert(e, far, _hr.p), md); if (d !== null && d < need) return false;
+      if (d !== null && d < need + 0.008) for (let i = 0; i < nk; i++) { const k = _rcK[i]; if (k === far) continue; const d2 = DST(rigVert(e, k, _hr.p), md); if (d2 !== null && d2 < need) return false; }
+    }
+  }
+  return true;
+}
+const _hbName = new Map();
+function rawSyncChain(ch) {                                                  // rig normalisé → os affichés, pour UN doigt (VRMHumanoidRig.update)
+  const NR = vrm.humanoid._normalizedHumanBones, PW = NR && NR._parentWorldRotations, BR = NR && NR._boneRotations; if (!PW || !BR || !ch || !ch.length) return false;
+  if (!_hbName.size) for (const S of ['left', 'right']) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) for (const j of ['Metacarpal', 'Proximal', 'Intermediate', 'Distal']) { const nd = vrm.humanoid.getNormalizedBoneNode(S + f + j); if (nd) _hbName.set(nd, S + f + j); }
+  let r0 = null;
+  for (const n of ch) { const name = _hbName.get(n), raw = name && vrm.humanoid.getRawBoneNode(name); if (!raw || !PW[name] || !BR[name]) continue;
+    _hr.q.copy(PW[name]).invert(); raw.quaternion.copy(n.quaternion).multiply(PW[name]).premultiply(_hr.q).multiply(BR[name]); if (!r0) r0 = raw; }
+  if (r0) r0.updateWorldMatrix(false, true);
+  return !!r0;
+}
+/* plus grand t libre dans [lo, hi] (lo libre, hi bloqué), à eps près — en partant de la valeur de l'image précédente : d'une image à l'autre
+   le contact bouge peu, deux essais suffisent alors au lieu d'une dichotomie complète (même précision). */
+function maxFree(free, lo, hi, eps, prev) {
+  if (prev !== undefined && prev > lo && prev < hi) {
+    if (free(prev)) { const p2 = Math.min(hi, prev + eps); if (p2 >= hi || !free(p2)) return prev; lo = p2; } else hi = prev;
+  }
+  while (hi - lo > eps) { const m = (lo + hi) / 2; if (free(m)) lo = m; else hi = m; }
+  return lo;
+}
+function rigFingerFree(hk, f, ch, DST, need) {                               // le doigt (tel que posé sur le rig) ne traverse pas la surface
+  const es = body.handRig && body.handRig[hk] && body.handRig[hk][f]; if (!es || !rawSyncChain(ch)) return null;
+  for (let i = es.length - 1; i >= 0; i--) if (!rigClear(es[i], DST, need)) return false;   // le bout d'abord : c'est lui qui touche le plus souvent
+  return true;
+}
+/* Normale de la ZONE sous la paume (et non d'un seul point) : la peau est échantillonnée sur l'empreinte de la paume
+   (talon à 5,5 cm du centre, base des doigts à 2 cm, bords à 2,5 cm). Mesuré : la normale d'un point unique s'écartait
+   de 6 à 14° de celle de la peau sous la paume — le talon s'enfonçait de 15 à 26 mm sur le ventre et sous le sein. */
+const _pa = { s: new THREE.Vector3(), o: {}, A: [-0.055, -0.03, 0, 0.02], B: [-0.025, 0, 0.025] };
+function palmAreaNormal(o, f2, t2, excl, out) {
+  out.copy(o.normal); let c = 1;
+  for (const a of _pa.A) for (const bb of _pa.B) {
+    _pa.s.copy(o.point).addScaledVector(f2, a).addScaledVector(t2, bb);
+    if (surfClosest(_pa.s, excl, _pa.o, 0.05) !== null && _pa.o.normal.dot(o.normal) > 0.3) { out.add(_pa.o.normal); c++; }   // une peau qui fait face ailleurs (autre partie du corps) ne compte pas
+  }
+  return out.normalize();
+}
+/* La main ne traverse pas (recette des corps rigides en simulation : projection des contacts, « position based dynamics », Müller et al. 2007) :
+   les VRAIS sommets de la main (paume, talon, éminences, dos) sont mesurés ; chacun sous la peau affichée (creux compris) pousse la main
+   le long de la normale, en translation ET en rotation autour de son centre — sur un galbe, la paume s'incline pour s'y poser au lieu
+   de s'y enfoncer. Résolu sur la pose RÉELLE (après l'IK), revérifié, au plus 3 fois. Mesuré avant : talon de la paume à −15/−26 mm
+   (ventre, sous le sein), dos de la main à −30 mm dans le cou (joue). */
+const _pr = { c: new THREE.Vector3(), t: new THREE.Vector3(), th: new THREE.Vector3(), r: new THREE.Vector3(), x: new THREE.Vector3(), u: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), W: new THREE.Vector3(), piv: new THREE.Vector3(), pn: new THREE.Vector3(), P: new Float32Array(1200), D: new Float32Array(400), N: new Float32Array(1200) };
+function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
+  const HR = body.handRig && body.handRig[hk]; if (!HR || !HR.Hand) return;
+  // bout du doigt (oeil, nez, oreille, mâchoire, pied) : l'index touche, le reste de la main ne doit traverser NI la peau NI la poitrine
+  // (vu : main entière dans le sein pendant que l'index touche la mâchoire) — la main pivote autour du bout de l'index, qui reste posé
+  // paume posée : les quatre doigts comptent aussi, mesurés DÉPLIÉS (leur pose la plus sûre) — s'ils traversent même dépliés, aucun repli ne
+  // les sortira (vu : bouts des doigts à −25 mm dans le flanc, dos de la main) : c'est la main qui doit se soulever ou pivoter. Le contrôleur des
+  // doigts les replie ensuite jusqu'au contact.
+  // Le pouce aussi, mesuré LEVÉ (la pose où son contrôleur l'écarte le plus du corps).
+  const set = b.hand && b.hand[hk], F5 = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], keepF = !tip && set && F5.every((f) => set[f] && set[f].length);
+  const es = tip ? [HR.Hand, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : keepF ? [HR.Hand, ...HR.Index, ...HR.Middle, ...HR.Ring, ...HR.Little, ...HR.Thumb] : [HR.Hand];
+  const FQ = _pr.FQ || (_pr.FQ = []); let nq = 0;
+  if (keepF) { const sg = hk === 'r' ? -1 : 1; for (const f of F5) { for (const j of set[f]) { (FQ[nq] || (FQ[nq] = new THREE.Quaternion())).copy(j.quaternion); nq++; }
+    if (f === 'Thumb') { const t0 = set.Thumb[0]; t0.rotation.x = 0.55; t0.rotation.z = 0; t0.rotation.y = 0; t0.updateWorldMatrix(false, true); }   // = freeT(0,55) du contrôleur du pouce
+    else fingerSetCurl(set, f, sg, -0.15, false); } }
+  let tot = 0; for (const e of es) tot += e.n;
+  if (_pr.D.length < tot) { _pr.P = new Float32Array(tot * 3); _pr.N = new Float32Array(tot * 3); _pr.D = new Float32Array(tot); }
+  const P = _pr.P, D = _pr.D, NN = _pr.N, B = _pr.B || (_pr.B = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]);
+  let best = -1e9, cur = true;                                                     // on garde la MEILLEURE pose mesurée (une passe peut empirer : contacts en étau, menton/cou)
+  for (let pass = 0; pass < 3; pass++) {
+    surfPropagate(b); _pr.c.set(0, 0, 0); let worst = 1, o = 0, budget = 150;   // au plus 150 mesures par passe : main enfoncée profond (cou, mollet), le coût explosait (×3)
+    if (tip && pass === 0 && !tipPoint(b, hk, hand, _pr.piv, _pr.pn)) return;
+    for (const e of es) {
+      rigMats(e); const M = e.mem || (e.mem = { P: new Float32Array(e.n * 3), D: new Float32Array(e.n).fill(-1), N: new Float32Array(e.n * 3), T: new Int32Array(e.n), it: 0 });   // mémoire d'une mesure à l'autre (même main)
+      M.it++;                                                                   // une mesure n'est réutilisée que quelques passes (≈ 3 images) : la marge de 5 mm couvre ce que la chair bouge en si peu de temps, pas plus
+      const doigt = e !== HR.Hand, loin = _pr.loin || (_pr.loin = new Uint8Array(512)); loin.fill(0, 0, e.n);
+      if (doigt) for (const g of e.cl) {                                          // doigt : grappe entière loin de la peau → aucun de ses sommets à mesurer
+        _hr.c.copy(g.c).applyMatrix4(e.raw.matrixWorld); const dc = surfSigned(_hr.c, excl, _hr.o, 0.06);
+        if (dc === null || dc - g.R > need + 0.003) for (const k of g.k) loin[k] = 1; }
+      for (let k = 0; k < e.n; k++, o++) {
+        rigVert(e, k, _hr.p); P[o * 3] = _hr.p.x; P[o * 3 + 1] = _hr.p.y; P[o * 3 + 2] = _hr.p.z; _pr.c.add(_hr.p);
+        if (loin[k] || (doigt && (k & 1))) { D[o] = 1; continue; }                // doigts : un sommet sur deux suffit ici (le contrôleur des doigts fait le travail fin ensuite)
+        // un point qui était loin de la peau et a peu bougé l'est encore (la distance ne change pas plus vite que la position ; +5 mm : la chair bouge aussi) — le dos de la main, surtout
+        const mv = Math.hypot(_hr.p.x - M.P[k * 3], _hr.p.y - M.P[k * 3 + 1], _hr.p.z - M.P[k * 3 + 2]), frais = M.it - M.T[k] <= 8;
+        if (frais && M.D[k] - mv - 0.005 > need + 0.003) { D[o] = 1; continue; }
+        if (frais && M.D[k] > -0.9 && M.D[k] + mv + 0.005 < need - 0.002) {                // ... et un point qui était bien DEDANS et a peu bougé l'est encore : borne (distance ≤ ancienne + déplacement), sans nouvelle mesure
+          D[o] = M.D[k] + mv + 0.005; NN[o * 3] = M.N[k * 3]; NN[o * 3 + 1] = M.N[k * 3 + 1]; NN[o * 3 + 2] = M.N[k * 3 + 2]; if (D[o] < worst) worst = D[o]; continue; }
+        if (budget-- <= 0) { D[o] = 1; continue; }                                // budget épuisé : le reste attendra la passe suivante (la paume, mesurée d'abord, reste prioritaire)
+        M.P[k * 3] = _hr.p.x; M.P[k * 3 + 1] = _hr.p.y; M.P[k * 3 + 2] = _hr.p.z; M.T[k] = M.it;
+        const d = surfSigned(_hr.p, excl, _hr.o, 0.035); if (d === null) { D[o] = 1; M.D[k] = 0.035; continue; }   // recherche bornée (3,5 cm) : bien plus rapide ; un point plus profond est tiré dehors par ses voisins
+        D[o] = d + creuxEn(_hr.p); M.D[k] = D[o]; NN[o * 3] = M.N[k * 3] = _hr.o.normal.x; NN[o * 3 + 1] = M.N[k * 3 + 1] = _hr.o.normal.y; NN[o * 3 + 2] = M.N[k * 3 + 2] = _hr.o.normal.z; if (D[o] < worst) worst = D[o];
+      }
+    }
+    if (window.__pclDbg) window.__pclDbg.push([hk, pass, +(worst * 1000).toFixed(1)]);
+    if (worst > best) { best = worst; B[0].copy(up.quaternion); B[1].copy(lo.quaternion); B[2].copy(hand.quaternion); cur = true; } else cur = false;
+    if (worst >= need - 0.0005 || pass === 2 || (pass === 1 && best < -0.025)) break;   // toujours à plus de 25 mm dedans après une passe : la cible elle-même est injouable (trajet du geste) — on garde le mieux trouvé
+    if (tip) _pr.c.copy(_pr.piv); else _pr.c.multiplyScalar(1 / tot);
+    let J = 1e-4;
+    for (let k = 0; k < tot; k++) J += (P[k * 3] - _pr.c.x) ** 2 + (P[k * 3 + 1] - _pr.c.y) ** 2 + (P[k * 3 + 2] - _pr.c.z) ** 2;
+    J /= tot; _pr.t.set(0, 0, 0); _pr.th.set(0, 0, 0);
+    for (let it = 0; it < 8; it++) for (let k = 0; k < tot; k++) {                 // Gauss-Seidel sur les contacts (linéarisés : d' ≈ d + u·n)
+      if (D[k] >= 1) continue;
+      _pr.r.set(P[k * 3] - _pr.c.x, P[k * 3 + 1] - _pr.c.y, P[k * 3 + 2] - _pr.c.z); _pr.x.set(NN[k * 3], NN[k * 3 + 1], NN[k * 3 + 2]);
+      _pr.u.crossVectors(_pr.th, _pr.r).add(_pr.t); const C = need - (D[k] + _pr.u.dot(_pr.x)); if (C <= 0) continue;
+      _pr.u.crossVectors(_pr.r, _pr.x); const rot = _pr.u.lengthSq() / J, lam = C / ((tip ? 0 : 1) + rot + 1e-6);   // bout du doigt : rotation seule (le pivot ne bouge pas)
+      if (!tip) _pr.t.addScaledVector(_pr.x, lam); _pr.th.addScaledVector(_pr.u, lam / J);
+    }
+    { const a = _pr.th.length(), am = tip ? 0.7 : 0.5; if (a > am) _pr.th.multiplyScalar(am / a); const l = _pr.t.length(); if (l > 0.06) _pr.t.multiplyScalar(0.06 / l); }
+    _pr.th.multiplyScalar(w); _pr.t.multiplyScalar(w);
+    { const a = _pr.th.length(); if (a > 1e-6) _pr.q.setFromAxisAngle(_pr.u.copy(_pr.th).multiplyScalar(1 / a), a); else _pr.q.identity(); }
+    hand.getWorldQuaternion(_pr.q2); _pr.q2.premultiply(_pr.q);                     // nouvelle orientation (monde) : rotation de contact appliquée
+    wpos(hand, _pr.W).sub(_pr.c).applyQuaternion(_pr.q).add(_pr.c).add(_pr.t);     // nouveau poignet (affiché) : tourné autour du centre de la main (ou du bout du doigt), puis poussé
+    { const d = _NRD.get(hand); if (d) _pr.W.sub(d); }                             // l'IK pilote le rig
+    armIK(up, lo, hand, _pr.W, pole, 1);
+    hand.parent.getWorldQuaternion(_hs.pq); hand.quaternion.copy(_hs.pq.invert().multiply(_pr.q2)); hand.updateWorldMatrix(false, false);
+  }
+  if (!cur) { up.quaternion.copy(B[0]); lo.quaternion.copy(B[1]); hand.quaternion.copy(B[2]); up.updateWorldMatrix(false, true); }
+  if (keepF) { nq = 0; for (const f of F5) { for (const j of set[f]) j.quaternion.copy(FQ[nq++]); set[f][0].updateWorldMatrix(false, true); } }   // la forme de main du geste revient (le contrôleur des doigts repart d'elle)
+  if (!cur || keepF) surfPropagate(b);
+}
 /* ══ MAIN POSÉE : UN SEUL MAÎTRE, UN BUT CONSTANT (recette des jeux à contact : Uncharted, TLOU) ══
    Pendant le toucher, CE système possède le poignet. Le but ne dépend JAMAIS de la pose du moment :
    il est bâti sur (1) l'ancre de peau verrouillée, (2) la direction de doigts GELÉE au verrouillage,
    (3) le décalage contact→poignet mesuré UNE FOIS (anatomie de la main, constante dans son repère).
    La passe de chaque image réapplique le même but → stable par construction (fini, les buts qui dansent). */
 const HGOAL = { l: null, r: null };
-const _hg = { f1: new THREE.Vector3(), t1: new THREE.Vector3(), n1: new THREE.Vector3(), f2: new THREE.Vector3(), t2: new THREE.Vector3(), n2: new THREE.Vector3(), m: new THREE.Matrix4(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), R: new THREE.Quaternion(), W: new THREE.Vector3() };
+const _hg = { na: new THREE.Vector3(), f1: new THREE.Vector3(), t1: new THREE.Vector3(), n1: new THREE.Vector3(), f2: new THREE.Vector3(), t2: new THREE.Vector3(), n2: new THREE.Vector3(), m: new THREE.Matrix4(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), R: new THREE.Quaternion(), W: new THREE.Vector3() };
 function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, glide, fdir, sty) {
   if (!SURF.ok || w < 0.02 || window.__noSurfHand || !hand) return;
   const ptFn = tip ? tipPoint : palmPoint, gap0 = tip ? 0.001 : PALM.gap, gap = gap0 - (CREUXM[hk] ? CREUXM[hk].d : 0);   // la main s'enfonce de la profondeur du creux
@@ -6736,9 +6956,11 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
   _hg.n2.copy(_hs.o.normal).negate();                                        // paume voulue : vers la peau
   if (fdir) { G.f.copy(fdir); G.fd = true; }                                 // direction de doigts VOULUE par la zone (porter : vers l'avant, sous la masse)
   else { G.fd = false; if (!G.frozen) G.f.copy(_hg.f1); }                    // sinon : celle de l'approche, GELÉE au verrouillage
-  _hg.f2.copy(G.f).addScaledVector(_hg.n2, -G.f.dot(_hg.n2));
-  if (_hg.f2.lengthSq() < 1e-4) _hg.f2.copy(_hg.t1).addScaledVector(_hg.n2, -_hg.t1.dot(_hg.n2));
-  _hg.f2.normalize(); _hg.t2.crossVectors(_hg.n2, _hg.f2).normalize();
+  const plan = () => { _hg.f2.copy(G.f).addScaledVector(_hg.n2, -G.f.dot(_hg.n2));
+    if (_hg.f2.lengthSq() < 1e-4) _hg.f2.copy(_hg.t1).addScaledVector(_hg.n2, -_hg.t1.dot(_hg.n2));
+    _hg.f2.normalize(); _hg.t2.crossVectors(_hg.n2, _hg.f2).normalize(); };
+  plan();
+  if (!tip && body.handRig && !window.__noPalmArea) { const t0 = _RT(); palmAreaNormal(_hs.o, _hg.f2, _hg.t2, excl, _hg.na); _hg.n2.copy(_hg.na).negate(); plan(); _prof('aire', t0); }   // paume à plat sur la ZONE qu'elle couvre
   // 3. ORIENTATION : la rotation-monde qui amène (f1,t1,n1) sur (f2,t2,n2), dosée par w
   _hg.m.makeBasis(_hg.f1, _hg.t1, _hg.n1); _hg.q1.setFromRotationMatrix(_hg.m);
   _hg.m.makeBasis(_hg.f2, _hg.t2, _hg.n2); _hg.q2.setFromRotationMatrix(_hg.m);
@@ -6768,6 +6990,7 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
     armIK(up, lo, hand, _hs.H, pole, 1);
     hand.parent.getWorldQuaternion(_hs.pq); hand.quaternion.copy(_hs.pq.invert().multiply(keep2));
   }
+  { const t0 = _RT(); if (!window.__noPalmClear) handNoPen(b, hk, up, lo, hand, pole, excl, w, 0, tip); _prof('handNoPen', t0); }   // aucun vrai sommet de la main sous la peau affichée
   // 5. VERROU : il se pose quand le contact est bon, gèle la direction des doigts, et lâche si l'ancre devient injouable
   surfPropagate(b); ptFn(b, hk, hand, _hs.P, _hs.N);
   const dd = _hs.P.distanceTo(_hs.o.point), al = Math.acos(Math.max(-1, Math.min(1, -_hs.N.dot(_hs.o.normal)))), Lk = SLOCK[hk];
@@ -6830,51 +7053,60 @@ function fingerSetCurl(set, f, sg, t, isThumb) {                             // 
   ch[0].updateWorldMatrix(true, true);
 }
 const _fpts = [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }];
-function fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée à une AUTRE surface (objet tenu) — sinon la peau
+function fingersToSurface(b, hk, w, dt, dfn) { const t0 = _RT(); try { return _fingersToSurface(b, hk, w, dt, dfn); } finally { _prof(dfn ? 'doigtsObjet' : 'doigts', t0); } }
+function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée à une AUTRE surface (objet tenu) — sinon la peau
   if (!SURF.ok || window.__noFingers || w < 0.02) return;
   const set = b.hand && b.hand[hk], hand = hk === 'l' ? b.lHand : b.rHand; if (!set || !hand) return;
   if (!dfn) surfUpdate(); surfPropagate(b);                                   // le bras vient d'être corrigé : relire l'espace affiché avant de replier les doigts
   const excl = hk === 'l' ? 1 : 2, sg = hk === 'r' ? -1 : 1, st = FCONF[hk], gap = 0.001, k = Math.min(1, (dt || 0.016) * 9);   // sg : sens du VRAI repli (sonde : +z gauche / −z droite plient vers la paume, amp 63 mm, n·0,98 — l'ancien signe pliait les doigts À L'ENVERS)
   hand.updateWorldMatrix(true, false); if (!rawPalmFrame(b, hk, _fc.t, _fc.n)) return;    // _fc.n = paume dans l'espace affiché
-  const F4 = ['Index', 'Middle', 'Ring', 'Little'], DST = dfn || ((p) => { const d = surfClosest(p, excl, null, 0.12); return d === null ? null : d + creuxEn(p); });   // la peau telle qu'elle s'affiche (creusee sous la paume)
+  const F4 = ['Index', 'Middle', 'Ring', 'Little'], DST = dfn || ((p, md = 0.12, o = null) => { const d = surfSigned(p, excl, o, md); return d === null ? null : d + creuxEn(p); });   // la peau telle qu'elle s'affiche (creusee sous la paume)
+  const RIG = !dfn && body.handRig && !window.__noFingerRig, NEED = 0.0005;     // sur la peau : la VRAIE peau du doigt (bout compris) reste à 0,5 mm de la peau affichée
   const freeF = (f, t) => {
     fingerSetCurl(set, f, sg, t, false);
+    if (RIG) { const r = rigFingerFree(hk, f, set[f], DST, NEED); if (r !== null) return r; }
     const n = fingerPoints(set, f, hand, _fc.n, _fpts);
     for (let i = 0; i < n; i++) { const d = DST(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) return false; }
     return true;
   };
   // 1. repli COMMUN des quatre doigts (une main épouse d'un seul mouvement), borné à une cambrure discrète (-0,15)
-  const freeAll = (t) => { let ok = true; for (const f of F4) if (!freeF(f, t)) ok = false; return ok; };
-  let g;
+  const freeAll = (t) => { for (const f of F4) if (!freeF(f, t)) return false; return true; };   // au premier doigt bloqué, le repli commun est trop grand (les suivants seront reposés plus bas)
+  let g; const _t1 = _RT();
   if (!freeAll(-0.15)) g = -0.15;
   else if (freeAll(0.85)) g = dfn ? 0.85 : 0.3;                            // objet tenu : rien ne bloque → la main se referme (sur la peau : main détendue)
-  else { let lo2 = -0.15, hi2 = 0.85; for (let it = 0; it < 6; it++) { const m = (lo2 + hi2) / 2; if (freeAll(m)) lo2 = m; else hi2 = m; } g = lo2; }
-  const gc = st._g ?? 0.25; st._g = gc + (g - gc) * k;
+  else g = maxFree(freeAll, -0.15, 0.85, 0.0625, st._gr);
+  st._gr = g; _prof('d_groupe', _t1);
+  const gc = st._g ?? 0.25; st._g = g < gc && !dfn ? g : gc + (g - gc) * k;   // sur la peau : le repli commun redescend tout de suite quand un doigt bute (sinon la fenêtre de chaque doigt reste trop haute : petit doigt à −19 mm dans le dos, vu)
   // 2. petit ajustement PAR doigt autour du groupe : chacun vient au contact de son côté du galbe
+  const _t2 = _RT();
   for (const f of F4) {
     const lo0 = Math.max(-0.15, st._g - 0.08), hi0 = Math.min(1, st._g + 0.3);
     let target;
     if (!freeF(f, lo0)) target = lo0;
     else if (freeF(f, hi0)) target = dfn ? hi0 : Math.min(hi0, st._g + 0.12);   // objet : le doigt libre enveloppe le bord
-    else { let lo2 = lo0, hi2 = hi0; for (let it = 0; it < 5; it++) { const m = (lo2 + hi2) / 2; if (freeF(f, m)) lo2 = m; else hi2 = m; } target = lo2; }
+    else target = maxFree((t) => freeF(f, t), lo0, hi0, 0.012, st[f + 'r']);
+    st[f + 'r'] = target;
     if (window.__fdbg) window.__fdbg[hk + f] = [+st._g.toFixed(2), +lo0.toFixed(2), +hi0.toFixed(2), +target.toFixed(2), freeF(f, lo0), freeF(f, hi0)];
-    const cur = st[f] ?? st._g, next = cur + (target - cur) * k; st[f] = next;
+    const cur = st[f] ?? st._g, next = target < cur && !dfn ? target : cur + (target - cur) * k; st[f] = next;   // sur la peau : le doigt BLOQUÉ se déplie tout de suite (la chair le repousse) ; il ne se replie qu'en douceur — un lissage symétrique le laissait 5-6 images DANS la peau quand la main glisse vers un relief (vu : −20 mm)
     // 2 bis. le BOUT vient se poser : si une phalange intermédiaire touche déjà (pli, galbe concave), seules les deux dernières phalanges
     // se fléchissent encore jusqu'au contact de la pulpe — comme une vraie main (vu : majeur sous le sein, pulpe à 6-7 mm)
     const ch2 = set[f]; let dx = 0;
     if (ch2 && ch2.length >= 3 && !window.__noDistal) {
       const tryD = (e) => { fingerSetCurl(set, f, sg, target, false); ch2[1].rotation.z += sg * e; ch2[2].rotation.z += sg * e * 0.8; ch2[0].updateWorldMatrix(true, true);
+        if (RIG) { const r = rigFingerFree(hk, f, ch2, DST, NEED); if (r !== null) return r; }
         const n = fingerPoints(set, f, hand, _fc.n, _fpts); for (let i = 0; i < n; i++) { const d = DST(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) return false; } return true; };
-      if (tryD(0)) { if (tryD(0.7)) dx = 0.7; else { let lo2 = 0, hi2 = 0.7; for (let it = 0; it < 5; it++) { const m = (lo2 + hi2) / 2; if (tryD(m)) lo2 = m; else hi2 = m; } dx = lo2; } } }
-    const cd = st[f + 'D'] ?? 0, nd = cd + (dx - cd) * k; st[f + 'D'] = nd;
+      if (tryD(0)) { if (tryD(0.7)) dx = 0.7; else dx = maxFree(tryD, 0, 0.7, 0.044, st[f + 'Dr']); } st[f + 'Dr'] = dx; }
+    const cd = st[f + 'D'] ?? 0, nd = dx < cd && !dfn ? dx : cd + (dx - cd) * k; st[f + 'D'] = nd;
     fingerSetCurl(set, f, sg, (1 - w) * cur + next * w, false);
     if (ch2 && ch2.length >= 3 && nd > 1e-3) { ch2[1].rotation.z += sg * nd * w; ch2[2].rotation.z += sg * nd * 0.8 * w; ch2[0].updateWorldMatrix(true, true); }
   }
+  _prof('d_doigts', _t2); const _t3 = _RT();
   { const ch = set.Thumb;                                                    // 3. pouce : il se soulève juste assez pour sortir du corps, puis se repose
     if (ch && ch.length) {
       const freeT = (t, zz = 0, yy = 0) => {
         ch[0].rotation.x = t; ch[0].rotation.z = sg * zz; ch[0].rotation.y = sg * yy;   // yy : rotation propre de la base (opposition vraie : l'ongle se tourne)   // zz : OPPOSITION (le pouce vient envelopper un galbe qui fuit) for (let i = 1; i < ch.length; i++) { ch[i].rotation.z = sg * 0.15; ch[i].rotation.x = -0.28; }   // phalanges du pouce légèrement fléchies (pouce détendu, pas en baguette)
         ch[0].updateWorldMatrix(true, true);
+        if (RIG) { const r = rigFingerFree(hk, 'Thumb', ch, DST, NEED); if (r !== null) return r; }
         const n = fingerPoints(set, 'Thumb', hand, _fc.n, _fpts);
         for (let i = 0; i < n; i++) { const oo = window.__tdbg ? {} : null; const d = dfn ? dfn(_fpts[i].p) : surfClosest(_fpts[i].p, excl, oo, 0.12); if (d !== null && d < _fpts[i].r + gap) { if (window.__tdbg) window.__tdbg.push([+t.toFixed(2), i, +(d * 1000).toFixed(1), surfTriBone(oo.tri), oo.tri]); return false; } }
         return true;
@@ -6895,13 +7127,14 @@ function fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée à
       else if (freeT(-0.85)) {                                               // posé à fond et toujours en l'air : la surface FUIT sous le pouce (galbe) → il s'oppose jusqu'au contact
         target = -0.6; let lo2 = 0, hi2 = 0.9;
         if (!freeT(-0.6, 0.9)) { for (let it = 0; it < 6; it++) { const m = (lo2 + hi2) / 2; if (freeT(-0.6, m)) lo2 = m; else hi2 = m; } st.ThumbZt = lo2; } else st.ThumbZt = 0.9; }
-      else { let hi2 = 0.55, lo2 = -0.85; for (let it = 0; it < 7; it++) { const m = (lo2 + hi2) / 2; if (freeT(m)) hi2 = m; else lo2 = m; } target = hi2; }
+      else { target = -maxFree((x) => freeT(-x), -0.55, 0.85, 0.022, st.ThumbR !== undefined ? -st.ThumbR : undefined); st.ThumbR = target; }   // le PLUS POSÉ qui reste libre (x petit) : même recherche, axe retourné
       if (!dfn && target !== -0.6) st.ThumbZt = 0;
-      const cur = st.ThumbX ?? 0, next = cur + (target - cur) * k; st.ThumbX = next;
+      const cur = st.ThumbX ?? 0, next = target > cur && !dfn ? target : cur + (target - cur) * k; st.ThumbX = next;   // pouce bloqué : il se lève tout de suite, se repose en douceur
       const cz = st.ThumbZ ?? 0, nz = cz + ((st.ThumbZt || 0) - cz) * k; st.ThumbZ = nz;
       const cy = st.ThumbY ?? 0, ny = cy + ((dfn ? st.ThumbYt || 0 : 0) - cy) * k; st.ThumbY = ny;
       freeT((1 - w) * cur + next * w, nz * w, ny * w);
     } }
+  _prof('d_pouce', _t3);
 }
 
 /* ═══════════════ TON TOUCHER : la personne touche Aiko (doigt sur l'écran, ou souris) ═══════════════
