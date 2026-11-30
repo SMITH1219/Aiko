@@ -112,6 +112,10 @@ stage.addEventListener('pointerdown', (e) => {
 let pinchC0 = null, lastTap = 0;
 const FRAMES = [{ py: -0.38, dist: 3.9 }, { py: 0, dist: 2.2 }, { py: 0.27, dist: 0.95 }];   // corps entier, buste, visage
 function cycleFrame() { CAM.frame = (CAM.frame + 1) % FRAMES.length; if (typeof camFit === 'function') { const kd = ['corps', 'buste', 'visage'][CAM.frame]; if (camFit(kd)) { AUTOCAM.fit = kd; camBtnSync(); return; } } const f = FRAMES[CAM.frame]; CAM.py = f.py * (body.k || 1); CAM.px = 0; CAM.dist = f.dist * (body.k || 1); }
+// Zoom vers le point visé (comme dans les jeux) : ce qui est sous le curseur ou entre les doigts reste en place pendant qu'on zoome.
+function camZoomVers(d1, cx, cy) { const d0 = CAM.dist; d1 = clamp(d1, CAM.min, CAM.max); if (d1 === d0) return;
+  const ox = cx - (stageRect.left + stageRect.width / 2), oy = cy - (stageRect.top + stageRect.height / 2), k = 0.0012 * (d0 - d1);
+  CAM.dist = d1; CAM.px = clamp(CAM.px + ox * k, -2, 2); CAM.py = clamp(CAM.py - oy * k, -1.4, 1.0); }
 function camPan(dx, dy) { const k = CAM.dist * 0.0012; CAM.px = clamp(CAM.px - dx * k, -2, 2); CAM.py = clamp(CAM.py + dy * k, -1.4, 1.0); }
 
 stage.addEventListener('pointermove', (e) => {
@@ -128,8 +132,9 @@ stage.addEventListener('pointermove', (e) => {
   } else if (pointers.size === 2 && pinchD0 > 0) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    CAM.dist = clamp(pinchDist0 * pinchD0 / Math.max(40, d), CAM.min, CAM.max);
-    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };          // deux doigts qui glissent ensemble : déplacer l'image
+    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    camZoomVers(pinchDist0 * pinchD0 / Math.max(40, d), c.x, c.y);      // on zoome là où sont les doigts
+    // deux doigts qui glissent ensemble : déplacer l'image
     if (pinchC0) { camPan(c.x - pinchC0.x, c.y - pinchC0.y); } pinchC0 = c;
   }
 });
@@ -144,7 +149,7 @@ stage.addEventListener('contextmenu', (e) => e.preventDefault());
 stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('wheel', (e) => {
   e.preventDefault();
-  CAM.dist = clamp(CAM.dist * (1 + e.deltaY * 0.0012), CAM.min, CAM.max);
+  camZoomVers(CAM.dist * (1 + e.deltaY * 0.0012), e.clientX, e.clientY);   // la molette zoome vers le curseur
 }, { passive: false });
 
 function resize() {

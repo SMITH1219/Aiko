@@ -79,6 +79,7 @@ function navGo(x, z, f) {
   return +long.toFixed(2);
 }
 function navVers(id) { const o = (MONDE.objets || []).find((q) => q.id === id); if (!o) return null; return navGo(o.x, o.z, o.etage ? 1 : 0); }
+function navDeplace(x, z) { const p = navPos(), mx = x - p.x, mz = z - p.z; WORLD.x += mx; WORLD.z += mz; rig.position.x += mx; rig.position.z += mz; }   // la pose l'amène sur le meuble, sans marcher dedans
 function navStop() { if (gst && gst.nav) gst.dur = Math.min(gst.dur, gst.t + 0.6); NAV.cible = null; }
 /* Appelé à chaque image par l'application du mouvement de marche (w = enveloppe douce d'entrée et de sortie). */
 function navAvance(g, w) {
@@ -118,18 +119,23 @@ const VILLA_ACTIONS = [
 ];
 const VIE = { on: store.get('aiko.vie', '1') !== '0', act: null, phase: '', t: 0, attente: 12, besoins: { repos: 0.2, detente: 0.4, forme: 0.5, faim: 0.3 }, journal: [], comp: {} };
 try { Object.assign(VIE.comp, JSON.parse(store.get('aiko.vie.comp', '{}'))); } catch (_) {}
-function vieFaire(id) { const a = VILLA_ACTIONS.find((q) => q.id === id); if (!a || !NAV.pret) return false; if (VIE.act) vieFin(true); const L = navGo(a.x, a.z, a.f); if (L == null) return false; VIE.act = a; VIE.phase = L === 0 ? 'entrer' : 'aller'; VIE.t = 0; return true; }
+function vieFaire(id) { const a = VILLA_ACTIONS.find((q) => q.id === id); if (!a || !NAV.pret) return false; if (VIE.act) vieFin(true); if (VIE.glisse) { VIE.attendu = id; return true; }   // encore sur un meuble : elle se relève d'abord, puis elle y va
+  const L = navGo(a.x, a.z, a.f); if (L == null) return false; VIE.act = a; VIE.phase = 'aller'; VIE.t = 0; VIE.bord = null; return true; }   // déjà sur place (L = 0) : « aller » se termine tout de suite et fixe le bord
 function vieFin(coupe) {
   const a = VIE.act; if (!a) return; if (gst && (gst.nav || gst.vie)) gst.dur = Math.min(gst.dur, gst.t + 0.5); NAV.cible = null;
   if (a.pose && currentPose === a.pose) { try { setPose('front'); } catch (_) {} }
   if (!coupe && VIE.phase === 'faire') { VIE.comp[a.id] = (VIE.comp[a.id] || 0) + 1; try { store.set('aiko.vie.comp', JSON.stringify(VIE.comp)); } catch (_) {}
     VIE.besoins[a.besoin] = Math.max(0, VIE.besoins[a.besoin] - 0.7); VIE.journal.push({ quand: Date.now(), id: a.id, nom: a.nom }); if (VIE.journal.length > 20) VIE.journal.shift(); }
-  VIE.act = null; VIE.phase = ''; VIE.t = 0; VIE.attente = 8 + Math.random() * 18; NAV.dh = 0;
+  VIE.act = null; VIE.phase = ''; VIE.t = 0; VIE.attente = 8 + Math.random() * 18; if (!VIE.glisse) NAV.dh = 0; VIE.bord = null;
 }
 function vieTick(dt) {
   if (!NAV.pret || !MONDE.on) return;
   for (const k in VIE.besoins) VIE.besoins[k] = Math.min(1, VIE.besoins[k] + dt * (k === 'faim' ? 0.0016 : k === 'repos' ? 0.0011 : 0.0021));
-  const h = (MONDE.base.y || 0) + (NAV.dh || 0) * Math.max(poseCur.lie, VIE.phase === 'faire' && VIE.act && VIE.act.clip ? 1 : 0); if (MONDE.group) MONDE.group.position.y += (-h - MONDE.group.position.y) * Math.min(1, dt * 6);
+  if (VIE.glisse) {                                                                              // s'asseoir / s'allonger : elle part du BORD du meuble et la pose l'y amène (et l'en ramène) — elle ne marche jamais dedans
+    const G = VIE.glisse, w = Math.max(poseCur.sit, poseCur.lie), q = clamp((w - 0.25) / 0.65, 0, 1), k = q * q * (3 - 2 * q); navDeplace(G.bx + (G.x - G.bx) * k, G.bz + (G.z - G.bz) * k);
+    if (!VIE.act && w < 0.02) { VIE.glisse = null; NAV.dh = 0; if (VIE.attendu) { const id = VIE.attendu; VIE.attendu = null; vieFaire(id); } }
+  }
+  const h = (MONDE.base.y || 0) + (NAV.dh || 0) * (VIE.act && !VIE.act.pose ? 1 : poseCur.lie); if (MONDE.group) MONDE.group.position.y += (-h - MONDE.group.position.y) * Math.min(1, dt * 6);
   const a = VIE.act;
   if (!a) {
     if (!VIE.on || window.__nogest || gst || mouthOn || thinking || (typeof LESSON !== 'undefined' && LESSON.on) || currentPose !== 'front') { VIE.attente = Math.max(VIE.attente, 4); return; }
@@ -138,15 +144,24 @@ function vieTick(dt) {
     if (best && !vieFaire(best.id)) VIE.attente = 6; return;
   }
   VIE.t += dt; const marche = gst && gst.nav;
-  if (VIE.phase === 'aller') { if (!marche && VIE.t > 0.3) { const p = navPos(); NAV.cible = { ch: [{ x: p.x, z: p.z, f: a.f }, { x: a.x, z: a.z, f: a.f }], i: 1, long: 1, fin: false }; gst = { name: 'marche', t: 0, dur: 1e6, clip: CLIPS.marche, nav: true }; VIE.phase = 'entrer'; VIE.t = 0; } }
-  else if (VIE.phase === 'entrer') { if ((!marche && VIE.t > 0.3) || VIE.t > 6) { VIE.phase = 'tourner'; VIE.t = 0; } }
+  if (VIE.phase === 'aller') { if (!marche && VIE.t > 0.3) { const p = navPos(); VIE.bord = { x: p.x, z: p.z };
+      if (a.pose || Math.hypot(a.x - p.x, a.z - p.z) < 0.06) { VIE.phase = 'tourner'; VIE.t = 0; }       // meuble où l'on s'assoit ou s'allonge : elle reste au bord et se tourne
+      else { NAV.cible = { ch: [{ x: p.x, z: p.z, f: a.f }, { x: a.x, z: a.z, f: a.f }], i: 1, long: 1, fin: false }; gst = { name: 'marche', t: 0, dur: 1e6, clip: CLIPS.marche, nav: true }; VIE.phase = 'entrer'; VIE.t = 0; } } }   // tapis de course : elle monte dessus en marchant
+  else if (VIE.phase === 'entrer') { if (!VIE.bord) VIE.bord = navPos(); const p = navPos(), D = Math.hypot(a.x - VIE.bord.x, a.z - VIE.bord.z) || 1; NAV.dh = (a.dh || 0) * clamp(1 - Math.hypot(a.x - p.x, a.z - p.z) / D, 0, 1);   // la hauteur monte avec ses pas, sans saut
+    if ((!marche && VIE.t > 0.3) || VIE.t > 6) { VIE.phase = 'tourner'; VIE.t = 0; } }
   else if (VIE.phase === 'tourner') { let e = (a.yaw - poseCur.turn) - NAV.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); NAV.yaw += clamp(e, -3.5 * dt, 3.5 * dt);
     if (Math.abs(e) < 0.03 || VIE.t > 2.5) { NAV.yaw = a.yaw - poseCur.turn; NAV.dh = a.dh || 0; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = a.duree[0] + Math.random() * (a.duree[1] - a.duree[0]);
-      if (a.pose) { try { setPose(a.pose); } catch (_) {} } else if (a.clip && CLIPS[a.clip]) { gst = { name: a.clip, t: 0, dur: VIE.dure, clip: CLIPS[a.clip], vie: true }; } } }
+      if (a.pose) { const p = navPos(); VIE.glisse = { bx: p.x, bz: p.z, x: a.x, z: a.z }; try { setPose(a.pose); } catch (_) {} } else if (a.clip && CLIPS[a.clip]) { gst = { name: a.clip, t: 0, dur: VIE.dure, clip: CLIPS[a.clip], vie: true }; } } }
   else if (VIE.phase === 'faire') {
     if (a.pose && currentPose !== a.pose && VIE.t > 1) { vieFin(true); return; }                 // l'utilisateur a changé sa pose : elle obéit, l'activité s'arrête
     if (VIE.t >= VIE.dure) { VIE.phase = 'sortir'; VIE.t = 0; if (a.pose) { try { setPose('front'); } catch (_) {} } VIE.phase = 'sortir'; VIE._ok = true; } }
-  else if (VIE.phase === 'sortir') { if (VIE.t > (a.pose ? 2.2 : 0.8)) { VIE.phase = 'faire'; vieFin(false); } }
+  else if (VIE.phase === 'sortir') {
+    if (a.pose) { if (Math.max(poseCur.sit, poseCur.lie) < 0.02 || VIE.t > 6) { VIE.phase = 'faire'; vieFin(false); } }                      // relevée et revenue au bord
+    else if (VIE.t > 0.8) { const p = navPos(), b = VIE.bord;
+      if (b && Math.hypot(b.x - p.x, b.z - p.z) > 0.06) { NAV.cible = { ch: [{ x: p.x, z: p.z, f: a.f }, { x: b.x, z: b.z, f: a.f }], i: 1, long: 1, fin: false }; gst = { name: 'marche', t: 0, dur: 1e6, clip: CLIPS.marche, nav: true }; VIE.phase = 'retour'; VIE.t = 0; }
+      else { VIE.phase = 'faire'; vieFin(false); } } }
+  else if (VIE.phase === 'retour') { const p = navPos(), b = VIE.bord || p, D = Math.hypot(a.x - b.x, a.z - b.z) || 1; NAV.dh = (a.dh || 0) * clamp(Math.hypot(b.x - p.x, b.z - p.z) / D, 0, 1);   // elle redescend en marchant
+    if ((!marche && VIE.t > 0.3) || VIE.t > 6) { NAV.dh = 0; VIE.phase = 'faire'; vieFin(false); } }
 }
 (function () {
   const row = document.querySelector('[data-tab="reglages"]'); if (!row || document.getElementById('btn-vie')) return;

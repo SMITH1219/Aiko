@@ -867,7 +867,7 @@ function camFit(kind) {
 function camBtnSync() { const c = document.getElementById('camctl'); if (!c) return; for (const b of c.children) b.classList.toggle('on', b.dataset.k === 'auto' ? (AUTOCAM.on && !AUTOCAM.hold) : b.dataset.k === AUTOCAM.fit); }
 (function () {
   const main = document.querySelector('main'); if (!main || document.getElementById('camctl')) return;
-  const st = document.createElement('style'); st.textContent = '#camctl{position:absolute;right:8px;top:calc(64px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:6px}#camctl .chip{min-height:30px;padding:4px 10px;font-size:12px;background:rgba(20,15,11,.55);backdrop-filter:blur(4px)}';
+  const st = document.createElement('style'); st.textContent = (store.get('aiko.cambtn', '0') === '1' ? '' : '#camctl{display:none!important}') + '#camctl{position:absolute;right:8px;top:calc(64px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:6px}#camctl .chip{min-height:30px;padding:4px 10px;font-size:12px;background:rgba(20,15,11,.55);backdrop-filter:blur(4px)}';
   document.head.appendChild(st);
   const c = document.createElement('div'); c.id = 'camctl'; c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Caméra');
   for (const [k, lab] of [['corps', 'Corps'], ['buste', 'Buste'], ['visage', 'Visage'], ['auto', 'Auto']]) {

@@ -256,15 +256,16 @@ async def main():
         # 18 sa vie dans la villa : chemins (escalier compris), meubles utilisés au bon endroit, jamais dans un obstacle, compétence acquise
         v=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }; window.__nogest=1; try{ T.setPose('front'); }catch(_){ } pas(120);
           const out={pret:T.NAV.pret, acts:{}}; if(!T.NAV.pret) return JSON.stringify(out);
-          for(const id of ['canape','dormir','courir']){ const c0=T.VIE.comp[id]||0; if(!T.vieFaire(id)){ out.acts[id]={refus:1}; continue; } const a=T.VIE.act, d0=a.duree; a.duree=[3,3]; let n=0, vu=null, cl=9, qui=''; const p0=T.navPos(), depart=new Set(T.NAV.boites.filter(b=>Math.hypot(Math.max(b.x0-p0.x,0,p0.x-b.x1), Math.max(b.z0-p0.z,0,p0.z-b.z1))<0.3).map(b=>b.n));   // le meuble qu'elle quitte (elle était dessus) ne compte pas
+          for(const id of ['canape','dormir','courir']){ const c0=T.VIE.comp[id]||0; if(!T.vieFaire(id)){ out.acts[id]={refus:1}; continue; } const a=T.VIE.act, d0=a.duree; a.duree=[5,5]; let n=0, vu=null, cl=9, qui='', dedans=0, hmax=0; const p0=T.navPos(), depart=new Set(T.NAV.boites.filter(b=>Math.hypot(Math.max(b.x0-p0.x,0,p0.x-b.x1), Math.max(b.z0-p0.z,0,p0.z-b.z1))<0.3).map(b=>b.n));   // le meuble qu'elle quitte (elle était dessus) ne compte pas
             while(T.VIE.act && n++<9000){ pas(1); const p=T.navPos(), f=T.NAV.etage, h=T.MONDE.base.y||0;
               if(T.VIE.phase==='aller' && !(h>0.02&&h<T.NAV.hEtage-0.02)){ for(const b of T.NAV.boites){ if(b.rampe||depart.has(b.n)) continue; const ok=f? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<cl){ cl=dd; qui=b.n; } } }
-              if(T.VIE.phase==='faire' && T.VIE.t>2 && !vu) vu={err:+Math.hypot(p.x-a.x,p.z-a.z).toFixed(3), pose:T.poseRef(), g:(T.gstRef()||{}).name||'', etage:f}; }
-            a.duree=d0; pas(40); out.acts[id]=Object.assign({n, cl:+cl.toFixed(2), qui, comp:(T.VIE.comp[id]||0)-c0}, vu||{}); }
+              if(a.pose && Math.max(T.poseCur.sit,T.poseCur.lie)<0.2){ for(const b of T.NAV.boites){ if(b.rampe) continue; const ok=f? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<0.10){ dedans++; break; } } }   // debout à moins de 10 cm d un meuble = elle le traverse
+              if(T.VIE.phase==='faire' && T.VIE.t>3.5 && !vu) vu={err:+Math.hypot(p.x-a.x,p.z-a.z).toFixed(3), pose:T.poseRef(), g:(T.gstRef()||{}).name||'', etage:f}; }
+            a.duree=d0; pas(40); { const pf=T.navPos(); out.acts[id]=Object.assign({n, dedans, libreFin:T.navLibre(pf.f,pf.x,pf.z), cl:+cl.toFixed(2), qui, comp:(T.VIE.comp[id]||0)-c0}, vu||{}); } }
           out.fin=T.navPos(); out.finPose=T.poseRef(); return JSON.stringify(out); })()"""))
         A=v.get('acts',{})
-        ok('vie dans la villa : canapé (assise), lit à l étage (allongée), tapis de course (course) — au bon endroit (< 5 cm), jamais à moins de 15 cm d un obstacle en chemin, compétence acquise',
-           v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 for k in ('canape','dormir','courir')) and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
+        ok('vie dans la villa : canapé (assise), lit à l étage (allongée), tapis de course (course) — au bon endroit (< 5 cm), jamais à moins de 15 cm d un obstacle en chemin, jamais debout dans un meuble (elle s y installe depuis le bord et en ressort), compétence acquise',
+           v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 and A[k].get('dedans')==0 and A[k].get('libreFin') for k in ('canape','dormir','courir')) and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
         # 19 physiologie de l effort : cœur et souffle montent en courant, récupèrent au repos, la fatigue s accumule ; repos inchangé
         e=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }, vite=(s)=>{ for(let i=0;i<s*20;i++) T.effortTick(0.05); }, out={};
           try{ T.setPose('front'); }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; pas(60); out.repos=T.effortEtat(); out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;
@@ -298,6 +299,12 @@ async def main():
           return JSON.stringify({etat:T.PEAU4K.etat, largeur:w, peaux:n, visage:T.VISAGE}); })()"""))
         ok('peau 4K : texture de 4096 px posée sur toute la peau ; visage de référence : cheveux, sourcils et yeux recolorés',
            q['etat']=='ok' and q['largeur']==4096 and q['peaux']>=1 and q['visage']['fait'] and q['visage']['cheveux']>=1 and q['visage']['sourcils']>=1 and q['visage']['yeux']>=1, q)
+        # 22 caméra : zoomer vers un point de l écran déplace la visée vers ce point (comme dans les jeux) ; zoomer au centre ne la déplace pas
+        z=json.loads(await p2.evaluate("""(()=>{ const T=__T, C=T.CAM, r=document.querySelector('#stage,main canvas,canvas').getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; C.dist=2; C.px=0; C.py=0;
+          T.camZoomVers(1, cx, cy); const a=[C.dist,C.px,C.py]; C.dist=2; C.px=0; C.py=0; T.camZoomVers(1, cx+60, cy-40); const b=[C.dist,+C.px.toFixed(4),+C.py.toFixed(4)]; C.dist=2.4; C.px=0; C.py=0;
+          return JSON.stringify({centre:a, coin:b, boutons:getComputedStyle(document.getElementById('camctl')||document.body).display}); })()"""))
+        ok('caméra : zoom vers le point visé (à droite et en haut → la visée y va), zoom au centre sans dérive, boutons de cadrage cachés',
+           z['centre']==[1,0,0] and z['coin'][0]==1 and abs(z['coin'][1]-0.072)<0.002 and abs(z['coin'][2]-0.048)<0.002 and z['boutons']=='none', z)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))
