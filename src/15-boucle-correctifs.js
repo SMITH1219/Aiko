@@ -115,6 +115,7 @@ function animateFrame() {
   const _pf0 = performance.now();
   const dt = window.__dt || Math.min(clock.getDelta(), 0.05); _simDt = dt; SURF.dirty = true; TOUCHW.l = TOUCHW.r = 0; SUPPORT.l = SUPPORT.r = 0;   // __dt : pas fixe pour les tests (simule 60 i/s sur une machine lente)
   tNow += dt;
+  if (window.__anatPret) { try { anatUpdate(dt); } catch (e) { console.warn('[Aiko] anatomie', e); } }   // module anatomique (22) : retour immédiat en mode normal
   if (vrm) {
     const b = bones;
     // respiration : rythme calme au repos, plus vif si surprise/joie, plus lent et profond si tristesse ; soupirs occasionnels

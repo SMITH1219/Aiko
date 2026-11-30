@@ -882,7 +882,7 @@ function onLoaded(gltf, label, isDemo) {
   try { correctivesSetup(); } catch (_) {}
   try { romSetup(vrm.scene); } catch (_) {}
   monsSetup(); areolaSetup(); cleftSetup(); scalpSetup(); browSetup();
-  if (typeof anatInit === 'function') anatInit();   // anatomie pelvienne interne : chargée avec le corps, cachée par défaut
+  if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;
   document.querySelectorAll('#row-outfit .chip').forEach((b) => b.classList.toggle('off', demoLock && b.dataset.outfit !== 'habillee'));
