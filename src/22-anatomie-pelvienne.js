@@ -25,6 +25,36 @@ const ANAT = { groupe: null, actif: false, coupe: false, corpsMat: null, diag: f
 const ANAT_MM = 1650 / 1.9788;                       // mm par unité du modèle
 function anatV(x, y, z) { return new THREE.Vector3(x / ANAT_MM, y / ANAT_MM, z / ANAT_MM); }
 function anatCourbe(pts) { return new THREE.CatmullRomCurve3(pts.map((p) => anatV(p[0], p[1], p[2])), false, 'centripetal'); }
+/* ── Textures de relief procédurales (cartes de normales 256², sans raccord) ──
+   Coordonnées UV exprimées en tuiles de taille réelle (mm modèle / taille de tuile) : une seule texture partagée par matériau,
+   l'axe U suit toujours la direction des fibres (fibres le long d'une sangle, autour d'un anneau, du pubis vers le raphé pour les nappes). */
+const ANAT_TEX = {};
+function anatNormalMap(hauteur, force) {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const ctx = c.getContext('2d'), im = ctx.createImageData(N, N), H = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] = hauteur(x / N, y / N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (xx, yy) => H[((yy + N) % N) * N + ((xx + N) % N)], dx = (g(x + 1, y) - g(x - 1, y)) * force, dy = (g(x, y + 1) - g(x, y - 1)) * force, l = Math.hypot(dx, dy, 1), k = 4 * (y * N + x);
+    im.data[k] = (-dx / l * 0.5 + 0.5) * 255; im.data[k + 1] = (-dy / l * 0.5 + 0.5) * 255; im.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[k + 3] = 255; }
+  ctx.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+function anatTextures() {
+  if (ANAT_TEX.fibres) return ANAT_TEX; let gr = 7; const alea = () => (gr = (gr * 16807) % 2147483647) / 2147483647, TP = Math.PI * 2;
+  const ph = Array.from({ length: 12 }, alea);
+  // fibres : faisceaux parallèles à U (20 par tuile), légèrement ondulés, épaisseur variable
+  ANAT_TEX.fibres = anatNormalMap((u, v) => { const w = 0.012 * Math.sin(TP * (2 * u + ph[0])) + 0.006 * Math.sin(TP * (5 * u + 3 * v + ph[1])); const f = Math.sin(TP * (20 * (v + w))); return 0.5 + 0.5 * Math.sign(f) * Math.pow(Math.abs(f), 0.6) * (0.75 + 0.25 * Math.sin(TP * (3 * v + ph[2]))); }, 2.2);
+  // muqueuse : plis irréguliers (somme de sinus de fréquences entières : sans raccord)
+  ANAT_TEX.muqueuse = anatNormalMap((u, v) => { let h = 0; for (let i = 0; i < 6; i++) { const a = 3 + i * 2, b = 2 + ((i * 5) % 7); h += Math.sin(TP * (a * u + b * v + ph[i])) / (1 + i * 0.6); } return 0.5 + 0.18 * h; }, 1.6);
+  // graisse : lobules (cellules de Voronoï sur un tore, donc sans raccord)
+  const pts = Array.from({ length: 40 }, () => [alea(), alea()]);
+  ANAT_TEX.graisse = anatNormalMap((u, v) => { let d1 = 9, d2 = 9; for (const p of pts) { let dx = Math.abs(u - p[0]), dy = Math.abs(v - p[1]); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 9); }, 1.4);
+  return ANAT_TEX;
+}
+// UV en tuiles réelles. Tubes de anatTube : u = longueur, v = tour. fibresAutour : fibres circulaires (on échange).
+function anatUVTube(g, longueurMm, tourMm, tuileMm, fibresAutour) {
+  const uv = g.attributes.uv; if (!uv) return g;
+  for (let k = 0; k < uv.count; k++) { const a = uv.getX(k) * longueurMm / tuileMm, b = uv.getY(k) * tourMm / tuileMm; if (fibresAutour) uv.setXY(k, b, a); else uv.setXY(k, a, b); }
+  uv.needsUpdate = true; return g;
+}
+
 // axes d une section : le premier est celui du plan sagittal (c est lui que l ovale aplatit : avant-arrière), le second est latéral
 function anatAxes(fr, i) { const N = fr.normals[i], B = fr.binormals[i]; return Math.abs(N.x) > Math.abs(B.x) ? [B, N] : [N, B]; }
 // Tube à rayon variable le long d'une courbe (r(t) en mm), ouvert aux deux bouts (la lumière se voit en coupe).
@@ -55,13 +85,14 @@ function anatAnneau(bas, haut, rIn, rOut, a0, a1, n) {
   const w = ax.clone().cross(u);
   const pos = [], idx = [], seg = n || 48, ring = (rr, h) => { const s = []; for (let j = 0; j <= seg; j++) { const a = a0 + (a1 - a0) * j / seg; const p = bas.clone().addScaledVector(ax, h).addScaledVector(u, Math.cos(a) * rr).addScaledVector(w, Math.sin(a) * rr); pos.push(p.x, p.y, p.z); s.push(pos.length / 3 - 1); } return s; };
   const b0 = ring(rIn / ANAT_MM, 0), b1 = ring(rOut / ANAT_MM, 0), h0 = ring(rIn / ANAT_MM, L), h1 = ring(rOut / ANAT_MM, L);
+  const uvs = [], tour = (a1 - a0) * (rIn + rOut) / 2, hautMm = L * ANAT_MM; for (const [r, h] of [[rIn, 0], [rOut, 0], [rIn, 1], [rOut, 1]]) for (let j = 0; j <= seg; j++) uvs.push(j / seg * tour / 20, h * hautMm / 20 + (r === rOut ? 0.07 : 0));
   const quad = (A, B, C, D) => idx.push(A, B, C, A, C, D);
   for (let j = 0; j < seg; j++) {
     quad(b1[j], b1[j + 1], h1[j + 1], h1[j]); quad(b0[j + 1], b0[j], h0[j], h0[j + 1]);    // faces extérieure et intérieure
     quad(b0[j], b0[j + 1], b1[j + 1], b1[j]); quad(h0[j + 1], h0[j], h1[j], h1[j + 1]);    // bords bas et haut
   }
   if (a1 - a0 < Math.PI * 2 - 1e-3) { quad(b0[0], b1[0], h1[0], h0[0]); quad(b1[seg], b0[seg], h0[seg], h1[seg]); }   // bords de l'ouverture
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // Nappe musculaire épaisse entre deux bords (listes de points en mm), épaisseur e mm le long de la normale.
 function anatNappe(bordA, bordB, e, nU, creux) {   // creux (mm) : affaissement vers le bas au milieu de la nappe (cuvette / entonnoir)
@@ -75,7 +106,9 @@ function anatNappe(bordA, bordB, e, nU, creux) {   // creux (mm) : affaissement 
   for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const g = grid[1], a = g[i][j], b = g[i + 1][j], c = g[i + 1][j + 1], d = g[i][j + 1]; idx.push(a, c, b, a, d, c); }
   const bord = (k0, k1, k2, k3) => idx.push(k0, k1, k2, k0, k2, k3);
   for (let i = 0; i < nU; i++) { bord(grid[0][i][0], grid[1][i][0], grid[1][i + 1][0], grid[0][i + 1][0]); bord(grid[0][i + 1][nV], grid[1][i + 1][nV], grid[1][i][nV], grid[0][i][nV]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const uvs = new Float32Array(P.count * 2), lA = cA.getLength() * ANAT_MM, lAB = cA.getPointAt(0.5).distanceTo(cB.getPointAt(0.5)) * ANAT_MM;
+  for (let s2 = 0; s2 < 2; s2++) for (let i = 0; i <= nU; i++) for (let j = 0; j <= nV; j++) { const k = grid[s2][i][j]; uvs[2 * k] = j / nV * lAB / 40; uvs[2 * k + 1] = i / nU * lA / 40; }   // u : de A vers B (fibres)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 let ANAT_RECT = [6, -20, 24, -42], ANAT_COC = -2;   // rectum distal : 2 points de contrôle (mm, relatifs à la jonction) ; hauteur de la pointe du coccyx au-dessus de la jonction
 function anatConstruire() {
@@ -89,6 +122,9 @@ function anatConstruire() {
   M.obturateur = mat(0xa8362f, { roughness: 0.55, transparent: true, opacity: 0.28, depthWrite: false });
   // meta : comment la structure se déforme (voir anatDeformer). type : 'champ' (champ du plancher), 'tube' (tube le long d'une courbe),
   // 'anneau' (sphincter autour de l'axe du canal), 'fixe' (attache osseuse ou repère, ne bouge pas). Commande : 'volontaire' / 'involontaire' / 'passif'.
+  { const TX = anatTextures(), rel = (m, t, k) => { m.normalMap = t; m.normalScale = new THREE.Vector2(k, k); };
+    rel(M.stries, TX.fibres, 0.55); rel(M.lisseCirc, TX.fibres, 0.25); rel(M.lisseLong, TX.fibres, 0.25); rel(M.muqueuse, TX.muqueuse, 0.5); rel(M.sousMuq, TX.muqueuse, 0.2);
+    rel(M.graisse, TX.graisse, 0.6); rel(M.tendon, TX.fibres, 0.3); rel(M.obturateur, TX.fibres, 0.5); }
   const add = (nom, geo, m, meta) => { const o = new THREE.Mesh(geo, m); o.name = nom; o.renderOrder = m.transparent ? 2 : 1; o.userData.anat = Object.assign({ type: 'champ', commande: 'passif', cat: /^REPERE_/.test(nom) ? 'repere' : /RECTUM|MESORECTUM|FASCIA_MESO/.test(nom) ? 'rectum' : 'muscle' }, meta || {}); G.add(o); return o; };
   // Repères
   const marge = anatV(0, 163, -92), dirCanal = new THREE.Vector3(0, Math.cos(25 * Math.PI / 180), Math.sin(25 * Math.PI / 180));
@@ -104,7 +140,8 @@ function anatConstruire() {
   // ampoule dilatée dans le tiers bas [R] ; la jonction anorectale se rétrécit au calibre du canal (continuité avec le sphincter interne, 10,2 mm)
   const rAmp = (t) => (15 + 11 * Math.exp(-Math.pow((t - 0.32) / 0.2, 2)) - 2 * t) * (0.68 + 0.32 * anatSm(0, 0.14, t));
   const aplati = (t) => 0.78;                                                                    // au repos, parois rapprochées : section ovale [R]
-  const rTube = (nom, rf, nL, nR, m, cmd) => add(nom, anatTube(rect, rf, nL, nR, aplati), m, { type: 'rectum', nL, nR, rf, commande: cmd });
+  const Lrect = rect.getLength() * ANAT_MM;
+  const rTube = (nom, rf, nL, nR, m, cmd) => add(nom, anatUVTube(anatTube(rect, rf, nL, nR, aplati), Lrect, 2 * Math.PI * 20, m === M.muqueuse || m === M.sousMuq ? 30 : 40, /CIRCULAIRE/.test(nom)), m, { type: 'rectum', nL, nR, rf, commande: cmd });
   rTube('RECTUM_MUQUEUSE', (t) => rAmp(t) - 3.2, 90, 40, M.muqueuse, 'passif');
   rTube('RECTUM_SOUS_MUQUEUSE', (t) => rAmp(t) - 2.2, 90, 40, M.sousMuq, 'passif');
   rTube('RECTUM_MUSCULEUSE_CIRCULAIRE', (t) => rAmp(t) - 1.0, 90, 40, M.lisseCirc, 'involontaire');
@@ -123,7 +160,8 @@ function anatConstruire() {
       const K = (sd, ia, jf) => sd * (nA + 1) * (nF + 1) + ia * (nF + 1) + jf;
       for (let ia = 0; ia < nA; ia++) for (let jf = 0; jf < nF; jf++) { idx.push(K(0, ia, jf), K(0, ia + 1, jf), K(0, ia + 1, jf + 1), K(0, ia, jf), K(0, ia + 1, jf + 1), K(0, ia, jf + 1)); idx.push(K(1, ia, jf), K(1, ia + 1, jf + 1), K(1, ia + 1, jf), K(1, ia, jf), K(1, ia, jf + 1), K(1, ia + 1, jf + 1)); }
       for (let ia = 0; ia < nA; ia++) idx.push(K(0, ia, nF), K(0, ia + 1, nF), K(1, ia + 1, nF), K(0, ia, nF), K(1, ia + 1, nF), K(1, ia, nF));   // bord libre
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const vuv = []; for (let sd = 0; sd < 2; sd++) for (let ia = 0; ia <= nA; ia++) for (let jf = 0; jf <= nF; jf++) vuv.push(ia / nA * 2 * span * L / 30, jf / nF * 0.45 * L / 30);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(vuv, 2)); g.setIndex(idx); g.computeVertexNormals();
       add(nom, g, M.muqueuse, { type: 'valve', cat: 'rectum', commande: 'passif', t, i0, A, F, H, cm, cote: cote > 0 ? 'gauche' : 'droite' });
     };
     valve('VALVULE_HOUSTON_INFERIEURE', 7.5, 1); valve('VALVULE_HOUSTON_MOYENNE', 10, -1); valve('VALVULE_HOUSTON_SUPERIEURE', 12.5, 1); }
@@ -142,7 +180,7 @@ function anatConstruire() {
   // C — Plancher pelvien
   const jy = jmm.y, jz = jmm.z;
   const sangle = anatCourbe([[16, 242, 40], [21, 228, 10], [22, 214, -25], [20, jy + 1, jz - 8], [0, jy - 3, jz - 19], [-20, jy + 1, jz - 8], [-22, 214, -25], [-21, 228, 10], [-16, 242, 40]]);
-  add('PUBORECTAL', anatTube(sangle, () => 6, 120, 16), M.stries, { type: 'sangle', courbe: sangle, nL: 120, nR: 16, commande: 'volontaire' });                                // sangle en U derrière la jonction [R]
+  add('PUBORECTAL', anatUVTube(anatTube(sangle, () => 6, 120, 16), sangle.getLength() * ANAT_MM, 2 * Math.PI * 6, 40, false), M.stries, { type: 'sangle', courbe: sangle, nL: 120, nR: 16, commande: 'volontaire' });                                // sangle en U derrière la jonction [R]
   const raphe = (f, dy) => [jy - 3 + f * (coccyx[1] - (jy - 3)) + (dy || 0), jz - 19 + f * (coccyx[2] - (jz - 19))];   // ligne médiane de la plaque des releveurs [R]
   for (const s of [1, -1]) {
     const S = s > 0 ? 'G' : 'D';
@@ -174,11 +212,12 @@ function anatConstruire() {
       }
       for (let k = 0; k < nz - 1; k++) for (let e = 0; e < ring; e++) { const a = k * ring + e, b = k * ring + (e + 1) % ring, c = a + ring, d = b + ring; if (s > 0) ids.push(a, b, d, a, d, c); else ids.push(a, d, b, a, c, d); }
       for (const k of [0, nz - 1]) { let cx = 0, cy = 0, cz = 0; for (let e = 0; e < ring; e++) { cx += pos[(k * ring + e) * 3]; cy += pos[(k * ring + e) * 3 + 1]; cz += pos[(k * ring + e) * 3 + 2]; } const ci = pos.length / 3; pos.push(cx / ring, cy / ring, cz / ring); for (let e = 0; e < ring; e++) { const a = k * ring + e, b = k * ring + (e + 1) % ring; if ((k === 0) === (s > 0)) ids.push(ci, b, a); else ids.push(ci, a, b); } }
-      const fo = new THREE.BufferGeometry(); fo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fo.setIndex(ids); fo.computeVertexNormals();
+      const fuv = []; for (let k = 0; k < nz; k++) for (let e = 0; e < ring; e++) fuv.push(k / (nz - 1) * 88 / 40, e / ring * 120 / 40); fuv.push(0, 0, 88 / 40, 0);
+      const fo = new THREE.BufferGeometry(); fo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fo.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fo.setIndex(ids); fo.computeVertexNormals();
       add('FOSSE_ISCHIO_ANALE_' + S, fo, M.graisse);
     }
     // Muscle transverse superficiel du périnée : de la face interne de la tubérosité ischiatique au corps périnéal [R] ; lame étroite, ~1 cm × 1,3 [R/A]
-    add('TRANSVERSE_SUPERFICIEL_PERINEE_' + S, anatTube(anatCourbe([[s * 66, 176, -57], [s * 40, 179, -58], [s * 8, 181, -58]]), () => 6, 30, 12, () => 0.45), M.stries, { commande: 'volontaire' });
+    add('TRANSVERSE_SUPERFICIEL_PERINEE_' + S, anatUVTube(anatTube(anatCourbe([[s * 66, 176, -57], [s * 40, 179, -58], [s * 8, 181, -58]]), () => 6, 30, 12, () => 0.45), 60, 2 * Math.PI * 6, 40, false), M.stries, { commande: 'volontaire' });
     // Paquet vasculo-nerveux pudendal (repère) : dans le canal d'Alcock, sur la face interne de l'obturateur interne [R]
     add('PUDENDAL_' + S, anatTube(anatCourbe([[s * 63, 222, -90], [s * 63, 214, -60], [s * 61, 204, -30]]), () => 2, 24, 8), M.repere, { type: 'fixe' });
   }
@@ -323,7 +362,7 @@ function anatPreparer() {
   ANAT.R = { marge, J, cx: R0.coccyx[0], cy: R0.coccyx[1], cz: R0.coccyx[2], zPub: ANAT_P.zPub, dir: R0.dirCanal.clone() };
   const R = ANAT.R, rect = R0.rect;
   const avant = []; G.traverse((o) => { if (anatEnContact(o.name)) avant.push(o); });
-  ANAT.contactsRepos = anatContactLisse(avant); avant.forEach((o) => { o.geometry.computeVertexNormals(); delete o.userData.anat.cand; });
+  ANAT.contactsRepos = anatContactLisse(avant); avant.forEach((o) => { o.geometry.computeVertexNormals(); delete o.userData.anat.cand; o.userData.anat.dern = null; });
   G.traverse((o) => {
     const m = o.userData && o.userData.anat; if (!o.isMesh || !m) return;
     const P = o.geometry.attributes.position, n = P.count; m.repos = Float32Array.from(P.array); m.w = new Float32Array(n);
@@ -386,10 +425,14 @@ function anatContact(geoms) {
   const S = anatSections(), s = 1 / ANAT_MM; let n = 0;
   for (const o of geoms) {
     const m = o.userData.anat, A = o.geometry.attributes.position.array;
-    if (!m.cand) { m.cand = []; for (let k = 0; k < A.length / 3; k++) { const p = [A[3 * k] * ANAT_MM, A[3 * k + 1] * ANAT_MM, A[3 * k + 2] * ANAT_MM]; let bi = -1, bd = 1e9; for (let i = 0; i < S.length; i++) { const d = (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2; if (d < bd) { bd = d; bi = i; } } if (Math.sqrt(bd) < 1.4 * Math.max(S[bi].a, S[bi].b) + 30) m.cand.push(k, bi); } }
+    if (!m.cand) { m.dern = null; m.cand = []; for (let k = 0; k < A.length / 3; k++) { const p = [A[3 * k] * ANAT_MM, A[3 * k + 1] * ANAT_MM, A[3 * k + 2] * ANAT_MM]; let bi = -1, bd = 1e9; for (let i = 0; i < S.length; i++) { const d = (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2; if (d < bd) { bd = d; bi = i; } } if (Math.sqrt(bd) < 1.4 * Math.max(S[bi].a, S[bi].b) + 30) m.cand.push(k, bi); } }
     for (let q = 0; q < m.cand.length; q += 2) {
       const k = m.cand[q], i0 = m.cand[q + 1], p = [A[3 * k] * ANAT_MM, A[3 * k + 1] * ANAT_MM, A[3 * k + 2] * ANAT_MM];
-      let bi = i0, bd = 1e9; for (let i = 0; i < S.length; i++) { const d = (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2; if (d < bd) { bd = d; bi = i; } }
+      // recherche locale autour de la section trouvée la fois précédente ; on élargit tant que le meilleur est au bord de la fenêtre
+      const dS = (i) => (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2;
+      let bi = Math.min(S.length - 1, Math.max(0, m.dern ? m.dern[q >> 1] : i0)), bd = dS(bi);
+      for (let pas = 0; pas < S.length; pas++) { const g = bi > 0 ? dS(bi - 1) : 1e18, h = bi < S.length - 1 ? dS(bi + 1) : 1e18; if (g < bd && g <= h) { bd = g; bi--; } else if (h < bd) { bd = h; bi++; } else break; }
+      if (!m.dern) m.dern = new Int32Array(m.cand.length >> 1).fill(0).map((_, r) => m.cand[2 * r + 1]); m.dern[q >> 1] = bi;
       const Q = S[bi]; if (Q.t < 0.03) continue;
       const d = [p[0] - Q.c[0], p[1] - Q.c[1], p[2] - Q.c[2]], u = d[0] * Q.u[0] + d[1] * Q.u[1] + d[2] * Q.u[2], v = d[0] * Q.v[0] + d[1] * Q.v[1] + d[2] * Q.v[2], f = (u / Q.a) ** 2 + (v / Q.b) ** 2;
       if (f >= 1) continue;
@@ -471,6 +514,38 @@ function anatDeformer(st) {
   ANAT.contacts = anatContactLisse(touches.filter((o) => anatEnContact(o.name)));
   for (const o of touches) { o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere(); if (ANAT.diag) anatCouleurs(o); }
   ANAT.perf = performance.now() - t0; ANAT.dernier = Object.assign({}, st);
+}
+
+/* ══ REGISTRE DES PARAMÈTRES : modifiables sans toucher à la topologie (aucun sommet ajouté ni retiré) ══
+   genre : 'physiologie' (réponse des tissus), 'rendu' (aspect seulement). La morphologie de repos (positions des structures)
+   n'est volontairement PAS modifiable ici : elle est validée et sert de référence aux essais. Bornes = domaine documenté ou essayé. */
+const ANAT_REGISTRE = {
+  sE: { genre: 'physiologie', min: 0, max: 0.2, doc: 'raccourcissement du sphincter externe à la contraction [E]' },
+  sI: { genre: 'physiologie', min: 0, max: 0.2, doc: 'allongement du sphincter interne relâché [E]' },
+  czC: { genre: 'physiologie', min: 0, max: 0.25, doc: 'fermeture antéro-postérieure du hiatus à la contraction [R : 0,17]' },
+  czR: { genre: 'physiologie', min: 0, max: 0.25, doc: 'ouverture antéro-postérieure au relâchement [D : 0,15]' },
+  tenue: { genre: 'physiologie', min: 3, max: 30, doc: 'tenue d une contraction maximale, s [R : 13 ± 7]' },
+  tauMonte: { genre: 'physiologie', min: 0.05, max: 2, doc: 'constante de montée des muscles striés, s [E]' },
+  tauIas: { genre: 'physiologie', min: 0.3, max: 6, doc: 'constante du sphincter interne, s [E]' },
+  volMax: { genre: 'physiologie', min: 50, max: 300, doc: 'volume rectal maximal accepté, mL [R : arrêt du test à 300]' },
+  relief: { genre: 'rendu', min: 0, max: 1.5, doc: 'intensité du relief des tissus (cartes de normales)' },
+  lumiere: { genre: 'rendu', min: 0, max: 2, doc: 'intensité de l éclairage d inspection' }
+};
+ANAT_P.relief = 1; ANAT_P.lumiere = 0;
+function anatParametre(nom, valeur) {
+  const R = ANAT_REGISTRE[nom]; if (!R) return 'Paramètre inconnu : ' + nom + ' (connus : ' + Object.keys(ANAT_REGISTRE).join(', ') + ').';
+  if (valeur == null) return nom + ' = ' + ANAT_P[nom] + ' (' + R.genre + ', ' + R.min + ' à ' + R.max + ') : ' + R.doc;
+  const v = Math.min(R.max, Math.max(R.min, +valeur)); if (!isFinite(v)) return 'Valeur invalide.';
+  ANAT_P[nom] = v;
+  if (nom === 'czC') anatCalibrer();                  // la montée est recalculée pour garder l angle publié de 70°
+  if (nom === 'relief' && ANAT.groupe) ANAT.groupe.traverse((o) => { const m = o.userData.matNormal || o.material; if (o.isMesh && m && m.normalMap) { if (m.userData.relief0 == null) m.userData.relief0 = m.normalScale.x; m.normalScale.setScalar(m.userData.relief0 * v); } });
+  if (nom === 'lumiere') anatLumiere(v);
+  ANAT.sale = true; return nom + ' = ' + v + (v !== +valeur ? ' (borné)' : '') + '.';
+}
+// éclairage d inspection : lumière douce attachée à la caméra, présente seulement en mode anatomique
+function anatLumiere(k) {
+  if (!ANAT.lumiere) { ANAT.lumiere = new THREE.DirectionalLight(0xffffff, 0); ANAT.lumiere.position.set(0.3, 0.4, 1); camera.add(ANAT.lumiere); camera.add(ANAT.lumiere.target); ANAT.lumiere.target.position.set(0, 0, -1); if (!camera.parent) scene.add(camera); }
+  ANAT.lumiere.intensity = ANAT.actif ? k : 0;
 }
 // commande : 'repos' | 'contraction' | 'relachement'
 function anatCommande(c) { ANAT.commande = c; ANAT.tC = 0; anatSauver(); }
@@ -566,8 +641,10 @@ function anatomie(mode) {
   anatInit(); if (!ANAT.groupe) return 'Anatomie pelvienne : le squelette ou le corps est introuvable.';
   if (!ANAT.plan) ANAT.plan = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   mode = mode || '';
-  if (mode === 'off') { ANAT.actif = false; ANAT.coupe = false; ANAT.anim = false; ANAT.groupe.visible = false; anatCorpsTransparent(false); renderer.localClippingEnabled = false; anatSauver(); return 'Anatomie pelvienne cachée.'; }
+  if (mode === 'off') { if (ANAT.lumiere) ANAT.lumiere.intensity = 0; ANAT.actif = false; ANAT.coupe = false; ANAT.anim = false; ANAT.groupe.visible = false; anatCorpsTransparent(false); renderer.localClippingEnabled = false; anatSauver(); return 'Anatomie pelvienne cachée.'; }
   const ouvrir = () => { if (!ANAT.actif) { ANAT.actif = true; ANAT.groupe.visible = true; anatCorpsTransparent(true); ANAT.sale = true; } };
+  const mp = /^(?:param(?:etre)?|réglage|reglage)\s+(\w+)(?:\s+(-?\d+(?:[.,]\d+)?))?$/.exec(mode); if (mp) return anatParametre(mp[1], mp[2] != null ? parseFloat(mp[2].replace(',', '.')) : null);
+  if (mode === 'lumiere' || mode === 'lumière') { ouvrir(); ANAT_P.lumiere = ANAT_P.lumiere > 0 ? 0 : 0.9; anatLumiere(ANAT_P.lumiere); return ANAT_P.lumiere ? 'Éclairage d inspection allumé.' : 'Éclairage d inspection éteint.'; }
   if (mode === 'test') { const r = anatValider(); return 'Validation anatomique : ' + r.reussis + '/' + r.total + ' réussis' + (r.echecs.length ? ' ; à vérifier : ' + r.echecs.join(', ') : '') + '.'; }
   if (mode === 'diagnostic') { ouvrir(); ANAT.diag = !ANAT.diag; anatMateriaux(); anatSauver(); return ANAT.diag ? 'Mode diagnostic : couleur = mobilité (bleu = attache fixe, rouge = mobile).' : 'Mode diagnostic fermé.'; }
   if (mode === 'animation') { ouvrir(); ANAT.anim = true; ANAT.tAnim = 0; anatSauver(); return 'Animation : repos, contraction, repos, relâchement, en boucle.'; }
@@ -680,6 +757,22 @@ function anatValider() {
   { // urètre proximal : sous la vessie, en arrière de la symphyse, dans le sphincter interne
     const Ur = sommets('URETRE_PROXIMAL'); let zmax = -1e9, ymin = 1e9; for (const p of Ur) { zmax = Math.max(zmax, p.z); ymin = Math.min(ymin, p.y); }
     ok('urètre proximal : derrière la symphyse, longueur, sphincter interne', zmax < 40 && ymin > 215, 'face antérieure à ' + (44 - zmax).toFixed(1) + ' mm de la symphyse, bas à y ' + ymin.toFixed(0) + ' (le reste de l urètre n est pas construit)'); }
+  { // normales et matériaux, au repos et en contraction (après recalcul)
+    let mauvaises = 0, sansMat = 0, uvManquant = 0, uvNaN = 0, nMesh = 0;
+    for (const pl of [0, 1]) { etat(pl, pl, 1, 0); G.traverse((o) => { if (!o.isMesh) return; if (!pl) nMesh++;
+      const N = o.geometry.attributes.normal; if (!N) { mauvaises++; return; } const I = o.geometry.index ? o.geometry.index.array : null, used = new Uint8Array(N.count); if (I) for (let q = 0; q < I.length; q++) used[I[q]] = 1; else used.fill(1);   // seuls les sommets utilisés par un triangle sont dessinés
+      for (let k = 0; k < N.count; k++) { if (!used[k]) continue; const l = Math.hypot(N.getX(k), N.getY(k), N.getZ(k)); if (!(l > 0.98 && l < 1.02)) { mauvaises++; ANAT.normalesInvalides = (ANAT.normalesInvalides || []).concat(o.name); break; } }
+      if (!pl) { const mt = o.material; if (!mt) sansMat++; else if (mt.normalMap) { const uv = o.geometry.attributes.uv; if (!uv) uvManquant++; else for (let k = 0; k < uv.array.length; k++) if (!isFinite(uv.array[k])) { uvNaN++; break; } } } }); }
+    etat(0, 0, 1, 0);
+    ok('normales unitaires des sommets dessinés (repos et contraction)', mauvaises === 0, mauvaises + ' maillages avec une normale invalide sur ' + nMesh + (mauvaises ? ' : ' + [...new Set(ANAT.normalesInvalides)].join(', ') : ''));
+    ok('matériaux assignés ; UV présentes pour tout relief', !sansMat && !uvManquant && !uvNaN, sansMat + ' sans matériau, ' + uvManquant + ' reliefs sans UV, ' + uvNaN + ' UV invalides'); }
+  { // stabilité des paramètres : chaque paramètre physiologique à ses deux bornes, état extrême, aucune valeur invalide ;
+    // topologie inchangée (même nombre de sommets et d indices) ; valeurs d origine rendues
+    const sauveP = Object.assign({}, ANAT_P), compte = () => { let a = 0, b = 0; G.traverse((o) => { if (o.isMesh) { a += o.geometry.attributes.position.count; b += o.geometry.index ? o.geometry.index.count : 0; } }); return a + '/' + b; }, topo0 = compte();
+    let invalides = 0, essais = 0; const bornes = Object.entries(ANAT_REGISTRE).filter(([, R]) => R.genre === 'physiologie');
+    for (const [nom, R] of bornes) for (const v of [R.min, R.max]) { anatParametre(nom, v); for (const st of [[1, 1, 0.4, 300], [-1, 0, 1, 0]]) { etat(...st); essais++; G.traverse((o) => { if (o.isMesh && !o.geometry.attributes.position.array.every(isFinite)) invalides++; }); } }
+    const borne = anatParametre('sE', 9).includes('borné'); Object.assign(ANAT_P, sauveP); anatCalibrer(); etat(0, 0, 1, 0);
+    ok('paramètres : bornes, aucune valeur invalide, topologie inchangée', invalides === 0 && borne && compte() === topo0, essais + ' états extrêmes, ' + invalides + ' maillages invalides ; valeur hors borne ramenée : ' + borne + ' ; sommets/indices ' + topo0 + ' → ' + compte()); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
@@ -692,16 +785,20 @@ function anatValider() {
 // changement de posture : le module doit suivre la peau attachée au bassin (même transformation)
 function anatEcartMatrice() { const G = ANAT.groupe, M = G.parent.matrixWorld.clone().multiply(G.matrix); let d = 0; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(M.elements[k] - G.matrixWorld.elements[k])); return d; }
 function anatTestPosture() {
-  const G = ANAT.groupe, m = ANAT.corps, bs = ['hips', 'spine', 'leftUpperLeg', 'rightUpperLeg'].map((n) => vrm.humanoid.getRawBoneNode(n)).filter(Boolean), q0 = bs.map((b) => b.quaternion.clone());
-  const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, mg = G.userData.reperes.marge;
-  let kH = -1, dH = 1e9, kP = 0, dP = 1e9, wMax = 0;
-  for (let k = 0; k < P.count; k++) { const dx = P.getX(k) - mg.x, dy = P.getY(k) - mg.y, dz = P.getZ(k) - mg.z, d = dx * dx + dy * dy + dz * dz; if (d < dP) { dP = d; kP = k; }
-    let wH = 0; for (let c = 0; c < 4; c++) if (SI.getComponent(k, c) === ANAT.iOs) wH += SW.getComponent(k, c); if (d < 0.04 && (wH > wMax + 1e-6 || (Math.abs(wH - wMax) < 1e-6 && d < dH))) { wMax = wH; dH = d; kH = k; } }
+  // plusieurs postures (axes en radians, os bruts du squelette) : le groupe doit garder exactement la transformation du bassin,
+  // aucune valeur invalide ; on mesure aussi le décalage de la peau du périnée par rapport au module (le module ne suit pas les cuisses)
+  const G = ANAT.groupe, m = ANAT.corps, os = ['hips', 'spine', 'chest', 'leftUpperLeg', 'rightUpperLeg'].map((n) => vrm.humanoid.getRawBoneNode(n)), q0 = os.map((b) => b && b.quaternion.clone());
+  const P = m.geometry.attributes.position, mg = G.userData.reperes.marge; let kP = 0, dP = 1e9;
+  for (let k = 0; k < P.count; k++) { const d = (P.getX(k) - mg.x) ** 2 + (P.getY(k) - mg.y) ** 2 + (P.getZ(k) - mg.z) ** 2; if (d < dP) { dP = d; kP = k; } }
   const loc = (k) => { vrm.scene.updateMatrixWorld(true); m.skeleton.update(); const v = new THREE.Vector3().fromBufferAttribute(P, k); m.applyBoneTransform(k, v); v.applyMatrix4(m.matrixWorld); return v.applyMatrix4(G.matrixWorld.clone().invert()); };
-  const a1 = loc(kH), a2 = loc(kP);
-  bs[0].rotateX(0.35); bs[0].rotateZ(0.2); if (bs[1]) bs[1].rotateX(0.3); if (bs[2]) bs[2].rotateX(-0.8); if (bs[3]) bs[3].rotateX(-0.5);
-  const b1 = loc(kH), b2 = loc(kP), em = anatEcartMatrice(); bs.forEach((bn, i) => bn.quaternion.copy(q0[i])); vrm.scene.updateMatrixWorld(true);
-  return { ecart_matrice_groupe_vs_os_apres_posture: em, peau_la_plus_liee_au_bassin: { poids_bassin: +wMax.toFixed(3), sommet: kH, distance_mm: +(Math.sqrt(dH) * ANAT_MM).toFixed(1), ecart_mm: +(a1.distanceTo(b1) * ANAT_MM).toFixed(4) }, peau_perinee: { sommet: kP, distance_marge_mm: +(Math.sqrt(dP) * ANAT_MM).toFixed(1), ecart_mm: +(a2.distanceTo(b2) * ANAT_MM).toFixed(1) } };
+  const ref = loc(kP), poses = { assise: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-1.5, 0, 0], [-1.5, 0, 0]], accroupie: [[0.3, 0, 0], [0.4, 0, 0], [0.2, 0, 0], [-2.0, 0, 0.2], [-2.0, 0, -0.2]], torsion_tronc: [[0, 0.3, 0.1], [0.2, 0.5, 0], [0.1, 0.4, 0.2], [0, 0, 0], [0, 0, 0]], penchee_avant: [[0.6, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.6, 0, 0], [-0.6, 0, 0]] }, out = {};
+  for (const [nom, rots] of Object.entries(poses)) {
+    os.forEach((b, i) => { if (!b) return; b.quaternion.copy(q0[i]); b.rotateX(rots[i][0]); b.rotateY(rots[i][1]); b.rotateZ(rots[i][2]); });
+    vrm.scene.updateMatrixWorld(true); const em = anatEcartMatrice(); let nan = 0; G.traverse((o) => { if (o.isMesh) { o.updateMatrixWorld(); if (!o.matrixWorld.elements.every(isFinite)) nan++; } });
+    out[nom] = { ecart_matrice: em, matrices_invalides: nan, peau_perinee_decalage_mm: +(loc(kP).distanceTo(ref) * ANAT_MM).toFixed(1) };
+  }
+  os.forEach((b, i) => { if (b) b.quaternion.copy(q0[i]); }); vrm.scene.updateMatrixWorld(true);
+  return out;
 }
 function anatDetruire() {
   if (!ANAT.groupe) return; anatomie('off'); const mats = new Set();
