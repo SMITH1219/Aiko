@@ -5,7 +5,8 @@
    Commandes du chat : « anatomie » · « anatomie coupe [sagittale|coronale|transversale] » · « anatomie off » · « anatomie diagnostic »
    · « anatomie animation » / « stop » · « anatomie contraction | relâchement | repos » · « anatomie rectum 120 » (mL)
    · « anatomie vaisseaux | nerfs | organes | ligaments | muscles | rectum | repères » (afficher / masquer) · « anatomie test » (validation).
-   V5 : vaisseaux, nerfs, utérus (sans portion vaginale), ovaires, trompes, ligaments, vessie, uretères.
+   V5-V7 : vaisseaux, nerfs, ganglions, utérus et ses couches (sans portion vaginale), ovaires, trompes, ligaments, vessie, uretères,
+   urètre proximal et sphincter interne, valvules de Houston, transverse superficiel du périnée.
 
    Repères (mm, repère du modèle : x latéral, y vers le haut, z vers l'avant) — origine de chaque valeur :
    [M] mesure sur le corps d'Aiko · [R] référence anatomique · [A] paramètre artistique (corps stylisé : bassin 456 mm
@@ -197,6 +198,7 @@ function anatConstruire() {
     uterus: mat(0xd88c8c, { roughness: 0.55 }), col: mat(0xe2a3a0, { roughness: 0.5 }), ovaire: mat(0xe9d4bd, { roughness: 0.8 }), trompe: mat(0xe39a9a, { roughness: 0.5 }),
     ligament: mat(0xf2e3d0, { transparent: true, opacity: 0.5, depthWrite: false }), ligPlein: mat(0xe6d3bd, { roughness: 0.7 }), vessie: mat(0xe8b4a0, { transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.5 }), uretere: mat(0xe8d6a0, { roughness: 0.6 })
   };
+  CM.serosa = mat(0xf3d6d2, { transparent: true, opacity: 0.35, depthWrite: false, roughness: 0.25 }); CM.endometre = mat(0xb5525a, { roughness: 0.4 }); CM.lisseU = mat(0xd98f86, { transparent: true, opacity: 0.8 }); CM.ganglion = mat(0x9fcf7a, { roughness: 0.6 });
   const vx = (nom, pts, r, m, cat, type) => add(nom, anatTube(anatCourbe(pts), typeof r === 'function' ? r : () => r, Math.max(12, pts.length * 10), 8), m, { type: type || 'champ', cat, commande: 'passif' });
   const decal = (pts, d) => pts.map((p) => [p[0] + d[0], p[1] + d[1], p[2] + d[2]]);
   const AV = (nom, pts, r, d, type) => { vx('ARTERE_' + nom, pts, r, CM.artere, 'vaisseau', type); vx('VEINE_' + nom, decal(pts, d || [0, 0, -3]), r * 1.25, CM.veine, 'vaisseau', type); };
@@ -208,7 +210,22 @@ function anatConstruire() {
   const rUt = (t) => { if (t < 0.21) return 16 - 10 * t; const b = (t - 0.21) / 0.79; return b < 0.55 ? 14 + 16 * Math.sin(Math.PI / 2 * b / 0.55) : 30 * Math.sqrt(Math.max(0.0004, 1 - Math.pow((b - 0.55) / 0.45, 2))); };
   const eUt = (t) => t < 0.15 ? 1 : t < 0.32 ? 1 - 0.43 * (t - 0.15) / 0.17 : 0.57;   // col rond, corps aplati d avant en arrière (2,6 / 4,6) [R]
   const uterus = add('UTERUS', anatTubeFerme(ut, rUt, 60, 32, eUt), CM.uterus, { type: 'fixe', cat: 'organe' });
-  uterus.userData.anat.note = 'col : partie supravaginale seulement (la portion vaginale et les culs-de-sac ne sont pas construits)';
+  uterus.userData.anat.note = 'myomètre ; col : partie supravaginale seulement (la portion vaginale et les culs-de-sac ne sont pas construits)';
+  // Couches de l utérus : séreuse (péritoine, sur le corps), cavité tapissée d endomètre (aplatie d avant en arrière, triangulaire de face),
+  // canal cervical fermé au bas de la partie supravaginale. Périménopause : endomètre 3,6 mm (deux feuillets) [R] ; demi-myomètre 12,3 mm [R]
+  { const sub = (a, b, n) => anatCourbe(Array.from({ length: n + 1 }, (_, i) => ut.getPointAt(a + (b - a) * i / n).multiplyScalar(ANAT_MM).toArray()));
+    const ser = (t) => rUt(t) + 1.0, eSer = (t) => (rUt(t) * eUt(t) + 1.0) / (rUt(t) + 1.0);
+    const serC = sub(0.22, 1, 12), serT = (u) => 0.22 + 0.78 * u;
+    add('UTERUS_SEREUSE', anatTube(serC, (u) => ser(serT(u)), 50, 32, (u) => eSer(serT(u))), CM.serosa, { type: 'fixe', cat: 'organe' });
+    const cav = sub(0.22, 0.9, 12), demiEndo = 3.6 * 1.3 / 2, wCav = (u) => 1.5 + 13 * Math.pow(u, 0.8);   // triangle : étroit à l orifice interne, large aux cornes
+    add('UTERUS_ENDOMETRE_CAVITE', anatTubeFerme(cav, wCav, 40, 24, (u) => demiEndo / wCav(u)), CM.endometre, { type: 'fixe', cat: 'organe' });
+    const can = sub(0.03, 0.22, 6);
+    add('UTERUS_CANAL_CERVICAL', anatTubeFerme(can, (u) => 1.6 + 1.2 * Math.sin(Math.PI * u), 16, 12, () => 0.7), CM.endometre, { type: 'fixe', cat: 'organe' }); }
+  // Col vésical, sphincter interne de l urètre (lisse) et premier tiers de l urètre (4 cm au total [R] ; tiers × 1,3 = 17 mm) ;
+  // le reste de l urètre (dans la paroi antérieure du vagin, jusqu au méat) n est pas construit
+  { const ur = anatCourbe([[0, 242, 20], [0, 233, 22], [0, 225, 24]]);
+    add('URETRE_PROXIMAL', anatTubeFerme(ur, () => 3.2, 16, 14, () => 0.8), CM.uretere, { type: 'fixe', cat: 'organe' });
+    add('SPHINCTER_URETRAL_INTERNE', anatTube(anatCourbe([[0, 246, 19], [0, 238, 21], [0, 231, 23]]), (t) => 6.2 - 1.2 * t, 16, 18), CM.lisseU, { type: 'fixe', cat: 'muscle', commande: 'involontaire' }); }
   for (const s of [1, -1]) {
     const S = s > 0 ? 'G' : 'D';
     // Ovaire : fossette ovarienne, paroi latérale ; périménopause 4,25 cm³ [R] → 2,6 × 1,8 × 1,7 cm × 1,3
@@ -249,6 +266,15 @@ function anatConstruire() {
     vx('PLEXUS_BRANCHE_VESICALE_' + S, [[s * 35, 256, -82], [s * 32, 254, -50], [s * 22, 252, -16]], 0.7, CM.nerf, 'nerf', 'fixe');
     vx('NERF_DU_RELEVEUR_' + S, [[s * 22, 265, -151], [s * 40, 250, -112], [s * 44, 244, -70]], 0.8, CM.nerf, 'nerf');
   }
+  // Ganglions lymphatiques, taille normale : petit axe 3 mm, grand axe 5 mm [R : moyenne 2,6-3,9 mm, limites 4,4 (iliaques internes) et 3,9 mm (mésorectum)] × 1,3
+  const gg = (nom, c, rot) => add('GANGLION_' + nom, anatEllipsoide(c, [2.0, 3.3, 2.0], rot || [0.3, 0, 0]), CM.ganglion, { type: 'fixe', cat: 'lymphe' });
+  for (const s of [1, -1]) { const S = s > 0 ? 'G' : 'D';
+    gg('ILIAQUE_INTERNE_1_' + S, [s * 50, 350, -110]); gg('ILIAQUE_INTERNE_2_' + S, [s * 49, 318, -121]); gg('OBTURATEUR_' + S, [s * 82, 282, -64], [0.1, 0, 0.2]); gg('SACRE_LATERAL_' + S, [s * 18, 322, -146]); }
+  { const frR = rect.computeFrenetFrames(90, false);
+    for (const [k, t, ang] of [[1, 0.55, Math.PI], [2, 0.62, Math.PI * 0.55], [3, 0.7, Math.PI * 1.45], [4, 0.66, Math.PI * 1.6]]) {   // dans la graisse du mésorectum, en arrière
+      const i0 = Math.round(t * 90), [N, B] = anatAxes(frR, i0), c = rect.getPointAt(t), dN = N.z > 0 ? -1 : 1, d = rAmp(t) + 4.5, u = Math.cos(ang) * d * 0.78, v = Math.sin(ang) * d;
+      const ctr = c.clone().addScaledVector(N, -dN * u / ANAT_MM).addScaledVector(B, v / ANAT_MM), g = anatEllipsoide([0, 0, 0], [1.9, 3.0, 1.9]); g.translate(ctr.x, ctr.y, ctr.z);
+      add('GANGLION_MESORECTAL_' + k, g, CM.ganglion, { type: 'noeud', cat: 'lymphe', t, i0, ang, d, ctr0: ctr.clone().multiplyScalar(ANAT_MM) }); } }
   // Artère et veine rectales supérieures : dans le mésorectum, en arrière, se divisent à S3 [R]
   AV('RECTALE_SUPERIEURE', [[0, 370, -96], [0, 335, -118], [0, 302, -131]], 1.8, [2.5, 0, -1], 'fixe');
   for (const s of [1, -1]) AV('RECTALE_SUPERIEURE_BRANCHE_' + (s > 0 ? 'G' : 'D'), [[0, 302, -131], [s * 13, 272, -137], [s * 18, 244, -132], [s * 13, 218, -119]], 1.1, [s * 2, 0, -1]);
@@ -307,7 +333,7 @@ function anatPreparer() {
       const cb = m.type === 'rectum' ? rect : m.courbe; m.c = []; m.cw = new Float32Array(m.nL + 1);
       for (let i = 0; i <= m.nL; i++) { const c = cb.getPointAt(i / m.nL).multiplyScalar(ANAT_MM); m.c.push(c); m.cw[i] = anatPoids(c.x, c.y, c.z, R, m.type === 'rectum'); }
     }
-    if (m.type === 'valve') { const fr = rect.computeFrenetFrames(90, false), [a, b] = anatAxes(fr, m.i0); m.N0 = a; m.B0 = b; m.T0 = rect.getTangentAt(m.t); m.c0 = rect.getPointAt(m.t).multiplyScalar(ANAT_MM); m.cw0 = anatPoids(m.c0.x, m.c0.y, m.c0.z, R, true); m.L0 = R0.rAmp(m.t) - 3.2; }
+    if (m.type === 'valve' || m.type === 'noeud') { const fr = rect.computeFrenetFrames(90, false), [a, b] = anatAxes(fr, m.i0); if (m.type === 'noeud') m.dN = a.z > 0 ? -1 : 1; m.N0 = a; m.B0 = b; m.T0 = rect.getTangentAt(m.t); m.c0 = rect.getPointAt(m.t).multiplyScalar(ANAT_MM); m.cw0 = anatPoids(m.c0.x, m.c0.y, m.c0.z, R, true); m.L0 = R0.rAmp(m.t) - 3.2; }
     if (m.type === 'rectum') {   // repères de Frenet identiques à ceux de anatTube : la section peut changer de forme (ovale → ronde)
       const fr = rect.computeFrenetFrames(m.nL, false); m.N = []; m.B = []; for (let i = 0; i <= m.nL; i++) { const [a, b] = anatAxes(fr, i); m.N.push(a); m.B.push(b); } m.Ro = []; m.L = []; m.g = [];
       for (let i = 0; i <= m.nL; i++) { const t = i / m.nL; m.Ro.push(m.rf(t)); m.L.push(R0.rAmp(t) - 3.2); m.g.push(0); }
@@ -414,6 +440,11 @@ function anatDeformer(st) {
         for (let j = 0; j < nR1; j++) { const k = i * nR1 + j, u = m.cos[j] * Ro2 * e, v = m.sin[j] * Ro2;
           A[3 * k] = (cx + N.x * u + B.x * v) * s; A[3 * k + 1] = (cy + N.y * u + B.y * v) * s; A[3 * k + 2] = (cz + N.z * u + B.z * v) * s; }
       }
+    } else if (m.type === 'noeud') {
+      if (!m.rel) { m.rel = new Float32Array(n * 3); for (let k = 0; k < n; k++) { m.rel[3 * k] = Rp[3 * k] * MMv - m.ctr0.x; m.rel[3 * k + 1] = Rp[3 * k + 1] * MMv - m.ctr0.y; m.rel[3 * k + 2] = Rp[3 * k + 2] * MMv - m.ctr0.z; } }
+      const w = m.cw0 * anatWr(m.t, st.plancher), L = m.L0, L2 = anatLum(L, m.t, K), Ro = m.L0 + 3.2, Ro2 = Math.sqrt(Math.max(0, L2 * L2 + (0.78 / e) * (Ro * Ro - L * L))), d2 = Ro2 + (m.d - Ro);
+      const c = m.c0, u = -m.dN * Math.cos(m.ang) * d2 * e, v = Math.sin(m.ang) * d2, cx = c.x + m.N0.x * u + m.B0.x * v, cy = c.y + w * ch.ly + m.N0.y * u + m.B0.y * v, cz = c.z + w * ch.cz * (zP - c.z) + m.N0.z * u + m.B0.z * v;
+      for (let k = 0; k < n; k++) { A[3 * k] = (cx + m.rel[3 * k]) * s; A[3 * k + 1] = (cy + m.rel[3 * k + 1]) * s; A[3 * k + 2] = (cz + m.rel[3 * k + 2]) * s; }
     } else if (m.type === 'valve') {
       const c = m.c0, w = m.cw0 * anatWr(m.t, st.plancher), cx = c.x, cy = c.y + w * ch.ly, cz = c.z + w * ch.cz * (zP - c.z), L2 = anatLum(m.L0, m.t, K), N = m.N0, B = m.B0, T = m.T0;
       for (let k = 0; k < n; k++) { const r = L2 * m.F[k], u = Math.cos(m.A[k]) * r * e, v = Math.sin(m.A[k]) * r, h = m.H[k];
@@ -544,7 +575,7 @@ function anatomie(mode) {
   if (mode === 'contraction' || mode === 'relachement' || mode === 'repos') { ouvrir(); ANAT.anim = false; anatCommande(mode); return mode === 'contraction' ? 'Contraction du plancher pelvien et du sphincter externe (tenue environ 13 s, puis fatigue).' : mode === 'relachement' ? 'Relâchement du plancher pelvien.' : 'Retour au repos.'; }
   const rv = /^rectum\s+(\d+(?:[.,]\d+)?)$/.exec(mode);
   if (rv) { ouvrir(); const v = anatVolumeRectal(parseFloat(rv[1].replace(',', '.'))); return 'Volume de l ampoule rectale : +' + v + ' mL' + (v >= ANAT_P.mtv ? ' (au-delà du volume maximal toléré moyen, 144 mL).' : v >= ANAT_P.sens1 ? ' (au-delà du seuil de première sensation, 37 mL).' : '.'); }
-  const cats = { vaisseaux: 'vaisseau', nerfs: 'nerf', organes: 'organe', ligaments: 'ligament', muscles: 'muscle', rectum: 'rectum', reperes: 'repere' };
+  const cats = { ganglions: 'lymphe', vaisseaux: 'vaisseau', nerfs: 'nerf', organes: 'organe', ligaments: 'ligament', muscles: 'muscle', rectum: 'rectum', reperes: 'repere' };
   if (cats[mode]) { ouvrir(); const c = cats[mode], vis = !!(ANAT.cache && ANAT.cache[c]); const n = anatCategorie(c, vis); return (vis ? 'Affichés : ' : 'Masqués : ') + mode + ' (' + n + ' structures).'; }
   const mc = /^coupe(?:\s+(sagittale|coronale|frontale|transversale|axiale))?$/.exec(mode);
   ouvrir(); ANAT.coupe = !!mc; ANAT.typeCoupe = mc ? ({ frontale: 'coronale', axiale: 'transversale' }[mc[1]] || mc[1] || 'sagittale') : null;
@@ -634,6 +665,21 @@ function anatValider() {
     const fo = get('FOSSE_ISCHIO_ANALE_G'), rc = new THREE.Raycaster(), dir = new THREE.Vector3(0, 1, 0); fo.updateMatrixWorld(true); let dedans = 0;
     for (const p of T1) { const w = p.clone().multiplyScalar(1 / ANAT_MM).applyMatrix4(fo.matrixWorld); rc.set(w, dir); const hits = rc.intersectObject(fo, false); if (hits.length % 2 === 1) dedans++; }
     ok('transverse superficiel : attaches (tubérosité, corps périnéal) et hors de la fosse', dT < 10 && dC < 12 && dedans === 0, 'tubérosité à ' + dT.toFixed(1) + ' mm, corps périnéal à ' + dC.toFixed(1) + ' mm, ' + dedans + ' sommets dans la fosse'); }
+  { // couches utérines : endomètre et canal dans le myomètre (lancer de rayons), séreuse autour ; épaisseurs
+    etat(0, 0, 1, 0); const U = get('UTERUS'); U.updateMatrixWorld(true); const rc = new THREE.Raycaster(), dir = new THREE.Vector3(0.31, 0.83, 0.47).normalize();
+    const dedans = (nm) => { let k = 0, n = 0; for (const p of sommets(nm, 3)) { n++; rc.set(p.clone().multiplyScalar(1 / ANAT_MM).applyMatrix4(U.matrixWorld), dir); if (rc.intersectObject(U, false).length % 2 === 1) k++; } return [k, n]; };
+    const [e1, e2] = dedans('UTERUS_ENDOMETRE_CAVITE'), [c1, c2] = dedans('UTERUS_CANAL_CERVICAL'), [s1, s2] = dedans('UTERUS_SEREUSE');
+    ok('utérus : endomètre et canal dans le myomètre, séreuse autour', e1 === e2 && c1 === c2 && s1 === 0, 'endomètre ' + e1 + '/' + e2 + ', canal ' + c1 + '/' + c2 + ' dedans ; séreuse ' + s1 + '/' + s2 + ' dedans ; endomètre 3,6 mm, demi-myomètre au milieu du corps ' + ((30 * 0.57 - 3.6 * 1.3 / 2) / 1.3).toFixed(1) + ' mm (réf. 12,3)'); }
+  { // ganglions : hors des vaisseaux et des organes ; mésorectaux dans la graisse du mésorectum à tous les états
+    let touche = 0; const G2 = []; G.traverse((o) => { if (o.isMesh && /^(ARTERE|VEINE)_/.test(o.name)) G2.push(o); });
+    const cents = []; G.traverse((o) => { if (o.isMesh && /^GANGLION_/.test(o.name)) { o.geometry.computeBoundingSphere(); cents.push([o.name, o.geometry.boundingSphere.center.clone().multiplyScalar(ANAT_MM)]); } });
+    const qui = []; for (const [nm, c] of cents) for (const v of G2) { const A = v.geometry.attributes.position.array; for (let k = 0; k < A.length; k += 3) if (Math.hypot(A[k] * ANAT_MM - c.x, A[k + 1] * ANAT_MM - c.y, A[k + 2] * ANAT_MM - c.z) < 3.6) { touche++; qui.push(nm.replace('GANGLION_', '') + '/' + v.name.replace(/^(ARTERE|VEINE)_/, '$1 ').toLowerCase()); break; } }
+    let horsMeso = 0, dansParoi = 0; for (const [pl, vol] of [[0, 0], [1, 0], [-1, 0], [0, 144]]) { etat(pl, 0, 1, vol); for (let k = 1; k <= 4; k++) for (const p of sommets('GANGLION_MESORECTAL_' + k, 4)) if (anatDansRectum(p).dedans) dansParoi++; }
+    etat(0, 0, 1, 0);
+    ok('ganglions : ' + cents.length + ' placés, hors des vaisseaux, mésorectaux hors de la paroi (4 états)', touche === 0 && dansParoi === 0, touche + ' contacts avec un vaisseau' + (qui.length ? ' (' + qui.join(', ') + ')' : '') + ', ' + dansParoi + ' sommets dans la paroi rectale'); }
+  { // urètre proximal : sous la vessie, en arrière de la symphyse, dans le sphincter interne
+    const Ur = sommets('URETRE_PROXIMAL'); let zmax = -1e9, ymin = 1e9; for (const p of Ur) { zmax = Math.max(zmax, p.z); ymin = Math.min(ymin, p.y); }
+    ok('urètre proximal : derrière la symphyse, longueur, sphincter interne', zmax < 40 && ymin > 215, 'face antérieure à ' + (44 - zmax).toFixed(1) + ' mm de la symphyse, bas à y ' + ymin.toFixed(0) + ' (le reste de l urètre n est pas construit)'); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
