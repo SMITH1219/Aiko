@@ -18,12 +18,14 @@ function correctivesSetup() {
       const P = m.geometry.attributes.position, MA = m.geometry.morphAttributes.position || [];
       const f = new Float32Array(P.count);
       for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld); const d = Math.abs(V.x - hx); const t = Math.min(1, Math.max(0, (d - 0.012) / 0.04)); f[i] = t * t * (3 - 2 * t); }
-      for (const A of MA) for (let i = 0; i < A.count; i++) {
-        let x = A.getX(i) * f[i], y = A.getY(i) * f[i], z = A.getZ(i) * f[i]; const l = Math.hypot(x, y, z) * k;
-        if (l > 0.025) { const r = 0.025 / l; x *= r; y *= r; z *= r; }
+      const NA = m.geometry.morphAttributes.normal || [];
+      MA.forEach((A, j) => { const N = NA[j]; for (let i = 0; i < A.count; i++) {
+        let x = A.getX(i) * f[i], y = A.getY(i) * f[i], z = A.getZ(i) * f[i], g = f[i]; const l = Math.hypot(x, y, z) * k;
+        if (l > 0.025) { const r = 0.025 / l; x *= r; y *= r; z *= r; g *= r; }
         A.setXYZ(i, x, y, z);
-      }
-      for (const A of MA) A.needsUpdate = true;
+        if (N && g < 1) N.setXYZ(i, N.getX(i) * g, N.getY(i) * g, N.getZ(i) * g);   // l'éclairage suit la forme : là où la correction est éteinte ou bridée, sa normale l'est autant (sinon ombres fausses sur la ligne du milieu)
+      } });
+      for (const A of MA) A.needsUpdate = true; for (const N of NA) N.needsUpdate = true;
     }
   } catch (e) { console.warn('correctifs', e); }
 }
@@ -36,8 +38,10 @@ function correctivesUpdate() {
   if (!CORR.meshes.length) return;
   if (window.__nocorr) { for (const m of CORR.meshes) m.morphTargetInfluences.fill(0); return; }
   rig.updateMatrixWorld(true);
-  if (!CORR.ready) {               // repère de repos (au premier passage, debout)
-    const l = thighLocal('l', new THREE.Vector3()), r = thighLocal('r', new THREE.Vector3()); if (!l || !r) return;
+  if (!CORR.ready) {               // repère de repos
+    if (!thighLocal('l', new THREE.Vector3()) || !thighLocal('r', new THREE.Vector3())) return;
+    // repère pris sur le squelette au repos, pas sur la pose du premier passage : un déhanché à ce moment-là penchait l'axe et donnait des corrections différentes à gauche et à droite pour une pose symétrique
+    const l = bones.lLowLeg.position.clone().normalize(), r = bones.rLowLeg.position.clone().normalize();
     bones.lUpLeg.getWorldPosition(CORR.a); bones.rUpLeg.getWorldPosition(CORR.b); bones.hips.getWorldQuaternion(CORR.q);
     CORR.lat = CORR.a.clone().sub(CORR.b).normalize().applyQuaternion(CORR.q.clone().invert());          // vers la gauche
     CORR.down = l.clone().add(r).normalize(); CORR.fwd = new THREE.Vector3().crossVectors(CORR.lat, CORR.down).normalize();
