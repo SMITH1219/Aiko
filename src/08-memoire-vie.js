@@ -98,7 +98,7 @@ function openMind(open) { $('#mind').hidden = !open; if (open) { setPanel(false)
 let _lifeT = 0;
 function saveLife() { store.set('aiko.life', JSON.stringify(life)); clearTimeout(_lifeT); _lifeT = setTimeout(() => persist(), 1200); }   // tâches, rappels, notes, apprentissages : envoyés au compte à chaque changement
 
-/* ── Elle apprend tes goûts en lisant tes réactions (remerciement, correction, reformulation) : les gestes joués avec la réponse gagnent ou perdent ── */
+/* ── Elle apprend tes goûts en lisant tes réactions (remerciement, correction, reformulation) : les gestes joués avec la réponse gagnent ou perdent
    dans ses gestes spontanés, et ses réponses aimées / pas aimées guident son style. ── */
 const played = [];
 // (les boutons 👍 / 👎 ont été retirés : elle apprend en lisant la réaction de la personne au message suivant, voir 09b-curiosite.js)

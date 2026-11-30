@@ -127,7 +127,8 @@ function vieFaire(id) { const a = VILLA_ACTIONS.find((q) => q.id === id); if (!a
 function vieFin(coupe) {
   const a = VIE.act; if (!a) return; if (gst && (gst.nav || gst.vie)) gst.dur = Math.min(gst.dur, gst.t + 0.5); NAV.cible = null;
   if (a.pose && currentPose === a.pose) { try { setPose('front'); } catch (_) {} }
-  if (!coupe && VIE.phase === 'faire') { VIE.comp[a.id] = (VIE.comp[a.id] || 0) + 1; try { store.set('aiko.vie.comp', JSON.stringify(VIE.comp)); } catch (_) {}
+  if (!coupe && VIE.phase === 'faire') { try { goutsActivite(a, VIE.besoins[a.besoin]); } catch (_) {}   // elle se fait un avis sur ce qu elle vient de vivre
+    VIE.comp[a.id] = (VIE.comp[a.id] || 0) + 1; try { store.set('aiko.vie.comp', JSON.stringify(VIE.comp)); } catch (_) {}
     VIE.besoins[a.besoin] = Math.max(0, VIE.besoins[a.besoin] - 0.7); VIE.journal.push({ quand: Date.now(), id: a.id, nom: a.nom }); if (VIE.journal.length > 20) VIE.journal.shift(); }
   VIE.act = null; VIE.phase = ''; VIE.t = 0; VIE.attente = 8 + Math.random() * 18; if (!VIE.glisse) NAV.dh = 0; VIE.bord = null;
 }

@@ -25,7 +25,7 @@ function brainContext(text) {
   { let cs = compsOf(text), rlc = null; try { rlc = compsRL(text, cs); cs = rlc.liste; } catch (_) {}   // mots-clés, plus au plus une méthode apprise par renforcement
     out.push('Compétences cognitives (méthodes à appliquer, pas des personnages) :\n- ' + COMP_CORE.join('\n- ') + cs.map((k) => '\n- ' + COMPS[k].n + ' : ' + COMPS[k].x + (rlc && rlc.ajout === k ? (rlc.mode === 'émergente' ? ' (méthode acquise par renforcement : ' + Math.round(100 * rlc.moy) + ' % de retours positifs quand tu l emploies, contre ' + Math.round(100 * rlc.p0) + ' % sans elle, sur ' + rlc.n + ' essais dans ce domaine)' : ' (méthode à l\'essai : applique-la seulement si elle sert vraiment ce message)') : '')).join(''));
     { const b2 = brainState(); b2.comp = b2.comp || {}; cs.forEach((k) => { b2.comp[k] = (b2.comp[k] || 0) + 1; }); b2.lastComp = { liste: cs, dom: rlc ? rlc.dom : 'perso', at: Date.now() }; brainSave(b2); } }
-  try { const pp = prefPhrase(text); if (pp) out.push(pp); const cp = corpsPhrase(); if (cp) out.push(cp); out.push(curioPhrase()); } catch (_) {}
+  try { const pp = prefPhrase(text); if (pp) out.push(pp); const cp = corpsPhrase(); if (cp) out.push(cp); out.push(curioPhrase()); out.push(goutsPhrase()); } catch (_) {}
   if (ds.length) out.push('Domaines de ce message : ' + ds.map((k) => DOMAINS[k].n + ' — réponds ' + DOMAINS[k].x).join(' ; ') + '.');
   const top = Object.entries(b.dom).filter((x) => x[1] > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 4);
   if (top.length) { const tot = Object.values(b.dom).reduce((a, v) => a + v, 0) || 1; out.push('Ses domaines dominants (ce qui compte le plus pour lui en ce moment) : ' + top.map(([k, v]) => DOMAINS[k].n + ' ' + Math.round(100 * v / tot) + ' %').join(', ') + '.'); }
@@ -161,6 +161,7 @@ function parseBrain(raw) {
     .replace(/\[(mouvement|prof)\s*:\s*([^\]]+)\]/gi, (_, k, g) => { const v = (k.toLowerCase() === 'prof' ? 'prof:' : 'mv:') + g.trim().toLowerCase().replace(/,/g, ' '); gesture = gesture ? v + ',' + gesture : v; return ''; })
     .replace(/\[pose\s*:\s*([^\]]+)\]/gi, (_, q) => { pose = POSE_FR[q.trim().toLowerCase()] || null; return ''; }).replace(/\[souvenir\s*:\s*([^\]]+)\]/gi, (_, m) => { mem.push(m.trim()); return ''; })
     .replace(/\[vie\s*:\s*([^\]]+)\]/gi, (_, x) => { if (typeof volonteTag === 'function') volonteTag(x); return ''; })   // elle décide d'aller faire quelque chose dans son monde
+    .replace(/\[go[ûu]t\s*:\s*([^\]]+)\]/gi, (_, x) => { try { goutsTag(x); } catch (_) {} return ''; })   // un goût ou un avis qu elle se forge
     .replace(/\[expr\s*:\s*(\w+)\]/gi, (_, e) => { expr = e.toLowerCase(); return ''; })
     .replace(/\[suivi_fait\s*:\s*([^\]]+)\]/gi, (_, x) => { followDone.push(x.trim()); return ''; })
     .replace(/\[suivi\s*:\s*([^\]]+)\]/gi, (_, x) => { const p = x.split('|').map((c) => c.trim()); if (p[0]) follow.push([p[0].slice(0, 160), p[1] || '']); return ''; })

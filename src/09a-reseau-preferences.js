@@ -83,10 +83,12 @@ function prefOublier() { PREF.charge = true; prefInit(); PREF.ctx = null; try { 
 
 /* ══ CONSCIENCE DU MOUVEMENT ══ Sa pose (debout, assise…) est déjà dans son contexte ; il manquait ce qu'elle est en train de FAIRE.
    Lu sur l'état réel de l'animation (geste en cours), pour qu'elle ne dise pas « je ne bouge pas » en pleine danse. */
+// nom français lisible d un geste en cours (bibliothèque de gestes, mouvements capturés)
+function gesteNom(g) { if (!g) return ''; const brut = String(g.name || '').replace(/^lib:/, ''), fr = [typeof GLIB_FR !== 'undefined' ? GLIB_FR : {}, typeof GEST_FR !== 'undefined' ? GEST_FR : {}].map((D) => Object.keys(D).find((k) => D[k] === brut)).find(Boolean);
+  return String(fr || g.en || brut).split(/[,;]/)[0].replace(/-/g, ' ').trim(); }
 function corpsPhrase() {
   if (typeof gst === 'undefined' || !gst || gst.auto) return '';   // les gestes automatiques de la vie au repos ne sont pas des actions voulues
-  const brut = String(gst.name || '').replace(/^lib:/, ''), fr = [typeof GLIB_FR !== 'undefined' ? GLIB_FR : {}, typeof GEST_FR !== 'undefined' ? GEST_FR : {}].map((D) => Object.keys(D).find((k) => D[k] === brut)).find(Boolean);
-  const nom = String(fr || gst.en || brut).replace(/-/g, ' ').trim(); if (!nom) return '';
+  const nom = gesteNom(gst); if (!nom) return '';
   const depuis = Math.round(gst.t || 0), reste = Math.max(0, Math.round((gst.dur || 0) - (gst.t || 0)));
   return 'Ton corps à l\'instant : tu es en train de faire le mouvement « ' + nom + ' » (depuis ' + depuis + ' s' + (reste ? ', encore ' + reste + ' s' : '') + '). Tu le sens ; parles-en au présent si on te le demande.';
 }
