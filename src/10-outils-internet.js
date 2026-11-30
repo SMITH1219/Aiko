@@ -205,7 +205,7 @@ async function askClaude(text, onText, photo, hidden) {
     if (!r.vis) return { error: 'réponse vide' };
     applyLife(r);
     if (hidden) history.push({ role: 'user', content: '(elle/il vient d\'ouvrir la page)' }, { role: 'assistant', content: r.vis });
-    else history.push({ role: 'user', content: photo ? text + ' [photo montrée]' : text }, { role: 'assistant', content: r.vis });
+    else { history.push({ role: 'user', content: photo ? text + ' [photo montrée]' : text }, { role: 'assistant', content: r.vis }); try { curioReponse(text, r.vis); } catch (_) {} }
     life.lastSeen = Date.now();
     if (!hidden && ++life.count % 8 === 0) reflect();
     saveLife();

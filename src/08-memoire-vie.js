@@ -112,6 +112,7 @@ function addFeedback(p, text) {
       for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
       life.likes.s.push({ v, t: text.slice(0, 90), g: gs.join(', '), at: Date.now() }); life.likes.s = life.likes.s.slice(-30);
       try { kaizenFeedback(v); } catch (_) {}
+      try { if (at >= CURIO.repAt - 2000) { CURIO.noteRepAt = Math.max(CURIO.noteRepAt, at); CURIO.noteV = v; } } catch (_) {}
       try { rlFeedback(v, null, at); prefLearn(text, v, at); } catch (_) {}   // renforcement des méthodes employées, réseau de préférences (seulement si c est bien la réponse au dernier message)
       saveLife(); showToast(v > 0 ? 'Aiko retient que tu aimes ça' : 'Aiko retient que tu n\'aimes pas ça');
     };
@@ -158,7 +159,7 @@ setInterval(async () => {
     if (thinking || mouthOn || document.hidden || LESSON.on || Date.now() - lastUserAt < 90000) return;
     const f = life.follow.find((x) => !x.done && x.at <= Date.now() && Date.now() - (x.raised || 0) > 6 * 3600e3);
     if (!f) return;
-    f.raised = Date.now(); saveLife();
+    f.raised = Date.now(); saveLife(); try { curioPartage(f); } catch (_) {}
     setThinking(true);
     const r = await askClaude('(Ce n\'est pas elle qui parle : un sujet que tu suis avec elle arrive à échéance. Relance-le toi-même en une ou deux phrases chaleureuses, comme une amie qui s\'en souvient : « ' + f.text + ' ».)', () => {}, null, true);
     setThinking(false);
@@ -301,6 +302,7 @@ const DOMAINS = {
 };
 function domainsOf(text) { const t = String(text || ''); return Object.keys(DOMAINS).filter((k) => DOMAINS[k].re.test(t)); }
 function brainObserve(text) {                 // appelé à chaque message tapé
+  try { curioObserve(text); } catch (_) {}   // réaction à sa réponse précédente : signal implicite, renforcement, nouvelles questions (avant que le contexte ne change)
   try { prefObserve(text); const b0 = brainState(); if (b0.lastComp) { b0.lastComp = null; brainSave(b0); } } catch (_) {}   // nouveau message : les méthodes de la réponse précédente ne sont plus en jeu
   const b = brainState(), ds = domainsOf(text);
   for (const k of Object.keys(b.dom)) b.dom[k] = Math.round(b.dom[k] * 0.97 * 1000) / 1000;
