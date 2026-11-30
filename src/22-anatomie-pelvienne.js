@@ -108,6 +108,24 @@ function anatConstruire() {
   rTube('RECTUM_SOUS_MUQUEUSE', (t) => rAmp(t) - 2.2, 90, 40, M.sousMuq, 'passif');
   rTube('RECTUM_MUSCULEUSE_CIRCULAIRE', (t) => rAmp(t) - 1.0, 90, 40, M.lisseCirc, 'involontaire');
   rTube('RECTUM_MUSCULEUSE_LONGITUDINALE', (t) => rAmp(t), 90, 40, M.lisseLong, 'involontaire');
+  // Valvules de Houston : replis semi-lunaires de la muqueuse (pas toutes les couches) [R] ; deux à gauche (7-8 et 12-13 cm de la marge),
+  // une à droite (9-11 cm) [R] ; distance mesurée le long du canal (32 mm) puis du rectum, × 1,3 [A] ; saillie 45 % du rayon de la lumière [E]
+  { const frR = rect.computeFrenetFrames(90, false), Lr = rect.getLength() * ANAT_MM;
+    const valve = (nom, cm, cote) => {
+      const t = Math.min(0.95, Math.max(0.05, (cm * 10 * 1.3 - 32) / Lr)), i0 = Math.round(t * 90), [N, B] = anatAxes(frR, i0), T = rect.getTangentAt(t), c = rect.getPointAt(t);
+      const ac = (B.x * cote > 0) ? Math.PI / 2 : -Math.PI / 2, span = Math.PI * 0.42, nA = 24, nF = 6, pos = [], idx = [], A = [], F = [], H = [], L = rAmp(t) - 3.2;
+      for (let sd = 0; sd < 2; sd++) for (let ia = 0; ia <= nA; ia++) for (let jf = 0; jf <= nF; jf++) {
+        const u = ia / nA, a = ac - span + 2 * span * u, f = 1 - 0.45 * Math.sin(Math.PI * u) * jf / nF, h = (sd ? 1 : -1) * 1.4 * (1 - 0.6 * jf / nF);
+        A.push(a); F.push(f); H.push(h); const r = L * f / ANAT_MM;
+        const p = c.clone().addScaledVector(T, h / ANAT_MM).addScaledVector(N, Math.cos(a) * r * 0.78).addScaledVector(B, Math.sin(a) * r); pos.push(p.x, p.y, p.z);
+      }
+      const K = (sd, ia, jf) => sd * (nA + 1) * (nF + 1) + ia * (nF + 1) + jf;
+      for (let ia = 0; ia < nA; ia++) for (let jf = 0; jf < nF; jf++) { idx.push(K(0, ia, jf), K(0, ia + 1, jf), K(0, ia + 1, jf + 1), K(0, ia, jf), K(0, ia + 1, jf + 1), K(0, ia, jf + 1)); idx.push(K(1, ia, jf), K(1, ia + 1, jf + 1), K(1, ia + 1, jf), K(1, ia, jf), K(1, ia, jf + 1), K(1, ia + 1, jf + 1)); }
+      for (let ia = 0; ia < nA; ia++) idx.push(K(0, ia, nF), K(0, ia + 1, nF), K(1, ia + 1, nF), K(0, ia, nF), K(1, ia + 1, nF), K(1, ia, nF));   // bord libre
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      add(nom, g, M.muqueuse, { type: 'valve', cat: 'rectum', commande: 'passif', t, i0, A, F, H, cm, cote: cote > 0 ? 'gauche' : 'droite' });
+    };
+    valve('VALVULE_HOUSTON_INFERIEURE', 7.5, 1); valve('VALVULE_HOUSTON_MOYENNE', 10, -1); valve('VALVULE_HOUSTON_SUPERIEURE', 12.5, 1); }
   // Mésorectum : manchon graisseux en arrière et sur les côtés du rectum, enveloppé du fascia [R]
   rTube('MESORECTUM', (t) => rAmp(t) + 9 * Math.min(1, t * 4) * (1 - Math.max(0, (t - 0.85) * 6)), 60, 32, M.graisse, 'passif');
   rTube('FASCIA_MESORECTAL', (t) => rAmp(t) + 10 * Math.min(1, t * 4) * (1 - Math.max(0, (t - 0.85) * 6)), 60, 32, M.fascia, 'passif');
@@ -144,7 +162,8 @@ function anatConstruire() {
       const nz = 13, nc = 6, ring = 3 * nc, pos = [], ids = [];
       for (let k = 0; k < nz; k++) {
         const f = k / (nz - 1), z = -30 - f * 88, taille = 0.18 + 0.82 * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.1 + 0.02)), 0.7);
-        const C = [[s * (19 + 2 * f), 174], [s * (58 - 2 * f), 226 - 4 * f], [s * (62 - 2 * f), 177]];   // dedans-bas, sommet sous l arc, dehors-bas
+        const rec = z > -72 ? Math.min(20, (z + 72) / 18 * 20) : 0;   // récessus antérieur : au-dessus de la membrane périnéale et du transverse superficiel [R]
+        const C = [[s * (19 + 2 * f), 174 + rec], [s * (58 - 2 * f), 226 - 4 * f], [s * (62 - 2 * f), 177 + rec]];   // dedans-bas, sommet sous l arc, dehors-bas
         const g = [(C[0][0] + C[1][0] + C[2][0]) / 3, (C[0][1] + C[1][1] + C[2][1]) / 3];
         const Q = C.map((c) => [g[0] + (c[0] - g[0]) * taille, g[1] + (c[1] - g[1]) * taille]);
         for (let c = 0; c < 3; c++) {
@@ -157,6 +176,8 @@ function anatConstruire() {
       const fo = new THREE.BufferGeometry(); fo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fo.setIndex(ids); fo.computeVertexNormals();
       add('FOSSE_ISCHIO_ANALE_' + S, fo, M.graisse);
     }
+    // Muscle transverse superficiel du périnée : de la face interne de la tubérosité ischiatique au corps périnéal [R] ; lame étroite, ~1 cm × 1,3 [R/A]
+    add('TRANSVERSE_SUPERFICIEL_PERINEE_' + S, anatTube(anatCourbe([[s * 66, 176, -57], [s * 40, 179, -58], [s * 8, 181, -58]]), () => 6, 30, 12, () => 0.45), M.stries, { commande: 'volontaire' });
     // Paquet vasculo-nerveux pudendal (repère) : dans le canal d'Alcock, sur la face interne de l'obturateur interne [R]
     add('PUDENDAL_' + S, anatTube(anatCourbe([[s * 63, 222, -90], [s * 63, 214, -60], [s * 61, 204, -30]]), () => 2, 24, 8), M.repere, { type: 'fixe' });
   }
@@ -286,6 +307,7 @@ function anatPreparer() {
       const cb = m.type === 'rectum' ? rect : m.courbe; m.c = []; m.cw = new Float32Array(m.nL + 1);
       for (let i = 0; i <= m.nL; i++) { const c = cb.getPointAt(i / m.nL).multiplyScalar(ANAT_MM); m.c.push(c); m.cw[i] = anatPoids(c.x, c.y, c.z, R, m.type === 'rectum'); }
     }
+    if (m.type === 'valve') { const fr = rect.computeFrenetFrames(90, false), [a, b] = anatAxes(fr, m.i0); m.N0 = a; m.B0 = b; m.T0 = rect.getTangentAt(m.t); m.c0 = rect.getPointAt(m.t).multiplyScalar(ANAT_MM); m.cw0 = anatPoids(m.c0.x, m.c0.y, m.c0.z, R, true); m.L0 = R0.rAmp(m.t) - 3.2; }
     if (m.type === 'rectum') {   // repères de Frenet identiques à ceux de anatTube : la section peut changer de forme (ovale → ronde)
       const fr = rect.computeFrenetFrames(m.nL, false); m.N = []; m.B = []; for (let i = 0; i <= m.nL; i++) { const [a, b] = anatAxes(fr, i); m.N.push(a); m.B.push(b); } m.Ro = []; m.L = []; m.g = [];
       for (let i = 0; i <= m.nL; i++) { const t = i / m.nL; m.Ro.push(m.rf(t)); m.L.push(R0.rAmp(t) - 3.2); m.g.push(0); }
@@ -392,6 +414,10 @@ function anatDeformer(st) {
         for (let j = 0; j < nR1; j++) { const k = i * nR1 + j, u = m.cos[j] * Ro2 * e, v = m.sin[j] * Ro2;
           A[3 * k] = (cx + N.x * u + B.x * v) * s; A[3 * k + 1] = (cy + N.y * u + B.y * v) * s; A[3 * k + 2] = (cz + N.z * u + B.z * v) * s; }
       }
+    } else if (m.type === 'valve') {
+      const c = m.c0, w = m.cw0 * anatWr(m.t, st.plancher), cx = c.x, cy = c.y + w * ch.ly, cz = c.z + w * ch.cz * (zP - c.z), L2 = anatLum(m.L0, m.t, K), N = m.N0, B = m.B0, T = m.T0;
+      for (let k = 0; k < n; k++) { const r = L2 * m.F[k], u = Math.cos(m.A[k]) * r * e, v = Math.sin(m.A[k]) * r, h = m.H[k];
+        A[3 * k] = (cx + T.x * h + N.x * u + B.x * v) * s; A[3 * k + 1] = (cy + T.y * h + N.y * u + B.y * v) * s; A[3 * k + 2] = (cz + T.z * h + N.z * u + B.z * v) * s; }
     } else if (m.type === 'sangle') {
       const nR1 = m.nR + 1, cs = m.c.map((c, i) => [c.x, c.y + m.cw[i] * ch.ly, c.z + m.cw[i] * ch.cz * (zP - c.z)]);
       let L0 = 0, L1 = 0; for (let i = 1; i < cs.length; i++) { L0 += m.c[i].distanceTo(m.c[i - 1]); L1 += Math.hypot(cs[i][0] - cs[i - 1][0], cs[i][1] - cs[i - 1][1], cs[i][2] - cs[i - 1][2]); }
@@ -594,6 +620,20 @@ function anatValider() {
     const axe = (nm) => { const v = sommets(nm), out = []; for (let k = 0; k + 9 <= v.length; k += 9) { const c = new THREE.Vector3(); for (let q = 0; q < 8; q++) c.add(v[k + q]); out.push(c.multiplyScalar(1 / 8)); } return out; };
     const U = axe('URETERE_G'), A = axe('ARTERE_UTERINE_G'); let best = 1e9, dy = 0; for (const u of U) for (const a of A) { const d = u.distanceTo(a); if (d < best) { best = d; dy = a.y - u.y; } }
     ok('uretère sous l artère utérine, sans contact', dy > 0 && best > 3 + 1.6 + 1, 'artère ' + dy.toFixed(1) + ' mm au-dessus ; axes à ' + best.toFixed(1) + ' mm (rayons 3 + 1,6 mm)'); }
+  { // valvules de Houston : dans la lumière, au bon côté, aux bonnes distances, à tous les états
+    const R0 = G.userData.reperes, Lr = R0.rect.getLength() * ANAT_MM; let hors = 0; const pos = [];
+    for (const [pl, vol] of [[0, 0], [1, 0], [-1, 0], [0, 200]]) { etat(pl, 0, 1, vol);
+      for (const nm of ['VALVULE_HOUSTON_INFERIEURE', 'VALVULE_HOUSTON_MOYENNE', 'VALVULE_HOUSTON_SUPERIEURE']) { const o = get(nm), m = o.userData.anat, A = o.geometry.attributes.position.array, L2 = anatLum(m.L0, m.t, anatKVol(vol)), e = anatE(vol);
+        const cw = m.cw0 * anatWr(m.t, pl), ch = anatChamp(pl), c = m.c0.clone(); c.y += cw * ch.ly; c.z += cw * ch.cz * (ANAT_P.zPub - c.z);
+        for (let k = 0; k < A.length; k += 3) { const d = new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM).sub(c); d.addScaledVector(m.T0, -d.dot(m.T0)); const u = d.dot(m.N0), v = d.dot(m.B0); if ((u / (L2 * e)) ** 2 + (v / L2) ** 2 > 1.0001) hors++; }
+        if (!pl && !vol) { let sx = 0; for (let k = 0; k < A.length; k += 3) sx += A[k]; pos.push(m.cote + ' ' + ((m.t * Lr + 32) / 13).toFixed(1) + ' cm' + ((sx > 0) === (m.cote === 'gauche') ? '' : ' (CÔTÉ FAUX)')); } } }
+    ok('valvules de Houston : dans la lumière (4 états), côté et distance', hors === 0 && !pos.join().includes('FAUX'), hors + ' sommets hors lumière ; ' + pos.join(', ') + ' de la marge (réf. gauche 7-8 et 12-13, droite 9-11 cm)'); }
+  { // transverse superficiel : attaches et passage sous le récessus de la fosse
+    etat(0, 0, 1, 0); const T1 = sommets('TRANSVERSE_SUPERFICIEL_PERINEE_G'), tub = new THREE.Vector3(70, 175, -60), cp = new THREE.Vector3(0, 180, -58);
+    let dT = 1e9, dC = 1e9; for (const p of T1) { dT = Math.min(dT, p.distanceTo(tub)); dC = Math.min(dC, p.distanceTo(cp)); }
+    const fo = get('FOSSE_ISCHIO_ANALE_G'), rc = new THREE.Raycaster(), dir = new THREE.Vector3(0, 1, 0); fo.updateMatrixWorld(true); let dedans = 0;
+    for (const p of T1) { const w = p.clone().multiplyScalar(1 / ANAT_MM).applyMatrix4(fo.matrixWorld); rc.set(w, dir); const hits = rc.intersectObject(fo, false); if (hits.length % 2 === 1) dedans++; }
+    ok('transverse superficiel : attaches (tubérosité, corps périnéal) et hors de la fosse', dT < 10 && dC < 12 && dedans === 0, 'tubérosité à ' + dT.toFixed(1) + ' mm, corps périnéal à ' + dC.toFixed(1) + ' mm, ' + dedans + ' sommets dans la fosse'); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
