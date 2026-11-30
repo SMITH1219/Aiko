@@ -180,18 +180,24 @@ function anatConstruire() {
   // C — Plancher pelvien
   const jy = jmm.y, jz = jmm.z;
   const sangle = anatCourbe([[16, 242, 40], [21, 228, 10], [22, 214, -25], [20, jy + 1, jz - 8], [0, jy - 3, jz - 19], [-20, jy + 1, jz - 8], [-22, 214, -25], [-21, 228, 10], [-16, 242, 40]]);
+  // Cordon rond (rayon 6 mm) : forme simplifiée. Le vrai muscle est une sangle plate (5,5 × 21 mm [R]) ; un essai en sangle plate entrait dans la
+  // paroi du rectum à la jonction et était écrasé par le solveur de contact : retiré, à reprendre avec la géométrie de la jonction.
   add('PUBORECTAL', anatUVTube(anatTube(sangle, () => 6, 120, 16), sangle.getLength() * ANAT_MM, 2 * Math.PI * 6, 40, false), M.stries, { type: 'sangle', courbe: sangle, nL: 120, nR: 16, commande: 'volontaire' });                                // sangle en U derrière la jonction [R]
   const raphe = (f, dy) => [jy - 3 + f * (coccyx[1] - (jy - 3)) + (dy || 0), jz - 19 + f * (coccyx[2] - (jz - 19))];   // ligne médiane de la plaque des releveurs [R]
   for (const s of [1, -1]) {
     const S = s > 0 ? 'G' : 'D';
+    // Insertions latérales prises SUR l arc tendineux lui-même (même courbe) : plus de jour entre les nappes et l arc
+    const arcC = anatCourbe([[s * 26, 250, 44], [s * 42, 247, 8], [s * 54, 240, -40], [s * 62, 235, -85]]);
+    let tS = 0.5, eS = 1e9; for (let t = 0; t <= 1; t += 0.005) { const e = Math.abs(arcC.getPointAt(t).z * ANAT_MM + 30); if (e < eS) { eS = e; tS = t; } }
+    const arcPts = (t0, t1) => Array.from({ length: 9 }, (_, i) => { const q = arcC.getPointAt(t0 + (t1 - t0) * i / 8); return [q.x * ANAT_MM, q.y * ANAT_MM, q.z * ANAT_MM]; });
     // Pubococcygien : du dos du pubis (partie antérieure de l'arc tendineux) vers le raphé et le coccyx, en dedans ; nappe en cuvette [R]
-    add('PUBOCOCCYGIEN_' + S, anatNappe([[s * 26, 250, 44], [s * 40, 246, 10], [s * 50, 240, -30]], [[s * 22, 234, 34], [s * 24, 216, -2], [s * 12, raphe(0.4)[0], raphe(0.4)[1]]], 3.5, 24, 6), M.stries, { commande: 'volontaire' });
+    add('PUBOCOCCYGIEN_' + S, anatNappe(arcPts(0, tS), [[s * 22, 234, 34], [s * 24, 216, -2], [s * 12, raphe(0.4)[0], raphe(0.4)[1]]], 3.5, 24, 6), M.stries, { commande: 'volontaire' });
     // Iléococcygien : de l'arc tendineux (partie postérieure) vers le raphé ano-coccygien et le coccyx ; forme la plaque des releveurs [R]
-    add('ILEOCOCCYGIEN_' + S, anatNappe([[s * 50, 240, -30], [s * 58, 238, -62], [s * 60, 236, -84]], [[s * 12, raphe(0.4)[0], raphe(0.4)[1]], [s * 5, raphe(0.7)[0], raphe(0.7)[1]], [s * 2, coccyx[1] + 1, coccyx[2] - 2]], 3.5, 24, 12), M.stries, { commande: 'volontaire' });
+    add('ILEOCOCCYGIEN_' + S, anatNappe(arcPts(tS, 1), [[s * 12, raphe(0.4)[0], raphe(0.4)[1]], [s * 5, raphe(0.7)[0], raphe(0.7)[1]], [s * 2, coccyx[1] + 1, coccyx[2] - 2]], 3.5, 24, 12), M.stries, { commande: 'volontaire' });
     // Muscle coccygien : de l'épine ischiatique au bord du coccyx et du bas du sacrum [R]
     add('COCCYGIEN_' + S, anatNappe([[s * 62, 235, -85], [s * 60, 238, -88], [s * 58, 240, -92]], [[s * 8, coccyx[1] + 4, coccyx[2] - 6], [s * 10, coccyx[1] + 26, coccyx[2] - 26], [s * 12, coccyx[1] + 48, coccyx[2] - 40]], 3, 16, 3), M.stries, { commande: 'volontaire' });
     // Arc tendineux du fascia pelvien : du pubis à l'épine ischiatique [R]
-    add('ARC_TENDINEUX_' + S, anatTube(anatCourbe([[s * 26, 250, 44], [s * 42, 247, 8], [s * 54, 240, -40], [s * 62, 235, -85]]), () => 1.6, 40, 8), M.tendon, { type: 'fixe' });
+    add('ARC_TENDINEUX_' + S, anatTube(arcC, () => 1.6, 40, 8), M.tendon, { type: 'fixe' });
     // Obturateur interne (paroi latérale de la fosse) : nappe verticale le long de la tubérosité, sous l'arc [R] ; repère de limite
     add('OBTURATEUR_INTERNE_' + S, anatNappe([[s * 66, 236, -20], [s * 66, 234, -60], [s * 64, 232, -96]], [[s * 70, 176, -20], [s * 70, 174, -60], [s * 68, 176, -96]], 2.5, 16, 0), M.obturateur, { type: 'fixe', commande: 'volontaire' });
     // D — Fosse ischio-anale : coin graisseux. Section triangulaire (dedans : sphincter externe ; dehors : obturateur interne ;
@@ -1018,6 +1024,11 @@ function anatValider() {
       const vi = ax('VEINE_VESICALE_INFERIEURE_G'), raccord = dMin([vi[vi.length - 1]], ax('VEINE_ILIAQUE_INTERNE_G'));
       ok('plexus veineux vésical et veines vésicales inférieures', !dV && !dU && dSph > 7.2 && jU > 0.5 && jUt > 0.5 && raccord < 4, 'vessie ' + dV + ', utérus ' + dU + ' sommets ; écart au sphincter urétral ' + (dSph - 6.2).toFixed(1) + ' mm ; jeu avec l uretère ' + jU.toFixed(1) + ' mm, avec les vaisseaux utérins ' + jUt.toFixed(1) + ' mm ; raccord à la veine iliaque interne ' + raccord.toFixed(1) + ' mm'); }
     ok('artères ombilicale et vésicale supérieure : raccords et trajet', dMin([om[0]], ii) < 4 && dMin([ve[0]], om) < 4 && surf > 0.95 && surf < 1.15 && ov > 1.15, 'départ ombilicale à ' + dMin([om[0]], ii).toFixed(1) + ' mm de l iliaque interne, vésicale à ' + dMin([ve[0]], om).toFixed(1) + ' mm de l ombilicale, arrivée sur la vessie (rayon relatif ' + surf.toFixed(2) + '), ovaire évité (' + ov.toFixed(2) + ')'); }
+  { // releveur : bord latéral des nappes sur l axe de l arc tendineux
+    etat(0, 0, 1, 0); let jour = 0;
+    for (const S of ['G', 'D']) { const arc = get('ARC_TENDINEUX_' + S).geometry.attributes.position.array, ax = []; for (let k = 0; k + 9 <= arc.length / 3; k += 9) { const c = new THREE.Vector3(); for (let q = 0; q < 8; q++) c.add(new THREE.Vector3(arc[3 * (k + q)], arc[3 * (k + q) + 1], arc[3 * (k + q) + 2])); ax.push(c.multiplyScalar(ANAT_MM / 8)); }
+      for (const nm of ['PUBOCOCCYGIEN_', 'ILEOCOCCYGIEN_']) { const B = get(nm + S).userData.anat.repos; for (let i = 0; i <= 24; i++) { const k = i * 11, p = new THREE.Vector3(B[3 * k], B[3 * k + 1], B[3 * k + 2]).multiplyScalar(ANAT_MM); let d = 1e9; for (const c of ax) d = Math.min(d, p.distanceTo(c)); jour = Math.max(jour, d); } } }
+    ok('releveur inséré sur l arc tendineux (plus de jour)', jour < 2, 'écart maximal bord des nappes – axe de l arc ' + jour.toFixed(2) + ' mm (rayon de l arc 1,6)'); }
   { etat(0, 0, 1, 0); const r = anatReseau(), n = (t) => r.entrees.filter((e) => e.type === t).length, sansCal = r.entrees.filter((e) => e.type !== 'plexus' && !e.diametre_mm).length;
     ok('registre vaisseaux et nerfs : chaque structure décrite, raccords continus', !r.nonDecrits.length && !r.ruptures.length && !sansCal, n('artère') + ' artères, ' + n('veine') + ' veines, ' + n('nerf') + ' nerfs, ' + n('plexus') + ' plexus ; non décrits ' + (r.nonDecrits.join(', ') || '0') + ' ; sans calibre ' + sansCal + ' ; raccords rompus (> 3 mm) : ' + (r.ruptures.join(', ') || 'aucun')); }
   { const T = anatTestPosture(), P = Object.entries(T).filter(([k]) => k !== 'reference'), pire = P.reduce((a, [, v]) => Math.max(a, v.suivi_peau_max_mm), 0), inv = P.reduce((a, [, v]) => a + v.invalides + v.intersections, 0);
