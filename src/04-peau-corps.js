@@ -882,6 +882,7 @@ function onLoaded(gltf, label, isDemo) {
   try { correctivesSetup(); } catch (_) {}
   try { romSetup(vrm.scene); } catch (_) {}
   monsSetup(); areolaSetup(); cleftSetup(); scalpSetup(); browSetup();
+  if (typeof anatInit === 'function') anatInit();   // anatomie pelvienne interne : chargée avec le corps, cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;
   document.querySelectorAll('#row-outfit .chip').forEach((b) => b.classList.toggle('off', demoLock && b.dataset.outfit !== 'habillee'));
