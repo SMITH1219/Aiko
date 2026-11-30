@@ -4068,7 +4068,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
-  { const a = t.match(/^\s*anatomie(?:\s+pelvienne|\s+interne)?\s*(coupe(?:\s+(?:sagittale|coronale|frontale|transversale|axiale))?|ganglions|lumi[eè]re|(?:param(?:etre)?|r[ée]glage)\s+\w+(?:\s+-?\d+(?:[.,]\d+)?)?|vaisseaux|nerfs|organes|ligaments|muscles|rectum|reperes|repères|off|cache|masque|diagnostic|animation|stop|contraction|contracte|serre|rel[âa]chement|rel[âa]che|repos|test|validation|rectum\s+\d+(?:[.,]\d+)?)?\s*(?:ml)?\s*[.!]?\s*$/); if (a) { meLine.dataset.local = '1'; const w = (a[1] || '').replace('â', 'a'); const r = anatomie(/^(off|cache|masque)$/.test(w) ? 'off' : /^(contracte|serre)$/.test(w) ? 'contraction' : /^relache/.test(w) ? 'relachement' : w === 'validation' ? 'test' : w === 'repères' ? 'reperes' : w.replace(/\s+/g, ' ')); try { addLog('ai', r); } catch (_) {} return; } }   // « anatomie pelvienne », « anatomie coupe », « anatomie off »   // « mesure ton aine » : diagnostic local, ne modifie rien
+  { const a = t.match(/^\s*anatomie(?:\s+pelvienne|\s+interne)?\s*(coupe(?:\s+(?:sagittale|coronale|frontale|transversale|axiale))?|ganglions|toux|pouss[ée]e|lumi[eè]re|(?:param(?:etre)?|r[ée]glage)\s+\w+(?:\s+-?\d+(?:[.,]\d+)?)?|vaisseaux|nerfs|organes|ligaments|muscles|rectum|reperes|repères|off|cache|masque|diagnostic|animation|stop|contraction|contracte|serre|rel[âa]chement|rel[âa]che|repos|test|validation|rectum\s+\d+(?:[.,]\d+)?)?\s*(?:ml)?\s*[.!]?\s*$/); if (a) { meLine.dataset.local = '1'; const w = (a[1] || '').replace('â', 'a'); const r = anatomie(/^(off|cache|masque)$/.test(w) ? 'off' : /^(contracte|serre)$/.test(w) ? 'contraction' : /^relache/.test(w) ? 'relachement' : w === 'validation' ? 'test' : w === 'repères' ? 'reperes' : w.replace(/\s+/g, ' ')); try { addLog('ai', r); } catch (_) {} return; } }   // « anatomie pelvienne », « anatomie coupe », « anatomie off »   // « mesure ton aine » : diagnostic local, ne modifie rien
   if (/(installe[- ]toi|t'installer|m'installer|installer aiko|h[ée]berge[- ]toi|d[ée]ploie[- ]toi|rends[- ]toi autonome|hors (de )?claude|sans claude|diagnostique|v[ée]rifie (mes|les|tes) fichiers|ton installation)/.test(t)) {   // Aiko aide à son installation autonome et vérifie les fichiers du serveur
     meLine.dataset.local = '1';
     const steps = 'Pour que je tourne sans Claude : mets tous mes fichiers dans un seul dossier, puis double-clique sur Lancer-Aiko.bat (Windows) ou Lancer-Aiko.command (Mac). Il installe ce qu\'il faut et te demande une clé gratuite d\'openrouter.ai. Ensuite ouvre http://localhost:8000.';
@@ -9268,6 +9268,7 @@ function anatConstruire() {
    La lumière du canal anal n est jamais déformée (rayon intérieur des anneaux fixe) : le canal et la marge restent hors module. */
 const ANAT_P = { czC: 0.17, czR: 0.15, lyC: 0, lyR: 0, sE: 0.10, sI: 0.10, echelle: 1.3, zPub: 44, tauMonte: 0.25, tauDescend: 0.4, tauIas: 1.5, tauVol: 1.0,
   araRepos: null, araC: 70, araR: 120, tenue: 13, fatigue: 20, sens1: 37, envie: 66, mtv: 144, volMax: 300, iasBrusque: 40 / 77, iasConstant: 65 / 77,
+  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14,
   rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40 };   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
 // rayon de la lumière à 200 mL : 2,66 ± 0,37 cm [R] (IRM, Dal Lago 2005) : sert de TEST, pas de calage ; section quasi cylindrique jusqu à 100 mL [R] (ovale au repos)
 // descente de la jonction à la poussée : 24,6 mm [R] (IRM défécographie, Schreyer 2012 : -5,3 → -29,9 mm)
@@ -9481,7 +9482,8 @@ function anatLumiere(k) {
 function anatCommande(c) { ANAT.commande = c; ANAT.tC = 0; anatSauver(); }
 function anatVolumeRectal(ml) {
   const v = Math.max(0, Math.min(ANAT_P.volMax, +ml || 0)), dv = v - ANAT.cible.vol; ANAT.cible.vol = v;
-  if (dv > 0) ANAT.rair = { t: 0, amp: Math.min(1, dv / ANAT_P.sens1), dur: 6 + 0.08 * dv };   // durée [E], croît avec le volume [R]
+  if (dv > 0) { ANAT.rair = { t: 0, amp: Math.min(1, dv / ANAT_P.sens1), dur: 6 + 0.08 * dv };   // durée [E], croît avec le volume [R]
+    ANAT.racr = { t: 0, amp: ANAT_P.racrAmp * Math.min(1, dv / ANAT_P.sens1) }; }   // réflexe recto-anal contractile : brève contraction du sphincter externe [R] ; amplitude et durée [E]
   anatSauver(); return v;
 }
 // mise à jour par image (appelée par la boucle principale) : ne fait rien tant que le mode anatomique est fermé
@@ -9505,13 +9507,20 @@ function anatUpdate(dt) {
   }
   ANAT.tC += dt;
   let pl = 0, ea = 0;
-  if (ANAT.commande === 'contraction') { const fat = ANAT.tC > P.tenue ? Math.max(0.5, 1 - 0.5 * (ANAT.tC - P.tenue) / P.fatigue) : 1; pl = fat; ea = fat; }
+  if (ANAT.commande === 'poussee') pl = -1;   // poussée : descente et ouverture de l angle d abord, relâchement anal ensuite (voir ias)
+  else if (ANAT.commande === 'contraction') { const fat = ANAT.tC > P.tenue ? Math.max(0.5, 1 - 0.5 * (ANAT.tC - P.tenue) / P.fatigue) : 1; pl = fat; ea = fat; }
   else if (ANAT.commande === 'relachement') pl = -1;
+  // réflexe recto-anal contractile : montée 0,3 s, plateau, retour 1 s [E]
+  if (ANAT.racr) { const r = ANAT.racr; r.t += dt; const env = r.t < 0.3 ? r.t / 0.3 : r.t < P.racrDur ? 1 : Math.max(0, 1 - (r.t - P.racrDur)); ea = Math.max(ea, r.amp * env); if (r.t > P.racrDur + 1) ANAT.racr = null; }
+  // toux : contraction anticipée du sphincter externe et du plancher, qui précède la hausse de pression abdominale de 615 ms [R] ;
+  // la pression abdominale elle-même n est pas simulée (aucune poussée vers le bas n est appliquée)
+  if (ANAT.toux) { const r = ANAT.toux; r.t += dt; const fin = P.touxLatence + P.touxDur, env = r.t < 0.15 ? r.t / 0.15 : r.t < fin ? 1 : Math.max(0, 1 - (r.t - fin) / 0.4); ea = Math.max(ea, env); pl = Math.max(pl, 0.6 * env); if (r.t > fin + 0.4) ANAT.toux = null; }
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);
   e.eas = lisse(e.eas, ea, ea > e.eas ? P.tauMonte : P.tauDescend);
   e.vol = lisse(e.vol, ANAT.cible.vol, P.tauVol);
   let ias = e.vol >= P.sens1 ? P.iasConstant : 1;
   if (ANAT.rair) { const r = ANAT.rair; r.t += dt; const env = r.t < 1 ? r.t : Math.max(0, 1 - (r.t - 1) / r.dur); ias = Math.min(ias, 1 - (1 - P.iasBrusque) * r.amp * env); if (r.t > r.dur + 1) ANAT.rair = null; }
+  if (ANAT.commande === 'poussee' && e.plancher < -0.5) ias = Math.min(ias, 1 - P.relachementAnal);   // relâchement anal de 14 % [R], après la descente [R]
   e.ias = lisse(e.ias, ias, P.tauIas);
   const d = ANAT.dernier, eps = 3e-3; ANAT.tDef = (ANAT.tDef || 0) + dt; if (!ANAT.sale && ANAT.tDef < 1 / 30) return;
   if (!d || ANAT.sale || Math.abs(d.plancher - e.plancher) > eps || Math.abs(d.eas - e.eas) > eps || Math.abs(d.ias - e.ias) > eps || Math.abs(d.vol - e.vol) > 0.5) { ANAT.sale = false; ANAT.tDef = 0; anatDeformer(e); }
@@ -9579,6 +9588,8 @@ function anatomie(mode) {
   if (mode === 'diagnostic') { ouvrir(); ANAT.diag = !ANAT.diag; anatMateriaux(); anatSauver(); return ANAT.diag ? 'Mode diagnostic : couleur = mobilité (bleu = attache fixe, rouge = mobile).' : 'Mode diagnostic fermé.'; }
   if (mode === 'animation') { ouvrir(); ANAT.anim = true; ANAT.tAnim = 0; anatSauver(); return 'Animation : repos, contraction, repos, relâchement, en boucle.'; }
   if (mode === 'stop') { ANAT.anim = false; anatCommande('repos'); return 'Animation arrêtée, retour au repos.'; }
+  if (mode === 'toux') { ouvrir(); ANAT.anim = false; ANAT.toux = { t: 0 }; return 'Toux : contraction réflexe du sphincter externe et du plancher, 0,6 s avant la hausse de pression (pression non simulée).'; }
+  if (mode === 'poussee' || mode === 'poussée') { ouvrir(); ANAT.anim = false; anatCommande('poussee'); return 'Poussée : descente de la jonction, ouverture de l angle, puis relâchement anal (14 %).'; }
   if (mode === 'contraction' || mode === 'relachement' || mode === 'repos') { ouvrir(); ANAT.anim = false; anatCommande(mode); return mode === 'contraction' ? 'Contraction du plancher pelvien et du sphincter externe (tenue environ 13 s, puis fatigue).' : mode === 'relachement' ? 'Relâchement du plancher pelvien.' : 'Retour au repos.'; }
   const rv = /^rectum\s+(\d+(?:[.,]\d+)?)$/.exec(mode);
   if (rv) { ouvrir(); const v = anatVolumeRectal(parseFloat(rv[1].replace(',', '.'))); return 'Volume de l ampoule rectale : +' + v + ' mL' + (v >= ANAT_P.mtv ? ' (au-delà du volume maximal toléré moyen, 144 mL).' : v >= ANAT_P.sens1 ? ' (au-delà du seuil de première sensation, 37 mL).' : '.'); }
@@ -9703,6 +9714,18 @@ function anatValider() {
     for (const [nom, R] of bornes) for (const v of [R.min, R.max]) { anatParametre(nom, v); for (const st of [[1, 1, 0.4, 300], [-1, 0, 1, 0]]) { etat(...st); essais++; G.traverse((o) => { if (o.isMesh && !o.geometry.attributes.position.array.every(isFinite)) invalides++; }); } }
     const borne = anatParametre('sE', 9).includes('borné'); Object.assign(ANAT_P, sauveP); anatCalibrer(); etat(0, 0, 1, 0);
     ok('paramètres : bornes, aucune valeur invalide, topologie inchangée', invalides === 0 && borne && compte() === topo0, essais + ' états extrêmes, ' + invalides + ' maillages invalides ; valeur hors borne ramenée : ' + borne + ' ; sommets/indices ' + topo0 + ' → ' + compte()); }
+  { // réflexes : pas de temps fixes de 1/60 s sur la dynamique réelle (anatUpdate), état d origine rendu ensuite
+    const sv = { etat: Object.assign({}, ANAT.etat), cible: Object.assign({}, ANAT.cible), commande: ANAT.commande, actif: ANAT.actif, anim: ANAT.anim, rair: ANAT.rair, racr: ANAT.racr, toux: ANAT.toux };
+    const pas = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { anatUpdate(1 / 60); if (f) f(i / 60); } };
+    ANAT.actif = true; ANAT.anim = false; ANAT.commande = 'repos'; Object.assign(ANAT.etat, { plancher: 0, eas: 0, ias: 1, vol: 0 }); ANAT.cible.vol = 0; ANAT.rair = ANAT.racr = ANAT.toux = null;
+    anatVolumeRectal(60); let picE = 0, tPic = 0, minI = 1; pas(4, (t) => { if (ANAT.etat.eas > picE) { picE = ANAT.etat.eas; tPic = t; } minI = Math.min(minI, ANAT.etat.ias); }); pas(4); const easFin = ANAT.etat.eas;
+    ok('réflexe recto-anal contractile (+60 mL)', picE > 0.2 && easFin < 0.02 && minI < 0.8, 'sphincter externe : pic ' + picE.toFixed(2) + ' à ' + tPic.toFixed(1) + ' s, ' + easFin.toFixed(3) + ' à 8 s ; sphincter interne au plus bas ' + minI.toFixed(2) + ' (réflexe inhibiteur simultané)');
+    anatVolumeRectal(0); pas(20); ANAT.toux = { t: 0 }; let pT = 0, tT = -1, pP = 0, aP = 0; pas(3, (t) => { pT = Math.max(pT, ANAT.etat.eas); if (tT < 0 && ANAT.etat.eas > 0.1) tT = t; if (Math.abs(t - ANAT_P.touxLatence) < 0.009) aP = ANAT.etat.eas; pP = Math.max(pP, ANAT.etat.plancher); });
+    let interT = 0; etat(pP, pT, 1, 0); for (const nm of ['PUBORECTAL', 'ILEOCOCCYGIEN_G', 'PUBOCOCCYGIEN_G']) { const o = get(nm), A = o.geometry.attributes.position.array; for (let k = 0; k < A.length; k += 9) if (anatDansRectum(new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM)).dedans) interT++; }
+    ok('réflexe de toux (contraction anticipée)', tT >= 0 && tT < 0.3 && aP > 0.7 && ANAT.etat.eas < 0.05 && interT === 0, 'sphincter externe : début à ' + tT.toFixed(2) + ' s, ' + aP.toFixed(2) + ' au moment de la hausse de pression (0,615 s [R]), pic ' + pT.toFixed(2) + ' ; plancher ' + pP.toFixed(2) + ' ; retour ' + ANAT.etat.eas.toFixed(3) + ' à 3 s ; ' + interT + ' intersections au pic');
+    ANAT.commande = 'poussee'; let tDesc = -1, tRel = -1; pas(8, (t) => { if (tDesc < 0 && ANAT.etat.plancher < -0.5) tDesc = t; if (tRel < 0 && ANAT.etat.ias < 0.99) tRel = t; }); const iasP = ANAT.etat.ias, araP = anatAngle(ANAT.etat.plancher);
+    ok('poussée : descente puis relâchement anal (réf. 14 %)', tDesc >= 0 && tRel > tDesc && Math.abs(1 - iasP - 0.14) < 0.02 && Math.abs(araP - 120) < 5, 'descente à ' + tDesc.toFixed(2) + ' s, relâchement dès ' + tRel.toFixed(2) + ' s, relâchement anal ' + ((1 - iasP) * 100).toFixed(1) + ' %, angle ' + araP.toFixed(1) + '°');
+    Object.assign(ANAT.etat, sv.etat); Object.assign(ANAT.cible, sv.cible); Object.assign(ANAT, { commande: sv.commande, actif: sv.actif, anim: sv.anim, rair: sv.rair, racr: sv.racr, toux: sv.toux }); etat(0, 0, 1, 0); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
