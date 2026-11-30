@@ -1129,7 +1129,7 @@ function monsSetup() {
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
     if (!m || m.userData.monsDone || !bones.hips || !bones.lToes) return; m.userData.monsDone = 1;
-    { let sc = false; vrm.scene.traverse((o) => { if (o.userData && o.userData.sculptV) sc = true; }); if (sc) { window.__sculptV = 1; window.__mons = 0; window.__monsN = 0; MONS.MB.value.set(0, 0, 0); MONS.MO.value = 0; MONS.PIG.value = window.__pig ?? 0.7; MONS.LIFT.value = window.__lift ?? 0.25; } }   // corps déjà sculpté en volume (Blender) : aucune retouche ici
+    { let sc = 0; vrm.scene.traverse((o) => { if (o.userData && o.userData.sculptV) sc = Math.max(sc, +o.userData.sculptV || 1); }); if (sc) { window.__sculptV = 1; window.__mons = 0; window.__monsN = 0; MONS.MB.value.set(0, 0, 0); MONS.MO.value = 0; MONS.PIG.value = window.__pig ?? (sc >= 2 ? 0.3 : 0.7); MONS.LIFT.value = window.__lift ?? (sc >= 2 ? 0.1 : 0.25); } }   // sculptV 2 : lèvres restaurées (plus de sillon à masquer) → teinte et redressement plus légers   // corps déjà sculpté en volume (Blender) : aucune retouche ici
     const H = bones.hips.getWorldPosition(new THREE.Vector3()), f = bones.lToes.getWorldPosition(new THREE.Vector3()).sub(bones.lFoot.getWorldPosition(new THREE.Vector3()));
     f.y = 0; f.normalize(); const side = new THREE.Vector3(0, 1, 0).cross(f).normalize();
     const T = [[-0.03, 0], [-0.05, 0.003], [-0.065, 0.008], [-0.075, 0.012], [-0.085, 0.015], [-0.095, 0.013], [-0.105, 0.012], [-0.115, 0.009], [-0.121, 0.004], [-0.128, 0]];
