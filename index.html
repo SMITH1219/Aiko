@@ -9397,7 +9397,7 @@ function anatConstruire() {
    La lumière du canal anal n est jamais déformée (rayon intérieur des anneaux fixe) : le canal et la marge restent hors module. */
 const ANAT_P = { czC: 0.17, czR: 0.15, lyC: 0, lyR: 0, sE: 0.10, sI: 0.10, echelle: 1.3, zPub: 44, tauMonte: 0.25, tauDescend: 0.4, tauIas: 1.5, tauVol: 1.0,
   araRepos: null, araC: 70, araR: 120, tenue: 13, fatigue: 20, sens1: 37, envie: 66, mtv: 144, volMax: 300, iasBrusque: 40 / 77, iasConstant: 65 / 77,
-  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1, respAmp: 0.06,
+  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1, respAmp: 0.06, effortK: 0.25,
   rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40, wCoccygien: 0.25 };   // wCoccygien [E] : muscle tendu entre épine et coccyx (deux attaches fixes) ; réduit le froissement de contraction de 5,4° à 3,3°   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
 /* PRESSIONS (mmHg), modèle réduit, calculées à partir de l état simulé (jamais imposées) :
    - pression anale = pRepos × (partIAS × ias + (1 − partIAS) × a) + pSerrage × eas, où a = part non sphinctérienne interne
@@ -9648,6 +9648,7 @@ const ANAT_REGISTRE = {
   pRepos: { genre: 'physiologie', min: 30, max: 110, doc: 'pression anale de repos, mmHg [R : 67 ± 22]' },
   pSerrage: { genre: 'physiologie', min: 20, max: 160, doc: 'incrément de pression au serrage maximal, mmHg [R : 77 ± 49]' },
   partIAS: { genre: 'physiologie', min: 0.5, max: 0.9, doc: 'part du sphincter interne dans la pression de repos [R : 0,70 à 0,85]' },
+  effortK: { genre: 'physiologie', min: 0, max: 0.5, doc: 'co-contraction du plancher pendant l effort physique d Aiko, par unité d intensité (0 = coupé) [E]' },
   respAmp: { genre: 'physiologie', min: 0, max: 0.2, doc: 'part du mouvement du plancher qui suit la respiration (0 = coupé) ; sens [R], amplitude [E]' },
   sympathique: { genre: 'physiologie', min: 0, max: 1.5, doc: 'commande nerveuse du sphincter interne (nerfs hypogastriques), 1 = normale [D]' },
   sE: { genre: 'physiologie', min: 0, max: 0.2, doc: 'raccourcissement du sphincter externe à la contraction [E]' },
@@ -9718,6 +9719,11 @@ function anatUpdate(dt) {
   // Talasz 2011). L amplitude du plancher n est pas donnée dans la source consultée : respAmp est une estimation [E] (0,06 → ± 1,5 mm).
   // Source du signal : la respiration réelle d Aiko (brPh, breathLvl), plus ample à l effort. Commande descendante seulement.
   if (P.respAmp > 0 && typeof breathLvl === 'function') { const br = Math.max(-2, Math.min(2, (breathLvl(brPh) - 0.5) * 2 * (typeof EFFORT !== 'undefined' && EFFORT.ampli ? EFFORT.ampli : 1))); ANAT.resp = br; pl = Math.max(-1, Math.min(1, pl - P.respAmp * br)); } else ANAT.resp = 0;
+  // Commandes descendantes venues du corps et du cerveau d Aiko (jamais l inverse : rien ne remonte de ces régions vers sa pensée) :
+  // - effort physique en cours (EFFORT.intensite, 0 à 1) : co-contraction tonique du plancher avec les abdominaux, proportionnelle [E] ;
+  // - rire (geste « laugh ») : même contraction réflexe anticipée que la toux, par analogie [D] (hausse brusque de pression abdominale).
+  if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, EFFORT.intensite || 0)));
+  { const rit = typeof gst !== 'undefined' && !!gst && ((gst.lib && gst.lib.body === 'laugh') || /^(laugh|giggle|laughbig)$/.test(gst.name || '')); if (rit && !ANAT.ritAvant && !ANAT.toux) { ANAT.toux = { t: 0 }; ANAT.sale = true; } ANAT.ritAvant = rit; }
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);
   e.eas = lisse(e.eas, ea, ea > e.eas ? P.tauMonte : P.tauDescend);
   e.vol = lisse(e.vol, ANAT.cible.vol, P.tauVol);
@@ -10014,7 +10020,7 @@ function anatValider() {
     ok('paramètres : bornes, aucune valeur invalide, topologie inchangée', invalides === 0 && borne && compte() === topo0, essais + ' états extrêmes, ' + invalides + ' maillages invalides ; valeur hors borne ramenée : ' + borne + ' ; sommets/indices ' + topo0 + ' → ' + compte()); }
   { // réflexes : pas de temps fixes de 1/60 s sur la dynamique réelle (anatUpdate), état d origine rendu ensuite
     const sv = { etat: Object.assign({}, ANAT.etat), cible: Object.assign({}, ANAT.cible), commande: ANAT.commande, actif: ANAT.actif, anim: ANAT.anim, rair: ANAT.rair, racr: ANAT.racr, toux: ANAT.toux };
-    const pas = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { anatUpdate(1 / 60); if (f) f(i / 60); } }, respSv = ANAT_P.respAmp, phSv = brPh; ANAT_P.respAmp = 0;   // respiration coupée pendant les essais de réflexes
+    const pas = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { anatUpdate(1 / 60); if (f) f(i / 60); } }, respSv = ANAT_P.respAmp, phSv = brPh, effSv = typeof EFFORT !== 'undefined' ? EFFORT.intensite : 0, gstSv = typeof gst !== 'undefined' ? gst : null; ANAT_P.respAmp = 0; if (typeof EFFORT !== 'undefined') EFFORT.intensite = 0; if (typeof gst !== 'undefined') gst = null;   // respiration coupée pendant les essais de réflexes
     ANAT.actif = true; ANAT.anim = false; ANAT.commande = 'repos'; Object.assign(ANAT.etat, { plancher: 0, eas: 0, ias: 1, vol: 0 }); ANAT.cible.vol = 0; ANAT.rair = ANAT.racr = ANAT.toux = null;
     anatVolumeRectal(60); let picE = 0, tPic = 0, minI = 1; pas(4, (t) => { if (ANAT.etat.eas > picE) { picE = ANAT.etat.eas; tPic = t; } minI = Math.min(minI, ANAT.etat.ias); }); pas(4); const easFin = ANAT.etat.eas;
     ok('réflexe recto-anal contractile (+60 mL)', picE > 0.2 && easFin < 0.02 && minI < 0.8, 'sphincter externe : pic ' + picE.toFixed(2) + ' à ' + tPic.toFixed(1) + ' s, ' + easFin.toFixed(3) + ' à 8 s ; sphincter interne au plus bas ' + minI.toFixed(2) + ' (réflexe inhibiteur simultané)');
@@ -10051,7 +10057,11 @@ function anatValider() {
       brPh = 0.4; pas(4); const pI = ANAT.etat.plancher, yI = anatDJ(anatChamp(pI))[1]; brPh = 0; pas(4); const pE = ANAT.etat.plancher, yE = anatDJ(anatChamp(pE))[1];
       ANAT_P.respAmp = 0; pas(4); const p0r = ANAT.etat.plancher; brPh = phSv;
       ok('respiration : le plancher descend à l inspiration, remonte à l expiration', pI < -0.03 && pE > 0.03 && yI < 0 && yE > 0 && Math.abs(p0r) < 0.005, 'inspiration : plancher ' + pI.toFixed(3) + ', jonction ' + yI.toFixed(2) + ' mm ; expiration : ' + pE.toFixed(3) + ', ' + (yE > 0 ? '+' : '') + yE.toFixed(2) + ' mm ; coupée : ' + p0r.toFixed(3) + ' (sens [R], amplitude [E])'); }
-    ANAT_P.respAmp = respSv; brPh = phSv;
+    if (typeof EFFORT !== 'undefined' && typeof gst !== 'undefined') { // effort et rire : commandes descendantes
+      ANAT_P.respAmp = 0; ANAT.commande = 'repos'; ANAT.toux = null; EFFORT.intensite = 0.72; pas(4); const pEff = ANAT.etat.plancher; EFFORT.intensite = 0; pas(4); const pRep = ANAT.etat.plancher;
+      gst = { name: 'laugh', t: 0, dur: 2 }; let eRire = 0; pas(2.5, () => { eRire = Math.max(eRire, ANAT.etat.eas); }); gst = null; pas(3); const eFin = ANAT.etat.eas;
+      ok('effort et rire d Aiko : commande descendante vers le plancher', Math.abs(pEff - 0.18) < 0.01 && Math.abs(pRep) < 0.005 && eRire > 0.7 && eFin < 0.05, 'course (intensité 0,72) : plancher ' + pEff.toFixed(2) + ' ; arrêt : ' + pRep.toFixed(3) + ' ; rire : sphincter externe ' + eRire.toFixed(2) + ' au pic, ' + eFin.toFixed(3) + ' ensuite (gains [E])'); }
+    ANAT_P.respAmp = respSv; brPh = phSv; if (typeof EFFORT !== 'undefined') EFFORT.intensite = effSv; if (typeof gst !== 'undefined') gst = gstSv; ANAT.ritAvant = false;
     Object.assign(ANAT.etat, sv.etat); Object.assign(ANAT.cible, sv.cible); Object.assign(ANAT, { commande: sv.commande, actif: sv.actif, anim: sv.anim, rair: sv.rair, racr: sv.racr, toux: sv.toux }); etat(0, 0, 1, 0); }
   { // péritoine : hors de la vessie, de l utérus et de la paroi rectale (repos et 200 mL) ; Douglas plus profond que le cul-de-sac vésico-utérin,
     // limité par les utéro-sacrés ; vaisseaux vésicaux : départ sur l ombilicale, arrivée sur la vessie, sans toucher l ovaire
