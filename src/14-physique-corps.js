@@ -1038,6 +1038,12 @@ function applyLib(def, gt, w, b) {
       if (shb) { up.getWorldPosition(_bf.tmp); const dv = _bf.sc.copy(tg).sub(_bf.tmp); const el = Math.acos(Math.max(-1, Math.min(1, -dv.normalize().dot(_bf.Y))));   // 0 bras le long du corps, π bras à la verticale
         const lift = Math.min(0.22, Math.max(0, el - 1.2) * (window.__shk ?? 0.12)) * w; shb.rotation.z += (hk === 'r' ? -1 : 1) * lift; shb.updateMatrixWorld(true); }
     }
+    { // La main ne passe pas à travers sa propre épaule : en chemin (hors contact), une cible à moins de 19 cm de l'articulation est écartée vers l'avant.
+      // Mesuré : en allant aux lèvres, la cible frôlait l'épaule à 12 cm, coude replié à fond, et le bras basculait de 130° d'une image à l'autre.
+      up.getWorldPosition(_bf.tmp); const rv = _bf.sc.copy(tg).sub(_bf.tmp), dl = rv.length(), rmin = 0.19;
+      if (def.touch && dl < rmin && tsw < 0.999) { const k = (1 - dl / rmin) * (1 - tsw);   // seulement quand elle va se toucher (pas pour les pompes, mains au sol près des épaules : mesuré, le corps s'enfonçait de 61 mm)
+        rv.multiplyScalar((1 - k) / Math.max(dl, 1e-4)).addScaledVector(_bf.Z, 0.9 * k).addScaledVector(_bf.X, -0.25 * side * k).addScaledVector(_bf.Y, -0.2 * k).normalize();
+        tg.copy(_bf.tmp).addScaledVector(rv, dl + (rmin - dl) * (1 - tsw)); } }
     armIK(up, lo, hand, tg, _bf.pl, w);
     let tw = def[hk + 'Twist']; const wr = def[hk + 'Wrist'];
     if (Array.isArray(tw)) { const [ta, tb, tf] = keyLerp(tw, gt); tw = ta + (tb - ta) * tf; }
@@ -1233,3 +1239,16 @@ function jigUpdate(dt) {
   // au repos, rebond discret ; en plein mouvement vif (danse, course), plus présent — doux dans les deux cas
   if (spdN) { const avg = spdSum / spdN; jigGainMul += (Math.min(1.6, 0.72 + avg * 0.7) - jigGainMul) * Math.min(1, dt * 3); }
 }
+/* Garde-fou de vitesse des bras pendant un geste : un bras humain ne tourne pas à plus de ~700°/s, une main à ~1200°/s.
+   Quand le calcul du bras change brutalement de solution d'une image à l'autre (mesuré : jusqu'à 178° en une image à l'approche des lèvres ou de l'épaule),
+   le bras rejoint la nouvelle position à vitesse humaine au lieu de s'y téléporter. Au contact (mouvement lent), ce garde-fou ne fait rien. */
+const _arl = { prev: {}, on: false, q: new THREE.Quaternion() };
+function armRateLimit(b, dt) {
+  if (window.__noArmLimit) { _arl.on = false; return false; }
+  let mod = false; const lim = { rArm: 12.6, lArm: 12.6, rLowArm: 12.6, lLowArm: 12.6, rHand: 21, lHand: 21 }, h = Math.min(0.05, Math.max(dt || 0, 1 / 240));
+  for (const k in lim) { const bn = b[k]; if (!bn) continue; const p = _arl.prev[k] || (_arl.prev[k] = new THREE.Quaternion());
+    if (_arl.on) { const mx = lim[k] * h; if (p.angleTo(bn.quaternion) > mx) { _arl.q.copy(bn.quaternion); bn.quaternion.copy(p).rotateTowards(_arl.q, mx); mod = true; } }
+    p.copy(bn.quaternion); }
+  _arl.on = true; return mod;
+}
+function armRateReset() { _arl.on = false; }
