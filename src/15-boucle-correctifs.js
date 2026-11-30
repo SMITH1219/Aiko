@@ -176,6 +176,7 @@ function animateFrame() {
     const gSpX = up * ((gn === 'lean' ? 0.15 * ge : 0) + 0.05 * shy - 0.03 * flt + (lS ? lS[0] * lw : 0) + (gn === 'laugh' ? ge * (-0.05 + 0.03 * Math.sin(gt * 15)) : 0) + 0.05 * eSad - 0.045 * eSur + 0.02 * eAng);
     const swayT = gn === 'sway' ? Math.sin(gt * 2.3) : 0;              // « sway » : elle balance les hanches, en rythme
     sideCur += ((gn === 'sway' ? shiftDir * (1 - ge) + swayT * ge : shiftDir) - sideCur) * Math.min(1, dt * (gn === 'sway' ? 5 : 1.6));   // déhanché : le poids passe doucement d'une jambe à l'autre
+    if (window.__noSway != null) sideCur = +window.__noSway;   // réglage de contrôle : fixe le déhanché (0 = droite, ±1 = poids sur une jambe) pour les images de mesure
     if (lib && lib.wear && gst) for (const [tw2, list] of lib.wear) if (gt >= tw2 && !gst['_w' + tw2]) { gst['_w' + tw2] = 1; wrWear(list); }   // effeuillage : chaque pièce tombe à son moment
     if (lib && lib.legs === undefined) lib.legs = !!(lib.ground || lib.root || (lib.fk && /UpLeg|LowLeg|Foot|hips/.test(JSON.stringify(lib.fk))));   // geste qui pilote jambes ou bassin
     const legG = lib && lib.legs ? lw : 0;                                 // pendant ce geste, la posture debout (déhanché, poids, ondulation) s'efface
