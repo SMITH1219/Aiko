@@ -9109,10 +9109,17 @@ function anatConstruire() {
   ann('SPHINCTER_EXTERNE_SOUS_CUTANE', 0.0, 0.32, 6.5, 11.0, 0, Math.PI * 2, M.stries, 'eas', 'volontaire');   // sous le sphincter interne [R]
   // C — Plancher pelvien
   const jy = jmm.y, jz = jmm.z;
-  const sangle = anatCourbe([[16, 242, 40], [21, 228, 10], [22, 214, -25], [20, jy + 1, jz - 8], [0, jy - 3, jz - 19], [-20, jy + 1, jz - 8], [-22, 214, -25], [-21, 228, 10], [-16, 242, 40]]);
-  // Cordon rond (rayon 6 mm) : forme simplifiée. Le vrai muscle est une sangle plate (5,5 × 21 mm [R]) ; un essai en sangle plate entrait dans la
-  // paroi du rectum à la jonction et était écrasé par le solveur de contact : retiré, à reprendre avec la géométrie de la jonction.
-  add('PUBORECTAL', anatUVTube(anatTube(sangle, () => 6, 120, 16), sangle.getLength() * ANAT_MM, 2 * Math.PI * 6, 40, false), M.stries, { type: 'sangle', courbe: sangle, nL: 120, nR: 16, commande: 'volontaire' });                                // sangle en U derrière la jonction [R]
+  // Trajet : l ancien sommet (jy − 3, jz − 19) était DANS la paroi du rectum (plancher du rectum à y ≈ jy − 6 derrière le canal) et le solveur
+  // de contact l écrasait. Le sommet est placé dans l angle : sous le plancher du rectum, derrière le canal, hors du sphincter externe.
+  const sangle = anatCourbe([[16, 242, 40], [21, 228, 10], [22, 214, -25], [22, jy - 7, jz - 9], [0, jy - 16.3, jz - 29.3], [-22, jy - 7, jz - 9], [-22, 214, -25], [-21, 228, 10], [-16, 242, 40]]);
+  // Sangle plate, pas un cordon : épaisseur 5,5 ± 2,5 mm (IRM) et hauteur 2,1 ± 0,6 cm (IRM endo-anale) [R], × 1,3 [A] → 7,2 mm d épaisseur ;
+  // hauteur 20 mm à l arrière (15 mm réels, bas de la fourchette : le canal de ce modèle est court) [D], 16 mm vers le pubis. La hauteur
+  // suit l axe du canal anal.
+  const sangleGeo = (() => { const nL = 120, nR = 16, g = new THREE.TubeGeometry(sangle, nL, 1, nR, false), P = g.attributes.position, U = new THREE.Vector3(0, 0.908, 0.42).normalize(), ep = 3.6 / ANAT_MM;
+    for (let i = 0; i <= nL; i++) { const t = i / nL, c = sangle.getPointAt(t), T = sangle.getTangentAt(t), H = U.clone().addScaledVector(T, -U.dot(T)).normalize(), A1 = new THREE.Vector3().crossVectors(T, H).normalize(), A2 = new THREE.Vector3().crossVectors(T, A1), bh = (8 + 2 * Math.sin(Math.PI * t)) / ANAT_MM;
+      for (let j = 0; j <= nR; j++) { const a = (j / nR) * Math.PI * 2, v = c.clone().addScaledVector(A1, Math.cos(a) * ep).addScaledVector(A2, Math.sin(a) * bh); P.setXYZ(i * (nR + 1) + j, v.x, v.y, v.z); } }
+    g.computeVertexNormals(); return g; })();
+  add('PUBORECTAL', anatUVTube(sangleGeo, sangle.getLength() * ANAT_MM, 50, 40, false), M.stries, { type: 'sangle', courbe: sangle, nL: 120, nR: 16, commande: 'volontaire' });                                // sangle en U derrière la jonction [R]
   const raphe = (f, dy) => [jy - 3 + f * (coccyx[1] - (jy - 3)) + (dy || 0), jz - 19 + f * (coccyx[2] - (jz - 19))];   // ligne médiane de la plaque des releveurs [R]
   for (const s of [1, -1]) {
     const S = s > 0 ? 'G' : 'D';
@@ -9955,7 +9962,10 @@ function anatValider() {
       ok('plexus veineux vésical et veines vésicales inférieures', !dV && !dU && dSph > 7.2 && jU > 0.5 && jUt > 0.5 && raccord < 4, 'vessie ' + dV + ', utérus ' + dU + ' sommets ; écart au sphincter urétral ' + (dSph - 6.2).toFixed(1) + ' mm ; jeu avec l uretère ' + jU.toFixed(1) + ' mm, avec les vaisseaux utérins ' + jUt.toFixed(1) + ' mm ; raccord à la veine iliaque interne ' + raccord.toFixed(1) + ' mm'); }
     ok('artères ombilicale et vésicale supérieure : raccords et trajet', dMin([om[0]], ii) < 4 && dMin([ve[0]], om) < 4 && surf > 0.95 && surf < 1.15 && ov > 1.15, 'départ ombilicale à ' + dMin([om[0]], ii).toFixed(1) + ' mm de l iliaque interne, vésicale à ' + dMin([ve[0]], om).toFixed(1) + ' mm de l ombilicale, arrivée sur la vessie (rayon relatif ' + surf.toFixed(2) + '), ovaire évité (' + ov.toFixed(2) + ')'); }
   { // releveur : bord latéral des nappes sur l axe de l arc tendineux
-    etat(0, 0, 1, 0); let jour = 0;
+    etat(0, 0, 1, 0); const A = get('PUBORECTAL').geometry.attributes.position.array, k0 = 60 * 17, pt = (j) => new THREE.Vector3(A[3 * (k0 + j)], A[3 * (k0 + j) + 1], A[3 * (k0 + j) + 2]).multiplyScalar(ANAT_MM);
+    const ep = pt(0).distanceTo(pt(8)), ht = pt(4).distanceTo(pt(12)); let dedans = 0; for (let k = 0; k < A.length; k += 3) if (anatDansRectum(new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM)).dedans) dedans++;
+    ok('puborectal en sangle plate, hors de la paroi du rectum', Math.abs(ep - 7.2) < 0.8 && Math.abs(ht - 20) < 1.5 && !dedans, 'section à l arrière après contact : épaisseur ' + ep.toFixed(1) + ' mm (réf. 5,5 × 1,3 = 7,2), hauteur ' + ht.toFixed(1) + ' mm (construite 20 ; réf. 21 ± 6 × 1,3 = 19,5 à 35) ; sommets dans le rectum : ' + dedans);
+    let jour = 0;
     for (const S of ['G', 'D']) { const arc = get('ARC_TENDINEUX_' + S).geometry.attributes.position.array, ax = []; for (let k = 0; k + 9 <= arc.length / 3; k += 9) { const c = new THREE.Vector3(); for (let q = 0; q < 8; q++) c.add(new THREE.Vector3(arc[3 * (k + q)], arc[3 * (k + q) + 1], arc[3 * (k + q) + 2])); ax.push(c.multiplyScalar(ANAT_MM / 8)); }
       for (const nm of ['PUBOCOCCYGIEN_', 'ILEOCOCCYGIEN_']) { const B = get(nm + S).userData.anat.repos; for (let i = 0; i <= 24; i++) { const k = i * 11, p = new THREE.Vector3(B[3 * k], B[3 * k + 1], B[3 * k + 2]).multiplyScalar(ANAT_MM); let d = 1e9; for (const c of ax) d = Math.min(d, p.distanceTo(c)); jour = Math.max(jour, d); } } }
     ok('releveur inséré sur l arc tendineux (plus de jour)', jour < 2, 'écart maximal bord des nappes – axe de l arc ' + jour.toFixed(2) + ' mm (rayon de l arc 1,6)'); }
