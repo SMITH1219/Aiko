@@ -9239,7 +9239,7 @@ function anatConstruire() {
     // Ligament utéro-sacré : face postéro-latérale du col, contourne le rectum, vers S2-S4 [R]
     vx('LIG_UTEROSACRE_' + S, [[s * 10, 252, -72], [s * 30, 262, -100], [s * 33, 280, -128], [s * 25, 302, -148]], 3.6, CM.ligPlein, 'ligament', 'champ');
     // Uretère : croise la bifurcation iliaque, descend sur la paroi, passe SOUS l artère utérine à ~2 cm du col (× 1,3), rejoint le trigone [R]
-    vx('URETERE_' + S, [[s * 50, 378, -96], [s * 60, 335, -96], [s * 54, 300, -98], [s * 48, 276, -86], [s * 42, 258, -62], [s * 24, 252, -24], [s * 15, 250, -8]], 3, CM.uretere, 'organe', 'fixe');
+    vx('URETERE_' + S, [[s * 44, 388, -80], [s * 52, 360, -88], [s * 60, 335, -96], [s * 54, 300, -98], [s * 48, 276, -86], [s * 42, 258, -62], [s * 24, 252, -24], [s * 15, 250, -8]], 3, CM.uretere, 'organe', 'fixe');
     // ── Artères et veines (veines en arrière, 3 mm) ──
     AV('ILIAQUE_INTERNE_' + S, [[s * 48, 378, -98], [s * 58, 345, -118], [s * 62, 315, -125], [s * 64, 290, -122]], 4.2, [0, 0, -4.5], 'fixe');
     AV('PUDENDALE_INTERNE_' + S, [[s * 64, 290, -122], [s * 68, 262, -122], [s * 66, 238, -100], [s * 63, 222, -88], [s * 63, 214, -60], [s * 61, 204, -30]], 1.9, [s * 1.5, -2.5, 0]);
@@ -9306,19 +9306,46 @@ function anatConstruire() {
     /* ── Paroi latérale et région sacrée : nerf et vaisseaux obturateurs (vers le canal obturateur, sous la branche supérieure du pubis ;
        de haut en bas nerf, artère, veine [R]), vaisseaux glutéaux supérieurs (au-dessus du piriforme) et inférieurs (en dessous),
        artères sacrées latérales, plexus sacré (tronc lombo-sacré, S1 à S3) et départ du nerf sciatique, muscle piriforme. Trajets [D]. ── */
-    vx('NERF_OBTURATEUR_' + S, [[s * 58, 395, -70], [s * 86, 345, -58], [s * 93, 300, -40], [s * 84, 273, -22], [s * 70, 255, -2], [s * 62, 251, 10]], 1.4, CM.nerf, 'nerf', 'fixe');
+    vx('NERF_OBTURATEUR_' + S, [[s * 58, 395, -70], [s * 70, 372, -63], [s * 80, 350, -58], [s * 90, 318, -44], [s * 92, 296, -36], [s * 84, 273, -22], [s * 70, 255, -2], [s * 62, 251, 10]], 1.4, CM.nerf, 'nerf', 'fixe');
     AV('OBTURATRICE_' + S, [[s * 62, 320, -123], [s * 80, 308, -104], [s * 92, 288, -60], [s * 84, 266, -25], [s * 70, 249, -4], [s * 62, 245, 8]], 1.3, [0, -4.2, 0], 'fixe');
     AV('GLUTEALE_SUPERIEURE_' + S, [[s * 60, 335, -121], [s * 55, 348, -136], [s * 60, 356, -150], [s * 72, 353, -163]], 1.8, [0, 5.6, 0], 'fixe');
     AV('GLUTEALE_INFERIEURE_' + S, [[s * 62, 308, -125], [s * 52, 292, -140], [s * 58, 266, -163], [s * 76, 246, -159]], 1.5, [0, 1.5, -5], 'fixe');
     AV('SACRALE_LATERALE_' + S, [[s * 60, 335, -121], [s * 46, 338, -131], [s * 33, 340, -138]], 1.0, [0, 2.6, 2.2], 'fixe');
     vx('NERF_SCIATIQUE_' + S, [[s * 40, 345, -140], [s * 52, 310, -150], [s * 66, 275, -150], [s * 80, 250, -140]], (t) => 3.2 + 2.3 * anatSm(0, 0.4, t), CM.nerf, 'nerf', 'fixe').userData.anat.rayon = 5.5;   // grossit à mesure que les racines le rejoignent
-    vx('TRONC_LOMBO_SACRE_' + S, [[s * 38, 400, -105], [s * 37, 372, -126], [s * 40, 345, -140]], 2.2, CM.nerf, 'nerf', 'fixe');
-    vx('RACINE_S1_' + S, [[s * 28, 372, -131], [s * 35, 357, -137], [s * 40, 345, -140]], 2.0, CM.nerf, 'nerf', 'fixe');
+    vx('TRONC_LOMBO_SACRE_' + S, [[s * 26, 402, -122], [s * 32, 374, -134], [s * 40, 345, -140]], 2.2, CM.nerf, 'nerf', 'fixe');
+    vx('RACINE_S1_' + S, [[s * 24, 366, -140], [s * 33, 354, -141], [s * 40, 345, -140]], 2.0, CM.nerf, 'nerf', 'fixe');
     vx('RACINE_S2_SCIATIQUE_' + S, [[s * 28, 335, -142], [s * 37, 329, -147.5], [s * 45.5, 321.5, -147.5]], 1.6, CM.nerf, 'nerf', 'fixe');
     vx('RACINE_S3_SCIATIQUE_' + S, [[s * 25, 300, -153], [s * 40, 304, -158], [s * 55, 302, -153]], 1.6, CM.nerf, 'nerf', 'fixe');
     add('PIRIFORME_' + S, anatNappe([[s * 30, 338, -166], [s * 28, 306, -171], [s * 27, 280, -168]], [[s * 100, 318, -166], [s * 102, 300, -168], [s * 104, 284, -166]], 7, 16, 0), M.stries, { type: 'fixe', cat: 'muscle', commande: 'volontaire' });
   }
-  AV('SACRALE_MEDIANE', [[0, 395, -124], [0, 360, -146], [0, 322, -160], [0, 288, -162]], 1.0, [3, 0, 0], 'fixe');
+  /* ── Sacrum, coccyx, ischion, ligaments sacro-épineux et sacro-tubéral (os simplifiés [D] : calés sur le coccyx, les épines et les
+     tubérosités du module ; les trous sacrés ne sont pas percés et l os iliaque n est pas construit, faute de repère) ── */
+  add('SACRUM', anatTubeFerme(anatCourbe([[0, 380, -144], [0, 360, -158], [0, 322, -174], [0, 288, -176], [0, 255, -169], [0, 236, -160]]), (t) => 50 - 36 * t, 30, 20, (t) => (7 - 1 * t) / (50 - 36 * t)), CM.os, { type: 'fixe', cat: 'repere' });
+  add('COCCYX', anatTubeFerme(anatCourbe([[0, 236, -160], [0, 214, -157], [0, 197, -148], [0, 186, -132], [0, 186, -119]]), (t) => 12 - 7 * t, 20, 14, (t) => (5 - 2 * t) / (12 - 7 * t)), CM.os, { type: 'fixe', cat: 'repere' });
+  for (const s of [1, -1]) { const S = s > 0 ? 'G' : 'D';
+    add('ISCHION_' + S, anatTube(anatCourbe([[s * 66, 238, -90], [s * 72, 205, -78], [s * 70, 175, -60]]), (t) => 7 + 3 * t, 16, 10), CM.os, { type: 'fixe', cat: 'repere' });
+    vx('LIG_SACRO_EPINEUX_' + S, [[s * 63.2, 235, -85.9], [s * 38.2, 236, -119.9], [s * 15.2, 237, -151.2]], 2.0, CM.ligPlein, 'ligament', 'fixe');
+    vx('LIG_SACRO_TUBERAL_' + S, [[s * 70, 178, -64], [s * 60, 205, -110], [s * 40, 232, -150], [s * 24, 258, -168]], 3, CM.ligPlein, 'ligament', 'fixe');
+    // Vaisseaux iliaques communs (tronqués en haut : l aorte et la veine cave ne sont pas construites) et externes (jusqu au ligament inguinal)
+    AV('ILIAQUE_COMMUNE_' + S, [[s * 12, 438, -84], [s * 30, 408, -90], [s * 48, 378, -98]], 5.5, [0, -4, -13.6], 'fixe');
+    AV('ILIAQUE_EXTERNE_' + S, [[s * 48, 378, -98], [s * 84, 356, -74], [s * 104, 326, -22], [s * 104, 304, 26], [s * 90, 292, 50]], 4.5, [0, -8, -7.5], 'fixe');
+    vx('PSOAS_' + S, [[s * 70, 438, -60], [s * 108, 382, -38], [s * 130, 332, 4], [s * 124, 302, 36]], 13, M.stries, 'muscle', 'fixe');
+    gg('ILIAQUE_EXTERNE_1_' + S, [s * 86, 362, -52], [0.2, 0, 0.4]); gg('ILIAQUE_EXTERNE_2_' + S, [s * 104, 332, 2], [0.2, 0, 0.3]); gg('ILIAQUE_COMMUN_' + S, [s * 40, 412, -76], [0.2, 0, 0.3]);
+    // Tronc sympathique sacré : en dedans des trous sacrés, convergeant vers le ganglion impar devant la jonction sacro-coccygienne [R]
+    vx('TRONC_SYMPATHIQUE_SACRE_' + S, [[s * 16, 385, -128], [s * 14, 340, -158], [s * 12, 300, -166], [s * 8, 262, -162], [s * 1.2, 239, -151.5]], 0.9, CM.nerf, 'nerf', 'fixe');
+  }
+  add('GANGLION_IMPAR', anatEllipsoide([0, 238, -151], [2.4, 1.8, 1.8]), CM.nerf, { type: 'fixe', cat: 'nerf' });
+  /* ── Vessie : muqueuse, trigone et orifices. La paroi existante (VESSIE) tient lieu de détrusor ; épaisseur 3 mm × 1,3 [D].
+     Trigone : triangle lisse entre les deux orifices urétéraux et l orifice interne de l urètre [R]. ── */
+  { const Cv = new THREE.Vector3(0, 262, 12), Ri = [36.1, 18.1, 22.1], proj = (p, k) => { const d = p.clone().sub(Cv), q = 1 / Math.hypot(d.x / Ri[0], d.y / Ri[1], d.z / Ri[2]); return Cv.clone().addScaledVector(d, q * k); };
+    add('VESSIE_MUQUEUSE', anatEllipsoide([0, 262, 12], Ri), mat(0xd9958c, { transparent: true, opacity: 0.45, depthWrite: false }), { type: 'fixe', cat: 'organe' });
+    const A = new THREE.Vector3(15, 250, -8), B = new THREE.Vector3(-15, 250, -8), U0 = new THREE.Vector3(0, 242, 20), n = 10, pos = [], uv = [], idx = [], id = [];
+    for (let i = 0; i <= n; i++) { id.push([]); for (let j = 0; j <= n - i; j++) { const a = i / n, b = j / n, p = proj(A.clone().multiplyScalar(a).addScaledVector(B, b).addScaledVector(U0, 1 - a - b), 0.975).multiplyScalar(1 / ANAT_MM); id[i].push(pos.length / 3); pos.push(p.x, p.y, p.z); uv.push(a, b); } }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { idx.push(id[i][j], id[i + 1][j], id[i][j + 1]); if (j < n - i - 1) idx.push(id[i + 1][j], id[i + 1][j + 1], id[i][j + 1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    add('VESSIE_TRIGONE', g, mat(0xc47f79, { roughness: 0.35 }), { type: 'fixe', cat: 'organe' });
+    for (const [nm, p] of [['ORIFICE_URETERAL_G', A], ['ORIFICE_URETERAL_D', B], ['ORIFICE_URETRAL_INTERNE', U0]]) { const q = proj(p, 0.965); add(nm, anatEllipsoide([q.x, q.y, q.z], [1.6, 1.0, 1.6]), mat(0x7a3a3a), { type: 'fixe', cat: 'organe' }); } }
+  AV('SACRALE_MEDIANE', [[0, 395, -124], [0, 360, -148], [0, 322, -165], [0, 288, -167]], 1.0, [3, 0, 0], 'fixe');
   // Péritoine pelvien (feuillet pariétal et réflexions), ligne médiane ± 28-40 mm. Cul-de-sac vésico-utérin peu profond ; cul-de-sac
   // recto-utérin (Douglas) plus profond [R], limité latéralement par les ligaments utéro-sacrés [R] ; son fond s arrête au-dessus du niveau
   // du cul-de-sac vaginal postérieur (non construit). Le péritoine qui couvre l utérus est sa séreuse (UTERUS_SEREUSE).
@@ -9370,7 +9397,7 @@ function anatConstruire() {
    La lumière du canal anal n est jamais déformée (rayon intérieur des anneaux fixe) : le canal et la marge restent hors module. */
 const ANAT_P = { czC: 0.17, czR: 0.15, lyC: 0, lyR: 0, sE: 0.10, sI: 0.10, echelle: 1.3, zPub: 44, tauMonte: 0.25, tauDescend: 0.4, tauIas: 1.5, tauVol: 1.0,
   araRepos: null, araC: 70, araR: 120, tenue: 13, fatigue: 20, sens1: 37, envie: 66, mtv: 144, volMax: 300, iasBrusque: 40 / 77, iasConstant: 65 / 77,
-  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1,
+  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1, respAmp: 0.06,
   rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40, wCoccygien: 0.25 };   // wCoccygien [E] : muscle tendu entre épine et coccyx (deux attaches fixes) ; réduit le froissement de contraction de 5,4° à 3,3°   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
 /* PRESSIONS (mmHg), modèle réduit, calculées à partir de l état simulé (jamais imposées) :
    - pression anale = pRepos × (partIAS × ias + (1 − partIAS) × a) + pSerrage × eas, où a = part non sphinctérienne interne
@@ -9621,6 +9648,7 @@ const ANAT_REGISTRE = {
   pRepos: { genre: 'physiologie', min: 30, max: 110, doc: 'pression anale de repos, mmHg [R : 67 ± 22]' },
   pSerrage: { genre: 'physiologie', min: 20, max: 160, doc: 'incrément de pression au serrage maximal, mmHg [R : 77 ± 49]' },
   partIAS: { genre: 'physiologie', min: 0.5, max: 0.9, doc: 'part du sphincter interne dans la pression de repos [R : 0,70 à 0,85]' },
+  respAmp: { genre: 'physiologie', min: 0, max: 0.2, doc: 'part du mouvement du plancher qui suit la respiration (0 = coupé) ; sens [R], amplitude [E]' },
   sympathique: { genre: 'physiologie', min: 0, max: 1.5, doc: 'commande nerveuse du sphincter interne (nerfs hypogastriques), 1 = normale [D]' },
   sE: { genre: 'physiologie', min: 0, max: 0.2, doc: 'raccourcissement du sphincter externe à la contraction [E]' },
   sI: { genre: 'physiologie', min: 0, max: 0.2, doc: 'allongement du sphincter interne relâché [E]' },
@@ -9686,6 +9714,10 @@ function anatUpdate(dt) {
   // toux : contraction anticipée du sphincter externe et du plancher, qui précède la hausse de pression abdominale de 615 ms [R] ;
   // la pression abdominale elle-même n est pas simulée (aucune poussée vers le bas n est appliquée)
   if (ANAT.toux) { const r = ANAT.toux; r.t += dt; const fin = P.touxLatence + P.touxDur, env = r.t < 0.15 ? r.t / 0.15 : r.t < fin ? 1 : Math.max(0, 1 - (r.t - fin) / 0.4); ea = Math.max(ea, env); pl = Math.max(pl, 0.6 * env); if (r.t > fin + 0.4) ANAT.toux = null; }
+  // Respiration : le plancher pelvien descend à l inspiration et remonte à l expiration, en phase avec le diaphragme [R] (IRM dynamique,
+  // Talasz 2011). L amplitude du plancher n est pas donnée dans la source consultée : respAmp est une estimation [E] (0,06 → ± 1,5 mm).
+  // Source du signal : la respiration réelle d Aiko (brPh, breathLvl), plus ample à l effort. Commande descendante seulement.
+  if (P.respAmp > 0 && typeof breathLvl === 'function') { const br = Math.max(-2, Math.min(2, (breathLvl(brPh) - 0.5) * 2 * (typeof EFFORT !== 'undefined' && EFFORT.ampli ? EFFORT.ampli : 1))); ANAT.resp = br; pl = Math.max(-1, Math.min(1, pl - P.respAmp * br)); } else ANAT.resp = 0;
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);
   e.eas = lisse(e.eas, ea, ea > e.eas ? P.tauMonte : P.tauDescend);
   e.vol = lisse(e.vol, ANAT.cible.vol, P.tauVol);
@@ -9695,7 +9727,7 @@ function anatUpdate(dt) {
   e.ias = lisse(e.ias, ias, P.tauIas);
   const d = ANAT.dernier, eps = 3e-3; ANAT.tDef = (ANAT.tDef || 0) + dt; if (!ANAT.sale && ANAT.tDef < 1 / 30) return;
   { const D = anatPostureLire(), A0 = ANAT.postureDern; if (D && (!A0 || D.some((x, i) => x[1].distanceTo(A0[i][1]) > 0.5))) ANAT.sale = true; }   // la posture a changé
-  if (!d || ANAT.sale || Math.abs(d.plancher - e.plancher) > eps || Math.abs(d.eas - e.eas) > eps || Math.abs(d.ias - e.ias) > eps || Math.abs(d.vol - e.vol) > 0.5) { ANAT.sale = false; ANAT.tDef = 0; anatDeformer(e); }
+  if (!d || ANAT.sale || Math.abs(d.plancher - e.plancher) > 0.01 || Math.abs(d.eas - e.eas) > eps || Math.abs(d.ias - e.ias) > eps || Math.abs(d.vol - e.vol) > 0.5) { ANAT.sale = false; ANAT.tDef = 0; anatDeformer(e); }
 }
 // mode diagnostic : couleur = poids de mobilité (bleu fixe → rouge mobile) ; les repères osseux restent bleus
 function anatCouleurs(o) {
@@ -9751,7 +9783,9 @@ function anatCorpsTransparent(on) {
    trajets simplifiés [D]. Les veines suivent leur artère homonyme et se drainent dans la veine parente. Rien ici n est inventé : une
    structure sans parent construit le dit (« non construit »). */
 const ANAT_RESEAU_A = [   // [radical, parent (radical) ou null, origine, territoire] — artères ; veine homonyme générée
-  ['ILIAQUE_INTERNE_', null, 'artère iliaque commune (non construite)', 'viscères pelviens, périnée, région fessière'],
+  ['ILIAQUE_COMMUNE_', null, 'bifurcation de l aorte (non construite)', 'bassin et membre inférieur', 'veine cave inférieure (non construite)'],
+  ['ILIAQUE_EXTERNE_', 'ILIAQUE_COMMUNE_', 'artère iliaque commune', 'membre inférieur (devient fémorale sous le ligament inguinal, non construite)'],
+  ['ILIAQUE_INTERNE_', 'ILIAQUE_COMMUNE_', 'artère iliaque commune', 'viscères pelviens, périnée, région fessière'],
   ['PUDENDALE_INTERNE_', 'ILIAQUE_INTERNE_', 'tronc antérieur de l iliaque interne', 'périnée, canal anal, sphincter externe'],
   ['RECTALE_INFERIEURE_', 'PUDENDALE_INTERNE_', 'pudendale interne, dans le canal pudendal', 'sphincters, canal anal, fosse ischio-anale'],
   ['PERINEALE_', 'PUDENDALE_INTERNE_', 'pudendale interne', 'muscles transverses superficiels, corps périnéal'],
@@ -9772,6 +9806,8 @@ const ANAT_RESEAU_N = [   // [motif, parent (avec {S}) ou null, raccord, origine
   [/^PLEXUS_VEINEUX_(VESICAL_COL|VESICAL_LATERAL|URETRAL)$/, null, '', 'réseau veineux', 'veines vésicales inférieures', 'col vésical, urètre proximal', 'drainage veineux'],
   [/^PLEXUS_VEINEUX_VESICAL_(LIAISON|URETRAL)_/, 'PLEXUS_VEINEUX_VESICAL_COL', 'debut', 'plexus veineux vésical', 'plexus veineux vésical', 'col vésical, urètre proximal', 'drainage veineux (anastomoses du plexus)'],
   [/^VEINE_VESICALE_INFERIEURE_/, 'VEINE_ILIAQUE_INTERNE_{S}', 'fin', 'plexus veineux vésical', 'veine iliaque interne', 'vessie (base), urètre proximal', 'drainage veineux'],
+  [/^TRONC_SYMPATHIQUE_SACRE_/, 'GANGLION_IMPAR', 'fin', 'tronc sympathique lombaire (non construit)', 'ganglion impar', 'viscères pelviens, vaisseaux du membre inférieur (rameaux non construits)', 'sympathique'],
+  [/^GANGLION_IMPAR$/, null, '', 'réunion des deux troncs sympathiques sacrés', 'rameaux coccygiens (non construits)', 'région coccygienne', 'sympathique'],
   [/^NERF_OBTURATEUR_/, null, '', 'plexus lombaire L2–L4 (non construit)', 'canal obturateur', 'muscles adducteurs, peau médiale de la cuisse (hors du bassin)', 'somatique : moteur et sensitif'],
   [/^NERF_SCIATIQUE_/, null, '', 'tronc lombo-sacré et racines S1–S3', 'grande incisure ischiatique, sous le piriforme', 'membre inférieur (hors du bassin)', 'somatique : moteur et sensitif'],
   [/^TRONC_LOMBO_SACRE_/, 'NERF_SCIATIQUE_{S}', 'fin', 'racines L4–L5 (non construites)', 'plexus sacré', 'membre inférieur', 'somatique'],
@@ -9800,7 +9836,7 @@ function anatReseau() {
       e = { parent: a[1] ? (art ? 'ARTERE_' : 'VEINE_') + a[1] + (a[1].endsWith('_') ? S : '') : null, raccord: 'debut', origine: art ? a[2] : 'territoire drainé', destination: art ? 'territoire' : a[4] ? a[4] : a[1] ? 'veine ' + a[1].toLowerCase().replace(/_$/, '').replace(/_/g, ' ') : a[2].replace('artère', 'veine').replace('aorte abdominale', S === 'G' ? 'veine rénale gauche' : S === 'D' ? 'veine cave inférieure' : 'veine').replace('mésentérique inférieure', 'mésentérique inférieure → système porte'), territoire: a[3], fonction: art ? 'apport artériel' : 'drainage veineux' }; } }
     if (!e) { const n = ANAT_RESEAU_N.find((x) => x[0].test(o.name)); if (n) e = { parent: n[1] ? n[1].replace('{S}', S) : null, raccord: n[2], origine: n[3], destination: n[4], territoire: n[5], fonction: n[6] }; }
     if (!e) { nonDecrits.push(o.name); return; }
-    e.nom = o.name; e.type = m.cat === 'nerf' ? (/PLEXUS/.test(o.name) ? 'plexus' : 'nerf') : /^ARTERE/.test(o.name) ? 'artère' : 'veine'; e.diametre_mm = m.rayon ? +(2 * m.rayon).toFixed(1) : null; e.certitude = 'existence et connexions [R], trajet simplifié [D]';
+    e.nom = o.name; e.type = m.cat === 'nerf' ? (/PLEXUS|GANGLION/.test(o.name) ? 'plexus' : 'nerf') : /^ARTERE/.test(o.name) ? 'artère' : 'veine'; e.diametre_mm = m.rayon ? +(2 * m.rayon).toFixed(1) : null; e.certitude = 'existence et connexions [R], trajet simplifié [D]';
     if (e.parent) { const po = G.getObjectByName(e.parent); if (!po) { e.raccord_mm = null; ruptures.push(o.name + ' → ' + e.parent + ' (parent absent)'); }
       else { e.raccord_mm = +Math.max(0, distMaillage(centre(o, e.raccord === 'fin'), po) - (m.rayon || 0)).toFixed(1); if (e.raccord_mm > 3) ruptures.push(o.name + ' → ' + e.parent + ' (' + e.raccord_mm + ' mm)'); } }
     out.push(e);
@@ -9830,6 +9866,7 @@ function anatEtat() {
     pression_anale_mmHg: +anatPressions(e).anale.toFixed(0), pression_rectale_mmHg: +anatPressions(e).rectale.toFixed(0), gradient_recto_anal_mmHg: +anatPressions(e).gradient.toFixed(0),
     sensation: anatSensation(anatPressions(e).rectale + 1e-6), angle_anorectal: ANAT.R ? +anatAngle(e.plancher, null, v).toFixed(0) : null,
     contributions_mmHg: Object.fromEntries(Object.entries(anatPressions(e).parts).map(([k, x]) => [k, +x.toFixed(1)])),
+    respiration: +(ANAT.resp || 0).toFixed(2),
     reflexes: [ANAT.rair && 'recto-anal inhibiteur', ANAT.racr && 'recto-anal contractile', ANAT.toux && 'toux'].filter(Boolean) };
 }
 // mode : '' (anatomique) | 'coupe' | 'off' | 'diagnostic' | 'animation' | 'stop' | 'contraction' | 'relachement' | 'repos' | 'rectum <mL>' | 'test'
@@ -9977,7 +10014,7 @@ function anatValider() {
     ok('paramètres : bornes, aucune valeur invalide, topologie inchangée', invalides === 0 && borne && compte() === topo0, essais + ' états extrêmes, ' + invalides + ' maillages invalides ; valeur hors borne ramenée : ' + borne + ' ; sommets/indices ' + topo0 + ' → ' + compte()); }
   { // réflexes : pas de temps fixes de 1/60 s sur la dynamique réelle (anatUpdate), état d origine rendu ensuite
     const sv = { etat: Object.assign({}, ANAT.etat), cible: Object.assign({}, ANAT.cible), commande: ANAT.commande, actif: ANAT.actif, anim: ANAT.anim, rair: ANAT.rair, racr: ANAT.racr, toux: ANAT.toux };
-    const pas = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { anatUpdate(1 / 60); if (f) f(i / 60); } };
+    const pas = (sec, f) => { for (let i = 0; i < Math.round(sec * 60); i++) { anatUpdate(1 / 60); if (f) f(i / 60); } }, respSv = ANAT_P.respAmp, phSv = brPh; ANAT_P.respAmp = 0;   // respiration coupée pendant les essais de réflexes
     ANAT.actif = true; ANAT.anim = false; ANAT.commande = 'repos'; Object.assign(ANAT.etat, { plancher: 0, eas: 0, ias: 1, vol: 0 }); ANAT.cible.vol = 0; ANAT.rair = ANAT.racr = ANAT.toux = null;
     anatVolumeRectal(60); let picE = 0, tPic = 0, minI = 1; pas(4, (t) => { if (ANAT.etat.eas > picE) { picE = ANAT.etat.eas; tPic = t; } minI = Math.min(minI, ANAT.etat.ias); }); pas(4); const easFin = ANAT.etat.eas;
     ok('réflexe recto-anal contractile (+60 mL)', picE > 0.2 && easFin < 0.02 && minI < 0.8, 'sphincter externe : pic ' + picE.toFixed(2) + ' à ' + tPic.toFixed(1) + ' s, ' + easFin.toFixed(3) + ' à 8 s ; sphincter interne au plus bas ' + minI.toFixed(2) + ' (réflexe inhibiteur simultané)');
@@ -10009,6 +10046,12 @@ function anatValider() {
       anatVolumeRectal(66); pas(20); const g66 = anatPressions(ANAT.etat).gradient; anatVolumeRectal(144); pas(20); const g144 = anatPressions(ANAT.etat).gradient;
       ANAT.commande = 'contraction'; ANAT.tC = 0; pas(4); const g144c = anatPressions(ANAT.etat).gradient; ANAT.commande = 'repos'; anatVolumeRectal(0); pas(20);
       ok('continence : gradient anal − rectal', g66 > 0 && g144c > 0, '+' + g66.toFixed(0) + ' mmHg à 66 mL au repos ; ' + (g144 > 0 ? '+' : '') + g144.toFixed(0) + ' mmHg au volume maximal toléré au repos ; ' + (g144c > 0 ? '+' : '') + g144c.toFixed(0) + ' mmHg au volume maximal avec contraction volontaire (report)'); }
+    { // respiration : poumons pleins → le plancher descend ; poumons vides → il remonte ; coupée → repos
+      ANAT_P.respAmp = respSv || 0.06; ANAT.commande = 'repos'; anatVolumeRectal(0); ANAT.rair = ANAT.racr = ANAT.toux = null;
+      brPh = 0.4; pas(4); const pI = ANAT.etat.plancher, yI = anatDJ(anatChamp(pI))[1]; brPh = 0; pas(4); const pE = ANAT.etat.plancher, yE = anatDJ(anatChamp(pE))[1];
+      ANAT_P.respAmp = 0; pas(4); const p0r = ANAT.etat.plancher; brPh = phSv;
+      ok('respiration : le plancher descend à l inspiration, remonte à l expiration', pI < -0.03 && pE > 0.03 && yI < 0 && yE > 0 && Math.abs(p0r) < 0.005, 'inspiration : plancher ' + pI.toFixed(3) + ', jonction ' + yI.toFixed(2) + ' mm ; expiration : ' + pE.toFixed(3) + ', ' + (yE > 0 ? '+' : '') + yE.toFixed(2) + ' mm ; coupée : ' + p0r.toFixed(3) + ' (sens [R], amplitude [E])'); }
+    ANAT_P.respAmp = respSv; brPh = phSv;
     Object.assign(ANAT.etat, sv.etat); Object.assign(ANAT.cible, sv.cible); Object.assign(ANAT, { commande: sv.commande, actif: sv.actif, anim: sv.anim, rair: sv.rair, racr: sv.racr, toux: sv.toux }); etat(0, 0, 1, 0); }
   { // péritoine : hors de la vessie, de l utérus et de la paroi rectale (repos et 200 mL) ; Douglas plus profond que le cul-de-sac vésico-utérin,
     // limité par les utéro-sacrés ; vaisseaux vésicaux : départ sur l ombilicale, arrivée sur la vessie, sans toucher l ovaire
@@ -10026,37 +10069,41 @@ function anatValider() {
     const surf = Math.sqrt((fin.x / 40) ** 2 + ((fin.y - 262) / 22) ** 2 + ((fin.z - 12) / 26) ** 2);
     let ov = 1e9; for (const p of om) ov = Math.min(ov, Math.sqrt(((p.x - 68) / 11.5) ** 2 + ((p.y - 300) / 17) ** 2 + ((p.z + 50) / 11) ** 2));
     { // ── lot « urètre moyen, pubis, canal inguinal, paroi latérale, région sacrée » ──
-      const NV = /^(URETRE_MOYEN|SPHINCTER_URETRAL_EXTERNE|LIG_PUBO_|DISQUE_INTERPUBIEN|LIG_PUBIEN_SUPERIEUR|LIG_ARQUE|PUBIS_CORPS_|BRANCHE_|LIG_ROND_INGUINAL_|LIG_INGUINAL_|NERF_ILIO_INGUINAL_|NERF_GENITO_FEMORAL|(ARTERE|VEINE)_(PUDENDALE_EXTERNE|OBTURATRICE|GLUTEALE|SACRALE)|GANGLION_INGUINAL|NERF_OBTURATEUR_|NERF_SCIATIQUE_|TRONC_LOMBO|RACINE_S1_|RACINE_S[23]_SCIATIQUE|PIRIFORME_)/;
+      const NV = /^(URETRE_MOYEN|SPHINCTER_URETRAL_EXTERNE|LIG_PUBO_|DISQUE_INTERPUBIEN|LIG_PUBIEN_SUPERIEUR|LIG_ARQUE|PUBIS_CORPS_|BRANCHE_|LIG_ROND_INGUINAL_|LIG_INGUINAL_|NERF_ILIO_INGUINAL_|NERF_GENITO_FEMORAL|(ARTERE|VEINE)_(PUDENDALE_EXTERNE|OBTURATRICE|GLUTEALE|SACRALE)|GANGLION_INGUINAL|NERF_OBTURATEUR_|NERF_SCIATIQUE_|TRONC_LOMBO|RACINE_S1_|RACINE_S[23]_SCIATIQUE|PIRIFORME_|SACRUM|COCCYX|ISCHION_|LIG_SACRO_|(ARTERE|VEINE)_ILIAQUE_(COMMUNE|EXTERNE)|PSOAS_|GANGLION_ILIAQUE_(EXTERNE|COMMUN)|TRONC_SYMPATHIQUE|GANGLION_IMPAR)/;
       const nouv = G.children.filter((o) => NV.test(o.name));
       // 1. tout est sous la peau : sommet de peau le plus proche (repos), côté intérieur de sa normale, profondeur
       const cp = ANAT.corps.geometry.attributes.position, cn = ANAT.corps.geometry.attributes.normal, SK = [];
       for (let k = 0; k < cp.count; k += 2) { const x = cp.getX(k) * ANAT_MM, y = cp.getY(k) * ANAT_MM; if (Math.abs(x) < 210 && y > 140 && y < 440) SK.push(x, y, cp.getZ(k) * ANAT_MM, cn.getX(k), cn.getY(k), cn.getZ(k)); }
-      let dehors = 0, profMin = 1e9, ouMin = '', nbV = 0, nbRay = 0; const horsListe = new Set(), corpsFixe = new THREE.Mesh(ANAT.corps.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rcP = new THREE.Raycaster(), DIRS = [new THREE.Vector3(0.83, 0.31, 0.47).normalize(), new THREE.Vector3(-0.2, 0.9, -0.38).normalize()]; corpsFixe.updateMatrixWorld(true);
+      let dehors = 0, profMin = 1e9, profOs = 1e9, ouMin = '', nbV = 0, nbRay = 0; const horsListe = new Set(), corpsFixe = new THREE.Mesh(ANAT.corps.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rcP = new THREE.Raycaster(), DIRS = [new THREE.Vector3(0.83, 0.31, 0.47).normalize(), new THREE.Vector3(-0.2, 0.9, -0.38).normalize()]; corpsFixe.updateMatrixWorld(true);
       for (const o of nouv) { const A = o.geometry.attributes.position.array; for (let k = 0; k < A.length; k += 12) { const x = A[k] * ANAT_MM, y = A[k + 1] * ANAT_MM, z = A[k + 2] * ANAT_MM; let b = -1, bd = 1e18; for (let q = 0; q < SK.length; q += 6) { const d = (SK[q] - x) ** 2 + (SK[q + 1] - y) ** 2 + (SK[q + 2] - z) ** 2; if (d < bd) { bd = d; b = q; } }
         const cote = (x - SK[b]) * SK[b + 3] + (y - SK[b + 1]) * SK[b + 4] + (z - SK[b + 2]) * SK[b + 5], pr = Math.sqrt(bd); nbV++;
         // côté de la normale douteux (point profond, peau concave) : tranché par lancer de rayon sur le maillage du corps (parité, deux directions)
         if (cote > 0) { nbRay++; const q = new THREE.Vector3(A[k], A[k + 1], A[k + 2]); let ext = 0; for (const d of DIRS) { rcP.set(q, d); if (rcP.intersectObject(corpsFixe, false).length % 2 === 0) ext++; } if (ext === 2) { dehors++; horsListe.add(o.name); } }
-        else if (pr < profMin) { profMin = pr; ouMin = o.name; } } }
-      ok('nouvelles structures : toutes sous la peau', nouv.length >= 60 && !dehors && profMin > 3, nouv.length + ' structures, ' + nbV + ' sommets contrôlés (' + nbRay + ' tranchés par lancer de rayon) ; hors du corps : ' + dehors + (dehors ? ' (' + [...horsListe].join(', ') + ')' : '') + ' ; profondeur minimale ' + profMin.toFixed(1) + ' mm (' + ouMin + ')');
+        else if (/^(SACRUM|COCCYX)$/.test(o.name)) profOs = Math.min(profOs, pr); else if (pr < profMin) { profMin = pr; ouMin = o.name; } } }
+      ok('nouvelles structures : toutes sous la peau', nouv.length >= 60 && !dehors && profMin > 3 && profOs > 1.5, nouv.length + ' structures, ' + nbV + ' sommets contrôlés (' + nbRay + ' tranchés par lancer de rayon) ; hors du corps : ' + dehors + (dehors ? ' (' + [...horsListe].join(', ') + ')' : '') + ' ; profondeur minimale ' + profMin.toFixed(1) + ' mm (' + ouMin + ') ; sacrum et coccyx, sous-cutanés en arrière [R] : ' + profOs.toFixed(1) + ' mm');
       // 2. aucun croisement : distance entre axes moins les deux rayons, contre tous les tubes ; exclus : parent du registre, même racine, ligament rond
       const tubes = G.children.filter((o) => o.userData.anat && o.userData.anat.rayon && o.geometry.attributes.position.count % 9 === 0), AX = new Map(tubes.map((o) => [o, axe(o.name)])), par = new Map(anatReseau().entrees.map((e) => [e.nom, e.parent]));
       const jum = (n) => n ? n.replace(/^ARTERE_/, 'X_').replace(/^VEINE_/, 'ARTERE_').replace(/^X_/, 'VEINE_') : null;   // vaisseau jumeau (artère ↔ veine)
       const anc = (a, b) => { for (let q = par.get(a), n = 0; q && n < 5; q = par.get(q), n++) if (q === b || jum(q) === b) return true; return false; }, niv = (n) => (/_S(\d)_/.exec(n) || [])[1] + n.slice(-2);
-      const lie = (a, b) => anc(a, b) || anc(b, a) || (/^(TRONC_LOMBO|RACINE_S)/.test(a) && /^(TRONC_LOMBO|RACINE_S)/.test(b) && par.get(a) === par.get(b)) || (/_S\d_/.test(a) && /_S\d_/.test(b) && niv(a) === niv(b)) || (/^RACINE_S\d/.test(a) && a.slice(0, 9) === b.slice(0, 9)) || (/^LIG_ROND/.test(a) && /^LIG_ROND/.test(b)) || a.replace(/^(ARTERE|VEINE)_/, '') === b.replace(/^(ARTERE|VEINE)_/, '') && a !== b && false;
+      const lie = (a, b) => anc(a, b) || anc(b, a) || (/^(TRONC_LOMBO|RACINE_S)/.test(a) && /^(TRONC_LOMBO|RACINE_S)/.test(b) && par.get(a) === par.get(b)) || (/_S\d_/.test(a) && /_S\d_/.test(b) && niv(a) === niv(b)) || (par.get(a) && par.get(b) && /ILIAQUE_COMMUNE/.test(par.get(a)) && (par.get(a) === par.get(b) || jum(par.get(a)) === par.get(b))) || (/^RACINE_S\d/.test(a) && a.slice(0, 9) === b.slice(0, 9)) || (/^LIG_ROND/.test(a) && /^LIG_ROND/.test(b)) || a.replace(/^(ARTERE|VEINE)_/, '') === b.replace(/^(ARTERE|VEINE)_/, '') && a !== b && false;
       const crois = []; let jeuMin = 1e9, jeuOu = '';
       for (const a of tubes) { if (!NV.test(a.name)) continue; for (const b of tubes) { if (a === b || (NV.test(b.name) && b.name < a.name) || lie(a.name, b.name)) continue; const j = dMin(AX.get(a), AX.get(b)) - a.userData.anat.rayon - b.userData.anat.rayon; if (j < 0) crois.push(a.name + ' × ' + b.name + ' (' + j.toFixed(1) + ')'); else if (j < jeuMin) { jeuMin = j; jeuOu = a.name + ' / ' + b.name; } } }
       // contre les organes pleins et les os
       const ovaire = (p, sx) => dansEll(p, [sx * 68, 300, -50], [11.5, 17, 11]); let dOrg = 0; const orgListe = new Set();
       const axeN = (nm, n1) => { const v = sommets(nm), out = []; for (let k = 0; k + n1 <= v.length; k += n1) { const c = new THREE.Vector3(); for (let q = 0; q < n1 - 1; q++) c.add(v[k + q]); out.push(c.multiplyScalar(1 / (n1 - 1))); } return out; };
       for (const o of nouv) for (const p of sommets(o.name, 3)) if (dansEll(p, [0, 262, 12], [40, 22, 26]) || dansU(p) || ovaire(p, 1) || ovaire(p, -1) || anatDansRectum(p).dedans) { dOrg++; orgListe.add(o.name); }
-      etat(0, 0, 1, 200); let dR200 = 0; for (const o of nouv) for (const p of sommets(o.name, 3)) if (anatDansRectum(p).dedans) dR200++; etat(0, 0, 1, 0);
+      const r200 = new Set(); etat(0, 0, 1, 200); let dR200 = 0, dOs200 = 0; for (const o of nouv) for (const p of sommets(o.name, 3)) if (anatDansRectum(p).dedans) { if (/^(SACRUM|COCCYX|GANGLION_IMPAR|TRONC_SYMPATHIQUE_SACRE_.|(ARTERE|VEINE)_SACRALE_MEDIANE|LIG_SACRO_EPINEUX_.)$/.test(o.name)) dOs200++; else { dR200++; r200.add(o.name); } } etat(0, 0, 1, 0);
       let jeuOs = 1e9; for (const nm of ['NERF_OBTURATEUR_G', 'ARTERE_OBTURATRICE_G', 'VEINE_OBTURATRICE_G']) for (const [os, r] of [['BRANCHE_SUPERIEURE_DU_PUBIS_G', 6.5], ['BRANCHE_ISCHIO_PUBIENNE_G', 6]]) jeuOs = Math.min(jeuOs, dMin(axe(nm), axeN(os, 11)) - r - get(nm).userData.anat.rayon);
-      ok('nouvelles structures : aucun croisement (tubes, organes, os)', !crois.length && !dOrg && !dR200 && jeuOs > 0, 'croisements de tubes : ' + (crois.join(' ; ') || 'aucun') + ' ; jeu minimal ' + jeuMin.toFixed(1) + ' mm (' + jeuOu + ') ; sommets dans vessie, utérus, ovaires ou rectum : ' + dOrg + (dOrg ? ' (' + [...orgListe].join(', ') + ')' : '') + ' ; dans le rectum à 200 mL : ' + dR200 + ' ; vaisseaux obturateurs – os du pubis : ' + jeuOs.toFixed(1) + ' mm');
+      ok('nouvelles structures : aucun croisement (tubes, organes, os)', !crois.length && !dOrg && !dR200 && jeuOs > 0, 'croisements de tubes : ' + (crois.join(' ; ') || 'aucun') + ' ; jeu minimal ' + jeuMin.toFixed(1) + ' mm (' + jeuOu + ') ; sommets dans vessie, utérus, ovaires ou rectum : ' + dOrg + (dOrg ? ' (' + [...orgListe].join(', ') + ')' : '') + ' ; dans le rectum à 200 mL : ' + dR200 + (dR200 ? ' (' + [...r200].join(', ') + ')' : '') + ' (hors os) ; LIMITE CONNUE : à 200 mL la paroi du rectum dépasse le sacrum, le coccyx et ce qui est plaqué dessus de ' + dOs200 + ' sommets, le moteur ne connaît pas l obstacle osseux ; vaisseaux obturateurs – os du pubis : ' + jeuOs.toFixed(1) + ' mm');
       // 3. urètre : continuité, longueur, sphincter strié autour (jamais dedans), ouvert en arrière
       const yb = (nm) => { const v = sommets(nm); return [Math.min(...v.map((p) => p.y)), Math.max(...v.map((p) => p.y))]; }, up = yb('URETRE_PROXIMAL'), um = yb('URETRE_MOYEN');
       const cU = anatCourbe([[0, 225, 24], [0, 215, 30], [0, 206, 37]]), axU = []; for (let i = 0; i <= 60; i++) axU.push(cU.getPointAt(i / 60).multiplyScalar(ANAT_MM));
       let rMin = 1e9, arr = 0; for (const p of sommets('SPHINCTER_URETRAL_EXTERNE')) { let d = 1e9, c0 = null; for (const c of axU) { const e = p.distanceTo(c); if (e < d) { d = e; c0 = c; } } rMin = Math.min(rMin, d); if (Math.abs(p.x) < 1.5 && p.z < c0.z - 1) arr++; }
       const lg = 17 + Math.hypot(10, 6) + Math.hypot(9, 7);
+      { // vessie : muqueuse et trigone dans la paroi, orifices aux bons endroits
+        const Ro = [40, 22, 26], rho = (p, R) => Math.hypot(p.x / R[0], (p.y - 262) / R[1], (p.z - 12) / R[2]); let rMinT = 9, rMaxT = 0; for (const p of sommets('VESSIE_TRIGONE')) { const r = rho(p, Ro); rMinT = Math.min(rMinT, r); rMaxT = Math.max(rMaxT, r); }
+        const ctr = (nm) => { const v = sommets(nm), c = new THREE.Vector3(); v.forEach((p) => c.add(p)); return c.multiplyScalar(1 / v.length); }, uG = axe('URETERE_G'), dU = ctr('ORIFICE_URETERAL_G').distanceTo(uG[uG.length - 1]), dC = ctr('ORIFICE_URETRAL_INTERNE').distanceTo(new THREE.Vector3(0, 242, 20)), ecart = ctr('ORIFICE_URETERAL_G').distanceTo(ctr('ORIFICE_URETERAL_D'));
+        ok('vessie : muqueuse, trigone et orifices', rMaxT < 0.93 && rMinT > 0.7 && dU < 6 && dC < 6, 'trigone entre ' + rMinT.toFixed(2) + ' et ' + rMaxT.toFixed(2) + ' du rayon externe (muqueuse à 0,82–0,90) ; orifice urétéral à ' + dU.toFixed(1) + ' mm de la fin de l uretère, orifice urétral interne à ' + dC.toFixed(1) + ' mm du début de l urètre ; écart entre orifices urétéraux ' + ecart.toFixed(0) + ' mm (réf. ≈ 2,5 cm × 1,3 = 32)'); }
       ok('urètre moyen et sphincter strié', Math.abs(up[0] - um[1]) < 4 && rMin > 3.2 && arr === 0, 'raccord proximal/moyen : écart ' + Math.abs(up[0] - um[1]).toFixed(1) + ' mm ; longueur construite ' + lg.toFixed(0) + ' mm sur 52 (4 cm × 1,3) ; sphincter strié à ' + rMin.toFixed(1) + ' mm au moins de l axe (paroi de l urètre à 3,2) ; sommets en arrière sur la ligne médiane : ' + arr + ' (ouvert en arrière)'); }
     { // plexus veineux vésical : hors de la vessie et du sphincter urétral, sans toucher uretères, vaisseaux utérins, utérus ni ovaires ; veine vésicale inférieure raccordée à la veine iliaque interne
       const PL = ['PLEXUS_VEINEUX_VESICAL_COL', 'PLEXUS_VEINEUX_VESICAL_LATERAL', 'PLEXUS_VEINEUX_URETRAL', 'PLEXUS_VEINEUX_VESICAL_URETRAL_G', 'PLEXUS_VEINEUX_VESICAL_LIAISON_GA', 'PLEXUS_VEINEUX_VESICAL_LIAISON_GP', 'VEINE_VESICALE_INFERIEURE_G'];
