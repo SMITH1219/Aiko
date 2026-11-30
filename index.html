@@ -9244,6 +9244,31 @@ function anatConstruire() {
       const i0 = Math.round(t * 90), [N, B] = anatAxes(frR, i0), c = rect.getPointAt(t), dN = N.z > 0 ? -1 : 1, d = rAmp(t) + 4.5, u = Math.cos(ang) * d * 0.78, v = Math.sin(ang) * d;
       const ctr = c.clone().addScaledVector(N, -dN * u / ANAT_MM).addScaledVector(B, v / ANAT_MM), g = anatEllipsoide([0, 0, 0], [1.9, 3.0, 1.9]); g.translate(ctr.x, ctr.y, ctr.z);
       add('GANGLION_MESORECTAL_' + k, g, CM.ganglion, { type: 'noeud', cat: 'lymphe', t, i0, ang, d, ctr0: ctr.clone().multiplyScalar(ANAT_MM) }); } }
+  // Péritoine pelvien (feuillet pariétal et réflexions), ligne médiane ± 28-40 mm. Cul-de-sac vésico-utérin peu profond ; cul-de-sac
+  // recto-utérin (Douglas) plus profond [R], limité latéralement par les ligaments utéro-sacrés [R] ; son fond s arrête au-dessus du niveau
+  // du cul-de-sac vaginal postérieur (non construit). Le péritoine qui couvre l utérus est sa séreuse (UTERUS_SEREUSE).
+  CM.peritoine = mat(0xf4efe6, { transparent: true, opacity: 0.3, depthWrite: false, roughness: 0.2 });
+  const ptn = (pts, dx) => [pts.map((p) => [dx, p[0], p[1]]), pts.map((p) => [-dx, p[0], p[1]])];
+  { const [a, b] = ptn([[330, 62], [300, 40], [287, 12], [279, -6], [266, -18], [270, -24], [276, -21]], 40); add('PERITOINE_VESICO_UTERIN', anatNappe(a, b, 0.8, 30, -4), CM.peritoine, { type: 'fixe', cat: 'organe' }); }
+  { const [a, b] = ptn([[300, -54], [275, -72], [256, -84], [249, -91], [255, -101], [272, -101], [292, -99], [315, -90], [335, -84]], 28); add('PERITOINE_RECTO_UTERIN', anatNappe(a, b, 0.8, 40, -3), CM.peritoine, { type: 'champ', cat: 'organe', global: true }); }
+  // Artère ombilicale (tronc antérieur de l iliaque interne) → artère vésicale supérieure (partie perméable) vers le dôme vésical ;
+  // au-delà, ligament ombilical médial (fibreux, partie oblitérée) [R]
+  for (const s of [1, -1]) { const S = s > 0 ? 'G' : 'D';
+    AV('OMBILICALE_' + S, [[s * 63, 302, -123], [s * 72, 290, -95], [s * 74, 278, -60], [s * 64, 285, -15], [s * 56, 295, 10]], 1.5, [s * 2, -2.5, 0], 'fixe');
+    vx('LIG_OMBILICAL_MEDIAL_' + S, [[s * 56, 295, 10], [s * 46, 310, 40], [s * 38, 325, 66]], 1.3, CM.ligPlein, 'ligament', 'fixe');
+    AV('VESICALE_SUPERIEURE_' + S, [[s * 60, 289, -5], [s * 44, 284, 4], [s * 29, 279, 8]], 1.0, [0, -2, 1.5], 'fixe'); }
+  // Plexus veineux vésical [R] : autour du col vésical et de l urètre proximal (chez la femme), drainé par les veines vésicales
+  // inférieures vers la veine iliaque interne. Simplifié : arcs antérieurs et latéraux seulement (en arrière se trouve la paroi
+  // vaginale antérieure, exclue) ; les communications avec le plexus vaginal ne sont pas tracées.
+  { const surV = (th, dy, k) => { const e = 0.85 - 0.5 * dy, d = [Math.sin(th) * e, -1 + dy, Math.cos(th) * e], q = Math.hypot(d[0] / 40, d[1] / 22, d[2] / 26); return [d[0] / q * k, 262 + d[1] / q * k, 12 + d[2] / q * k]; };
+    const arc = (f) => { const out = []; for (let a = -115; a <= 115; a += 23) out.push(f(a * Math.PI / 180)); return out; };
+    vx('PLEXUS_VEINEUX_VESICAL_COL', arc((t) => surV(t, 0, 1.1)), 1.1, CM.veine, 'vaisseau', 'fixe');
+    vx('PLEXUS_VEINEUX_VESICAL_LATERAL', arc((t) => surV(t, 0.45, 1.09)), 1.1, CM.veine, 'vaisseau', 'fixe');
+    vx('PLEXUS_VEINEUX_URETRAL', arc((t) => [Math.sin(t) * 10.5, 236, 22 + Math.cos(t) * 10.5]), 0.9, CM.veine, 'vaisseau', 'fixe');
+    for (const s of [1, -1]) { const S = s > 0 ? 'G' : 'D', a = surV(s * 115 * Math.PI / 180, 0, 1.1), b = surV(s * 115 * Math.PI / 180, 0.45, 1.09);
+      for (let k = -1; k <= 1; k += 2) { const t = k * 46 * Math.PI / 180; vx('PLEXUS_VEINEUX_VESICAL_LIAISON_' + S + (k < 0 ? 'P' : 'A'), [surV(s * t + (s > 0 ? 0 : 0), 0, 1.1), surV(s * t, 0.22, 1.095), surV(s * t, 0.45, 1.09)], 0.8, CM.veine, 'vaisseau', 'fixe'); }
+      vx('PLEXUS_VEINEUX_VESICAL_URETRAL_' + S, [surV(s * 46 * Math.PI / 180, 0, 1.1), [s * 9.5, 238.5, 24], [Math.sin(s * 46 * Math.PI / 180) * 10.5, 236, 22 + Math.cos(46 * Math.PI / 180) * 10.5]], 0.7, CM.veine, 'vaisseau', 'fixe');
+      vx('VEINE_VESICALE_INFERIEURE_' + S, [b, [s * 46, 258, -16], [s * 54, 266, -48], [s * 59, 278, -97], [s * 64, 290, -125]], 1.8, CM.veine, 'vaisseau', 'fixe'); } }
   // Artère et veine rectales supérieures : dans le mésorectum, en arrière, se divisent à S3 [R]
   AV('RECTALE_SUPERIEURE', [[0, 370, -96], [0, 335, -118], [0, 302, -131]], 1.8, [2.5, 0, -1], 'fixe');
   for (const s of [1, -1]) AV('RECTALE_SUPERIEURE_BRANCHE_' + (s > 0 ? 'G' : 'D'), [[0, 302, -131], [s * 13, 272, -137], [s * 18, 244, -132], [s * 13, 218, -119]], 1.1, [s * 2, 0, -1]);
@@ -9344,7 +9369,7 @@ function anatDJ(ch) { const R = ANAT.R; return [0, ch.ly, ch.cz * (ANAT_P.zPub -
    dans la paroi musculaire du rectum (section elliptique réelle) est repoussé sur sa surface + 0,6 mm, dans le plan de la section.
    Candidats fixés au repos (sommets à moins de 2,5 rayons + 30 mm d une section) ; recherche sur toutes les sections à chaque état. */
 const ANAT_CONTACT = ['PUBORECTAL', 'PUBOCOCCYGIEN_G', 'PUBOCOCCYGIEN_D', 'ILEOCOCCYGIEN_G', 'ILEOCOCCYGIEN_D', 'COCCYGIEN_G', 'COCCYGIEN_D', 'RAPHE_ANO_COCCYGIEN', 'FOSSE_ISCHIO_ANALE_G', 'FOSSE_ISCHIO_ANALE_D', 'CORPS_PERINEAL', 'SPHINCTER_EXTERNE_PROFOND'];
-const anatEnContact = (n) => ANAT_CONTACT.includes(n) || /UTEROSACRE|RECTALE_SUPERIEURE_BRANCHE|RECTALE_MOYENNE|BRANCHE_RECTALE/.test(n);
+const anatEnContact = (n) => ANAT_CONTACT.includes(n) || /UTEROSACRE|RECTALE_SUPERIEURE_BRANCHE|RECTALE_MOYENNE|BRANCHE_RECTALE|PERITOINE_RECTO/.test(n);
 function anatSections() {
   const o = ANAT.groupe.getObjectByName('RECTUM_MUSCULEUSE_LONGITUDINALE'), m = o.userData.anat, A = o.geometry.attributes.position.array, nR1 = m.nR + 1, S = [];
   for (let i = 0; i <= m.nL; i++) { let x = 0, y = 0, z = 0; for (let j = 0; j < m.nR; j++) { const k = i * nR1 + j; x += A[3 * k]; y += A[3 * k + 1]; z += A[3 * k + 2]; }
@@ -9364,6 +9389,7 @@ function anatContact(geoms) {
       const dS = (i) => (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2;
       let bi = Math.min(S.length - 1, Math.max(0, m.dern ? m.dern[q >> 1] : i0)), bd = dS(bi);
       for (let pas = 0; pas < S.length; pas++) { const g = bi > 0 ? dS(bi - 1) : 1e18, h = bi < S.length - 1 ? dS(bi + 1) : 1e18; if (g < bd && g <= h) { bd = g; bi--; } else if (h < bd) { bd = h; bi++; } else break; }
+      if (m.global) for (let i = 0; i < S.length; i++) { const e = dS(i); if (e < bd) { bd = e; bi = i; } }   // nappe face à une courbure du rectum : la recherche locale peut s arrêter sur un minimum local
       if (!m.dern) m.dern = new Int32Array(m.cand.length >> 1).fill(0).map((_, r) => m.cand[2 * r + 1]); m.dern[q >> 1] = bi;
       const Q = S[bi]; if (Q.t < 0.03) continue;
       const d = [p[0] - Q.c[0], p[1] - Q.c[1], p[2] - Q.c[2]], u = d[0] * Q.u[0] + d[1] * Q.u[1] + d[2] * Q.u[2], v = d[0] * Q.v[0] + d[1] * Q.v[1] + d[2] * Q.v[2], f = (u / Q.a) ** 2 + (v / Q.b) ** 2;
@@ -9752,6 +9778,32 @@ function anatValider() {
     ANAT.commande = 'poussee'; let tDesc = -1, tRel = -1; pas(8, (t) => { if (tDesc < 0 && ANAT.etat.plancher < -0.5) tDesc = t; if (tRel < 0 && ANAT.etat.ias < 0.99) tRel = t; }); const iasP = ANAT.etat.ias, araP = anatAngle(ANAT.etat.plancher);
     ok('poussée : descente puis relâchement anal (réf. 14 %)', tDesc >= 0 && tRel > tDesc && Math.abs(1 - iasP - 0.14) < 0.02 && Math.abs(araP - 120) < 5, 'descente à ' + tDesc.toFixed(2) + ' s, relâchement dès ' + tRel.toFixed(2) + ' s, relâchement anal ' + ((1 - iasP) * 100).toFixed(1) + ' %, angle ' + araP.toFixed(1) + '°');
     Object.assign(ANAT.etat, sv.etat); Object.assign(ANAT.cible, sv.cible); Object.assign(ANAT, { commande: sv.commande, actif: sv.actif, anim: sv.anim, rair: sv.rair, racr: sv.racr, toux: sv.toux }); etat(0, 0, 1, 0); }
+  { // péritoine : hors de la vessie, de l utérus et de la paroi rectale (repos et 200 mL) ; Douglas plus profond que le cul-de-sac vésico-utérin,
+    // limité par les utéro-sacrés ; vaisseaux vésicaux : départ sur l ombilicale, arrivée sur la vessie, sans toucher l ovaire
+    etat(0, 0, 1, 0); const U = get('UTERUS'); U.updateMatrixWorld(true); const rc = new THREE.Raycaster(), dir = new THREE.Vector3(0.31, 0.83, 0.47).normalize();
+    const dansU = (p) => { rc.set(p.clone().multiplyScalar(1 / ANAT_MM).applyMatrix4(U.matrixWorld), dir); return rc.intersectObject(U, false).length % 2 === 1; };
+    let vess = 0, ut = 0, rect0 = 0, rect200 = 0; const VU = sommets('PERITOINE_VESICO_UTERIN', 2), RU = sommets('PERITOINE_RECTO_UTERIN', 2);
+    for (const p of VU.concat(RU)) { if (dansEll(p, [0, 262, 12], [40, 22, 26])) vess++; if (dansU(p)) ut++; }
+    for (const p of RU) if (anatDansRectum(p).dedans) rect0++;
+    etat(0, 0, 1, 200); for (const p of sommets('PERITOINE_RECTO_UTERIN', 2)) if (anatDansRectum(p).dedans) rect200++; etat(0, 0, 1, 0);
+    const basVU = Math.min(...VU.map((p) => p.y)), basRU = Math.min(...RU.map((p) => p.y)), larg = Math.max(...RU.map((p) => Math.abs(p.x)));
+    ok('péritoine : aucun organe traversé, Douglas plus profond, limité par les utéro-sacrés', !vess && !ut && !rect0 && !rect200 && basRU < basVU && larg <= 33, 'vessie ' + vess + ', utérus ' + ut + ', rectum ' + rect0 + ' (repos) / ' + rect200 + ' (200 mL) ; fond du Douglas y ' + basRU.toFixed(0) + ' < fond vésico-utérin y ' + basVU.toFixed(0) + ' ; demi-largeur ' + larg.toFixed(0) + ' mm (utéro-sacrés à 30-33)');
+    const axe = (nm) => { const v = sommets(nm), out = []; for (let k = 0; k + 9 <= v.length; k += 9) { const c = new THREE.Vector3(); for (let q = 0; q < 8; q++) c.add(v[k + q]); out.push(c.multiplyScalar(1 / 8)); } return out; };
+    const dMin = (A, B) => { let m = 1e9; for (const a of A) for (const b of B) m = Math.min(m, a.distanceTo(b)); return m; };
+    const om = axe('ARTERE_OMBILICALE_G'), ve = axe('ARTERE_VESICALE_SUPERIEURE_G'), ii = axe('ARTERE_ILIAQUE_INTERNE_G'), fin = ve[ve.length - 1];
+    const surf = Math.sqrt((fin.x / 40) ** 2 + ((fin.y - 262) / 22) ** 2 + ((fin.z - 12) / 26) ** 2);
+    let ov = 1e9; for (const p of om) ov = Math.min(ov, Math.sqrt(((p.x - 68) / 11.5) ** 2 + ((p.y - 300) / 17) ** 2 + ((p.z + 50) / 11) ** 2));
+    { // plexus veineux vésical : hors de la vessie et du sphincter urétral, sans toucher uretères, vaisseaux utérins, utérus ni ovaires ; veine vésicale inférieure raccordée à la veine iliaque interne
+      const PL = ['PLEXUS_VEINEUX_VESICAL_COL', 'PLEXUS_VEINEUX_VESICAL_LATERAL', 'PLEXUS_VEINEUX_URETRAL', 'PLEXUS_VEINEUX_VESICAL_URETRAL_G', 'PLEXUS_VEINEUX_VESICAL_LIAISON_GA', 'PLEXUS_VEINEUX_VESICAL_LIAISON_GP', 'VEINE_VESICALE_INFERIEURE_G'];
+      let dV = 0, dU = 0; const ax = (n) => axe(n), tous = PL.flatMap((n) => sommets(n));
+      for (const p of tous) { if (dansEll(p, [0, 262, 12], [40, 22, 26])) dV++; if (dansU(p)) dU++; }
+      const urA = []; for (let i = 0; i <= 30; i++) { const t = i / 30; urA.push(t < 0.5 ? new THREE.Vector3(0, 246 - 16 * t, 19 + 4 * t) : new THREE.Vector3(0, 238 - 14 * (t - 0.5), 21 + 4 * (t - 0.5))); } let dSph = 1e9; for (const p of sommets('PLEXUS_VEINEUX_URETRAL').concat(sommets('PLEXUS_VEINEUX_VESICAL_COL'))) for (const c of urA) dSph = Math.min(dSph, p.distanceTo(c));
+      const jeu = (A, rA, B, rB) => dMin(A, B) - rA - rB;
+      const jU = Math.min(...PL.map((n) => jeu(ax(n), /INFERIEURE/.test(n) ? 1.8 : 1.1, ax('URETERE_G'), 3)));
+      const jUt = Math.min(jeu(ax('VEINE_VESICALE_INFERIEURE_G'), 1.8, ax('ARTERE_UTERINE_G'), 1.6), jeu(ax('VEINE_VESICALE_INFERIEURE_G'), 1.8, ax('VEINE_UTERINE_G'), 2));
+      const vi = ax('VEINE_VESICALE_INFERIEURE_G'), raccord = dMin([vi[vi.length - 1]], ax('VEINE_ILIAQUE_INTERNE_G'));
+      ok('plexus veineux vésical et veines vésicales inférieures', !dV && !dU && dSph > 7.2 && jU > 0.5 && jUt > 0.5 && raccord < 4, 'vessie ' + dV + ', utérus ' + dU + ' sommets ; écart au sphincter urétral ' + (dSph - 6.2).toFixed(1) + ' mm ; jeu avec l uretère ' + jU.toFixed(1) + ' mm, avec les vaisseaux utérins ' + jUt.toFixed(1) + ' mm ; raccord à la veine iliaque interne ' + raccord.toFixed(1) + ' mm'); }
+    ok('artères ombilicale et vésicale supérieure : raccords et trajet', dMin([om[0]], ii) < 4 && dMin([ve[0]], om) < 4 && surf > 0.95 && surf < 1.15 && ov > 1.15, 'départ ombilicale à ' + dMin([om[0]], ii).toFixed(1) + ' mm de l iliaque interne, vésicale à ' + dMin([ve[0]], om).toFixed(1) + ' mm de l ombilicale, arrivée sur la vessie (rayon relatif ' + surf.toFixed(2) + '), ovaire évité (' + ov.toFixed(2) + ')'); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
