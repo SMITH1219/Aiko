@@ -4,7 +4,8 @@
 const VOLONTE_MOTS = {                                    // mots cherchés dans le texte SANS accents
   courir: /\b(cour(s|ir|e)|footing|jogging|tapis de course)\b/, dormir: /\b(dor[st]|dormir|couche[- ]toi|te coucher|au lit|sieste)\b/,
   canape: /\b(canape|sofa)\b/, yoga: /\b(yoga|etire(s|r|ments?)?)\b/, taichi: /\btai[- ]?chi\b/, bronzer: /\b(bronz\w*|bain de soleil|transat|bord de la piscine)\b/,
-  manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/ };
+  manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/,
+  fitness: /\b(fitness|musculation|salle de sport de l'annexe)\b/, studio: /\bstudio\b/, bassin: /\b(piscine interieure|bassin)\b/ };
 const VOLONTE = { tTag: 0, dernier: '' };
 function volontePeut() { return typeof VIE !== 'undefined' && typeof MONDE !== 'undefined' && MONDE.on && typeof NAV !== 'undefined' && NAV.pret; }
 function volonteLire(texte) {                              // une demande adressée à elle → identifiant d'action, sinon null

@@ -10,7 +10,7 @@
    RÉGLAGES (hypothèses) : âge 25 ans, cœur de repos 62/min, souffle de repos 15/min (= le rythme qu'elle avait déjà), vitesse de fatigue. */
 const EFFORT = { age: 25, fc: 62, fr: 15, fatigue: 0, chaleur: 0, intensite: 0.07, pic: 0, minutes: 0, force: null, souffle: 0, ampli: 1, tSauve: 0 };
 try { const s = JSON.parse(store.get('aiko.effort', '{}')); if (s.minutes > 0) EFFORT.minutes = s.minutes; if (s.fatigue > 0) EFFORT.fatigue = Math.min(1, s.fatigue); } catch (_) {}
-const EFFORT_ACT = { courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
+const EFFORT_ACT = { fitness: 0.24, studio: 0.07, bassin: 0.07, courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
 const EFFORT_CLIP = [[/course|sprint/, 0.72], [/trot/, 0.55], [/saut|pompes|roue|squat/, 0.6], [/dans/, 0.5], [/marche/, 0.28], [/taichi|yoga|etire/, 0.24]];
 function effortEndurance() { return 1 - Math.exp(-EFFORT.minutes / 120); }                    // 0 (jamais entraînée) → 1 ; ~63 % après 2 h d'effort cumulé
 function effortRepos() { return 62 - 8 * effortEndurance(); }                                 // cœur de repos : 62 → 54/min avec l'entraînement

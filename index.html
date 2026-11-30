@@ -8248,12 +8248,12 @@ async function mondePlan(o, plan) {
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 vD; void main(){ float h = clamp(vD.y, -0.2, 1.0); vec3 hor = vec3(0.80, 0.88, 0.95), zen = vec3(0.24, 0.50, 0.86), sol = vec3(0.62, 0.66, 0.62); vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, sol, clamp(-h * 6.0, 0.0, 1.0)); gl_FragColor = vec4(c, 1.0); }' });
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), cielMat); ciel.name = 'ciel'; ciel.renderOrder = -10; ciel.frustumCulled = false; ciel.onBeforeRender = (r, sc, cam) => { ciel.position.set(cam.position.x - G.position.x, 0, cam.position.z - G.position.z); ciel.updateMatrixWorld(); }; G.add(ciel);   // le ciel suit la caméra : jamais coupé, où qu'elle aille
-  if (plan.eau) { const e = plan.eau, m = new THREE.Mesh(new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0), new THREE.MeshPhysicalMaterial({ color: 0x35b6c8, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0, envMapIntensity: 1.2, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set((e.x0 + e.x1) / 2, e.z, -(e.y0 + e.y1) / 2); m.name = 'eau'; m.renderOrder = 2; G.add(m); MONDE.eau = m; }
+  for (const e of [plan.eau].concat(plan.eaux || []).filter(Boolean)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0), new THREE.MeshPhysicalMaterial({ color: 0x35b6c8, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0, envMapIntensity: 1.2, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set((e.x0 + e.x1) / 2, e.z, -(e.y0 + e.y1) / 2); m.name = 'eau'; m.renderOrder = 2; G.add(m); if (!MONDE.eau) MONDE.eau = m; }
   const mv = new THREE.MeshPhysicalMaterial({ color: 0xd4e6ea, transparent: true, opacity: 0.14, roughness: 0.04, metalness: 0, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false });
   for (const v of plan.vitres || []) { const m = new THREE.Mesh(new THREE.PlaneGeometry(v.x1 - v.x0, v.z1 - v.z0), mv); m.position.set((v.x0 + v.x1) / 2, (v.z0 + v.z1) / 2, -v.y); m.name = 'vitre'; m.renderOrder = 3; G.add(m); }
   { const cr = document.getElementById('credit'); if (cr && !/Wayfair/.test(cr.textContent)) cr.append(' · Villa : modèle original. Meubles 3D : Wayfair (CC BY 4.0 / CC0) et Darmstadt Graphics Group d\'après Poly Haven (CC BY 4.0), bibliothèque glTF Khronos.'); }
-  MONDE.objets = (plan.boites || []).filter((b) => !/^(mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-)/.test(b.n)).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
+  MONDE.objets = (plan.boites || []).filter((b) => !/^(a-|mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-)/.test(b.n)).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
   for (const m of plan.meubles || []) {
     try { const j = await (await fetch('./monde/' + m.f.replace(/\.glb$/, '.json'))).json(); const g = await gltfLoader.parseAsync(mondeB64(j.b64), ''); const q = g.scene; const bb = new THREE.Box3().setFromObject(q), sz = bb.getSize(new THREE.Vector3());
       const k = m.larg ? m.larg / Math.max(sz.x, sz.z, 1e-3) : m.haut ? m.haut / Math.max(sz.y, 1e-3) : 1; q.scale.multiplyScalar(k); q.rotation.y = m.ry || 0; q.updateMatrixWorld(true);
@@ -8515,6 +8515,9 @@ const VILLA_ACTIONS = [
   { id: 'bronzer', nom: 'bronzer au bord de la piscine', besoin: 'repos', x: -6.7, z: 8.0, f: 0, yaw: 0, pose: 'bed', dh: 0.0, duree: [30, 60] },
   { id: 'manger', nom: 's\'asseoir à table', besoin: 'faim', x: 1.7, z: -0.75, f: 0, yaw: Math.PI, pose: 'sit', duree: [20, 35] },
   { id: 'cuisine', nom: 'aller voir dans le frigo', besoin: 'faim', x: -0.6, z: -2.95, f: 0, yaw: Math.PI, duree: [6, 10] },
+  { id: 'fitness', nom: 's\'étirer dans la salle de fitness de l\'annexe', besoin: 'forme', x: 12.2, z: 3.5, f: 0, yaw: Math.PI / 2, clip: 'etirement', duree: [15, 25] },       // annexe bien-être (gros œuvre : pièces encore vides)
+  { id: 'studio', nom: 'aller dans son studio de musique', besoin: 'detente', x: 12.2, z: -4.0, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
+  { id: 'bassin', nom: 'regarder l\'eau de la piscine intérieure', besoin: 'detente', x: 8.0, z: 10.2, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
   { id: 'jardin', nom: 'regarder le jardin depuis la terrasse', besoin: 'detente', x: 1.8, z: 5.6, f: 0, yaw: 0, duree: [10, 20] },
 ];
 const VIE = { on: store.get('aiko.vie', '1') !== '0', act: null, phase: '', t: 0, attente: 12, besoins: { repos: 0.2, detente: 0.4, forme: 0.5, faim: 0.3 }, journal: [], comp: {} };
@@ -8582,7 +8585,7 @@ function vieTick(dt) {
    RÉGLAGES (hypothèses) : âge 25 ans, cœur de repos 62/min, souffle de repos 15/min (= le rythme qu'elle avait déjà), vitesse de fatigue. */
 const EFFORT = { age: 25, fc: 62, fr: 15, fatigue: 0, chaleur: 0, intensite: 0.07, pic: 0, minutes: 0, force: null, souffle: 0, ampli: 1, tSauve: 0 };
 try { const s = JSON.parse(store.get('aiko.effort', '{}')); if (s.minutes > 0) EFFORT.minutes = s.minutes; if (s.fatigue > 0) EFFORT.fatigue = Math.min(1, s.fatigue); } catch (_) {}
-const EFFORT_ACT = { courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
+const EFFORT_ACT = { fitness: 0.24, studio: 0.07, bassin: 0.07, courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
 const EFFORT_CLIP = [[/course|sprint/, 0.72], [/trot/, 0.55], [/saut|pompes|roue|squat/, 0.6], [/dans/, 0.5], [/marche/, 0.28], [/taichi|yoga|etire/, 0.24]];
 function effortEndurance() { return 1 - Math.exp(-EFFORT.minutes / 120); }                    // 0 (jamais entraînée) → 1 ; ~63 % après 2 h d'effort cumulé
 function effortRepos() { return 62 - 8 * effortEndurance(); }                                 // cœur de repos : 62 → 54/min avec l'entraînement
@@ -8639,7 +8642,8 @@ function effortPhrase() {                                                       
 const VOLONTE_MOTS = {                                    // mots cherchés dans le texte SANS accents
   courir: /\b(cour(s|ir|e)|footing|jogging|tapis de course)\b/, dormir: /\b(dor[st]|dormir|couche[- ]toi|te coucher|au lit|sieste)\b/,
   canape: /\b(canape|sofa)\b/, yoga: /\b(yoga|etire(s|r|ments?)?)\b/, taichi: /\btai[- ]?chi\b/, bronzer: /\b(bronz\w*|bain de soleil|transat|bord de la piscine)\b/,
-  manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/ };
+  manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/,
+  fitness: /\b(fitness|musculation|salle de sport de l'annexe)\b/, studio: /\bstudio\b/, bassin: /\b(piscine interieure|bassin)\b/ };
 const VOLONTE = { tTag: 0, dernier: '' };
 function volontePeut() { return typeof VIE !== 'undefined' && typeof MONDE !== 'undefined' && MONDE.on && typeof NAV !== 'undefined' && NAV.pret; }
 function volonteLire(texte) {                              // une demande adressée à elle → identifiant d'action, sinon null
