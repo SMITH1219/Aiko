@@ -339,7 +339,7 @@ function anatConstruire() {
 const ANAT_P = { czC: 0.17, czR: 0.15, lyC: 0, lyR: 0, sE: 0.10, sI: 0.10, echelle: 1.3, zPub: 44, tauMonte: 0.25, tauDescend: 0.4, tauIas: 1.5, tauVol: 1.0,
   araRepos: null, araC: 70, araR: 120, tenue: 13, fatigue: 20, sens1: 37, envie: 66, mtv: 144, volMax: 300, iasBrusque: 40 / 77, iasConstant: 65 / 77,
   racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14,
-  rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40 };   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
+  rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40, wCoccygien: 0.25 };   // wCoccygien [E] : muscle tendu entre épine et coccyx (deux attaches fixes) ; réduit le froissement de contraction de 5,4° à 3,3°   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
 // rayon de la lumière à 200 mL : 2,66 ± 0,37 cm [R] (IRM, Dal Lago 2005) : sert de TEST, pas de calage ; section quasi cylindrique jusqu à 100 mL [R] (ovale au repos)
 // descente de la jonction à la poussée : 24,6 mm [R] (IRM défécographie, Schreyer 2012 : -5,3 → -29,9 mm)
 const anatSm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -351,7 +351,7 @@ function anatPoids(x, y, z, R, viscere) {   // viscere : le rectum n est pas att
   const wx = 1 - anatSm(0.45, 1.0, Math.abs(x) / anatXArc(z));
   const wy = 1 - anatSm(250, 290, y);
   const dc = Math.hypot(x - R.cx, y - R.cy, z - R.cz);
-  const wz = (1 - anatSm(0, R.zPub, z)) * (viscere ? 1 : anatSm(2, 12, dc) * anatSm(R.cz - 6, R.cz + 2, z));
+  const P = ANAT_P, wz = (1 - anatSm(0, R.zPub, z)) * (viscere ? 1 : anatSm(2, 2 + (P.rampeCoccyx || 10), dc) * anatSm(R.cz - (P.rampeZ || 8) * 0.75, R.cz + (P.rampeZ || 8) * 0.25, z));
   return wx * wy * wz;
 }
 function anatChamp(a) { const P = ANAT_P; return a >= 0 ? { cz: a * P.czC, ly: a * P.lyC } : { cz: a * P.czR, ly: a * P.lyR }; }   // a < 0 : recul et descente
@@ -368,6 +368,7 @@ function anatPreparer() {
     const m = o.userData && o.userData.anat; if (!o.isMesh || !m) return;
     const P = o.geometry.attributes.position, n = P.count; m.repos = Float32Array.from(P.array); m.w = new Float32Array(n);
     for (let k = 0; k < n; k++) m.w[k] = m.type === 'fixe' ? 0 : anatPoids(P.getX(k) * ANAT_MM, P.getY(k) * ANAT_MM, P.getZ(k) * ANAT_MM, R);
+    if (/^COCCYGIEN_/.test(o.name)) for (let k = 0; k < n; k++) m.w[k] *= (ANAT_P.wCoccygien ?? 1);   // tendu entre deux attaches osseuses : se déplace peu
     if (m.type === 'champ' && !anatEnContact(o.name) && Math.max(...m.w) < 1e-3) m.type = 'fixe';   // le plancher ne le déplace pas : aucun calcul par image
     if (m.type === 'rectum' || m.type === 'sangle') {
       const cb = m.type === 'rectum' ? rect : m.courbe; m.c = []; m.cw = new Float32Array(m.nL + 1);
@@ -454,9 +455,9 @@ function anatLisserContact(geoms, avant) {
   for (const o of geoms) {
     const m = o.userData.anat; if (!m.pousse || !m.pousse.size) continue;
     const A = o.geometry.attributes.position.array, B = avant.get(o), V = anatVoisins(o), zone = new Set(m.pousse);
-    for (let r = 0; r < 3; r++) for (const k of Array.from(zone)) for (const q of V[k]) zone.add(q);     // 3 anneaux autour des sommets poussés
+    for (let r = 0; r < (ANAT_P.lisAnneaux || 3); r++) for (const k of Array.from(zone)) for (const q of V[k]) zone.add(q);     // 3 anneaux autour des sommets poussés
     const D = new Float32Array(A.length); for (let k = 0; k < A.length; k++) D[k] = A[k] - B[k];
-    for (let it = 0; it < 4; it++) { const D2 = D.slice(); for (const k of zone) { const v = V[k]; if (!v.length) continue; let x = 0, y = 0, z = 0; for (const q of v) { x += D[3 * q]; y += D[3 * q + 1]; z += D[3 * q + 2]; }
+    for (let it = 0; it < (ANAT_P.lisIter || 4); it++) { const D2 = D.slice(); for (const k of zone) { const v = V[k]; if (!v.length) continue; let x = 0, y = 0, z = 0; for (const q of v) { x += D[3 * q]; y += D[3 * q + 1]; z += D[3 * q + 2]; }
       D2[3 * k] = 0.5 * D[3 * k] + 0.5 * x / v.length; D2[3 * k + 1] = 0.5 * D[3 * k + 1] + 0.5 * y / v.length; D2[3 * k + 2] = 0.5 * D[3 * k + 2] + 0.5 * z / v.length; } D.set(D2); }
     for (const k of zone) { A[3 * k] = B[3 * k] + D[3 * k]; A[3 * k + 1] = B[3 * k + 1] + D[3 * k + 1]; A[3 * k + 2] = B[3 * k + 2] + D[3 * k + 2]; }
   }
@@ -465,7 +466,7 @@ function anatLisserContact(geoms, avant) {
 function anatContactLisse(tc) {
   const avant = new Map(); tc.forEach((o) => { avant.set(o, Float32Array.from(o.geometry.attributes.position.array)); o.userData.anat.pousse = new Set(); });
   let nc = 0, np = 0;
-  for (np = 0; np < 9; np++) { const c = anatContact(tc); nc += c; if (!c) break; if (np < 3) anatLisserContact(tc, avant); }
+  for (np = 0; np < 9; np++) { const c = anatContact(tc); nc += c; if (!c) break; if (np < (ANAT_P.lisPasses || 3)) anatLisserContact(tc, avant); }
   tc.forEach((o) => { o.userData.anat.pousse = null; }); ANAT.passes = np; return nc;
 }
 // applique un état aux géométries, toujours depuis la position de repos (aucune dérive)
