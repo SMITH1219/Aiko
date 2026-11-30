@@ -22,8 +22,10 @@ function compsOf(text) {
 function brainContext(text) {
   const b = brainState(), ds = domainsOf(text), out = [];
   out.push('Tes protocoles de pensée (toujours) :\n- Zéro hallucination : distingue ce que tu SAIS, ce que tu SUPPOSES et ce que tu IGNORES ; n\'invente jamais un fait vérifiable.\n- Pensée structurée : comprendre, analyser, planifier, exécuter, vérifier.\n- Résultats réels avant les théories : propose l\'action concrète suivante.\n- Amélioration continue : tiens compte de ses retours et de tes leçons.');
-  { const cs = compsOf(text); out.push('Compétences cognitives (méthodes à appliquer, pas des personnages) :\n- ' + COMP_CORE.join('\n- ') + cs.map((k) => '\n- ' + COMPS[k].n + ' : ' + COMPS[k].x).join(''));
-    if (cs.length) { const b2 = brainState(); b2.comp = b2.comp || {}; cs.forEach((k) => { b2.comp[k] = (b2.comp[k] || 0) + 1; }); brainSave(b2); } }
+  { let cs = compsOf(text), rlc = null; try { rlc = compsRL(text, cs); cs = rlc.liste; } catch (_) {}   // mots-clés, plus au plus une méthode apprise par renforcement
+    out.push('Compétences cognitives (méthodes à appliquer, pas des personnages) :\n- ' + COMP_CORE.join('\n- ') + cs.map((k) => '\n- ' + COMPS[k].n + ' : ' + COMPS[k].x + (rlc && rlc.ajout === k ? (rlc.mode === 'émergente' ? ' (méthode acquise par renforcement : ' + Math.round(100 * rlc.moy) + ' % de retours positifs quand tu l emploies, contre ' + Math.round(100 * rlc.p0) + ' % sans elle, sur ' + rlc.n + ' essais dans ce domaine)' : ' (méthode à l\'essai : applique-la seulement si elle sert vraiment ce message)') : '')).join(''));
+    { const b2 = brainState(); b2.comp = b2.comp || {}; cs.forEach((k) => { b2.comp[k] = (b2.comp[k] || 0) + 1; }); b2.lastComp = { liste: cs, dom: rlc ? rlc.dom : 'perso', at: Date.now() }; brainSave(b2); } }
+  try { const pp = prefPhrase(text); if (pp) out.push(pp); const cp = corpsPhrase(); if (cp) out.push(cp); } catch (_) {}
   if (ds.length) out.push('Domaines de ce message : ' + ds.map((k) => DOMAINS[k].n + ' — réponds ' + DOMAINS[k].x).join(' ; ') + '.');
   const top = Object.entries(b.dom).filter((x) => x[1] > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 4);
   if (top.length) { const tot = Object.values(b.dom).reduce((a, v) => a + v, 0) || 1; out.push('Ses domaines dominants (ce qui compte le plus pour lui en ce moment) : ' + top.map(([k, v]) => DOMAINS[k].n + ' ' + Math.round(100 * v / tot) + ' %').join(', ') + '.'); }

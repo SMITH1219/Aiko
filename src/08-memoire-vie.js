@@ -112,6 +112,7 @@ function addFeedback(p, text) {
       for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
       life.likes.s.push({ v, t: text.slice(0, 90), g: gs.join(', '), at: Date.now() }); life.likes.s = life.likes.s.slice(-30);
       try { kaizenFeedback(v); } catch (_) {}
+      try { rlFeedback(v, null, at); prefLearn(text, v, at); } catch (_) {}   // renforcement des méthodes employées, réseau de préférences (seulement si c est bien la réponse au dernier message)
       saveLife(); showToast(v > 0 ? 'Aiko retient que tu aimes ça' : 'Aiko retient que tu n\'aimes pas ça');
     };
     box.appendChild(b);
@@ -192,9 +193,16 @@ function persona() {
   ].join('\n');
 }
 let ctxQuery = '';
-function savoirsFor(q) {            // les savoirs les plus proches du message (mots en commun), puis les plus récents
-  const W = new Set(_nrm(q || '').split(/\s+/).filter((w) => w.length > 3));
-  const sc = life.savoirs.map((k, i) => [k, _nrm(k.s + ' ' + k.f).split(/\s+/).filter((w) => W.has(w)).length * 10 + i / 1000]);
+// Les savoirs les plus pertinents pour le message, puis les plus récents. Pondération TF-IDF : un mot rare dans ses savoirs compte plus
+// qu'un mot présent partout ; mots vides ignorés ; pluriels et suffixes courants ramenés à la racine ; un mot du titre compte davantage.
+const _VIDES = new Set('avec pour dans sans plus tres tout tous toute toutes cette cela comme mais donc alors quand quoi quel quelle quels quelles elle elles nous vous leur leurs etre avoir fait faire peut sont etait aussi bien entre chez vers sous faut dois veux peux quelque chose'.split(' '));
+function _racine(w) { const r = w.replace(/(ations?|ements?|euses?|eurs?|ives?|ifs?|ees?|es|s|x)$/, ''); return r.length >= 3 ? r : w; }
+function _jetons(t) { return _nrm(t || '').split(/\s+/).filter((w) => w.length > 3 && !_VIDES.has(w)).map(_racine); }
+function savoirsFor(q) {
+  const Q = new Set(_jetons(q)), docs = life.savoirs.map((k) => _jetons(k.s + ' ' + k.f)), N = docs.length || 1, df = new Map();
+  for (const d of docs) for (const w of new Set(d)) df.set(w, (df.get(w) || 0) + 1);
+  const idf = (w) => Math.log(1 + N / (df.get(w) || 1));
+  const sc = life.savoirs.map((k, i) => { let s = 0; for (const w of new Set(docs[i])) if (Q.has(w)) s += idf(w); for (const w of new Set(_jetons(k.s))) if (Q.has(w)) s += 0.5 * idf(w); return [k, s * 10 + i / 1000]; });
   return sc.sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]);
 }
 function lifeContext() {
@@ -293,6 +301,7 @@ const DOMAINS = {
 };
 function domainsOf(text) { const t = String(text || ''); return Object.keys(DOMAINS).filter((k) => DOMAINS[k].re.test(t)); }
 function brainObserve(text) {                 // appelé à chaque message tapé
+  try { prefObserve(text); const b0 = brainState(); if (b0.lastComp) { b0.lastComp = null; brainSave(b0); } } catch (_) {}   // nouveau message : les méthodes de la réponse précédente ne sont plus en jeu
   const b = brainState(), ds = domainsOf(text);
   for (const k of Object.keys(b.dom)) b.dom[k] = Math.round(b.dom[k] * 0.97 * 1000) / 1000;
   for (const k of ds) b.dom[k] = (b.dom[k] || 0) + 1;

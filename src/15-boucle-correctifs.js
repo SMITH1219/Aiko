@@ -176,7 +176,7 @@ function animateFrame() {
     // elle bouge d'elle-même quand rien ne se passe (petits gestes réguliers, comme quelqu'un qui attend)
     if (LESSON.on) idleNext = Math.max(idleNext, 3);
     idleNext -= dt;
-    if (idleNext <= 0) { idleNext = 3 + Math.random() * 5; if (!gst && !mouthOn && !thinking && !document.hidden && !window.__nogest) { playGesture(idlePick()); } }
+    if (idleNext <= 0) { idleNext = 3 + Math.random() * 5; if (!gst && !mouthOn && !thinking && !document.hidden && !window.__nogest) { playGesture(idlePick()); if (gst) gst.auto = true; } }   // geste automatique (vie au repos), pas un geste voulu
     const shy = up * (gn === 'shy' ? ge : 0), flt = up * (gn === 'flirt' ? ge : 0), hr = up * (1 - poseCur.sit * 0.3) * (gn === 'hair' ? ge : 0);
     const gSpX = up * ((gn === 'lean' ? 0.15 * ge : 0) + 0.05 * shy - 0.03 * flt + (lS ? lS[0] * lw : 0) + (gn === 'laugh' ? ge * (-0.05 + 0.03 * Math.sin(gt * 15)) : 0) + 0.05 * eSad - 0.045 * eSur + 0.02 * eAng);
     const swayT = gn === 'sway' ? Math.sin(gt * 2.3) : 0;              // « sway » : elle balance les hanches, en rythme
