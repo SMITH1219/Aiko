@@ -133,6 +133,8 @@ function codeTools() { return [
     get desc() { const L = (typeof life !== 'undefined' && life.codes) || []; return 'relancer un outil de ta bibliothèque (déjà testé) ; « entree » (texte, JSON si besoin) lui est transmise dans la variable entree. ' + (L.length ? 'Ta bibliothèque : ' + L.slice(-20).map((c) => c.nom + ' (' + (c.lang === 'python' ? 'Python' : 'JS') + ') — ' + c.desc).join(' ; ') : 'Ta bibliothèque est vide pour l\'instant.'); } },
   { server: 'Code', name: 'analyser', ro: true, builtin: true,
     get desc() { return 'rétro-ingénierie du fichier qu\'elle t\'a joint (📎), sans jamais l\'exécuter : type réel, en-têtes, sections, imports/exports (exécutables Windows, Linux/Android, WebAssembly, Java, DEX, archives ZIP/APK/JAR/DOCX), entropie, chaînes de texte, code minifié remis en forme et analysé, WebAssembly en texte. vue : "auto" (défaut), "code" (version lisible, page par page), "hex", "chaines" ou "fichier:chemin/dans/l/archive" ; debut = ligne, octet ou n° de chaîne où reprendre. Le fichier est aussi dans Code | executer (variables fichier = ses octets, fichier_nom) pour tes propres scripts d\'analyse. ' + (BAC.file ? 'Fichier joint : « ' + BAC.file.name + ' » (' + BAC.file.bytes.length + ' octets).' : 'Aucun fichier joint pour l\'instant.'); } },
+  { server: 'Code', name: 'mesurer_aine', ro: true, builtin: true,
+    desc: 'mesurer ta propre aine dans la pose où tu es (symétrie gauche/droite, triangles écrasés, angles des cuisses, trois vues) ; ne modifie rien. Sans argument.' },
   { server: 'Code', name: 'proposer', ro: true, builtin: true,
     desc: 'proposer une amélioration de toi-même, qu\'elle verra puis validera ou refusera (rien ne change sans son accord) : un nouveau geste (type "geste", contenu = JSON au même format que tes mouvements appris) ou une nouvelle expression du visage (type "expression", contenu = {"nom":"…","formes":{"mouthSmileLeft":0.6,…},"description":"…"} avec les formes ARKit de ton visage). Propose seulement quand c\'est utile, avec la raison.' },
 ]; }
@@ -153,6 +155,7 @@ async function bacKeep(spec, lang, code) {
 }
 async function runCodeTool(tc) {
   const I = tc.input || {};
+  if (tc.tool === 'mesurer_aine') return montrerMesureAine();
   if (tc.tool === 'proposer') { const r = await amelPropose(I); addLog('sys', (/envoyée/.test(r) ? '💡 ' : '✗ ') + r.split('\n')[0].slice(0, 160)); return r; }
   if (tc.tool === 'analyser') {
     const F = BAC.file; if (!F) return 'Aucun fichier joint : demande-lui de te le donner avec le trombone 📎.';

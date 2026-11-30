@@ -110,6 +110,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const mm = text.match(/^\s*(?:mission|objectif)\s*[:：]\s*(.{4,})/i); if (mm) { meLine.dataset.local = '1'; runMission(mm[1].trim()); return; } }
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
+  if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }   // « mesure ton aine » : diagnostic local, ne modifie rien
   if (/(installe[- ]toi|t'installer|m'installer|installer aiko|h[ée]berge[- ]toi|d[ée]ploie[- ]toi|rends[- ]toi autonome|hors (de )?claude|sans claude|diagnostique|v[ée]rifie (mes|les|tes) fichiers|ton installation)/.test(t)) {   // Aiko aide à son installation autonome et vérifie les fichiers du serveur
     meLine.dataset.local = '1';
     const steps = 'Pour que je tourne sans Claude : mets tous mes fichiers dans un seul dossier, puis double-clique sur Lancer-Aiko.bat (Windows) ou Lancer-Aiko.command (Mac). Il installe ce qu\'il faut et te demande une clé gratuite d\'openrouter.ai. Ensuite ouvre http://localhost:8000.';

@@ -297,6 +297,125 @@ function monsSetup() {
     else if (REAL > 0) { for (let i = 0; i < WR.length; i++) WR[i] *= REAL; resculptNormals(m, WR); }
   } catch (e) { console.warn('pubis', e); }
 }
+// ══ Mesure de l'aine (outil de diagnostic, ne modifie rien) ══
+// Aiko mesure sa propre aine dans la pose où elle est : symétrie gauche/droite dans le repère du bassin
+// (la bascule du bassin ne compte pas), triangles écrasés ou étirés (facettes, pincements), angles des cuisses,
+// et trois vues de la zone. Rien n'est écrit dans le corps ; les déformations faites par le shader (écrasement au sol) ne sont pas incluses.
+function mesureAine() {
+  try {
+    let m = null; if (vrm) vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
+    if (!m || !vrm.humanoid) return { ok: false, texte: 'Je ne trouve pas mon corps chargé : attends que je sois affichée, puis redemande.' };
+    const raw = (n) => { try { return vrm.humanoid.getRawBoneNode(n); } catch (_) { return null; } };
+    const R = { h: raw('hips'), s: raw('spine'), lU: raw('leftUpperLeg'), rU: raw('rightUpperLeg'), lL: raw('leftLowerLeg'), rL: raw('rightLowerLeg') };
+    for (const k in R) if (!R[k]) return { ok: false, texte: 'Il me manque un os (' + k + ') pour mesurer.' };
+    vrm.scene.updateMatrixWorld(true);
+    const S = m.skeleton, bi = (b) => S.bones.indexOf(b), ih = bi(R.h), ilU = bi(R.lU), irU = bi(R.rU);
+    if (ih < 0 || ilU < 0 || irU < 0) return { ok: false, texte: 'Les os du bassin ne pilotent pas la peau de ce corps : mesure impossible.' };
+    S.update();
+    const V3 = THREE.Vector3, M4 = THREE.Matrix4;
+    // repère du bassin : au repos (bind) et dans la pose actuelle, mêmes unités locales
+    const restToH = new M4().multiplyMatrices(S.boneInverses[ih], m.bindMatrix);
+    const worldToH = new M4().copy(R.h.matrixWorld).invert();
+    const sc = R.h.getWorldScale(new V3()).x || 1, mm = (d) => Math.round(d * sc * 10000) / 10;   // unités locales → mm
+    const restBone = (b) => new V3().setFromMatrixPosition(new M4().multiplyMatrices(S.boneInverses[ih], new M4().copy(S.boneInverses[bi(b)]).invert()));
+    const poseBone = (b) => b.getWorldPosition(new V3()).applyMatrix4(worldToH);
+    const rlU = restBone(R.lU), rrU = restBone(R.rU);
+    const A = rlU.clone().sub(rrU).normalize(), C = rlU.clone().add(rrU).multiplyScalar(0.5);   // axe latéral (vers la gauche d'Aiko) et plan du milieu
+    const U = restBone(R.s).sub(new V3()).normalize(); U.addScaledVector(A, -U.dot(A)).normalize();   // haut
+    const F = new V3().crossVectors(A, U).normalize();
+    const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, n = P.count;
+    const rest = new Float32Array(n * 3), pose = new Float32Array(n * 3), V = new V3(), W = new V3();
+    for (let i = 0; i < n; i++) {
+      V.fromBufferAttribute(P, i).applyMatrix4(restToH); rest[3 * i] = V.x; rest[3 * i + 1] = V.y; rest[3 * i + 2] = V.z;
+      m.getVertexPosition(i, W); W.applyMatrix4(m.matrixWorld).applyMatrix4(worldToH); pose[3 * i] = W.x; pose[3 * i + 1] = W.y; pose[3 * i + 2] = W.z;
+    }
+    const get = (arr, i, out) => out.set(arr[3 * i], arr[3 * i + 1], arr[3 * i + 2]);
+    // bande de l'aine = peau partagée entre le bassin et les cuisses (là où la pose déforme)
+    const legW = new Float32Array(n), inR = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) { const b = SI.getComponent(i, k); if (b === ilU || b === irU) w += SW.getComponent(i, k); } legW[i] = w; }
+    const thigh = rlU.distanceTo(restBone(R.lL));
+    let ventre = 0, nv = 0;
+    for (let i = 0; i < n; i++) { get(rest, i, V).sub(C); const y = V.dot(U), lat = Math.abs(V.dot(A));
+      if (legW[i] > 0.06 && legW[i] < 0.94 && y < 0.25 * thigh && y > -0.45 * thigh && lat < 0.75 * thigh) inR[i] = 1;
+      if (Math.abs(y - 0.3 * thigh) < 0.05 * thigh && lat < 0.05 * thigh) { ventre += V.dot(F); nv++; } }
+    if (nv && ventre < 0) F.negate();   // F pointe vers l'avant (côté ventre)
+    // paires gauche/droite par miroir au repos
+    const cell = 0.004 / sc, key = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell), grid = new Map();
+    for (let i = 0; i < n; i++) { if (!inR[i]) continue; const k = key(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+    const mir = (v) => { const d = v.clone().sub(C).dot(A); return v.clone().addScaledVector(A, -2 * d); };
+    const zone = (v) => { const q = v.clone().sub(C), fz = q.dot(F) / thigh, y = q.dot(U) / thigh, lat = Math.abs(q.dot(A)) / thigh;
+      const ou = lat < 0.12 ? 'entrejambe' : fz > 0.15 ? (lat < 0.45 ? 'pli de l\'aine (devant)' : 'avant de la hanche') : fz < -0.15 ? (lat < 0.45 ? 'pli sous la fesse' : 'arrière de la hanche') : 'côté de la hanche';
+      return ou + (y > 0 ? ', haut' : y < -0.25 ? ', bas' : ''); };
+    let restMax = 0, nPair = 0, sum = 0; const pires = [];
+    const a = new V3(), b = new V3(), c = new V3(), d = new V3();
+    for (let i = 0; i < n; i++) {
+      if (!inR[i]) continue; get(rest, i, a); if (a.clone().sub(C).dot(A) <= 0.002 / sc) continue;   // côté gauche seulement, hors ligne du milieu
+      const t = mir(a); let best = -1, bd = 0.003 / sc;
+      const cx = Math.floor(t.x / cell), cy = Math.floor(t.y / cell), cz = Math.floor(t.z / cell);
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const L = grid.get((cx + x) + ',' + (cy + y) + ',' + (cz + z)); if (!L) continue;
+        for (const j of L) { get(rest, j, b); const dd = b.distanceTo(t); if (dd < bd) { bd = dd; best = j; } } }
+      if (best < 0) continue;
+      restMax = Math.max(restMax, bd); nPair++;
+      get(pose, i, c); get(pose, best, d); const e = c.distanceTo(mir(d)); sum += e;
+      pires.push({ i, j: best, e, ou: zone(a) });
+    }
+    if (!nPair) return { ok: false, texte: 'Je ne trouve pas de paires gauche/droite dans la zone : le corps n\'est peut-être pas symétrique au repos.' };
+    pires.sort((x, y) => y.e - x.e);
+    // le défaut vient-il d'un côté ? on compare chaque côté à son propre repos, après avoir retiré le mouvement rigide de la cuisse
+    const triInfo = (() => { const I = m.geometry.index; if (!I) return null; const o = { g: { pince: 0, etire: 0, min: 9, ou: '' }, d: { pince: 0, etire: 0, min: 9, ou: '' } };
+      const ar = (arr, i0, i1, i2) => { get(arr, i0, a); get(arr, i1, b); get(arr, i2, c); return b.sub(a).cross(c.sub(a)).length(); };
+      for (let t = 0; t < I.count; t += 3) { const i0 = I.getX(t), i1 = I.getX(t + 1), i2 = I.getX(t + 2); if (!(inR[i0] && inR[i1] && inR[i2])) continue;
+        const r0 = ar(rest, i0, i1, i2); if (r0 <= 0) continue; const r = ar(pose, i0, i1, i2) / r0;
+        get(rest, i0, a); const s = a.clone().sub(C).dot(A) > 0 ? o.g : o.d;
+        if (r < 0.5) s.pince++; if (r > 1.8) s.etire++; if (r < s.min) { s.min = r; s.ou = zone(a.clone()); } }
+      return o; })();
+    // pose : angles des cuisses (dans le repère du bassin) et bascule du bassin dans le monde
+    const ang = (U0, U1) => U1.clone().sub(U0).normalize();
+    const leg = (up, low, rUp, rLow) => { const r0 = ang(rUp, rLow), p0 = ang(poseBone(up), poseBone(low));
+      const flex = (v) => Math.atan2(v.dot(F), -v.dot(U)) * 180 / Math.PI, abd = (v) => Math.asin(Math.max(-1, Math.min(1, v.dot(A) * (up === R.lU ? 1 : -1)))) * 180 / Math.PI;   // positif = la cuisse s'écarte vers l'extérieur
+      return { flexion: Math.round(flex(p0) - flex(r0)), ecart: Math.round(abd(p0) - abd(r0)) }; };
+    const gL = leg(R.lU, R.lL, rlU, restBone(R.lL)), gR = leg(R.rU, R.rL, rrU, restBone(R.rL));
+    const hq = R.h.getWorldQuaternion(new THREE.Quaternion()), hU = U.clone().applyQuaternion(hq), hF = F.clone().applyQuaternion(hq), hA = A.clone().applyQuaternion(hq);
+    const bascAvant = Math.round(Math.asin(Math.max(-1, Math.min(1, -hF.y))) * 180 / Math.PI), bascCote = Math.round(Math.asin(Math.max(-1, Math.min(1, hA.y))) * 180 / Math.PI);
+    const top = []; const vus = new Set(); for (const p of pires) { if (top.length >= 5) break; if (vus.has(p.ou)) continue; vus.add(p.ou); top.push(p); }
+    const res = {
+      pose: { cuisse_gauche: gL, cuisse_droite: gR, bassin_bascule_avant_deg: bascAvant, bassin_penche_cote_deg: bascCote },
+      symetrie_repos_max_mm: mm(restMax), paires: nPair,
+      ecart_gauche_droite_mm: { max: mm(pires[0].e), moyen: mm(sum / nPair) },
+      pires_endroits: top.map((p) => ({ ou: p.ou, ecart_mm: mm(p.e), sommets: [p.i, p.j] })),
+      triangles: triInfo ? { gauche: { ecrases: triInfo.g.pince, etires: triInfo.g.etire, pire_ratio: Math.round(triInfo.g.min * 100) / 100, ou: triInfo.g.ou },
+        droite: { ecrases: triInfo.d.pince, etires: triInfo.d.etire, pire_ratio: Math.round(triInfo.d.min * 100) / 100, ou: triInfo.d.ou } } : 'maillage sans index',
+      sommets_zone: inR.reduce((s, x) => s + x, 0), note: 'mesure sur la peau calculée par les os et les formes ; l\'écrasement au sol fait dans le shader n\'est pas inclus',
+    };
+    // trois vues de la zone (caméra à part : la vue principale ne bouge pas)
+    const vues = [];
+    try {
+      const cw = renderer.domElement.width, ch = renderer.domElement.height, cam = new THREE.PerspectiveCamera(30, cw / ch, 0.01, 30);
+      const tgtH = C.clone().addScaledVector(U, -0.12 * thigh), Mh = R.h.matrixWorld, tgt = tgtH.clone().applyMatrix4(Mh);
+      const dist = thigh * sc * 2.2;
+      for (const [nom, dir] of [['face', hF.clone()], ['profil', hA.clone()], ['trois quarts', hF.clone().add(hA).normalize()]]) {
+        cam.position.copy(tgt).addScaledVector(dir.setY(dir.y + 0.15).normalize(), dist); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateMatrixWorld();
+        renderer.render(scene, cam);
+        const k = Math.min(1, 520 / Math.max(cw, ch)), cv = document.createElement('canvas'); cv.width = Math.round(cw * k); cv.height = Math.round(ch * k);
+        cv.getContext('2d').drawImage(renderer.domElement, 0, 0, cv.width, cv.height); vues.push([nom, cv.toDataURL('image/jpeg', 0.85)]);
+      }
+    } catch (e) { console.warn('vues aine', e); }
+    const t = res.ecart_gauche_droite_mm, tr = res.triangles;
+    const texte = 'Mesure de mon aine dans cette pose : écart gauche/droite ' + t.max + ' mm au pire (' + top[0].ou + '), ' + t.moyen + ' mm en moyenne ; au repos j\'étais symétrique à ' + res.symetrie_repos_max_mm + ' mm.'
+      + (typeof tr === 'object' ? ' Triangles écrasés : ' + tr.gauche.ecrases + ' à gauche, ' + tr.droite.ecrases + ' à droite.' : '')
+      + ' Cuisses : gauche ' + gL.flexion + '° de flexion et ' + gL.ecart + '° d\'écart, droite ' + gR.flexion + '° et ' + gR.ecart + '°. Copie les mesures et envoie-les avec les images.';
+    return { ok: true, texte, res, vues };
+  } catch (e) { console.warn('mesure aine', e); return { ok: false, texte: 'La mesure a échoué : ' + (e && e.message || e) }; }
+}
+function montrerMesureAine() {
+  const r = mesureAine(), el = addLog(r.ok ? 'ai' : 'err', r.texte);
+  if (!r.ok) return r.texte;
+  for (const [nom, src] of r.vues) { const im = document.createElement('img'); im.src = src; im.alt = 'Aine, vue de ' + nom; im.style.cssText = 'display:block;max-width:100%;border-radius:8px;margin-top:6px'; el.appendChild(im); }
+  const json = JSON.stringify(r.res, null, 1), bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Copier les mesures'; bt.className = 'chip'; bt.style.marginTop = '6px';
+  bt.addEventListener('click', async () => { try { await navigator.clipboard.writeText(json); bt.textContent = 'Copié ✓'; } catch (_) { const ta = document.createElement('textarea'); ta.value = json; ta.style.cssText = 'width:100%;height:120px;font:11px monospace'; el.appendChild(ta); ta.select(); bt.textContent = 'Sélectionne et copie'; } });
+  el.appendChild(bt);
+  return r.texte + '\nMesures : ' + json;
+}
 // Sourcils et cils : brun foncé accordé aux cheveux (le noir pur faisait des pointillés durs), bords adoucis
 function browSetup() {
   try { vrm.scene.traverse((o) => { if (!o.isMesh || !o.material || o.userData.browDone) return;
