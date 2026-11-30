@@ -391,6 +391,8 @@ function animateFrame() {
     } else footLockReset();
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
+      if (typeof peau4kCharger === 'function' && PEAU4K.etat === 'attente') peau4kCharger();   // peau 4K, une fois le corps prêt
+      if (typeof visageRef === 'function' && !VISAGE.fait) visageRef();                          // couleurs du visage d'après ses photos
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }

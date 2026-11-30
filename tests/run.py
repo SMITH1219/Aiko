@@ -15,7 +15,7 @@ def brain_reply(body):
 async def page(br, fail_first=False, direct=True, gl=False, fail_n=0):
     pg=await br.new_page(viewport={'width':700,'height':1000}); pg.errs=[]; pg.n=0
     pg.on('pageerror',lambda e:pg.errs.append(str(e)))
-    await pg.add_init_script("try{localStorage.setItem('aiko.vie','0')}catch(_){}")   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
+    await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
     if direct: await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString())}")   # page seulement (pas les bulles isolées du bac à essai)
     async def brain(r):
         pg.n+=1
@@ -197,7 +197,7 @@ async def main():
         ok('aucune erreur JS',not pg.errs,pg.errs); await pg.close()
         # 15 sol : page SANS DESSIN (les appels de dessin WebGL sont neutralises, la logique est identique) - toute la peau, toute la duree
         ctx2=await br.new_context(viewport={'width':200,'height':200})
-        await ctx2.add_init_script("try{localStorage.setItem('aiko.vie','0')}catch(_){}")
+        await ctx2.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")
         await ctx2.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
         p2=await ctx2.new_page(); p2.errs=[]; p2.on('pageerror',lambda e:p2.errs.append(str(e)))
         await p2.goto(URL, wait_until='domcontentloaded', timeout=300000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret
@@ -290,6 +290,14 @@ async def main():
         ok('volonté : « va courir », « va dormir »… compris sans modèle ; balise [vie: …] suivie puis retirée du texte ; [vie: stop] ; journée réglée sur l heure',
            w['lire']==['courir','dormir','canape','yoga','manger',None,None,'stop'] and w['ordre'] and w['act1']=='canape' and w['act2']=='yoga' and not w['texte'] and w['act3'] is None and w['inconnu'] is False
            and w['heure']==[0.6,-0.4,0.4,0.25,0.2,0.3,0] and w['phrase'], w)
+        # 21 peau 4K et visage de référence : la texture 4096 px remplace la 2K quand on l autorise ; cheveux, sourcils et yeux recolorés
+        await p2.evaluate("()=>{ window.__force4k=1; __T.PEAU4K.etat='attente'; __T.peau4kCharger(); }")
+        try: await p2.wait_for_function("__T.PEAU4K.etat==='ok' || __T.PEAU4K.etat==='echec'", timeout=120000)
+        except Exception: pass
+        q=json.loads(await p2.evaluate("""(()=>{ const T=__T; let w=0, n=0; T.vrmRef().scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.name==='Peau'&&o.material.map){ n++; w=Math.max(w,o.material.map.image.width||0); } });
+          return JSON.stringify({etat:T.PEAU4K.etat, largeur:w, peaux:n, visage:T.VISAGE}); })()"""))
+        ok('peau 4K : texture de 4096 px posée sur toute la peau ; visage de référence : cheveux, sourcils et yeux recolorés',
+           q['etat']=='ok' and q['largeur']==4096 and q['peaux']>=1 and q['visage']['fait'] and q['visage']['cheveux']>=1 and q['visage']['sourcils']>=1 and q['visage']['yeux']>=1, q)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))
