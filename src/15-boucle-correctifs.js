@@ -223,7 +223,7 @@ function animateFrame() {
     poseCur.turn += (P.turn - poseCur.turn) * pk;
     poseCur.sit += (P.sit - poseCur.sit) * pk;
     poseCur.lie += (P.lie - poseCur.lie) * pk;
-    rig.rotation.set(-Math.PI / 2 * poseCur.lie, poseCur.turn + Math.PI / 2 * poseCur.lie, 0);
+    rig.rotation.set(-Math.PI / 2 * poseCur.lie, poseCur.turn + (typeof NAV !== 'undefined' ? NAV.yaw : 0) + Math.PI / 2 * poseCur.lie, 0);   // NAV.yaw : la direction où elle marche dans son monde (0 hors du monde)
     const heel = (wr.on && /^pieds_talons/.test(wr.on.pieds || '') ? 1 : 0) * (1 - poseCur.lie);
     heelCur += (heel - heelCur) * Math.min(1, dt * 6);
     rig.position.set(body.height / 2 * poseCur.lie + WORLD.x, (BED_H + 0.1) * poseCur.lie + HEEL_LIFT * heelCur * (1 - poseCur.sit), WORLD.z);
@@ -390,6 +390,7 @@ function animateFrame() {
     } else footLockReset();
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
+      if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
       if (gst && gst.clip && gst.clip.dx && b.hips) { b.hips.getWorldPosition(_fv); fx = _fv.x; fz = _fv.z; }

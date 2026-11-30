@@ -454,7 +454,7 @@ function applyClip(g, w, b) {
       WORLD.x += _rmv.x * w; WORLD.z += _rmv.z * w; g._px = X; g._pz = Z; g._pf = fr;
       rig.position.x += _rmv.x * w; rig.position.z += _rmv.z * w;          // tout de suite (sinon le corps a une image de retard sur ses jambes, et les pieds glissent à chaque changement de vitesse)
     }
-  }
+  }  if (g.nav && typeof navAvance === 'function') navAvance(g, w);          // marche dans son monde : c'est la navigation qui la déplace et l'oriente
 }
 function playGesture(name) {
   try { played.push({ n: String(name || ''), at: Date.now() }); if (played.length > 40) played.shift(); } catch (_) {}

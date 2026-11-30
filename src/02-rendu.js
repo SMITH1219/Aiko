@@ -86,6 +86,7 @@ function updateCamera() {
   const rx = Math.cos(C.yaw), rz = -Math.sin(C.yaw);      // vecteur « droite » de l'écran
   const tx = target.x + C.px * rx, ty = C.ty + C.py, tz = target.z + C.px * rz;
   camera.position.set(tx + C.dist * cp * Math.sin(C.yaw), ty + C.dist * sp, tz + C.dist * cp * Math.cos(C.yaw));
+  if (typeof mondeCamera === 'function') mondeCamera(tx, ty, tz, dt);      // dans sa maison : la caméra passe devant les murs au lieu de rester derrière
   camera.lookAt(tx, ty, tz);
   // Lumière d'appoint qui suit la caméra (comme le flash doux d'un photographe) : sous tous les angles, plus de zones
   // plongées dans l'ombre ni de taches rougeâtres dans la pénombre de la peau.

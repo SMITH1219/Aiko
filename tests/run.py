@@ -15,6 +15,7 @@ def brain_reply(body):
 async def page(br, fail_first=False, direct=True, gl=False, fail_n=0):
     pg=await br.new_page(viewport={'width':700,'height':1000}); pg.errs=[]; pg.n=0
     pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+    await pg.add_init_script("try{localStorage.setItem('aiko.vie','0')}catch(_){}")   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
     if direct: await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString())}")   # page seulement (pas les bulles isolées du bac à essai)
     async def brain(r):
         pg.n+=1
@@ -46,8 +47,8 @@ async def main():
           M.base.x=b0.x; M.base.z=b0.z; g.position.set(-b0.x,0,-b0.z);
           __T.mondeSet(false); const off=g.visible; __T.mondeSet(true); const on=g.visible;
           return JSON.stringify({sol:M.sol, boite:M.boite, on:e.on, dans:e.aiko.dansLaPiece, heurte:e.aiko.heurte, n:e.objets.length, charges:M.charges||[], pendant, apres, gp, off, on2:on}); })()"""))
-        ok('monde : chambre chargée, sol mesuré et mis à zéro sous ses pieds, position conservée au recentrage, bouton réversible',
-           m['on'] and m['dans'] and not m['heurte'] and m['charges']==['chambre'] and m['sol'] is not None and m['boite']['max'][1]>2.2 and abs(m['pendant']['x']-m['apres']['x'])<1e-6 and abs(m['pendant']['z']-m['apres']['z'])<1e-6 and abs(m['gp'][0]+0.5)<1e-6 and m['off'] is False and m['on2'] is True, m)
+        ok('monde : villa et ses 3 vrais meubles chargés, Aiko dans le salon et dans aucun meuble, position conservée au recentrage, bouton réversible',
+           m['on'] and m['dans'] and not m['heurte'] and m['charges'][0]=='chambre' and len(m['charges'])==4 and m['sol']==0 and m['boite']['max'][1]>6 and abs(m['pendant']['x']-m['apres']['x'])<1e-6 and abs(m['pendant']['z']-m['apres']['z'])<1e-6 and abs(m['gp'][0]+0.5)<1e-6 and m['off'] is False and m['on2'] is True, m)
         # 2 validation des outils
         res=[await pg.evaluate("(i)=>__T.runTool({server:'Web',tool:'recherche',input:JSON.parse(i)})",i) for i in ['{"q":"tour eiffel"}','{}','{"q":"x","evil":1}','{"q":5}','[1]']]
         ok('outil valide exécuté','330' in res[0],res[0][:80]); ok('4 appels invalides refusés',all('refusé' in r for r in res[1:]),res[1:])
@@ -107,7 +108,7 @@ async def main():
         # 11 contact : la chair se creuse sous le doigt et se referme quand on lache
         pos=await pg.evaluate("""()=>{ const V=__T.THREE.Vector3, pn=performance.now.bind(performance);
           window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=1; window.__dt=1/60;   // corps fige : la cible ne bouge plus sous le doigt
-          __T.TLIVE.mode=1; window.__nogest=1; window.__noautocam=1;
+          __T.TLIVE.mode=1; window.__nogest=1; window.__noautocam=1; window.__noCamMur=1;   // le bras de caméra de la villa ne doit pas bouger la vue pendant l'appui
           document.querySelectorAll('#log,#chat-form,header,#topbar,.top,#panel').forEach(e=>e.style.display='none');
           const pas=()=>{ window.__vt+=1000/60; __T.animateFrame(); };
           for(let i=0;i<60;i++) pas();
@@ -132,7 +133,7 @@ async def main():
               return { zone:(__T.TLIVE.act||{}).zone||'aucune', prof:window.__TOUCH.uTc.value[0].w*1000, rayon:window.__TOUCH.uTn.value[0].w*1000 }; }""")
             await pg.mouse.up()
             rel=await pg.evaluate("""()=>{ for(let i=0;i<120;i++){ window.__vt+=1000/60; __T.animateFrame(); }
-              const v=window.__TOUCH.uTc.value[0].w*1000; const pn=performance.now; window.__freeze=0; window.__dt=0; return v; }""")
+              const v=window.__TOUCH.uTc.value[0].w*1000; const pn=performance.now; window.__freeze=0; window.__dt=0; window.__noCamMur=0; return v; }""")
         else:
             app={'zone':'aucun point de poitrine a l ecran','prof':0,'rayon':0}; rel=0
         ok('contact : la chair se creuse sous le doigt (3-22 mm) puis se referme',
@@ -196,6 +197,7 @@ async def main():
         ok('aucune erreur JS',not pg.errs,pg.errs); await pg.close()
         # 15 sol : page SANS DESSIN (les appels de dessin WebGL sont neutralises, la logique est identique) - toute la peau, toute la duree
         ctx2=await br.new_context(viewport={'width':200,'height':200})
+        await ctx2.add_init_script("try{localStorage.setItem('aiko.vie','0')}catch(_){}")
         await ctx2.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
         p2=await ctx2.new_page(); p2.errs=[]; p2.on('pageerror',lambda e:p2.errs.append(str(e)))
         await p2.goto(URL, wait_until='domcontentloaded', timeout=300000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret
@@ -251,6 +253,18 @@ async def main():
           stop(); performance.now=pn; window.__freeze=0; window.__dt=0; return JSON.stringify(res); })()"""))
         ok('sa main sur son corps ne le traverse pas (doigts et paume, vraie peau) : mediane >= -2 mm et 9 mesures sur 10 >= -5 mm, sur 6 touchers',
            all(v and v[0]>=-2 and v[1]>=-5 for v in r.values()), r)
+        # 18 sa vie dans la villa : chemins (escalier compris), meubles utilisés au bon endroit, jamais dans un obstacle, compétence acquise
+        v=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }; window.__nogest=1; try{ T.setPose('front'); }catch(_){ } pas(120);
+          const out={pret:T.NAV.pret, acts:{}}; if(!T.NAV.pret) return JSON.stringify(out);
+          for(const id of ['canape','dormir','courir']){ const c0=T.VIE.comp[id]||0; if(!T.vieFaire(id)){ out.acts[id]={refus:1}; continue; } const a=T.VIE.act, d0=a.duree; a.duree=[3,3]; let n=0, vu=null, cl=9, qui=''; const p0=T.navPos(), depart=new Set(T.NAV.boites.filter(b=>Math.hypot(Math.max(b.x0-p0.x,0,p0.x-b.x1), Math.max(b.z0-p0.z,0,p0.z-b.z1))<0.3).map(b=>b.n));   // le meuble qu'elle quitte (elle était dessus) ne compte pas
+            while(T.VIE.act && n++<9000){ pas(1); const p=T.navPos(), f=T.NAV.etage, h=T.MONDE.base.y||0;
+              if(T.VIE.phase==='aller' && !(h>0.02&&h<T.NAV.hEtage-0.02)){ for(const b of T.NAV.boites){ if(b.rampe||depart.has(b.n)) continue; const ok=f? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<cl){ cl=dd; qui=b.n; } } }
+              if(T.VIE.phase==='faire' && T.VIE.t>2 && !vu) vu={err:+Math.hypot(p.x-a.x,p.z-a.z).toFixed(3), pose:T.poseRef(), g:(T.gstRef()||{}).name||'', etage:f}; }
+            a.duree=d0; pas(40); out.acts[id]=Object.assign({n, cl:+cl.toFixed(2), qui, comp:(T.VIE.comp[id]||0)-c0}, vu||{}); }
+          out.fin=T.navPos(); out.finPose=T.poseRef(); return JSON.stringify(out); })()"""))
+        A=v.get('acts',{})
+        ok('vie dans la villa : canapé (assise), lit à l étage (allongée), tapis de course (course) — au bon endroit (< 5 cm), jamais à moins de 15 cm d un obstacle en chemin, compétence acquise',
+           v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 for k in ('canape','dormir','courir')) and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))
