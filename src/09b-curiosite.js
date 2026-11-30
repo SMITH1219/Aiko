@@ -63,14 +63,25 @@ function curioObserve(msg) {
   const [b, c] = curioEtat(), sig = curioSignal(msg, CURIO.derniereRep, CURIO.dernierUser), out = { sig, appris: false };
   if (CURIO.repAt) {
     if (CURIO.noteRepAt >= CURIO.repAt) { if (sig.v !== 0 && Math.abs(sig.v) === 1) { if (Math.sign(sig.v) === Math.sign(CURIO.noteV)) c.accord.ok++; else c.accord.ko++; } }   // déjà notée à la main : on mesure seulement l accord
-    else if (Math.abs(sig.v) === 1) { try { rlFeedback(sig.v, b, CURIO.repAt); } catch (_) {} try { if (prefLearn(CURIO.derniereRep, sig.v, CURIO.repAt) != null) out.appris = true; } catch (_) {} }   // seuls les signaux nets (merci, correction, reformulation) apprennent
+    else if (Math.abs(sig.v) === 1) { try { rlFeedback(sig.v, b, CURIO.repAt); } catch (_) {} try { if (prefLearn(CURIO.derniereRep, sig.v, CURIO.repAt) != null) out.appris = true; } catch (_) {} out.net = true; }   // seuls les signaux nets (merci, correction, reformulation) apprennent
+    CURIO.reaction = { type: sig.type, at: Date.now() };
   }
   if (c.partage && Date.now() - c.partage.at < 15 * 60000) { const s = c.src[c.partage.kind] = c.src[c.partage.kind] || { up: 0, down: 0 }; if (sig.v > 0) s.up++; else if (sig.v < 0) s.down++; c.partage = null; }   // réaction à une découverte partagée
   if (sig.type === 'correction' && CURIO.dernierUser) curioAjouter(c, CURIO.dernierUser + ' — ' + String(msg).slice(0, 160), 'verifier');
   else if (prefMots(msg) >= 4 && (/\?/.test(msg) || (typeof domainsOf === 'function' && domainsOf(msg).length)) && typeof savoirsFor === 'function') {
     const cou = (life.savoirs || []).length ? curioCouverture(msg) : 0; if (cou === 0) curioAjouter(c, msg, 'personne');
   }
-  brainSave(b); return out;
+  brainSave(b);
+  if (out.net) curioRetenir(sig.v);   // après la sauvegarde : ces fonctions relisent et réécrivent l état elles-mêmes
+  return out;
+}
+/* Ce que les anciens boutons 👍 / 👎 nourrissaient, nourri maintenant par sa lecture de la réaction : satisfaction par domaine
+   (kaizen) et gestes appréciés (ceux joués pendant la réponse). */
+function curioRetenir(v) {
+  try { kaizenFeedback(v); } catch (_) {}
+  try { const at = CURIO.repAt, gs = typeof played !== 'undefined' ? [...new Set(played.filter((x) => x.at >= at - 25000 && x.at <= at + 3000).map((x) => x.n))].slice(0, 4) : [];
+    for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
+    life.likes.s.push({ v, t: CURIO.derniereRep.slice(0, 90), g: gs.join(', '), at: Date.now(), lu: 1 }); life.likes.s = life.likes.s.slice(-30); if (typeof saveLife === 'function') saveLife(); } catch (_) {}
 }
 // couverture : un savoir partage-t-il un mot significatif avec le message ?
 function curioCouverture(msg) { const Q = curioJetons(msg); let m = 0; for (const k of life.savoirs) { const D = curioJetons(k.s + ' ' + k.f); let n = 0; for (const w of Q) if (D.has(w)) n++; m = Math.max(m, n); } return m; }
@@ -115,16 +126,18 @@ async function curioEtudier(quiet) {
 // relance partagée : on retient le type pour récompenser la curiosité selon la réaction suivante
 function curioPartage(f) { if (!f || !f.curio) return; const [b, c] = curioEtat(); c.partage = { kind: f.curio, at: Date.now() }; brainSave(b); }
 // pour sa pensée
+const CURIO_LECTURE = { correction: 'il vient de te corriger : si c est justifié, reconnais-le simplement, sans te défendre à tout prix ; sinon, explique calmement pourquoi tu maintiens', reformulation: 'il repose sa question autrement : ta réponse précédente était à côté ou pas claire ; réponds plus directement, autrement', merci: 'ta réponse précédente lui a plu : garde cette façon de faire', suite: 'il veut aller plus loin sur ce que tu as dit : approfondis' };
 function curioPhrase() {
+  const r = CURIO.reaction && Date.now() - CURIO.reaction.at < 120000 ? CURIO_LECTURE[CURIO.reaction.type] : '', lec = r ? 'Ce que tu lis dans sa réaction : ' + r + '. ' : '';
   const [, c] = curioEtat(), top = c.q.slice().sort((a, b2) => curioScore(c, b2, Date.now()) - curioScore(c, a, Date.now())).slice(0, 3);
-  return 'Ta curiosité : quand tu ne sais pas, dis-le simplement ; tu chercheras toute seule ensuite et tu reviendras avec la réponse.' + (top.length ? ' Questions que tu te poses en ce moment : ' + top.map((x) => '« ' + x.q.slice(0, 90) + ' »').join(' ; ') + '. Tu peux en parler si ça vient naturellement.' : '');
+  return lec + 'Ta curiosité : quand tu ne sais pas, dis-le simplement ; tu chercheras toute seule ensuite et tu reviendras avec la réponse.' + (top.length ? ' Questions que tu te poses en ce moment : ' + top.map((x) => '« ' + x.q.slice(0, 90) + ' »').join(' ; ') + '. Tu peux en parler si ça vient naturellement.' : '');
 }
 function curioEtatTexte() {
   const [, c] = curioEtat(), now = Date.now(), top = c.q.slice().sort((a, b2) => curioScore(c, b2, now) - curioScore(c, a, now)).slice(0, 5), j = c.journal.slice(-5).reverse();
   const ty = { verifier: 'à vérifier', lacune: 'je ne savais pas', personne: 'tu en as parlé', suite: 'question suivante', fraicheur: 'à remettre à jour' };
-  const val = Object.keys(CURIO.poids).filter((k) => c.src[k]).map((k) => ty[k] + ' ' + c.src[k].up + '👍/' + c.src[k].down + '👎').join(', ');
+  const val = Object.keys(CURIO.poids).filter((k) => c.src[k]).map((k) => ty[k] + ' ' + ' +' + c.src[k].up + ' / −' + c.src[k].down).join(', ');
   return 'Ma curiosité : ' + c.q.length + ' question' + (c.q.length > 1 ? 's' : '') + ' en tête' + (top.length ? ' — ' + top.map((x) => '« ' + x.q.slice(0, 70) + ' » (' + ty[x.kind] + (x.n > 1 ? ', ×' + x.n : '') + ')').join(' ; ') : '') + '. '
     + (j.length ? 'Dernières recherches : ' + j.map((e) => (e.ok ? '✓ ' : '✗ ') + e.note).join(' ; ') + '. ' : 'Aucune recherche encore. ')
     + (val ? 'Ce qui t\'intéresse dans mes découvertes : ' + val + '. ' : '')
-    + (c.accord.ok + c.accord.ko ? 'Mon écoute de tes réactions est d\'accord avec tes 👍/👎 ' + c.accord.ok + ' fois sur ' + (c.accord.ok + c.accord.ko) + '.' : '');
+    + '';
 }

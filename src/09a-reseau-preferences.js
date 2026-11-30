@@ -1,8 +1,8 @@
 /* ══ RÉSEAU DE PRÉFÉRENCES ══ Un vrai petit réseau de neurones, local à l'appareil (rien n'est envoyé).
-   Il apprend, à partir des 👍 / 👎, quelle FORME de réponse plaît à la personne selon le contexte :
+   Il apprend, à partir de ses réactions nettes (merci, correction, reformulation, lues au message suivant), quelle FORME de réponse plaît à la personne selon le contexte :
      entrées (12) : le message (longueur, question, sujet de travail, heure) et la réponse notée (longueur, liste, question finale,
                     émoji, chiffres, exclamations, paragraphes) ;
-     une couche cachée de 6 neurones (tanh), une sortie (sigmoïde) = probabilité d'un 👍.
+     une couche cachée de 6 neurones (tanh), une sortie (sigmoïde) = probabilité d'une réaction positive.
    Apprentissage : descente de gradient sur les 80 derniers retours (rejoués à chaque nouveau retour), régularisation L2.
    Prudence (les pouces sont un signal gratuit mais bruité, et il y en a peu) : la sortie part de 0,5, le réseau ne dit RIEN à sa pensée
    avant 12 retours, et seulement sur les effets plus grands que 2/√n (n = retours gardés, au plus 80) : sur des pouces tirés au hasard,
@@ -50,7 +50,7 @@ function prefEntrainer(epoques) {
 }
 // appelé à chaque message tapé : garde le contexte qui servira si la réponse est notée
 function prefObserve(texte) { prefCharger(); PREF.ctx = prefCtx(texte); PREF.ctxAt = Date.now(); }
-// appelé à chaque 👍 (v = 1) ou 👎 (v = −1) sur une réponse
+// appelé à chaque réaction nette : positive (v = 1) ou négative (v = −1)
 // at : heure de la réponse notée ; une réponse ANTÉRIEURE au dernier message n est pas apprise (son contexte n est plus connu)
 function prefLearn(reponse, v, at) {
   prefCharger(); if (at && PREF.ctxAt && at < PREF.ctxAt) return null; const x = (PREF.ctx || prefCtx('')).concat(prefRep(reponse)); PREF.buf.push({ x, y: v > 0 ? 1 : 0 }); PREF.buf = PREF.buf.slice(-80); PREF.n++;
@@ -70,14 +70,14 @@ function prefStyle(ctx) {
 // ligne ajoutée à sa pensée (vide tant que le réseau n'a rien de net à dire)
 function prefPhrase(texte) {
   const s = prefStyle(prefCtx(texte)); if (!s || !s.effets.length) return '';
-  return 'Ce que ton réseau de préférences a appris de ses 👍 / 👎 (' + s.n + ' retours, appris sur cet appareil) : pour un message comme celui-ci, il réagit mieux à ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '. Suis cette forme, sauf si sa demande exige clairement autre chose. Cela ne change jamais le fond ni l\'exactitude.';
+  return 'Ce que ton réseau de préférences a appris de ses réactions (' + s.n + ' réactions nettes, sur cet appareil) : pour un message comme celui-ci, il réagit mieux à ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '. Suis cette forme, sauf si sa demande exige clairement autre chose. Cela ne change jamais le fond ni l\'exactitude.';
 }
 // état lisible (commande « préférences apprises »)
 function prefEtatTexte() {
   prefCharger(); const up = PREF.buf.filter((s) => s.y === 1).length;
-  if (PREF.n < PREF.min) return 'Réseau de préférences : ' + PREF.n + ' retour' + (PREF.n > 1 ? 's' : '') + ' sur ' + PREF.min + ' nécessaires avant qu\'il influence mes réponses. Note mes réponses avec 👍 ou 👎 pour qu\'il apprenne.';
+  if (PREF.n < PREF.min) return 'Réseau de préférences : ' + PREF.n + ' réaction' + (PREF.n > 1 ? 's' : '') + ' nette' + (PREF.n > 1 ? 's' : '') + ' sur ' + PREF.min + ' nécessaires avant qu\'il influence mes réponses. Il apprend en lisant comment tu réagis : merci, corrections, reformulations.';
   const s = prefStyle(PREF.ctx || prefCtx(''));
-  return 'Réseau de préférences : ' + PREF.n + ' retours (' + up + ' 👍 sur les ' + PREF.buf.length + ' derniers) ; 12 entrées, 6 neurones cachés, 1 sortie. ' + (s.effets.length ? 'Pour le dernier contexte, il préfère ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '.' : 'Aucune préférence de forme assez nette pour l\'instant (écart prédit ' + Math.round(100 * (s.max - s.min)) + ' points, seuil ' + Math.round(100 * s.seuil) + ').');
+  return 'Réseau de préférences : ' + PREF.n + ' réactions nettes (' + up + ' positives sur les ' + PREF.buf.length + ' dernières) ; 12 entrées, 6 neurones cachés, 1 sortie. ' + (s.effets.length ? 'Pour le dernier contexte, il préfère ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '.' : 'Aucune préférence de forme assez nette pour l\'instant (écart prédit ' + Math.round(100 * (s.max - s.min)) + ' points, seuil ' + Math.round(100 * s.seuil) + ').');
 }
 function prefOublier() { PREF.charge = true; prefInit(); PREF.ctx = null; try { localStorage.removeItem(PREF.cle); } catch (_) {} return 'Réseau de préférences remis à zéro.'; }
 
@@ -92,10 +92,10 @@ function corpsPhrase() {
 }
 
 /* ══ APPRENTISSAGE PAR RENFORCEMENT DES MÉTHODES ══ (bandit à bras multiples, borne supérieure de confiance UCB1)
-   Ses compétences cognitives étaient choisies seulement par mots-clés. Désormais chaque 👍 / 👎 récompense ou pénalise les méthodes
+   Ses compétences cognitives étaient choisies seulement par mots-clés. Désormais chaque réaction nette récompense ou pénalise les méthodes
    réellement employées pour la réponse notée, par domaine. Deux effets, sans jamais retirer une méthode choisie par mots-clés :
    - compétence ÉMERGENTE : une méthode qui a fait ses preuves avec cette personne dans ce domaine (au moins 12 retours, et un taux de
-     👍 meilleur que sans elle, à 99,9 % de confiance : ni le hasard ni une personne généreuse en 👍 ne suffisent)
+     réactions positives meilleur que sans elle, à 99,9 % de confiance : ni le hasard ni une personne généreuse en compliments ne suffisent)
      est ajoutée même si aucun mot-clé ne l'appelle ;
    - EXPLORATION : un message sur cinq, la méthode la moins essayée du domaine est mise à l'essai (c'est ainsi qu'elle en découvre).
    Tout est stocké dans son état de cerveau (b.rl), sur l'appareil. */
@@ -127,8 +127,8 @@ function rlFeedback(v, etat, at) {
 }
 function rlEtatTexte() {
   const b = brainState(), rl = b.rl || {}, L = Object.entries(rl).map(([c, s]) => { const [d, k] = c.split('|'); const sc2 = rlScore(s, 0, 0, (b.rlBase || {})[d]); return { d, k, n: sc2.n, up: s.up, borne: sc2.borne, borneNeg: sc2.borneNeg }; }).filter((x) => x.n > 0 && COMPS[x.k]);
-  if (!L.length) return 'Méthodes renforcées : aucune encore. Chaque 👍 ou 👎 récompense ou pénalise les méthodes que j\'ai employées.';
+  if (!L.length) return 'Méthodes renforcées : aucune encore. Chacune de tes réactions nettes récompense ou pénalise les méthodes que j\'ai employées.';
   const acq = L.filter((x) => x.n >= RL.minEssais && x.borne > 0).sort((a, b2) => b2.borne - a.borne), ev = L.filter((x) => x.n >= RL.minEssais && x.borneNeg > 0);
   const nomD = (d) => (typeof DOMAINS !== 'undefined' && DOMAINS[d] ? DOMAINS[d].n : 'conversation personnelle');
-  return 'Méthodes renforcées (' + L.reduce((a, x) => a + x.n, 0) + ' récompenses) : ' + (acq.length ? 'acquises — ' + acq.slice(0, 5).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d) + ' (' + x.up + '/' + x.n + ' 👍)').join(', ') : 'aucune acquise pour l\'instant (il faut au moins 12 retours et un taux de 👍 nettement meilleur que sans elle, à 99,9 % de confiance)') + (ev.length ? ' ; écartées de l\'essai — ' + ev.slice(0, 4).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d)).join(', ') : '') + '.';
+  return 'Méthodes renforcées (' + L.reduce((a, x) => a + x.n, 0) + ' récompenses) : ' + (acq.length ? 'acquises — ' + acq.slice(0, 5).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d) + ' (' + x.up + ' réactions positives sur ' + x.n + ')').join(', ') : 'aucune acquise pour l\'instant (il faut au moins 12 réactions et un taux de réactions positives nettement meilleur que sans elle, à 99,9 % de confiance)') + (ev.length ? ' ; écartées de l\'essai — ' + ev.slice(0, 4).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d)).join(', ') : '') + '.';
 }

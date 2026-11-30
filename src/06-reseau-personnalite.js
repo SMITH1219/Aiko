@@ -129,7 +129,6 @@ function addLog(who, text) {
   const p = document.createElement('p');
   p.className = who;
   p.textContent = WHO[who] + text;
-  if (who === 'ai' && text && text.length > 2) addFeedback(p, text);
   logEl.appendChild(p);
   while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
   logAlign(p);

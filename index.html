@@ -124,10 +124,6 @@
   form > button { flex: 0 0 42px; width: 42px; min-width: 42px !important; height: 42px; min-height: 42px !important; padding: 0; }
   #chat-input { min-width: 0; }
   #quick { margin-top: 8px; pointer-events: auto; }
-  #log .fb { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; pointer-events: auto; opacity: .55; }
-  #log .fb button { border: 0; background: none; font-size: 13px; padding: 2px 4px; cursor: pointer; filter: grayscale(.6); }
-  #log .fb.sent button:not(.on) { display: none; }
-  #log .fb button.on { filter: none; }
   #quick .chip { min-height: 32px; padding: 5px 11px; }
   #ptabs { display: flex; gap: 6px; margin-bottom: 8px; position: sticky; top: -1px; z-index: 2; padding: 4px 0 6px; background: inherit; }
   #ptabs .chip { flex: 1; text-align: center; }
@@ -2235,7 +2231,6 @@ function addLog(who, text) {
   const p = document.createElement('p');
   p.className = who;
   p.textContent = WHO[who] + text;
-  if (who === 'ai' && text && text.length > 2) addFeedback(p, text);
   logEl.appendChild(p);
   while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
   logAlign(p);
@@ -2648,7 +2643,7 @@ function renderMind() {
   if (!cats.length) sec('Profil', [], { empty: 'Elle ne sait encore rien de toi.' });
   for (const c of cats) sec(c, groups[c].reverse().map((x) => x).reverse());
   sec('À suivre (elle t\'en reparlera)', life.follow.filter((f) => !f.done).map((f) => ({ text: f.text + ' — ' + new Date(f.at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), del: () => { life.follow.splice(life.follow.indexOf(f), 1); } })), { empty: 'Aucun sujet à suivre.' });
-  sec('Tes goûts (tes 👍 / 👎)', (life.likes ? life.likes.s : []).slice().reverse().slice(0, 12).map((x) => ({ text: (x.v > 0 ? '👍 ' : '👎 ') + x.t + (x.g ? ' — gestes : ' + x.g : ''), del: () => { life.likes.s.splice(life.likes.s.indexOf(x), 1); } })), { empty: 'Réagis avec 👍 / 👎 sous ses réponses : elle s\'adapte.' });
+  sec('Tes goûts (lus dans tes réactions)', (life.likes ? life.likes.s : []).slice().reverse().slice(0, 12).map((x) => ({ text: (x.v > 0 ? '👍 ' : '👎 ') + x.t + (x.g ? ' — gestes : ' + x.g : ''), del: () => { life.likes.s.splice(life.likes.s.indexOf(x), 1); } })), { empty: 'Réagis avec 👍 / 👎 sous ses réponses : elle s\'adapte.' });
   sec('Tâches', life.tasks.map((t) => ({ text: t.text, done: t.done, check: () => { t.done = !t.done; }, edit: (v) => { t.text = v; }, del: () => { life.tasks.splice(life.tasks.indexOf(t), 1); } })));
   sec('Rappels à venir', life.reminders.filter((r) => !r.done).map((r) => ({ text: new Date(r.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' — ' + r.text, del: () => { r.done = true; } })));
   sec('Notes', life.notes.map((n) => ({ text: n.text, edit: (v) => { n.text = v; }, del: () => { life.notes.splice(life.notes.indexOf(n), 1); } })));
@@ -2672,28 +2667,10 @@ function openMind(open) { $('#mind').hidden = !open; if (open) { setPanel(false)
 let _lifeT = 0;
 function saveLife() { store.set('aiko.life', JSON.stringify(life)); clearTimeout(_lifeT); _lifeT = setTimeout(() => persist(), 1200); }   // tâches, rappels, notes, apprentissages : envoyés au compte à chaque changement
 
-/* ── Elle apprend tes goûts : 👍 / 👎 sous ses réponses. Les gestes joués avec la réponse gagnent ou perdent du poids
+/* ── Elle apprend tes goûts en lisant tes réactions (remerciement, correction, reformulation) : les gestes joués avec la réponse gagnent ou perdent ── */
    dans ses gestes spontanés, et ses réponses aimées / pas aimées guident son style. ── */
 const played = [];
-function addFeedback(p, text) {
-  const box = document.createElement('span'); box.className = 'fb';
-  const at = Date.now();
-  for (const [lab, v] of [['👍', 1], ['👎', -1]]) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-label', v > 0 ? 'J\'aime' : 'Je n\'aime pas');
-    b.onclick = (e) => {
-      e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = '1'; box.classList.add('sent'); b.classList.add('on');
-      const gs = [...new Set(played.filter((x) => x.at >= at - 3000 && x.at <= at + 25000).map((x) => x.n))].slice(0, 4);
-      for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
-      life.likes.s.push({ v, t: text.slice(0, 90), g: gs.join(', '), at: Date.now() }); life.likes.s = life.likes.s.slice(-30);
-      try { kaizenFeedback(v); } catch (_) {}
-      try { if (at >= CURIO.repAt - 2000) { CURIO.noteRepAt = Math.max(CURIO.noteRepAt, at); CURIO.noteV = v; } } catch (_) {}
-      try { rlFeedback(v, null, at); prefLearn(text, v, at); } catch (_) {}   // renforcement des méthodes employées, réseau de préférences (seulement si c est bien la réponse au dernier message)
-      saveLife(); showToast(v > 0 ? 'Aiko retient que tu aimes ça' : 'Aiko retient que tu n\'aimes pas ça');
-    };
-    box.appendChild(b);
-  }
-  p.appendChild(box);
-}
+// (les boutons 👍 / 👎 ont été retirés : elle apprend en lisant la réaction de la personne au message suivant, voir 09b-curiosite.js)
 const TOUCH_DOUX_BASE = ['cheveux:caresse', 'nuque:pose', 'avantbras:caresse', 'joue:pose', 'cou:caresse', 'ventre:caresse', 'taille:pose', 'cuisse:caresse', 'bras:caresse', 'front:pose', 'pied:caresse', 'aisselle:caresse'];   // en autonomie : seulement les touchers doux (jamais pincer ni frapper de son propre chef)
 let TOUCH_DOUX = null;   // en autonomie : TOUTES ses zones et TOUS les styles (doux ou non) ; ce qu'elle ressent la fait ensuite préférer ou éviter (pondération par le plaisir et la douleur appris)
 function touchDoux() { if (!TOUCH_DOUX) { TOUCH_DOUX = TOUCH_DOUX_BASE.slice(); if (typeof ZONES !== 'undefined') for (const z in ZONES) for (const st of ['caresse', 'pose', 'tapote', 'masse', 'gratte', 'frotte', 'chatouille', 'pince', 'tape']) { const k = z + ':' + st; if (!TOUCH_DOUX.includes(k)) TOUCH_DOUX.push(k); }
@@ -2883,7 +2860,7 @@ function brainObserve(text) {                 // appelé à chaque message tapé
   for (const k of ds) b.dom[k] = (b.dom[k] || 0) + 1;
   b.turns++; b.lastTurn = { dom: ds, at: Date.now() }; brainSave(b); return ds;
 }
-// Kaizen : chaque 👍 / 👎 est rattaché aux domaines et au moteur de la réponse ; un domaine qui déplaît change sa façon de répondre.
+// Kaizen : chaque réaction nette (lue au message suivant) est rattachée aux domaines et au moteur de la réponse ; un domaine qui déplaît change sa façon de répondre.
 function kaizenFeedback(v) {
   const b = brainState(), lt = b.lastTurn || {};
   for (const k of (lt.dom && lt.dom.length ? lt.dom : ['perso'])) { const s = b.sat[k] = b.sat[k] || { up: 0, down: 0 }; if (v > 0) s.up++; else s.down++; }
@@ -3104,10 +3081,10 @@ async function persist() {
 let pendingPhoto = null;     // Blob JPEG réduit, joint au prochain message
 
 /* ══ RÉSEAU DE PRÉFÉRENCES ══ Un vrai petit réseau de neurones, local à l'appareil (rien n'est envoyé).
-   Il apprend, à partir des 👍 / 👎, quelle FORME de réponse plaît à la personne selon le contexte :
+   Il apprend, à partir de ses réactions nettes (merci, correction, reformulation, lues au message suivant), quelle FORME de réponse plaît à la personne selon le contexte :
      entrées (12) : le message (longueur, question, sujet de travail, heure) et la réponse notée (longueur, liste, question finale,
                     émoji, chiffres, exclamations, paragraphes) ;
-     une couche cachée de 6 neurones (tanh), une sortie (sigmoïde) = probabilité d'un 👍.
+     une couche cachée de 6 neurones (tanh), une sortie (sigmoïde) = probabilité d'une réaction positive.
    Apprentissage : descente de gradient sur les 80 derniers retours (rejoués à chaque nouveau retour), régularisation L2.
    Prudence (les pouces sont un signal gratuit mais bruité, et il y en a peu) : la sortie part de 0,5, le réseau ne dit RIEN à sa pensée
    avant 12 retours, et seulement sur les effets plus grands que 2/√n (n = retours gardés, au plus 80) : sur des pouces tirés au hasard,
@@ -3155,7 +3132,7 @@ function prefEntrainer(epoques) {
 }
 // appelé à chaque message tapé : garde le contexte qui servira si la réponse est notée
 function prefObserve(texte) { prefCharger(); PREF.ctx = prefCtx(texte); PREF.ctxAt = Date.now(); }
-// appelé à chaque 👍 (v = 1) ou 👎 (v = −1) sur une réponse
+// appelé à chaque réaction nette : positive (v = 1) ou négative (v = −1)
 // at : heure de la réponse notée ; une réponse ANTÉRIEURE au dernier message n est pas apprise (son contexte n est plus connu)
 function prefLearn(reponse, v, at) {
   prefCharger(); if (at && PREF.ctxAt && at < PREF.ctxAt) return null; const x = (PREF.ctx || prefCtx('')).concat(prefRep(reponse)); PREF.buf.push({ x, y: v > 0 ? 1 : 0 }); PREF.buf = PREF.buf.slice(-80); PREF.n++;
@@ -3175,14 +3152,14 @@ function prefStyle(ctx) {
 // ligne ajoutée à sa pensée (vide tant que le réseau n'a rien de net à dire)
 function prefPhrase(texte) {
   const s = prefStyle(prefCtx(texte)); if (!s || !s.effets.length) return '';
-  return 'Ce que ton réseau de préférences a appris de ses 👍 / 👎 (' + s.n + ' retours, appris sur cet appareil) : pour un message comme celui-ci, il réagit mieux à ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '. Suis cette forme, sauf si sa demande exige clairement autre chose. Cela ne change jamais le fond ni l\'exactitude.';
+  return 'Ce que ton réseau de préférences a appris de ses réactions (' + s.n + ' réactions nettes, sur cet appareil) : pour un message comme celui-ci, il réagit mieux à ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '. Suis cette forme, sauf si sa demande exige clairement autre chose. Cela ne change jamais le fond ni l\'exactitude.';
 }
 // état lisible (commande « préférences apprises »)
 function prefEtatTexte() {
   prefCharger(); const up = PREF.buf.filter((s) => s.y === 1).length;
-  if (PREF.n < PREF.min) return 'Réseau de préférences : ' + PREF.n + ' retour' + (PREF.n > 1 ? 's' : '') + ' sur ' + PREF.min + ' nécessaires avant qu\'il influence mes réponses. Note mes réponses avec 👍 ou 👎 pour qu\'il apprenne.';
+  if (PREF.n < PREF.min) return 'Réseau de préférences : ' + PREF.n + ' réaction' + (PREF.n > 1 ? 's' : '') + ' nette' + (PREF.n > 1 ? 's' : '') + ' sur ' + PREF.min + ' nécessaires avant qu\'il influence mes réponses. Il apprend en lisant comment tu réagis : merci, corrections, reformulations.';
   const s = prefStyle(PREF.ctx || prefCtx(''));
-  return 'Réseau de préférences : ' + PREF.n + ' retours (' + up + ' 👍 sur les ' + PREF.buf.length + ' derniers) ; 12 entrées, 6 neurones cachés, 1 sortie. ' + (s.effets.length ? 'Pour le dernier contexte, il préfère ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '.' : 'Aucune préférence de forme assez nette pour l\'instant (écart prédit ' + Math.round(100 * (s.max - s.min)) + ' points, seuil ' + Math.round(100 * s.seuil) + ').');
+  return 'Réseau de préférences : ' + PREF.n + ' réactions nettes (' + up + ' positives sur les ' + PREF.buf.length + ' dernières) ; 12 entrées, 6 neurones cachés, 1 sortie. ' + (s.effets.length ? 'Pour le dernier contexte, il préfère ' + s.effets.map((e) => e[0] + ' (+' + Math.round(100 * e[1]) + ' points)').join(' ; ') + '.' : 'Aucune préférence de forme assez nette pour l\'instant (écart prédit ' + Math.round(100 * (s.max - s.min)) + ' points, seuil ' + Math.round(100 * s.seuil) + ').');
 }
 function prefOublier() { PREF.charge = true; prefInit(); PREF.ctx = null; try { localStorage.removeItem(PREF.cle); } catch (_) {} return 'Réseau de préférences remis à zéro.'; }
 
@@ -3197,10 +3174,10 @@ function corpsPhrase() {
 }
 
 /* ══ APPRENTISSAGE PAR RENFORCEMENT DES MÉTHODES ══ (bandit à bras multiples, borne supérieure de confiance UCB1)
-   Ses compétences cognitives étaient choisies seulement par mots-clés. Désormais chaque 👍 / 👎 récompense ou pénalise les méthodes
+   Ses compétences cognitives étaient choisies seulement par mots-clés. Désormais chaque réaction nette récompense ou pénalise les méthodes
    réellement employées pour la réponse notée, par domaine. Deux effets, sans jamais retirer une méthode choisie par mots-clés :
    - compétence ÉMERGENTE : une méthode qui a fait ses preuves avec cette personne dans ce domaine (au moins 12 retours, et un taux de
-     👍 meilleur que sans elle, à 99,9 % de confiance : ni le hasard ni une personne généreuse en 👍 ne suffisent)
+     réactions positives meilleur que sans elle, à 99,9 % de confiance : ni le hasard ni une personne généreuse en compliments ne suffisent)
      est ajoutée même si aucun mot-clé ne l'appelle ;
    - EXPLORATION : un message sur cinq, la méthode la moins essayée du domaine est mise à l'essai (c'est ainsi qu'elle en découvre).
    Tout est stocké dans son état de cerveau (b.rl), sur l'appareil. */
@@ -3232,10 +3209,10 @@ function rlFeedback(v, etat, at) {
 }
 function rlEtatTexte() {
   const b = brainState(), rl = b.rl || {}, L = Object.entries(rl).map(([c, s]) => { const [d, k] = c.split('|'); const sc2 = rlScore(s, 0, 0, (b.rlBase || {})[d]); return { d, k, n: sc2.n, up: s.up, borne: sc2.borne, borneNeg: sc2.borneNeg }; }).filter((x) => x.n > 0 && COMPS[x.k]);
-  if (!L.length) return 'Méthodes renforcées : aucune encore. Chaque 👍 ou 👎 récompense ou pénalise les méthodes que j\'ai employées.';
+  if (!L.length) return 'Méthodes renforcées : aucune encore. Chacune de tes réactions nettes récompense ou pénalise les méthodes que j\'ai employées.';
   const acq = L.filter((x) => x.n >= RL.minEssais && x.borne > 0).sort((a, b2) => b2.borne - a.borne), ev = L.filter((x) => x.n >= RL.minEssais && x.borneNeg > 0);
   const nomD = (d) => (typeof DOMAINS !== 'undefined' && DOMAINS[d] ? DOMAINS[d].n : 'conversation personnelle');
-  return 'Méthodes renforcées (' + L.reduce((a, x) => a + x.n, 0) + ' récompenses) : ' + (acq.length ? 'acquises — ' + acq.slice(0, 5).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d) + ' (' + x.up + '/' + x.n + ' 👍)').join(', ') : 'aucune acquise pour l\'instant (il faut au moins 12 retours et un taux de 👍 nettement meilleur que sans elle, à 99,9 % de confiance)') + (ev.length ? ' ; écartées de l\'essai — ' + ev.slice(0, 4).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d)).join(', ') : '') + '.';
+  return 'Méthodes renforcées (' + L.reduce((a, x) => a + x.n, 0) + ' récompenses) : ' + (acq.length ? 'acquises — ' + acq.slice(0, 5).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d) + ' (' + x.up + ' réactions positives sur ' + x.n + ')').join(', ') : 'aucune acquise pour l\'instant (il faut au moins 12 réactions et un taux de réactions positives nettement meilleur que sans elle, à 99,9 % de confiance)') + (ev.length ? ' ; écartées de l\'essai — ' + ev.slice(0, 4).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d)).join(', ') : '') + '.';
 }
 
 /* ══ CURIOSITÉ ══ Aiko se pose des questions et cherche seule les réponses.
@@ -3303,14 +3280,25 @@ function curioObserve(msg) {
   const [b, c] = curioEtat(), sig = curioSignal(msg, CURIO.derniereRep, CURIO.dernierUser), out = { sig, appris: false };
   if (CURIO.repAt) {
     if (CURIO.noteRepAt >= CURIO.repAt) { if (sig.v !== 0 && Math.abs(sig.v) === 1) { if (Math.sign(sig.v) === Math.sign(CURIO.noteV)) c.accord.ok++; else c.accord.ko++; } }   // déjà notée à la main : on mesure seulement l accord
-    else if (Math.abs(sig.v) === 1) { try { rlFeedback(sig.v, b, CURIO.repAt); } catch (_) {} try { if (prefLearn(CURIO.derniereRep, sig.v, CURIO.repAt) != null) out.appris = true; } catch (_) {} }   // seuls les signaux nets (merci, correction, reformulation) apprennent
+    else if (Math.abs(sig.v) === 1) { try { rlFeedback(sig.v, b, CURIO.repAt); } catch (_) {} try { if (prefLearn(CURIO.derniereRep, sig.v, CURIO.repAt) != null) out.appris = true; } catch (_) {} out.net = true; }   // seuls les signaux nets (merci, correction, reformulation) apprennent
+    CURIO.reaction = { type: sig.type, at: Date.now() };
   }
   if (c.partage && Date.now() - c.partage.at < 15 * 60000) { const s = c.src[c.partage.kind] = c.src[c.partage.kind] || { up: 0, down: 0 }; if (sig.v > 0) s.up++; else if (sig.v < 0) s.down++; c.partage = null; }   // réaction à une découverte partagée
   if (sig.type === 'correction' && CURIO.dernierUser) curioAjouter(c, CURIO.dernierUser + ' — ' + String(msg).slice(0, 160), 'verifier');
   else if (prefMots(msg) >= 4 && (/\?/.test(msg) || (typeof domainsOf === 'function' && domainsOf(msg).length)) && typeof savoirsFor === 'function') {
     const cou = (life.savoirs || []).length ? curioCouverture(msg) : 0; if (cou === 0) curioAjouter(c, msg, 'personne');
   }
-  brainSave(b); return out;
+  brainSave(b);
+  if (out.net) curioRetenir(sig.v);   // après la sauvegarde : ces fonctions relisent et réécrivent l état elles-mêmes
+  return out;
+}
+/* Ce que les anciens boutons 👍 / 👎 nourrissaient, nourri maintenant par sa lecture de la réaction : satisfaction par domaine
+   (kaizen) et gestes appréciés (ceux joués pendant la réponse). */
+function curioRetenir(v) {
+  try { kaizenFeedback(v); } catch (_) {}
+  try { const at = CURIO.repAt, gs = typeof played !== 'undefined' ? [...new Set(played.filter((x) => x.at >= at - 25000 && x.at <= at + 3000).map((x) => x.n))].slice(0, 4) : [];
+    for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
+    life.likes.s.push({ v, t: CURIO.derniereRep.slice(0, 90), g: gs.join(', '), at: Date.now(), lu: 1 }); life.likes.s = life.likes.s.slice(-30); if (typeof saveLife === 'function') saveLife(); } catch (_) {}
 }
 // couverture : un savoir partage-t-il un mot significatif avec le message ?
 function curioCouverture(msg) { const Q = curioJetons(msg); let m = 0; for (const k of life.savoirs) { const D = curioJetons(k.s + ' ' + k.f); let n = 0; for (const w of Q) if (D.has(w)) n++; m = Math.max(m, n); } return m; }
@@ -3355,18 +3343,20 @@ async function curioEtudier(quiet) {
 // relance partagée : on retient le type pour récompenser la curiosité selon la réaction suivante
 function curioPartage(f) { if (!f || !f.curio) return; const [b, c] = curioEtat(); c.partage = { kind: f.curio, at: Date.now() }; brainSave(b); }
 // pour sa pensée
+const CURIO_LECTURE = { correction: 'il vient de te corriger : si c est justifié, reconnais-le simplement, sans te défendre à tout prix ; sinon, explique calmement pourquoi tu maintiens', reformulation: 'il repose sa question autrement : ta réponse précédente était à côté ou pas claire ; réponds plus directement, autrement', merci: 'ta réponse précédente lui a plu : garde cette façon de faire', suite: 'il veut aller plus loin sur ce que tu as dit : approfondis' };
 function curioPhrase() {
+  const r = CURIO.reaction && Date.now() - CURIO.reaction.at < 120000 ? CURIO_LECTURE[CURIO.reaction.type] : '', lec = r ? 'Ce que tu lis dans sa réaction : ' + r + '. ' : '';
   const [, c] = curioEtat(), top = c.q.slice().sort((a, b2) => curioScore(c, b2, Date.now()) - curioScore(c, a, Date.now())).slice(0, 3);
-  return 'Ta curiosité : quand tu ne sais pas, dis-le simplement ; tu chercheras toute seule ensuite et tu reviendras avec la réponse.' + (top.length ? ' Questions que tu te poses en ce moment : ' + top.map((x) => '« ' + x.q.slice(0, 90) + ' »').join(' ; ') + '. Tu peux en parler si ça vient naturellement.' : '');
+  return lec + 'Ta curiosité : quand tu ne sais pas, dis-le simplement ; tu chercheras toute seule ensuite et tu reviendras avec la réponse.' + (top.length ? ' Questions que tu te poses en ce moment : ' + top.map((x) => '« ' + x.q.slice(0, 90) + ' »').join(' ; ') + '. Tu peux en parler si ça vient naturellement.' : '');
 }
 function curioEtatTexte() {
   const [, c] = curioEtat(), now = Date.now(), top = c.q.slice().sort((a, b2) => curioScore(c, b2, now) - curioScore(c, a, now)).slice(0, 5), j = c.journal.slice(-5).reverse();
   const ty = { verifier: 'à vérifier', lacune: 'je ne savais pas', personne: 'tu en as parlé', suite: 'question suivante', fraicheur: 'à remettre à jour' };
-  const val = Object.keys(CURIO.poids).filter((k) => c.src[k]).map((k) => ty[k] + ' ' + c.src[k].up + '👍/' + c.src[k].down + '👎').join(', ');
+  const val = Object.keys(CURIO.poids).filter((k) => c.src[k]).map((k) => ty[k] + ' ' + ' +' + c.src[k].up + ' / −' + c.src[k].down).join(', ');
   return 'Ma curiosité : ' + c.q.length + ' question' + (c.q.length > 1 ? 's' : '') + ' en tête' + (top.length ? ' — ' + top.map((x) => '« ' + x.q.slice(0, 70) + ' » (' + ty[x.kind] + (x.n > 1 ? ', ×' + x.n : '') + ')').join(' ; ') : '') + '. '
     + (j.length ? 'Dernières recherches : ' + j.map((e) => (e.ok ? '✓ ' : '✗ ') + e.note).join(' ; ') + '. ' : 'Aucune recherche encore. ')
     + (val ? 'Ce qui t\'intéresse dans mes découvertes : ' + val + '. ' : '')
-    + (c.accord.ok + c.accord.ko ? 'Mon écoute de tes réactions est d\'accord avec tes 👍/👎 ' + c.accord.ok + ' fois sur ' + (c.accord.ok + c.accord.ko) + '.' : '');
+    + '';
 }
 
 /* ── Connecteurs de la personne (Google Agenda, Drive, Gmail, Notion, Base44…) : Aiko s'en sert pour répondre ──

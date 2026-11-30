@@ -74,7 +74,7 @@ function renderMind() {
   if (!cats.length) sec('Profil', [], { empty: 'Elle ne sait encore rien de toi.' });
   for (const c of cats) sec(c, groups[c].reverse().map((x) => x).reverse());
   sec('À suivre (elle t\'en reparlera)', life.follow.filter((f) => !f.done).map((f) => ({ text: f.text + ' — ' + new Date(f.at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), del: () => { life.follow.splice(life.follow.indexOf(f), 1); } })), { empty: 'Aucun sujet à suivre.' });
-  sec('Tes goûts (tes 👍 / 👎)', (life.likes ? life.likes.s : []).slice().reverse().slice(0, 12).map((x) => ({ text: (x.v > 0 ? '👍 ' : '👎 ') + x.t + (x.g ? ' — gestes : ' + x.g : ''), del: () => { life.likes.s.splice(life.likes.s.indexOf(x), 1); } })), { empty: 'Réagis avec 👍 / 👎 sous ses réponses : elle s\'adapte.' });
+  sec('Tes goûts (lus dans tes réactions)', (life.likes ? life.likes.s : []).slice().reverse().slice(0, 12).map((x) => ({ text: (x.v > 0 ? '👍 ' : '👎 ') + x.t + (x.g ? ' — gestes : ' + x.g : ''), del: () => { life.likes.s.splice(life.likes.s.indexOf(x), 1); } })), { empty: 'Réagis avec 👍 / 👎 sous ses réponses : elle s\'adapte.' });
   sec('Tâches', life.tasks.map((t) => ({ text: t.text, done: t.done, check: () => { t.done = !t.done; }, edit: (v) => { t.text = v; }, del: () => { life.tasks.splice(life.tasks.indexOf(t), 1); } })));
   sec('Rappels à venir', life.reminders.filter((r) => !r.done).map((r) => ({ text: new Date(r.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' — ' + r.text, del: () => { r.done = true; } })));
   sec('Notes', life.notes.map((n) => ({ text: n.text, edit: (v) => { n.text = v; }, del: () => { life.notes.splice(life.notes.indexOf(n), 1); } })));
@@ -98,28 +98,10 @@ function openMind(open) { $('#mind').hidden = !open; if (open) { setPanel(false)
 let _lifeT = 0;
 function saveLife() { store.set('aiko.life', JSON.stringify(life)); clearTimeout(_lifeT); _lifeT = setTimeout(() => persist(), 1200); }   // tâches, rappels, notes, apprentissages : envoyés au compte à chaque changement
 
-/* ── Elle apprend tes goûts : 👍 / 👎 sous ses réponses. Les gestes joués avec la réponse gagnent ou perdent du poids
+/* ── Elle apprend tes goûts en lisant tes réactions (remerciement, correction, reformulation) : les gestes joués avec la réponse gagnent ou perdent ── */
    dans ses gestes spontanés, et ses réponses aimées / pas aimées guident son style. ── */
 const played = [];
-function addFeedback(p, text) {
-  const box = document.createElement('span'); box.className = 'fb';
-  const at = Date.now();
-  for (const [lab, v] of [['👍', 1], ['👎', -1]]) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-label', v > 0 ? 'J\'aime' : 'Je n\'aime pas');
-    b.onclick = (e) => {
-      e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = '1'; box.classList.add('sent'); b.classList.add('on');
-      const gs = [...new Set(played.filter((x) => x.at >= at - 3000 && x.at <= at + 25000).map((x) => x.n))].slice(0, 4);
-      for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
-      life.likes.s.push({ v, t: text.slice(0, 90), g: gs.join(', '), at: Date.now() }); life.likes.s = life.likes.s.slice(-30);
-      try { kaizenFeedback(v); } catch (_) {}
-      try { if (at >= CURIO.repAt - 2000) { CURIO.noteRepAt = Math.max(CURIO.noteRepAt, at); CURIO.noteV = v; } } catch (_) {}
-      try { rlFeedback(v, null, at); prefLearn(text, v, at); } catch (_) {}   // renforcement des méthodes employées, réseau de préférences (seulement si c est bien la réponse au dernier message)
-      saveLife(); showToast(v > 0 ? 'Aiko retient que tu aimes ça' : 'Aiko retient que tu n\'aimes pas ça');
-    };
-    box.appendChild(b);
-  }
-  p.appendChild(box);
-}
+// (les boutons 👍 / 👎 ont été retirés : elle apprend en lisant la réaction de la personne au message suivant, voir 09b-curiosite.js)
 const TOUCH_DOUX_BASE = ['cheveux:caresse', 'nuque:pose', 'avantbras:caresse', 'joue:pose', 'cou:caresse', 'ventre:caresse', 'taille:pose', 'cuisse:caresse', 'bras:caresse', 'front:pose', 'pied:caresse', 'aisselle:caresse'];   // en autonomie : seulement les touchers doux (jamais pincer ni frapper de son propre chef)
 let TOUCH_DOUX = null;   // en autonomie : TOUTES ses zones et TOUS les styles (doux ou non) ; ce qu'elle ressent la fait ensuite préférer ou éviter (pondération par le plaisir et la douleur appris)
 function touchDoux() { if (!TOUCH_DOUX) { TOUCH_DOUX = TOUCH_DOUX_BASE.slice(); if (typeof ZONES !== 'undefined') for (const z in ZONES) for (const st of ['caresse', 'pose', 'tapote', 'masse', 'gratte', 'frotte', 'chatouille', 'pince', 'tape']) { const k = z + ':' + st; if (!TOUCH_DOUX.includes(k)) TOUCH_DOUX.push(k); }
@@ -309,7 +291,7 @@ function brainObserve(text) {                 // appelé à chaque message tapé
   for (const k of ds) b.dom[k] = (b.dom[k] || 0) + 1;
   b.turns++; b.lastTurn = { dom: ds, at: Date.now() }; brainSave(b); return ds;
 }
-// Kaizen : chaque 👍 / 👎 est rattaché aux domaines et au moteur de la réponse ; un domaine qui déplaît change sa façon de répondre.
+// Kaizen : chaque réaction nette (lue au message suivant) est rattachée aux domaines et au moteur de la réponse ; un domaine qui déplaît change sa façon de répondre.
 function kaizenFeedback(v) {
   const b = brainState(), lt = b.lastTurn || {};
   for (const k of (lt.dom && lt.dom.length ? lt.dom : ['perso'])) { const s = b.sat[k] = b.sat[k] || { up: 0, down: 0 }; if (v > 0) s.up++; else s.down++; }
