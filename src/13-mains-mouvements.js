@@ -534,9 +534,16 @@ function armIK(up, lo, hand, tgt, pole, w) {
   if (!up || !lo || !hand || w <= 0.001) return;
   up.getWorldPosition(_ik.s); lo.getWorldPosition(_ik.e); hand.getWorldPosition(_ik.h);
   const a = _ik.s.distanceTo(_ik.e), b = _ik.e.distanceTo(_ik.h);
-  _ik.n.copy(tgt).sub(_ik.s); const d = Math.max(0.05, Math.min(_ik.n.length(), a + b - 0.002)); _ik.n.normalize();
+  _ik.n.copy(tgt).sub(_ik.s); let dl = _ik.n.length(); const dmin = 0.52 * Math.min(a, b);
+  // Cible à moins de ~12 cm de l'épaule (une main ne peut pas y être) : la direction épaule→cible n'a plus de sens et changeait d'une image à l'autre —
+  // le bras entier basculait (mesuré : avant-bras retourné de 180° en une image pendant « mains sur les hanches »). On la ramène en douceur vers la direction actuelle du bras.
+  if (dl < dmin) { const t = dl / dmin; _ik.a.copy(_ik.e).sub(_ik.s).normalize(); _ik.n.multiplyScalar(t / dmin).addScaledVector(_ik.a, 1 - t); if (_ik.n.lengthSq() < 1e-8) _ik.n.copy(_ik.a); dl = dmin; }
+  const d = Math.max(0.05, Math.min(dl, a + b - 0.002)); _ik.n.normalize();
   const x = (a * a - b * b + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, a * a - x * x));
-  _ik.m.copy(pole).addScaledVector(_ik.n, -pole.dot(_ik.n)).normalize();
+  _ik.m.copy(pole).addScaledVector(_ik.n, -pole.dot(_ik.n)); { const pl = pole.length() || 1, lm = _ik.m.length() / pl;
+    if (lm < 0.35) { _ik.a.copy(_ik.e).sub(_ik.s); _ik.a.addScaledVector(_ik.n, -_ik.a.dot(_ik.n)); const la = _ik.a.length();   // repère du coude presque aligné avec le bras : on s'appuie sur la position actuelle du coude
+      if (la > 1e-4) _ik.m.addScaledVector(_ik.a, (0.35 - lm) * pl / la); } }
+  if (_ik.m.lengthSq() < 1e-10) _ik.m.set(0, -1, 0).addScaledVector(_ik.n, _ik.n.y); _ik.m.normalize();
   _ik.E.copy(_ik.s).addScaledVector(_ik.n, x).addScaledVector(_ik.m, hh);
   ikRotate(up, _ik.a.copy(_ik.e).sub(_ik.s), _ik.b.copy(_ik.E).sub(_ik.s), w);
   lo.getWorldPosition(_ik.e); hand.getWorldPosition(_ik.h);

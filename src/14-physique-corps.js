@@ -71,7 +71,9 @@ function libKey(keys, t, side, osc, gt, blend) {
   let k = 0; while (k + 1 < keys.length && keys[k + 1][0] <= t) k++;
   const A = keys[k], B = keys[k + 1] || A;
   let f = B === A ? 0 : (t - A[0]) / (B[0] - A[0]); f = Math.max(0, Math.min(1, f)); f = f * f * (3 - 2 * f);
-  if (blend && B !== A && A[1] !== B[1] && A[1] !== 'fl' && B[1] !== 'fl') {          // changement d'ancre (table → bouche) : on fond les deux points, sans saut
+  if (B !== A && A[1] !== B[1] && A[1] !== 'fl' && B[1] !== 'fl') {          // changement d'ancre (épaule → hanche, table → bouche) : on fond TOUJOURS les deux points.
+    // Avant, sans l'option « blend », le décalage de B était appliqué à l'ancre de A puis la cible sautait d'un coup sur l'ancre de B :
+    // la main visait un point collé à l'épaule, puis se téléportait (mesuré : avant-bras retourné de 178° en une image à 1,62 s dans « mains sur les hanches »).
     const pt = (K, v) => v.copy(_bf.anc[K[1]] || _bf.anc.sh).addScaledVector(_bf.X, K[2][0] * side).addScaledVector(_bf.Y, K[2][1]).addScaledVector(_bf.Z, K[2][2]);
     pt(A, _bl1); pt(B, _bl2); _bf.tg.lerpVectors(_bl1, _bl2, f);
     if (osc) _bf.tg.addScaledVector([_bf.X, _bf.Y, _bf.Z][osc[0]], osc[1] * Math.sin(gt * osc[2]));
