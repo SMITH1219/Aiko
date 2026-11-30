@@ -238,7 +238,7 @@ function anatConstruire() {
     ligament: mat(0xf2e3d0, { transparent: true, opacity: 0.5, depthWrite: false }), ligPlein: mat(0xe6d3bd, { roughness: 0.7 }), vessie: mat(0xe8b4a0, { transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.5 }), uretere: mat(0xe8d6a0, { roughness: 0.6 })
   };
   CM.serosa = mat(0xf3d6d2, { transparent: true, opacity: 0.35, depthWrite: false, roughness: 0.25 }); CM.endometre = mat(0xb5525a, { roughness: 0.4 }); CM.lisseU = mat(0xd98f86, { transparent: true, opacity: 0.8 }); CM.ganglion = mat(0x9fcf7a, { roughness: 0.6 });
-  const vx = (nom, pts, r, m, cat, type) => add(nom, anatTube(anatCourbe(pts), typeof r === 'function' ? r : () => r, Math.max(12, pts.length * 10), 8), m, { type: type || 'champ', cat, commande: 'passif' });
+  const vx = (nom, pts, r, m, cat, type) => add(nom, anatTube(anatCourbe(pts), typeof r === 'function' ? r : () => r, Math.max(12, pts.length * 10), 8), m, { type: type || 'champ', cat, commande: 'passif', rayon: +(typeof r === 'function' ? r(0) : r).toFixed(2) });
   const decal = (pts, d) => pts.map((p) => [p[0] + d[0], p[1] + d[1], p[2] + d[2]]);
   const AV = (nom, pts, r, d, type) => { vx('ARTERE_' + nom, pts, r, CM.artere, 'vaisseau', type); vx('VEINE_' + nom, decal(pts, d || [0, 0, -3]), r * 1.25, CM.veine, 'vaisseau', type); };
   // Uretères et vessie (vessie peu remplie, aplatie sous l utérus) [R]
@@ -324,9 +324,11 @@ function anatConstruire() {
   // Artère ombilicale (tronc antérieur de l iliaque interne) → artère vésicale supérieure (partie perméable) vers le dôme vésical ;
   // au-delà, ligament ombilical médial (fibreux, partie oblitérée) [R]
   for (const s of [1, -1]) { const S = s > 0 ? 'G' : 'D';
-    AV('OMBILICALE_' + S, [[s * 63, 302, -123], [s * 72, 290, -95], [s * 74, 278, -60], [s * 64, 285, -15], [s * 56, 295, 10]], 1.5, [s * 2, -2.5, 0], 'fixe');
+    // artères seules : chez l adulte, aucune veine ne suit l artère ombilicale (la veine ombilicale devient le ligament rond du foie) ;
+    // le sang du dôme vésical rejoint le plexus veineux vésical [R]
+    vx('ARTERE_OMBILICALE_' + S, [[s * 63, 302, -123], [s * 72, 290, -95], [s * 74, 278, -60], [s * 64, 285, -15], [s * 56, 295, 10]], 1.5, CM.artere, 'vaisseau', 'fixe');
     vx('LIG_OMBILICAL_MEDIAL_' + S, [[s * 56, 295, 10], [s * 46, 310, 40], [s * 38, 325, 66]], 1.3, CM.ligPlein, 'ligament', 'fixe');
-    AV('VESICALE_SUPERIEURE_' + S, [[s * 60, 289, -5], [s * 44, 284, 4], [s * 29, 279, 8]], 1.0, [0, -2, 1.5], 'fixe'); }
+    vx('ARTERE_VESICALE_SUPERIEURE_' + S, [[s * 60, 289, -5], [s * 44, 284, 4], [s * 29, 279, 8]], 1.0, CM.artere, 'vaisseau', 'fixe'); }
   // Plexus veineux vésical [R] : autour du col vésical et de l urètre proximal (chez la femme), drainé par les veines vésicales
   // inférieures vers la veine iliaque interne. Simplifié : arcs antérieurs et latéraux seulement (en arrière se trouve la paroi
   // vaginale antérieure, exclue) ; les communications avec le plexus vaginal ne sont pas tracées.
@@ -695,6 +697,61 @@ function anatCorpsTransparent(on) {
     mt.needsUpdate = true;
   });
 }
+/* ══ REGISTRE DES VAISSEAUX ET DES NERFS ══ Pour chaque vaisseau ou nerf construit : origine, destination, territoire, fonction, calibre
+   (diamètre du modèle, échelle ×1,3 [A]), structure parente et raccord vérifié (début ou fin du tube). Existence et connexions [R] ;
+   trajets simplifiés [D]. Les veines suivent leur artère homonyme et se drainent dans la veine parente. Rien ici n est inventé : une
+   structure sans parent construit le dit (« non construit »). */
+const ANAT_RESEAU_A = [   // [radical, parent (radical) ou null, origine, territoire] — artères ; veine homonyme générée
+  ['ILIAQUE_INTERNE_', null, 'artère iliaque commune (non construite)', 'viscères pelviens, périnée, région fessière'],
+  ['PUDENDALE_INTERNE_', 'ILIAQUE_INTERNE_', 'tronc antérieur de l iliaque interne', 'périnée, canal anal, sphincter externe'],
+  ['RECTALE_INFERIEURE_', 'PUDENDALE_INTERNE_', 'pudendale interne, dans le canal pudendal', 'sphincters, canal anal, fosse ischio-anale'],
+  ['PERINEALE_', 'PUDENDALE_INTERNE_', 'pudendale interne', 'muscles transverses superficiels, corps périnéal'],
+  ['RECTALE_MOYENNE_', 'ILIAQUE_INTERNE_', 'tronc antérieur de l iliaque interne (inconstante)', 'musculeuse du bas rectum'],
+  ['UTERINE_', 'ILIAQUE_INTERNE_', 'tronc antérieur de l iliaque interne', 'utérus, trompe (anastomose avec l ovarienne)'],
+  ['OVARIENNE_', null, 'aorte abdominale (non construite)', 'ovaire, trompe'],
+  ['OMBILICALE_', 'ILIAQUE_INTERNE_', 'tronc antérieur de l iliaque interne', 'partie perméable, donne la vésicale supérieure'],
+  ['VESICALE_SUPERIEURE_', 'OMBILICALE_', 'partie perméable de l artère ombilicale', 'dôme vésical, uretère terminal'],
+  ['RECTALE_SUPERIEURE', null, 'artère mésentérique inférieure (non construite)', 'rectum supérieur et moyen, muqueuse jusqu à la ligne pectinée'],
+  ['RECTALE_SUPERIEURE_BRANCHE_', 'RECTALE_SUPERIEURE', 'bifurcation de la rectale supérieure', 'faces latérales du rectum']];
+const ANAT_RESEAU_N = [   // [motif, parent (avec {S}) ou null, raccord, origine, destination, territoire, fonction]
+  [/^PLEXUS_VEINEUX_(VESICAL_COL|VESICAL_LATERAL|URETRAL)$/, null, '', 'réseau veineux', 'veines vésicales inférieures', 'col vésical, urètre proximal', 'drainage veineux'],
+  [/^PLEXUS_VEINEUX_VESICAL_(LIAISON|URETRAL)_/, 'PLEXUS_VEINEUX_VESICAL_COL', 'debut', 'plexus veineux vésical', 'plexus veineux vésical', 'col vésical, urètre proximal', 'drainage veineux (anastomoses du plexus)'],
+  [/^VEINE_VESICALE_INFERIEURE_/, 'VEINE_ILIAQUE_INTERNE_{S}', 'fin', 'plexus veineux vésical', 'veine iliaque interne', 'vessie (base), urètre proximal', 'drainage veineux'],
+  [/^RACINE_S(\d)_PUDENDAL_/, 'NERF_PUDENDAL_{S}', 'fin', 'trou sacré antérieur (plexus sacré non construit)', 'nerf pudendal', 'périnée', 'somatique : moteur et sensitif'],
+  [/^NERF_PUDENDAL_/, null, '', 'racines S2–S4', 'nerfs rectal inférieur et périnéal', 'sphincter externe, muscles du périnée, peau périanale', 'somatique : commande volontaire du sphincter externe, sensibilité'],
+  [/^NERF_RECTAL_INFERIEUR_/, 'NERF_PUDENDAL_{S}', 'debut', 'nerf pudendal (canal pudendal)', 'sphincter externe, canal anal sous la ligne pectinée', 'sphincter externe, peau périanale', 'somatique : moteur du sphincter externe, sensibilité anale'],
+  [/^NERF_PERINEAL_/, 'NERF_PUDENDAL_{S}', 'debut', 'nerf pudendal', 'muscles du périnée', 'transverses superficiels, corps périnéal, sphincter externe (part)', 'somatique : moteur et sensitif'],
+  [/^NERF_SPLANCHNIQUE_PELVIEN_S(\d)_/, 'PLEXUS_HYPOGASTRIQUE_INFERIEUR_{S}', 'fin', 'racine sacrée antérieure', 'plexus hypogastrique inférieur', 'rectum, vessie, utérus', 'parasympathique : contraction rectale, relâchement du sphincter interne ; afférences viscérales'],
+  [/^NERF_HYPOGASTRIQUE_/, 'PLEXUS_HYPOGASTRIQUE_SUPERIEUR', 'debut', 'plexus hypogastrique supérieur', 'plexus hypogastrique inférieur', 'viscères pelviens', 'sympathique : tonus du sphincter interne, inhibition de la motricité rectale'],
+  [/^PLEXUS_HYPOGASTRIQUE_INFERIEUR_/, null, '', 'nerfs hypogastriques et splanchniques pelviens', 'branches viscérales', 'rectum, vessie, utérus', 'mixte sympathique et parasympathique, afférences viscérales'],
+  [/^PLEXUS_BRANCHE_(RECTALE|UTERINE|VESICALE)_/, 'PLEXUS_HYPOGASTRIQUE_INFERIEUR_{S}', 'debut', 'plexus hypogastrique inférieur', 'organe cible', 'rectum, utérus ou vessie', 'autonome : commande du muscle lisse et afférences'],
+  [/^NERF_DU_RELEVEUR_/, null, '', 'branches directes S3–S4 (plexus sacré non construit)', 'releveur de l anus', 'pubococcygien, iléococcygien, puborectal (part)', 'somatique : moteur'],
+  [/^PLEXUS_HYPOGASTRIQUE_SUPERIEUR$/, null, '', 'plexus aortique, nerfs splanchniques lombaires (non construits)', 'nerfs hypogastriques', 'viscères pelviens', 'sympathique']];
+function anatReseau() {
+  const G = ANAT.groupe, out = [], nonDecrits = [], ruptures = [];
+  const centre = (o, fin) => { const A = o.geometry.attributes.position.array, n = A.length / 3, k0 = fin ? n - 9 : 0, c = new THREE.Vector3(); for (let q = 0; q < 8; q++) c.add(new THREE.Vector3(A[3 * (k0 + q)], A[3 * (k0 + q) + 1], A[3 * (k0 + q) + 2])); return c.multiplyScalar(ANAT_MM / 8); };
+  const distMaillage = (p, o) => { const A = o.geometry.attributes.position.array; let m = 1e9; for (let k = 0; k < A.length; k += 3) m = Math.min(m, (A[k] * ANAT_MM - p.x) ** 2 + (A[k + 1] * ANAT_MM - p.y) ** 2 + (A[k + 2] * ANAT_MM - p.z) ** 2); return Math.sqrt(m); };
+  G.children.forEach((o) => {
+    const m = o.userData.anat; if (!m || (m.cat !== 'vaisseau' && m.cat !== 'nerf')) return;
+    const S = /_([GD])$/.exec(o.name)?.[1] || '', mA = /^(ARTERE|VEINE)_(.+?)$/.exec(o.name); let e = null;
+    if (mA) { const rad = mA[2]; const a = ANAT_RESEAU_A.slice().reverse().find((x) => rad === x[0] || (x[0].endsWith('_') && rad === x[0] + S)); if (a) { const art = mA[1] === 'ARTERE';
+      e = { parent: a[1] ? (art ? 'ARTERE_' : 'VEINE_') + a[1] + (a[1].endsWith('_') ? S : '') : null, raccord: 'debut', origine: art ? a[2] : 'territoire drainé', destination: art ? 'territoire' : a[1] ? 'veine ' + a[1].toLowerCase().replace(/_$/, '').replace(/_/g, ' ') : a[2].replace('artère', 'veine').replace('aorte abdominale', S === 'G' ? 'veine rénale gauche' : S === 'D' ? 'veine cave inférieure' : 'veine').replace('mésentérique inférieure', 'mésentérique inférieure → système porte'), territoire: a[3], fonction: art ? 'apport artériel' : 'drainage veineux' }; } }
+    if (!e) { const n = ANAT_RESEAU_N.find((x) => x[0].test(o.name)); if (n) e = { parent: n[1] ? n[1].replace('{S}', S) : null, raccord: n[2], origine: n[3], destination: n[4], territoire: n[5], fonction: n[6] }; }
+    if (!e) { nonDecrits.push(o.name); return; }
+    e.nom = o.name; e.type = m.cat === 'nerf' ? (/PLEXUS/.test(o.name) ? 'plexus' : 'nerf') : /^ARTERE/.test(o.name) ? 'artère' : 'veine'; e.diametre_mm = m.rayon ? +(2 * m.rayon).toFixed(1) : null; e.certitude = 'existence et connexions [R], trajet simplifié [D]';
+    if (e.parent) { const po = G.getObjectByName(e.parent); if (!po) { e.raccord_mm = null; ruptures.push(o.name + ' → ' + e.parent + ' (parent absent)'); }
+      else { e.raccord_mm = +Math.max(0, distMaillage(centre(o, e.raccord === 'fin'), po) - (m.rayon || 0)).toFixed(1); if (e.raccord_mm > 3) ruptures.push(o.name + ' → ' + e.parent + ' (' + e.raccord_mm + ' mm)'); } }
+    out.push(e);
+  });
+  return { entrees: out, nonDecrits, ruptures };
+}
+// état physiologique courant (lecture seule) : ce que le moteur calcule réellement, rien d autre
+function anatEtat() {
+  const e = ANAT.etat, P = ANAT_P, v = e.vol;
+  return { actif: ANAT.actif, commande: ANAT.commande, plancher: +e.plancher.toFixed(2), sphincter_externe: +e.eas.toFixed(2), sphincter_interne_tonus: +e.ias.toFixed(2), volume_ml: +v.toFixed(0),
+    sensation: v >= P.mtv ? 'volume maximal toléré' : v >= P.envie ? 'envie constante' : v >= P.sens1 ? 'première sensation' : 'aucune', angle_anorectal: ANAT.R ? +anatAngle(e.plancher, null, v).toFixed(0) : null,
+    reflexes: [ANAT.rair && 'recto-anal inhibiteur', ANAT.racr && 'recto-anal contractile', ANAT.toux && 'toux'].filter(Boolean) };
+}
 // mode : '' (anatomique) | 'coupe' | 'off' | 'diagnostic' | 'animation' | 'stop' | 'contraction' | 'relachement' | 'repos' | 'rectum <mL>' | 'test'
 function anatomie(mode) {
   if (!vrm) return 'Le corps n est pas encore chargé.';
@@ -705,6 +762,8 @@ function anatomie(mode) {
   const ouvrir = () => { if (!ANAT.actif) { ANAT.actif = true; ANAT.groupe.visible = true; anatCorpsTransparent(true); ANAT.sale = true; } };
   const mp = /^(?:param(?:etre)?|réglage|reglage)\s+(\w+)(?:\s+(-?\d+(?:[.,]\d+)?))?$/.exec(mode); if (mp) return anatParametre(mp[1], mp[2] != null ? parseFloat(mp[2].replace(',', '.')) : null);
   if (mode === 'lumiere' || mode === 'lumière') { ouvrir(); ANAT_P.lumiere = ANAT_P.lumiere > 0 ? 0 : 0.9; anatLumiere(ANAT_P.lumiere); return ANAT_P.lumiere ? 'Éclairage d inspection allumé.' : 'Éclairage d inspection éteint.'; }
+  if (mode === 'etat' || mode === 'état') { const s = anatEtat(); return 'État pelvien' + (s.actif ? '' : ' (dynamique à l arrêt : mode anatomie fermé)') + ' : commande ' + s.commande + ' ; plancher ' + s.plancher + ' (−1 relâché, 0 repos, 1 contracté) ; sphincter externe ' + Math.round(100 * s.sphincter_externe) + ' % ; sphincter interne ' + Math.round(100 * s.sphincter_interne_tonus) + ' % du tonus de repos ; ampoule +' + s.volume_ml + ' mL (' + s.sensation + ') ; angle anorectal ' + s.angle_anorectal + '° ; réflexes en cours : ' + (s.reflexes.join(', ') || 'aucun') + '.'; }
+  if (mode === 'reseau' || mode === 'réseau') { const r = anatReseau(), n = (t) => r.entrees.filter((e) => e.type === t).length; return 'Réseau : ' + n('artère') + ' artères, ' + n('veine') + ' veines, ' + n('nerf') + ' nerfs, ' + n('plexus') + ' plexus ; ' + r.nonDecrits.length + ' non décrits ; raccords rompus : ' + (r.ruptures.join(', ') || 'aucun') + '.'; }
   if (mode === 'test') { const r = anatValider(); return 'Validation anatomique : ' + r.reussis + '/' + r.total + ' réussis' + (r.echecs.length ? ' ; à vérifier : ' + r.echecs.join(', ') : '') + '.'; }
   if (mode === 'diagnostic') { ouvrir(); ANAT.diag = !ANAT.diag; anatMateriaux(); anatSauver(); return ANAT.diag ? 'Mode diagnostic : couleur = mobilité (bleu = attache fixe, rouge = mobile).' : 'Mode diagnostic fermé.'; }
   if (mode === 'animation') { ouvrir(); ANAT.anim = true; ANAT.tAnim = 0; anatSauver(); return 'Animation : repos, contraction, repos, relâchement, en boucle.'; }
@@ -874,6 +933,8 @@ function anatValider() {
       const vi = ax('VEINE_VESICALE_INFERIEURE_G'), raccord = dMin([vi[vi.length - 1]], ax('VEINE_ILIAQUE_INTERNE_G'));
       ok('plexus veineux vésical et veines vésicales inférieures', !dV && !dU && dSph > 7.2 && jU > 0.5 && jUt > 0.5 && raccord < 4, 'vessie ' + dV + ', utérus ' + dU + ' sommets ; écart au sphincter urétral ' + (dSph - 6.2).toFixed(1) + ' mm ; jeu avec l uretère ' + jU.toFixed(1) + ' mm, avec les vaisseaux utérins ' + jUt.toFixed(1) + ' mm ; raccord à la veine iliaque interne ' + raccord.toFixed(1) + ' mm'); }
     ok('artères ombilicale et vésicale supérieure : raccords et trajet', dMin([om[0]], ii) < 4 && dMin([ve[0]], om) < 4 && surf > 0.95 && surf < 1.15 && ov > 1.15, 'départ ombilicale à ' + dMin([om[0]], ii).toFixed(1) + ' mm de l iliaque interne, vésicale à ' + dMin([ve[0]], om).toFixed(1) + ' mm de l ombilicale, arrivée sur la vessie (rayon relatif ' + surf.toFixed(2) + '), ovaire évité (' + ov.toFixed(2) + ')'); }
+  { etat(0, 0, 1, 0); const r = anatReseau(), n = (t) => r.entrees.filter((e) => e.type === t).length, sansCal = r.entrees.filter((e) => e.type !== 'plexus' && !e.diametre_mm).length;
+    ok('registre vaisseaux et nerfs : chaque structure décrite, raccords continus', !r.nonDecrits.length && !r.ruptures.length && !sansCal, n('artère') + ' artères, ' + n('veine') + ' veines, ' + n('nerf') + ' nerfs, ' + n('plexus') + ' plexus ; non décrits ' + (r.nonDecrits.join(', ') || '0') + ' ; sans calibre ' + sansCal + ' ; raccords rompus (> 3 mm) : ' + (r.ruptures.join(', ') || 'aucun')); }
   for (let c = 0; c < 20; c++) { etat(1, 1, 0.6, 200); etat(-1, 0, 1, 50); }
   etat(0, 0, 1, 0); let d1 = 0; G.traverse((o) => { if (o.isMesh && o.userData.anat && o.userData.anat.repos) d1 = Math.max(d1, maxDepl(o)); });
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
@@ -896,7 +957,7 @@ function anatTestPosture() {
   const mesure = () => { ANAT.postureOff = true; anatDeformer(st); const a = peau().distanceTo(basEAS()); ANAT.postureOff = false; anatDeformer(st); const b = peau().distanceTo(basEAS());
     let inter = 0; for (const nm of ['PUBORECTAL', 'ILEOCOCCYGIEN_G', 'ILEOCOCCYGIEN_D']) { const A = G.getObjectByName(nm).geometry.attributes.position.array; for (let k = 0; k < A.length; k += 9) if (anatDansRectum(new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM)).dedans) inter++; } return [a, b, inter]; };
   const [r0a, r0b] = mesure(), out = { reference: { sans_suivi_mm: +r0a.toFixed(1), avec_suivi_mm: +r0b.toFixed(1) } };
-  const poses = { assise: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-1.5, 0, 0], [-1.5, 0, 0]], accroupie: [[0.3, 0, 0], [0.4, 0, 0], [0.2, 0, 0], [-2.0, 0, 0.2], [-2.0, 0, -0.2]], torsion_tronc: [[0, 0.3, 0.1], [0.2, 0.5, 0], [0.1, 0.4, 0.2], [0, 0, 0], [0, 0, 0]], penchee_avant: [[0.6, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.6, 0, 0], [-0.6, 0, 0]] };
+  const poses = { flexion_tronc: [[0.25, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.35, 0, 0], [-0.35, 0, 0]], marche: [[0, 0.06, 0.04], [0, -0.05, 0], [0, -0.04, 0], [-0.45, 0, 0], [0.3, 0, 0]], course: [[0.15, 0.1, 0.05], [0.15, -0.1, 0], [0.1, -0.08, 0], [-1.1, 0, 0.05], [0.55, 0, -0.05]], saut: [[0.2, 0, 0], [0.3, 0, 0], [0.2, 0, 0], [-1.0, 0, 0.1], [-1.0, 0, -0.1]], danse: [[0.05, 0.35, 0.2], [0, -0.2, -0.15], [0, -0.15, -0.1], [-0.6, 0, 0.3], [0.2, 0, -0.2]], assise: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-1.5, 0, 0], [-1.5, 0, 0]], accroupie: [[0.3, 0, 0], [0.4, 0, 0], [0.2, 0, 0], [-2.0, 0, 0.2], [-2.0, 0, -0.2]], torsion_tronc: [[0, 0.3, 0.1], [0.2, 0.5, 0], [0.1, 0.4, 0.2], [0, 0, 0], [0, 0, 0]], penchee_avant: [[0.6, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.6, 0, 0], [-0.6, 0, 0]] };
   for (const [nom, rots] of Object.entries(poses)) {
     os.forEach((b, i) => { if (!b) return; b.quaternion.copy(q0[i]); b.rotateX(rots[i][0]); b.rotateY(rots[i][1]); b.rotateZ(rots[i][2]); });
     vrm.scene.updateMatrixWorld(true); const em = anatEcartMatrice(); let nan = 0; G.traverse((o) => { if (o.isMesh && !o.geometry.attributes.position.array.every(isFinite)) nan++; });
