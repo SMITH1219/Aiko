@@ -467,7 +467,7 @@ function anatConstruire() {
    La lumière du canal anal n est jamais déformée (rayon intérieur des anneaux fixe) : le canal et la marge restent hors module. */
 const ANAT_P = { czC: 0.17, czR: 0.15, lyC: 0, lyR: 0, sE: 0.10, sI: 0.10, echelle: 1.3, zPub: 44, tauMonte: 0.25, tauDescend: 0.4, tauIas: 1.5, tauVol: 1.0,
   araRepos: null, araC: 70, araR: 120, tenue: 13, fatigue: 20, sens1: 37, envie: 66, mtv: 144, volMax: 300, iasBrusque: 40 / 77, iasConstant: 65 / 77,
-  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1, respAmp: 0.06, effortK: 0.25,
+  racrAmp: 0.4, racrDur: 2.0, touxLatence: 0.615, touxDur: 0.5, relachementAnal: 0.14, pRepos: 67, pSerrage: 77, partIAS: 0.77, pRmax: 70, pRv0: 47.4, sympathique: 1, nPudendal: 1, nReleveur: 1, nEnterique: 1, respAmp: 0.06, effortK: 0.25,
   rayon200: 26.6, volRond: 100, descente: 24.6, wrR: 0.34, wrC: 0.40, wCoccygien: 0.25 };   // wCoccygien [E] : muscle tendu entre épine et coccyx (deux attaches fixes) ; réduit le froissement de contraction de 5,4° à 3,3°   // wrC [E] : choisi pour l angle de 70° ; aucun réglage n atteint aussi -17 % au hiatus (bassin stylisé, hiatus 152 mm au lieu de ~66)
 /* PRESSIONS (mmHg), modèle réduit, calculées à partir de l état simulé (jamais imposées) :
    - pression anale = pRepos × (partIAS × ias + (1 − partIAS) × a) + pSerrage × eas, où a = part non sphinctérienne interne
@@ -562,24 +562,25 @@ function anatSections() {
     const a = Math.hypot(...u), b = Math.hypot(...v); S.push({ c, u: u.map((q) => q / a), v: v.map((q) => q / b), a, b, t: i / m.nL }); }
   return S;
 }
-function anatContact(geoms) {
-  const S = anatSections(), s = 1 / ANAT_MM; let n = 0;
+// passe > 0 : seuls les sommets déplacés par le lissage précédent sont revérifiés (les autres n ont pas bougé depuis leur contrôle)
+function anatContact(geoms, S, passe) {
+  const s = 1 / ANAT_MM; let n = 0, px = 0, py = 0, pz = 0;
+  const dS = (i) => { const c = S[i].c, dx = px - c[0], dy = py - c[1], dz = pz - c[2]; return dx * dx + dy * dy + dz * dz; };
   for (const o of geoms) {
-    const m = o.userData.anat, A = o.geometry.attributes.position.array;
+    const m = o.userData.anat, A = o.geometry.attributes.position.array, zone = passe > 0 ? m.zone : null; if (passe > 0 && !zone) continue;
     if (!m.cand) { m.dern = null; m.cand = []; for (let k = 0; k < A.length / 3; k++) { const p = [A[3 * k] * ANAT_MM, A[3 * k + 1] * ANAT_MM, A[3 * k + 2] * ANAT_MM]; let bi = -1, bd = 1e9; for (let i = 0; i < S.length; i++) { const d = (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2; if (d < bd) { bd = d; bi = i; } } if (Math.sqrt(bd) < 1.4 * Math.max(S[bi].a, S[bi].b) + 30) m.cand.push(k, bi); } }
     for (let q = 0; q < m.cand.length; q += 2) {
-      const k = m.cand[q], i0 = m.cand[q + 1], p = [A[3 * k] * ANAT_MM, A[3 * k + 1] * ANAT_MM, A[3 * k + 2] * ANAT_MM];
+      const k = m.cand[q], i0 = m.cand[q + 1]; if (zone && !zone.has(k)) continue; px = A[3 * k] * ANAT_MM; py = A[3 * k + 1] * ANAT_MM; pz = A[3 * k + 2] * ANAT_MM;
       // recherche locale autour de la section trouvée la fois précédente ; on élargit tant que le meilleur est au bord de la fenêtre
-      const dS = (i) => (p[0] - S[i].c[0]) ** 2 + (p[1] - S[i].c[1]) ** 2 + (p[2] - S[i].c[2]) ** 2;
       let bi = Math.min(S.length - 1, Math.max(0, m.dern ? m.dern[q >> 1] : i0)), bd = dS(bi);
       for (let pas = 0; pas < S.length; pas++) { const g = bi > 0 ? dS(bi - 1) : 1e18, h = bi < S.length - 1 ? dS(bi + 1) : 1e18; if (g < bd && g <= h) { bd = g; bi--; } else if (h < bd) { bd = h; bi++; } else break; }
       if (m.global) for (let i = 0; i < S.length; i++) { const e = dS(i); if (e < bd) { bd = e; bi = i; } }   // nappe face à une courbure du rectum : la recherche locale peut s arrêter sur un minimum local
       if (!m.dern) m.dern = new Int32Array(m.cand.length >> 1).fill(0).map((_, r) => m.cand[2 * r + 1]); m.dern[q >> 1] = bi;
       const Q = S[bi]; if (Q.t < 0.03) continue;
-      const d = [p[0] - Q.c[0], p[1] - Q.c[1], p[2] - Q.c[2]], u = d[0] * Q.u[0] + d[1] * Q.u[1] + d[2] * Q.u[2], v = d[0] * Q.v[0] + d[1] * Q.v[1] + d[2] * Q.v[2], f = (u / Q.a) ** 2 + (v / Q.b) ** 2;
+      const d0 = px - Q.c[0], d1 = py - Q.c[1], d2 = pz - Q.c[2], u = d0 * Q.u[0] + d1 * Q.u[1] + d2 * Q.u[2], v = d0 * Q.v[0] + d1 * Q.v[1] + d2 * Q.v[2], f = (u / Q.a) ** 2 + (v / Q.b) ** 2;
       if (f >= 1) continue;
       const r = Math.sqrt(f), g = r > 1e-4 ? 1 / r : 1, du = u * g + (u >= 0 ? 0.6 : -0.6) * Math.abs(u * g) / (Math.hypot(u * g, v * g) || 1) - u, dv = v * g + (v >= 0 ? 0.6 : -0.6) * Math.abs(v * g) / (Math.hypot(u * g, v * g) || 1) - v;
-      A[3 * k] = (p[0] + Q.u[0] * du + Q.v[0] * dv) * s; A[3 * k + 1] = (p[1] + Q.u[1] * du + Q.v[1] * dv) * s; A[3 * k + 2] = (p[2] + Q.u[2] * du + Q.v[2] * dv) * s; n++; if (m.pousse) m.pousse.add(k);
+      A[3 * k] = (px + Q.u[0] * du + Q.v[0] * dv) * s; A[3 * k + 1] = (py + Q.u[1] * du + Q.v[1] * dv) * s; A[3 * k + 2] = (pz + Q.u[2] * du + Q.v[2] * dv) * s; n++; if (m.pousse) m.pousse.add(k);
     }
   }
   return n;
@@ -596,6 +597,7 @@ function anatLisserContact(geoms, avant) {
     const m = o.userData.anat; if (!m.pousse || !m.pousse.size) continue;
     const A = o.geometry.attributes.position.array, B = avant.get(o), V = anatVoisins(o), zone = new Set(m.pousse);
     for (let r = 0; r < (ANAT_P.lisAnneaux || 3); r++) for (const k of Array.from(zone)) for (const q of V[k]) zone.add(q);     // 3 anneaux autour des sommets poussés
+    m.zone = zone;
     const D = new Float32Array(A.length); for (let k = 0; k < A.length; k++) D[k] = A[k] - B[k];
     for (let it = 0; it < (ANAT_P.lisIter || 4); it++) { const D2 = D.slice(); for (const k of zone) { const v = V[k]; if (!v.length) continue; let x = 0, y = 0, z = 0; for (const q of v) { x += D[3 * q]; y += D[3 * q + 1]; z += D[3 * q + 2]; }
       D2[3 * k] = 0.5 * D[3 * k] + 0.5 * x / v.length; D2[3 * k + 1] = 0.5 * D[3 * k + 1] + 0.5 * y / v.length; D2[3 * k + 2] = 0.5 * D[3 * k + 2] + 0.5 * z / v.length; } D.set(D2); }
@@ -604,9 +606,9 @@ function anatLisserContact(geoms, avant) {
 }
 // contact complet : pousse, lisse, recommence ; la dernière opération est toujours une poussée (aucune pénétration ne reste)
 function anatContactLisse(tc) {
-  const avant = new Map(); tc.forEach((o) => { avant.set(o, Float32Array.from(o.geometry.attributes.position.array)); o.userData.anat.pousse = new Set(); });
+  const avant = new Map(); tc.forEach((o) => { avant.set(o, Float32Array.from(o.geometry.attributes.position.array)); o.userData.anat.pousse = new Set(); o.userData.anat.zone = null; }); const S = anatSections();   // le rectum ne bouge pas pendant le contact : sections calculées une fois
   let nc = 0, np = 0;
-  for (np = 0; np < 9; np++) { const c = anatContact(tc); nc += c; if (!c) break; if (np < (ANAT_P.lisPasses || 3)) anatLisserContact(tc, avant); }
+  for (np = 0; np < 9; np++) { const c = anatContact(tc, S, np); nc += c; if (!c) break; if (np < (ANAT_P.lisPasses || 3)) anatLisserContact(tc, avant); }
   tc.forEach((o) => { o.userData.anat.pousse = null; }); ANAT.passes = np; return nc;
 }
 
@@ -660,6 +662,19 @@ function anatPostureDepl(x, y, z, D) {
   let sx = 0, sy = 0, sz = 0, sw = 0; for (const [p, d] of D) { const w = 1 / (100 + (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2); sx += d.x * w; sy += d.y * w; sz += d.z * w; sw += w; }
   return [f * sx / sw, f * sy / sw, f * sz / sw];
 }
+// Normales de sommets, tableaux bruts (même calcul que computeVertexNormals : normales de faces pondérées par l aire, puis normalisées).
+// Les objets mobiles ne sont plus triés par sphère englobante (frustumCulled = false) : plus de sphère à recalculer.
+function anatNormales(o) {
+  const g = o.geometry; if (!g.index || !g.attributes.normal) { g.computeVertexNormals(); return; }
+  if (o.frustumCulled) o.frustumCulled = false;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array; N.fill(0);
+  for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2];
+    const cx = P[c] - P[b], cy = P[c + 1] - P[b + 1], cz = P[c + 2] - P[b + 2], ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2];
+    const nx = cy * az - cz * ay, ny = cz * ax - cx * az, nz = cx * ay - cy * ax;
+    N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[c] += nx; N[c + 1] += ny; N[c + 2] += nz; }
+  for (let k = 0; k < N.length; k += 3) { const l = Math.hypot(N[k], N[k + 1], N[k + 2]) || 1; N[k] /= l; N[k + 1] /= l; N[k + 2] /= l; }
+  g.attributes.normal.needsUpdate = true;
+}
 // applique un état aux géométries, toujours depuis la position de repos (aucune dérive)
 function anatDeformer(st) {
   const G = ANAT.groupe, R = ANAT.R, ch = anatChamp(st.plancher), K = anatKVol(st.vol), e = anatE(st.vol), s = 1 / ANAT_MM, ax = R.dir, MMv = ANAT_MM, zP = ANAT_P.zPub;
@@ -706,9 +721,9 @@ function anatDeformer(st) {
     else if (DP && o.name !== 'OBTURATEUR_INTERNE_G' && o.name !== 'OBTURATEUR_INTERNE_D') { const rp = m.repos; for (let k = 0; k < n; k++) { const d = anatPostureDepl(rp[3 * k] * ANAT_MM, rp[3 * k + 1] * ANAT_MM, rp[3 * k + 2] * ANAT_MM, DP); if (d) { A[3 * k] += d[0] * s; A[3 * k + 1] += d[1] * s; A[3 * k + 2] += d[2] * s; } } }
     P.needsUpdate = true; touches.push(o);
   });
-  ANAT.contacts = anatContactLisse(touches.filter((o) => anatEnContact(o.name)));
-  for (const o of touches) { o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere(); if (ANAT.diag) anatCouleurs(o); }
-  ANAT.perf = performance.now() - t0; ANAT.dernier = Object.assign({}, st);
+  const t1 = performance.now(); ANAT.contacts = anatContactLisse(touches.filter((o) => anatEnContact(o.name)));
+  const t2 = performance.now(); for (const o of touches) { anatNormales(o); if (ANAT.diag) anatCouleurs(o); }
+  ANAT.perf = performance.now() - t0; ANAT.perfDetail = { deformation: t1 - t0, contact: t2 - t1, normales: performance.now() - t2, objets: touches.length }; ANAT.dernier = Object.assign({}, st);
 }
 
 /* ══ REGISTRE DES PARAMÈTRES : modifiables sans toucher à la topologie (aucun sommet ajouté ni retiré) ══
@@ -718,6 +733,9 @@ const ANAT_REGISTRE = {
   pRepos: { genre: 'physiologie', min: 30, max: 110, doc: 'pression anale de repos, mmHg [R : 67 ± 22]' },
   pSerrage: { genre: 'physiologie', min: 20, max: 160, doc: 'incrément de pression au serrage maximal, mmHg [R : 77 ± 49]' },
   partIAS: { genre: 'physiologie', min: 0.5, max: 0.9, doc: 'part du sphincter interne dans la pression de repos [R : 0,70 à 0,85]' },
+  nPudendal: { genre: 'physiologie', min: 0, max: 1, doc: 'conduction du nerf pudendal (S2–S4) : commande volontaire, réflexe et tonique du sphincter externe ; 0 = section [D]' },
+  nReleveur: { genre: 'physiologie', min: 0, max: 1, doc: 'conduction du nerf du releveur (S3–S4) : contraction du plancher pelvien ; 0 = section [D]' },
+  nEnterique: { genre: 'physiologie', min: 0, max: 1, doc: 'circuit entérique de la paroi (réflexe recto-anal inhibiteur) ; 0 = réflexe absent [D]' },
   effortK: { genre: 'physiologie', min: 0, max: 0.5, doc: 'co-contraction du plancher pendant l effort physique d Aiko, par unité d intensité (0 = coupé) [E]' },
   respAmp: { genre: 'physiologie', min: 0, max: 0.2, doc: 'part du mouvement du plancher qui suit la respiration (0 = coupé) ; sens [R], amplitude [E]' },
   sympathique: { genre: 'physiologie', min: 0, max: 1.5, doc: 'commande nerveuse du sphincter interne (nerfs hypogastriques), 1 = normale [D]' },
@@ -734,6 +752,7 @@ const ANAT_REGISTRE = {
 };
 ANAT_P.relief = 1; ANAT_P.lumiere = 0;
 function anatParametre(nom, valeur) {
+  nom = Object.keys(ANAT_REGISTRE).find((k) => k.toLowerCase() === String(nom).toLowerCase()) || nom;   // la conversation met tout en minuscules
   const R = ANAT_REGISTRE[nom]; if (!R) return 'Paramètre inconnu : ' + nom + ' (connus : ' + Object.keys(ANAT_REGISTRE).join(', ') + ').';
   if (valeur == null) return nom + ' = ' + ANAT_P[nom] + ' (' + R.genre + ', ' + R.min + ' à ' + R.max + ') : ' + R.doc;
   const v = Math.min(R.max, Math.max(R.min, +valeur)); if (!isFinite(v)) return 'Valeur invalide.';
@@ -794,11 +813,17 @@ function anatUpdate(dt) {
   // - rire (geste « laugh ») : même contraction réflexe anticipée que la toux, par analogie [D] (hausse brusque de pression abdominale).
   if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, EFFORT.intensite || 0)));
   { const rit = typeof gst !== 'undefined' && !!gst && ((gst.lib && gst.lib.body === 'laugh') || /^(laugh|giggle|laughbig)$/.test(gst.name || '')); if (rit && !ANAT.ritAvant && !ANAT.toux) { ANAT.toux = { t: 0 }; ANAT.sale = true; } ANAT.ritAvant = rit; }
+  ea *= P.nPudendal; if (pl > 0) pl *= P.nReleveur;   // gains de conduction (voir « voies nerveuses fonctionnelles » plus bas)
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);
+  /* VOIES NERVEUSES FONCTIONNELLES : chaque commande passe par le nerf construit qui la porte, avec un gain de conduction (1 = intact,
+     0 = section). Volontaire, réflexe (toux, rire, recto-anal contractile) et effort vers le sphincter externe : nerf pudendal.
+     Contraction du plancher (volontaire, effort, expiration) : nerf du releveur. Le relâchement et la descente sont passifs (non coupés).
+     Réflexe recto-anal inhibiteur : circuit entérique intramural (aucun nerf extrinsèque : il persiste si les autres sont coupés [R]).
+     Tonus de repos du sphincter interne : voie sympathique (paramètre « sympathique »). */
   e.eas = lisse(e.eas, ea, ea > e.eas ? P.tauMonte : P.tauDescend);
   e.vol = lisse(e.vol, ANAT.cible.vol, P.tauVol);
-  let ias = e.vol >= P.sens1 ? P.iasConstant : 1;
-  if (ANAT.rair) { const r = ANAT.rair; r.t += dt; const env = r.t < 1 ? r.t : Math.max(0, 1 - (r.t - 1) / r.dur); ias = Math.min(ias, 1 - (1 - P.iasBrusque) * r.amp * env); if (r.t > r.dur + 1) ANAT.rair = null; }
+  let ias = e.vol >= P.sens1 ? 1 - (1 - P.iasConstant) * P.nEnterique : 1;
+  if (ANAT.rair) { const r = ANAT.rair; r.t += dt; const env = r.t < 1 ? r.t : Math.max(0, 1 - (r.t - 1) / r.dur); ias = Math.min(ias, 1 - (1 - P.iasBrusque) * r.amp * env * P.nEnterique); if (r.t > r.dur + 1) ANAT.rair = null; }
   if (ANAT.commande === 'poussee' && e.plancher < -0.5) ias = Math.min(ias, 1 - P.relachementAnal);   // relâchement anal de 14 % [R], après la descente [R]
   e.ias = lisse(e.ias, ias, P.tauIas);
   const d = ANAT.dernier, eps = 3e-3; ANAT.tDef = (ANAT.tDef || 0) + dt; if (!ANAT.sale && ANAT.tDef < 1 / 30) return;
@@ -913,6 +938,7 @@ function anatReseau() {
     if (!e) { const n = ANAT_RESEAU_N.find((x) => x[0].test(o.name)); if (n) e = { parent: n[1] ? n[1].replace('{S}', S) : null, raccord: n[2], origine: n[3], destination: n[4], territoire: n[5], fonction: n[6] }; }
     if (!e) { nonDecrits.push(o.name); return; }
     e.nom = o.name; e.type = m.cat === 'nerf' ? (/PLEXUS|GANGLION/.test(o.name) ? 'plexus' : 'nerf') : /^ARTERE/.test(o.name) ? 'artère' : 'veine'; e.diametre_mm = m.rayon ? +(2 * m.rayon).toFixed(1) : null; e.certitude = 'existence et connexions [R], trajet simplifié [D]';
+    { const v = /^(NERF_PUDENDAL_|RACINE_S\d_PUDENDAL_|NERF_RECTAL_INFERIEUR_|NERF_PERINEAL_)/.test(o.name) ? 'nPudendal' : /^NERF_DU_RELEVEUR_/.test(o.name) ? 'nReleveur' : /^(NERF_HYPOGASTRIQUE_|PLEXUS_HYPOGASTRIQUE_SUPERIEUR)/.test(o.name) ? 'sympathique' : null; if (v) { e.voie = v; e.conduction = ANAT_P[v]; } }   // nerf porteur d une commande du moteur
     if (e.parent) { const po = G.getObjectByName(e.parent); if (!po) { e.raccord_mm = null; ruptures.push(o.name + ' → ' + e.parent + ' (parent absent)'); }
       else { e.raccord_mm = +Math.max(0, distMaillage(centre(o, e.raccord === 'fin'), po) - (m.rayon || 0)).toFixed(1); if (e.raccord_mm > 3) ruptures.push(o.name + ' → ' + e.parent + ' (' + e.raccord_mm + ' mm)'); } }
     out.push(e);
@@ -929,7 +955,7 @@ function anatReseau() {
    - rectum : pression rectale (courbe pression-volume). */
 function anatPressions(e) {
   const P = ANAT_P, a = ANAT.commande === 'poussee' ? Math.min(1, e.ias) : 1, iasMyo = P.pRepos * P.partIAS * (10 / 55) * e.ias, iasNerf = P.pRepos * P.partIAS * (45 / 55) * e.ias * P.sympathique;
-  const easTon = P.pRepos * (1 - P.partIAS) * (30 / 45) * a, cous = P.pRepos * (1 - P.partIAS) * (15 / 45), easAct = P.pSerrage * e.eas, pa = iasMyo + iasNerf + easTon + cous + easAct;
+  const easTon = P.pRepos * (1 - P.partIAS) * (30 / 45) * a * P.nPudendal, cous = P.pRepos * (1 - P.partIAS) * (15 / 45), easAct = P.pSerrage * e.eas, pa = iasMyo + iasNerf + easTon + cous + easAct;
   const pr = P.pRmax * (1 - Math.exp(-Math.max(0, e.vol) / P.pRv0)), dPdV = (P.pRmax / P.pRv0) * Math.exp(-Math.max(0, e.vol) / P.pRv0);
   return { anale: pa, rectale: pr, gradient: pa - pr, compliance: e.vol > 1 ? e.vol / pr : null, complianceLocale: 1 / dPdV, parts: { interne_myogene: iasMyo, interne_nerveux: iasNerf, externe_tonique: easTon, externe_volontaire_reflexe: easAct, coussinets: cous } };
 }
@@ -956,8 +982,10 @@ function anatomie(mode) {
   const mp = /^(?:param(?:etre)?|réglage|reglage)\s+(\w+)(?:\s+(-?\d+(?:[.,]\d+)?))?$/.exec(mode); if (mp) return anatParametre(mp[1], mp[2] != null ? parseFloat(mp[2].replace(',', '.')) : null);
   if (mode === 'lumiere' || mode === 'lumière') { ouvrir(); ANAT_P.lumiere = ANAT_P.lumiere > 0 ? 0 : 0.9; anatLumiere(ANAT_P.lumiere); return ANAT_P.lumiere ? 'Éclairage d inspection allumé.' : 'Éclairage d inspection éteint.'; }
   if (mode === 'etat' || mode === 'état') { const s = anatEtat(); return 'État pelvien' + (s.actif ? '' : ' (dynamique à l arrêt : mode anatomie fermé)') + ' : commande ' + s.commande + ' ; plancher ' + s.plancher + ' (−1 relâché, 0 repos, 1 contracté) ; sphincter externe ' + Math.round(100 * s.sphincter_externe) + ' % ; sphincter interne ' + Math.round(100 * s.sphincter_interne_tonus) + ' % du tonus de repos ; pression anale ' + s.pression_anale_mmHg + ' mmHg, rectale ' + s.pression_rectale_mmHg + ' mmHg, gradient ' + (s.gradient_recto_anal_mmHg > 0 ? '+' : '') + s.gradient_recto_anal_mmHg + ' (' + (s.gradient_recto_anal_mmHg > 0 ? 'continent' : 'pression rectale supérieure') + ') ; parts de la pression anale : interne myogène ' + s.contributions_mmHg.interne_myogene + ', interne nerveux ' + s.contributions_mmHg.interne_nerveux + ', externe tonique ' + s.contributions_mmHg.externe_tonique + ', externe volontaire/réflexe ' + s.contributions_mmHg.externe_volontaire_reflexe + ', coussinets ' + s.contributions_mmHg.coussinets + ' ; ampoule +' + s.volume_ml + ' mL (' + s.sensation + ') ; angle anorectal ' + s.angle_anorectal + '° ; réflexes en cours : ' + (s.reflexes.join(', ') || 'aucun') + '.'; }
-  if (mode === 'reseau' || mode === 'réseau') { const r = anatReseau(), n = (t) => r.entrees.filter((e) => e.type === t).length; return 'Réseau : ' + n('artère') + ' artères, ' + n('veine') + ' veines, ' + n('nerf') + ' nerfs, ' + n('plexus') + ' plexus ; ' + r.nonDecrits.length + ' non décrits ; raccords rompus : ' + (r.ruptures.join(', ') || 'aucun') + '.'; }
-  if (mode === 'test') { const r = anatValider(); return 'Validation anatomique : ' + r.reussis + '/' + r.total + ' réussis' + (r.echecs.length ? ' ; à vérifier : ' + r.echecs.join(', ') : '') + '.'; }
+  if (mode === 'reseau' || mode === 'réseau') { const r = anatReseau(), n = (t) => r.entrees.filter((e) => e.type === t).length; return 'Réseau : ' + n('artère') + ' artères, ' + n('veine') + ' veines, ' + n('nerf') + ' nerfs, ' + n('plexus') + ' plexus ; voies fonctionnelles : pudendal ' + ANAT_P.nPudendal + ', releveur ' + ANAT_P.nReleveur + ', sympathique ' + ANAT_P.sympathique + ', circuit entérique ' + ANAT_P.nEnterique + ' (' + r.entrees.filter((e) => e.voie).length + ' nerfs porteurs) ; ' + r.nonDecrits.length + ' non décrits ; raccords rompus : ' + (r.ruptures.join(', ') || 'aucun') + '.'; }
+  if (mode === 'test') {   // longue (plusieurs dizaines de secondes) : annoncée d abord, lancée ensuite, résultat ajouté à la conversation
+    setTimeout(() => { const t0 = performance.now(), r = anatValider(), txt = 'Validation anatomique : ' + r.reussis + '/' + r.total + ' réussis' + (r.echecs.length ? ' ; à vérifier : ' + r.echecs.join(', ') : '') + ' (' + Math.round((performance.now() - t0) / 1000) + ' s).'; try { addLog('ai', txt); } catch (_) { console.log(txt); } }, 80);
+    return 'Validation lancée : la page se fige pendant le contrôle (plusieurs dizaines de secondes), le résultat s affiche ensuite.'; }
   if (mode === 'diagnostic') { ouvrir(); ANAT.diag = !ANAT.diag; anatMateriaux(); anatSauver(); return ANAT.diag ? 'Mode diagnostic : couleur = mobilité (bleu = attache fixe, rouge = mobile).' : 'Mode diagnostic fermé.'; }
   if (mode === 'animation') { ouvrir(); ANAT.anim = true; ANAT.tAnim = 0; anatSauver(); return 'Animation : repos, contraction, repos, relâchement, en boucle.'; }
   if (mode === 'stop') { ANAT.anim = false; anatCommande('repos'); return 'Animation arrêtée, retour au repos.'; }
@@ -1127,6 +1155,16 @@ function anatValider() {
       brPh = 0.4; pas(4); const pI = ANAT.etat.plancher, yI = anatDJ(anatChamp(pI))[1]; brPh = 0; pas(4); const pE = ANAT.etat.plancher, yE = anatDJ(anatChamp(pE))[1];
       ANAT_P.respAmp = 0; pas(4); const p0r = ANAT.etat.plancher; brPh = phSv;
       ok('respiration : le plancher descend à l inspiration, remonte à l expiration', pI < -0.03 && pE > 0.03 && yI < 0 && yE > 0 && Math.abs(p0r) < 0.005, 'inspiration : plancher ' + pI.toFixed(3) + ', jonction ' + yI.toFixed(2) + ' mm ; expiration : ' + pE.toFixed(3) + ', ' + (yE > 0 ? '+' : '') + yE.toFixed(2) + ' mm ; coupée : ' + p0r.toFixed(3) + ' (sens [R], amplitude [E])'); }
+    { // voies nerveuses : couper un nerf supprime sa fonction et elle seule
+      const P = ANAT_P, sv3 = [P.nPudendal, P.nReleveur, P.nEnterique], repos = () => { ANAT.commande = 'repos'; anatVolumeRectal(0); ANAT.rair = ANAT.racr = ANAT.toux = null; pas(12); };
+      const serre = () => { ANAT.commande = 'contraction'; ANAT.tC = 0; pas(3); const r = { eas: ANAT.etat.eas, pl: ANAT.etat.plancher, pa: anatPressions(ANAT.etat).anale }; repos(); return r; };
+      const rair = () => { anatVolumeRectal(50); let m = 1, eM = 0; pas(6, () => { m = Math.min(m, ANAT.etat.ias); eM = Math.max(eM, ANAT.etat.eas); }); repos(); return { ias: m, eas: eM }; };
+      repos(); const p0n = anatPressions(ANAT.etat).anale, T0 = serre(), R0 = rair();
+      P.nPudendal = 0; repos(); const pPud = anatPressions(ANAT.etat).anale, T1 = serre(), R1 = rair(); P.nPudendal = 1;
+      P.nReleveur = 0; repos(); const T2 = serre(); P.nReleveur = 1;
+      P.nEnterique = 0; repos(); const R3 = rair(); P.nEnterique = 1; [P.nPudendal, P.nReleveur, P.nEnterique] = sv3; repos();
+      ok('voies nerveuses : une section ne supprime que sa fonction', T0.eas > 0.9 && T0.pl > 0.9 && T1.eas < 0.01 && T1.pl > 0.9 && R1.ias < 0.8 && R1.eas < 0.01 && T2.pl < 0.01 && T2.eas > 0.9 && R3.ias > 0.99 && R3.eas > 0.2 && pPud < p0n - 8,
+        'intact : serrage sphincter ' + T0.eas.toFixed(2) + ', plancher ' + T0.pl.toFixed(2) + ', réflexe inhibiteur ' + R0.ias.toFixed(2) + ' ; pudendal coupé : serrage ' + T1.eas.toFixed(2) + ', plancher ' + T1.pl.toFixed(2) + ', repos ' + p0n.toFixed(0) + ' → ' + pPud.toFixed(0) + ' mmHg, réflexe inhibiteur conservé ' + R1.ias.toFixed(2) + ', réflexe contractile ' + R1.eas.toFixed(2) + ' ; releveur coupé : plancher ' + T2.pl.toFixed(2) + ', sphincter ' + T2.eas.toFixed(2) + ' ; circuit entérique coupé : sphincter interne ' + R3.ias.toFixed(2) + ' (pas de relâchement), réflexe contractile conservé ' + R3.eas.toFixed(2)); }
     if (typeof EFFORT !== 'undefined' && typeof gst !== 'undefined') { // effort et rire : commandes descendantes
       ANAT_P.respAmp = 0; ANAT.commande = 'repos'; ANAT.toux = null; EFFORT.intensite = 0.72; pas(4); const pEff = ANAT.etat.plancher; EFFORT.intensite = 0; pas(4); const pRep = ANAT.etat.plancher;
       gst = { name: 'laugh', t: 0, dur: 2 }; let eRire = 0; pas(2.5, () => { eRire = Math.max(eRire, ANAT.etat.eas); }); gst = null; pas(3); const eFin = ANAT.etat.eas;
