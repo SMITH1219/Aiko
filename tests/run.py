@@ -265,6 +265,31 @@ async def main():
         A=v.get('acts',{})
         ok('vie dans la villa : canapé (assise), lit à l étage (allongée), tapis de course (course) — au bon endroit (< 5 cm), jamais à moins de 15 cm d un obstacle en chemin, compétence acquise',
            v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 for k in ('canape','dormir','courir')) and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
+        # 19 physiologie de l effort : cœur et souffle montent en courant, récupèrent au repos, la fatigue s accumule ; repos inchangé
+        e=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }, vite=(s)=>{ for(let i=0;i<s*20;i++) T.effortTick(0.05); }, out={};
+          try{ T.setPose('front'); }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; pas(60); out.repos=T.effortEtat(); out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;
+          out.ok=T.vieFaire('courir'); if(!out.ok) return JSON.stringify(out); T.VIE.act.duree=[900,900]; let n=0; while(T.VIE.phase!=='faire' && n++<6000) pas(1); pas(240);
+          out.clip=(T.gstRef()||{}).name; out.intensite=T.effortEtat().intensite; out.montee=[]; for(let k=0;k<5;k++){ vite(30); out.montee.push(T.EFFORT.fc); } out.effort=T.effortEtat(); out.ampli=T.EFFORT.ampli; out.besoinRepos=T.VIE.besoins.repos;
+          T.vieFin(true); pas(180); out.recup=[]; for(let k=0;k<6;k++){ vite(30); out.recup.push(T.EFFORT.fc); } out.apres=T.effortEtat();
+          T.EFFORT.force=0.72; vite(900); out.epuise=T.effortEtat().fatigue; T.EFFORT.force=null; out.phrase=T.effortPhrase(); T.EFFORT.fatigue=0; return JSON.stringify(out); })()"""))
+        mono=lambda L,s: all((b-a)*s>0 for a,b in zip(L,L[1:]))
+        ok('effort : debout au repos 60-74 battements et 15 respirations/min (souffle inchangé) ; en courant le cœur monte (145-165) et le souffle dépasse 30/min ; récupération régulière (< 90 en 3 min) ; fatigue qui s accumule et plafonne',
+           e.get('ok') and 60<=e['repos']['coeur']<=74 and e['repos']['souffle']==15 and abs(e['ampliRepos']-1)<0.002 and abs(e['hzRepos'])<0.001 and e['clip']=='course' and e['intensite']==0.72
+           and mono(e['montee'],1) and 145<=e['effort']['coeur']<=165 and e['effort']['souffle']>=30 and e['ampli']>1.4 and mono(e['recup'],-1) and e['recup'][-1]<90
+           and e['effort']['fatigue']>0.1 and e['besoinRepos']>=e['effort']['fatigue']-0.01 and e['apres']['fatigue']<e['effort']['fatigue'] and e['epuise']==1 and 'cœur' in e['phrase'],
+           {k:e.get(k) for k in ('repos','ampliRepos','clip','intensite','montee','effort','recup','apres','epuise')})
+        # 20 sa volonté : demandes comprises sans modèle, balise [vie: …] écrite par elle, journée réglée sur l heure
+        w=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }, out={};
+          out.lire=['Aiko, va courir un peu','tu peux aller dormir','installe-toi sur le canapé','va faire tes étirements','viens à table','il fait beau aujourd hui','ne va pas courir','arrête et reviens'].map(T.volonteLire);
+          out.ordre=T.volonteOrdre('va te détendre sur le canapé'); pas(30); out.act1=T.VIE.act&&T.VIE.act.id; 
+          const r=T.parseBrain('D accord, j y vais. [vie: yoga]'); pas(30); out.act2=T.VIE.act&&T.VIE.act.id; out.texte=JSON.stringify(r).includes('[vie');
+          T.parseBrain('[vie: stop]'); pas(60); out.act3=T.VIE.act&&T.VIE.act.id; out.inconnu=T.volonteFaire('voler');
+          const A=(id)=>T.VIE&&{id, besoin:({dormir:'repos',courir:'forme',manger:'faim',canape:'detente',bronzer:'repos'})[id]};
+          out.heure=[T.vieHeure(A('dormir'),2), T.vieHeure(A('courir'),2), T.vieHeure(A('manger'),12.5), T.vieHeure(A('courir'),10), T.vieHeure(A('bronzer'),15), T.vieHeure(A('canape'),22), T.vieHeure(A('canape'),10)];
+          out.phrase=T.volontePhrase().includes('[vie: identifiant]'); return JSON.stringify(out); })()"""))
+        ok('volonté : « va courir », « va dormir »… compris sans modèle ; balise [vie: …] suivie puis retirée du texte ; [vie: stop] ; journée réglée sur l heure',
+           w['lire']==['courir','dormir','canape','yoga','manger',None,None,'stop'] and w['ordre'] and w['act1']=='canape' and w['act2']=='yoga' and not w['texte'] and w['act3'] is None and w['inconnu'] is False
+           and w['heure']==[0.6,-0.4,0.4,0.25,0.2,0.3,0] and w['phrase'], w)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))

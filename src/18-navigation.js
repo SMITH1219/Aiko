@@ -134,7 +134,7 @@ function vieTick(dt) {
   if (!a) {
     if (!VIE.on || window.__nogest || gst || mouthOn || thinking || (typeof LESSON !== 'undefined' && LESSON.on) || currentPose !== 'front') { VIE.attente = Math.max(VIE.attente, 4); return; }
     VIE.attente -= dt; if (VIE.attente > 0) return;
-    let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0); if (s > bs) { bs = s; best = q; } }
+    let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0) + (typeof vieHeure === 'function' ? vieHeure(q) : 0); if (s > bs) { bs = s; best = q; } }
     if (best && !vieFaire(best.id)) VIE.attente = 6; return;
   }
   VIE.t += dt; const marche = gst && gst.nav;

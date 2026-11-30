@@ -115,7 +115,7 @@ function animateFrame() {
     const b = bones;
     // respiration : rythme calme au repos, plus vif si surprise/joie, plus lent et profond si tristesse ; soupirs occasionnels
     const ewr = emotion ? Math.min(1, emotionW * 1.8) : 0;
-    const brTarget = 0.25 + (emotion === 'surprised' ? 0.14 : 0) * ewr + (emotion === 'happy' ? 0.05 : 0) * ewr - (emotion === 'sad' ? 0.07 : 0) * ewr;
+    const brTarget = 0.25 + (emotion === 'surprised' ? 0.14 : 0) * ewr + (emotion === 'happy' ? 0.05 : 0) * ewr - (emotion === 'sad' ? 0.07 : 0) * ewr + (typeof EFFORT !== 'undefined' ? EFFORT.souffle : 0);   // + l'effort : souffle plus rapide
     brRateCur += (brTarget - brRateCur) * Math.min(1, dt * 0.6);
     brPh += dt * brRateCur;
     sighT -= dt;
@@ -123,9 +123,10 @@ function animateFrame() {
     if (sighW > 0) { sighW = Math.min(1.2, sighW + dt * 1.6); if (sighW >= 1.2) sighW = 0; }   // courte bouffée plus profonde puis retour
     const sighD = Math.sin(Math.min(1, sighW) * Math.PI) * (emotion === 'sad' ? 0.8 : 0.5);
     const lung = breathLvl(brPh) + sighD * 0.5;                         // niveau des poumons, soupir compris
-    const breath = (lung - 0.5) * 2;                                    // -1..1, compatible avec l'existant
-    const breathCh = (breathLvl(brPh - 0.05) - 0.5) * 2 + sighD;        // la poitrine suit le ventre (léger retard), amplifiée au soupir
-    const breathSh = (breathLvl(brPh - 0.11) - 0.5) * 2;               // les épaules montent un peu plus tard encore
+    const brA = typeof EFFORT !== 'undefined' ? EFFORT.ampli : 1;        // souffle plus ample à l'effort (1 au repos)
+    const breath = (lung - 0.5) * 2 * brA;                                    // -1..1, compatible avec l'existant
+    const breathCh = (breathLvl(brPh - 0.05) - 0.5) * 2 * brA + sighD;        // la poitrine suit le ventre (léger retard), amplifiée au soupir
+    const breathSh = (breathLvl(brPh - 0.11) - 0.5) * 2 * brA;               // les épaules montent un peu plus tard encore
     // dérive posturale : le corps n'est jamais parfaitement immobile (bruit lent < 0.5 Hz, quelques mm au buste)
     swyX += (fbm(tNow * 0.11, 3.2) - swyX) * Math.min(1, dt * 1.2);
     swyZ += (fbm(tNow * 0.13, 7.8) - swyZ) * Math.min(1, dt * 1.2);
@@ -390,6 +391,7 @@ function animateFrame() {
     } else footLockReset();
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
+      if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;

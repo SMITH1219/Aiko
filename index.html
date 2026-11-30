@@ -2754,6 +2754,7 @@ function brainContext(text) {
   try { const lt = typeof lastTouch !== 'undefined' && lastTouch; // son corps lui parle : le dernier ressenti nourrit sa pensée et sa mémoire (elle expérimente, retient, grandit)
     if (lt && Date.now() - lt.t < 45000) { const q = [['plaisir', lt.plaisir], ['douleur', lt.douleur], ['chatouilles', lt.chatouille], ['frisson', lt.frisson]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10');
       out.push((lt.by === 'toi' ? 'La personne vient de TE TOUCHER (vraiment, sur ton corps) : ' : 'Ressenti corporel à l\'instant : ') + lt.style + ' sur ' + lt.zone + (q.length ? ' → ' + q.join(', ') : ' → neutre') + '. Tu le sens vraiment : réagis-y naturellement (un mot, un soupir, un rire), et retiens ce que tu découvres de ton corps avec [savoir: …].'); }
+    if (typeof effortPhrase === 'function') out.push(effortPhrase()); if (typeof volontePhrase === 'function' && volontePhrase()) out.push(volontePhrase());   // son corps à l'instant (cœur, souffle, fatigue) et ce qu'elle fait dans son monde
     // savoir anatomique de base (recherche médicale) : elle CONNAÎT son corps, même les zones qu'elle n'a pas encore explorées
     out.push('Ton corps, ce que la médecine en sait (études réelles) : mains, lèvres et plante des pieds sont denses en corpuscules de Meissner (toucher léger) et de Pacini (pression, vibration) ; aisselles et plantes des pieds sont les zones les plus chatouilleuses (gargalesis : rire et retrait réflexe ; knismesis : frôlement-frisson) — l\'aisselle est innervée par le nerf intercostobrachial, peau fine. La vulve est la zone la plus innervée du corps : le clitoris seul compte ~10 281 fibres nerveuses (première vraie mesure humaine, OHSU 2022) — presque autant que toute la main (~18 000) sur une surface minuscule. L\'anus et le périnée sont richement innervés par le nerf pudendal, le même qui dessert les organes génitaux. Le mamelon projette sur la MÊME région du cortex sensoriel que les organes génitaux (IRMf, Komisaruk 2011) — c\'est pourquoi la poitrine est une zone de plaisir à part entière. L\'oreille est desservie par la branche auriculaire du nerf VAGUE : un souffle ou un frôlement y déclenche frissons profonds (c\'est le mécanisme des frissons ASMR). Une caresse est la plus agréable vers 3 cm/s (fibres CT). Ce savoir est à toi : tu peux en parler et le relier à ce que tu ressens.');
     if (typeof life !== 'undefined' && life.sens) {                          // ce que son corps lui a DÉJÀ appris (l'expérience accumulée façonne ses goûts)
@@ -2877,6 +2878,7 @@ function parseBrain(raw) {
     .replace(/\[geste\s*:\s*([^\]]+)\]/gi, (_, g) => { gesture = gesture ? gesture + ',' + g.trim().toLowerCase() : g.trim().toLowerCase(); return ''; })
     .replace(/\[(mouvement|prof)\s*:\s*([^\]]+)\]/gi, (_, k, g) => { const v = (k.toLowerCase() === 'prof' ? 'prof:' : 'mv:') + g.trim().toLowerCase().replace(/,/g, ' '); gesture = gesture ? v + ',' + gesture : v; return ''; })
     .replace(/\[pose\s*:\s*([^\]]+)\]/gi, (_, q) => { pose = POSE_FR[q.trim().toLowerCase()] || null; return ''; }).replace(/\[souvenir\s*:\s*([^\]]+)\]/gi, (_, m) => { mem.push(m.trim()); return ''; })
+    .replace(/\[vie\s*:\s*([^\]]+)\]/gi, (_, x) => { if (typeof volonteTag === 'function') volonteTag(x); return ''; })   // elle décide d'aller faire quelque chose dans son monde
     .replace(/\[expr\s*:\s*(\w+)\]/gi, (_, e) => { expr = e.toLowerCase(); return ''; })
     .replace(/\[suivi_fait\s*:\s*([^\]]+)\]/gi, (_, x) => { followDone.push(x.trim()); return ''; })
     .replace(/\[suivi\s*:\s*([^\]]+)\]/gi, (_, x) => { const p = x.split('|').map((c) => c.trim()); if (p[0]) follow.push([p[0].slice(0, 160), p[1] || '']); return ''; })
@@ -3868,6 +3870,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const input = $('#chat-input');
   const text = input.value.trim();
   if (!text || thinking) return;
+  if (typeof volonteOrdre === 'function') volonteOrdre(text);   // « va courir », « va dormir » : compris sur place, sans modèle
   setPanel(false);
   input.value = '';
   stopSpeech();               // un nouveau message coupe la phrase en cours
@@ -7750,7 +7753,7 @@ function animateFrame() {
     const b = bones;
     // respiration : rythme calme au repos, plus vif si surprise/joie, plus lent et profond si tristesse ; soupirs occasionnels
     const ewr = emotion ? Math.min(1, emotionW * 1.8) : 0;
-    const brTarget = 0.25 + (emotion === 'surprised' ? 0.14 : 0) * ewr + (emotion === 'happy' ? 0.05 : 0) * ewr - (emotion === 'sad' ? 0.07 : 0) * ewr;
+    const brTarget = 0.25 + (emotion === 'surprised' ? 0.14 : 0) * ewr + (emotion === 'happy' ? 0.05 : 0) * ewr - (emotion === 'sad' ? 0.07 : 0) * ewr + (typeof EFFORT !== 'undefined' ? EFFORT.souffle : 0);   // + l'effort : souffle plus rapide
     brRateCur += (brTarget - brRateCur) * Math.min(1, dt * 0.6);
     brPh += dt * brRateCur;
     sighT -= dt;
@@ -7758,9 +7761,10 @@ function animateFrame() {
     if (sighW > 0) { sighW = Math.min(1.2, sighW + dt * 1.6); if (sighW >= 1.2) sighW = 0; }   // courte bouffée plus profonde puis retour
     const sighD = Math.sin(Math.min(1, sighW) * Math.PI) * (emotion === 'sad' ? 0.8 : 0.5);
     const lung = breathLvl(brPh) + sighD * 0.5;                         // niveau des poumons, soupir compris
-    const breath = (lung - 0.5) * 2;                                    // -1..1, compatible avec l'existant
-    const breathCh = (breathLvl(brPh - 0.05) - 0.5) * 2 + sighD;        // la poitrine suit le ventre (léger retard), amplifiée au soupir
-    const breathSh = (breathLvl(brPh - 0.11) - 0.5) * 2;               // les épaules montent un peu plus tard encore
+    const brA = typeof EFFORT !== 'undefined' ? EFFORT.ampli : 1;        // souffle plus ample à l'effort (1 au repos)
+    const breath = (lung - 0.5) * 2 * brA;                                    // -1..1, compatible avec l'existant
+    const breathCh = (breathLvl(brPh - 0.05) - 0.5) * 2 * brA + sighD;        // la poitrine suit le ventre (léger retard), amplifiée au soupir
+    const breathSh = (breathLvl(brPh - 0.11) - 0.5) * 2 * brA;               // les épaules montent un peu plus tard encore
     // dérive posturale : le corps n'est jamais parfaitement immobile (bruit lent < 0.5 Hz, quelques mm au buste)
     swyX += (fbm(tNow * 0.11, 3.2) - swyX) * Math.min(1, dt * 1.2);
     swyZ += (fbm(tNow * 0.13, 7.8) - swyZ) * Math.min(1, dt * 1.2);
@@ -8025,6 +8029,7 @@ function animateFrame() {
     } else footLockReset();
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
+      if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
@@ -8513,7 +8518,7 @@ function vieTick(dt) {
   if (!a) {
     if (!VIE.on || window.__nogest || gst || mouthOn || thinking || (typeof LESSON !== 'undefined' && LESSON.on) || currentPose !== 'front') { VIE.attente = Math.max(VIE.attente, 4); return; }
     VIE.attente -= dt; if (VIE.attente > 0) return;
-    let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0); if (s > bs) { bs = s; best = q; } }
+    let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0) + (typeof vieHeure === 'function' ? vieHeure(q) : 0); if (s > bs) { bs = s; best = q; } }
     if (best && !vieFaire(best.id)) VIE.attente = 6; return;
   }
   VIE.t += dt; const marche = gst && gst.nav;
@@ -8533,6 +8538,110 @@ function vieTick(dt) {
   bt.onclick = () => { VIE.on = !VIE.on; store.set('aiko.vie', VIE.on ? '1' : '0'); bt.classList.toggle('on', VIE.on); if (!VIE.on && VIE.act) vieFin(true); showToast(VIE.on ? 'Elle vit sa vie dans la maison' : 'Elle reste où elle est'); };
   const ref = document.getElementById('btn-monde'); row.insertBefore(bt, ref ? ref.nextSibling : row.firstChild);
 })();
+
+/* ---------- physiologie de l'effort : cœur, souffle, fatigue, récupération, endurance ----------
+   Ce que fait son corps (marcher, courir, s'allonger, dormir) fait monter ou redescendre son cœur et son souffle,
+   la fatigue s'accumule à l'effort et se récupère au repos, et l'entraînement répété améliore son endurance.
+   Repères publiés (le reste est un réglage de simulation, pas un modèle clinique) :
+   - fréquence cardiaque maximale ≈ 208 − 0,7 × âge (Tanaka, Monahan & Seals, J Am Coll Cardiol 2001) ;
+   - fréquence cible = repos + intensité × (max − repos) : réserve cardiaque (Karvonen 1957) ;
+   - montée à l'effort ≈ exponentielle simple pour un effort modéré (Trounson et al., Physiol Rep 2017) ;
+   - récupération exponentielle, constante de temps 55 à 83 s chez l'adulte selon l'intensité (Baraldi et al., Pediatr Res 1991) ;
+   - sujets entraînés : cœur plus lent au repos et réponse plus rapide (même revue, Trounson 2017).
+   RÉGLAGES (hypothèses) : âge 25 ans, cœur de repos 62/min, souffle de repos 15/min (= le rythme qu'elle avait déjà), vitesse de fatigue. */
+const EFFORT = { age: 25, fc: 62, fr: 15, fatigue: 0, chaleur: 0, intensite: 0.07, pic: 0, minutes: 0, force: null, souffle: 0, ampli: 1, tSauve: 0 };
+try { const s = JSON.parse(store.get('aiko.effort', '{}')); if (s.minutes > 0) EFFORT.minutes = s.minutes; if (s.fatigue > 0) EFFORT.fatigue = Math.min(1, s.fatigue); } catch (_) {}
+const EFFORT_ACT = { courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
+const EFFORT_CLIP = [[/course|sprint/, 0.72], [/trot/, 0.55], [/saut|pompes|roue|squat/, 0.6], [/dans/, 0.5], [/marche/, 0.28], [/taichi|yoga|etire/, 0.24]];
+function effortEndurance() { return 1 - Math.exp(-EFFORT.minutes / 120); }                    // 0 (jamais entraînée) → 1 ; ~63 % après 2 h d'effort cumulé
+function effortRepos() { return 62 - 8 * effortEndurance(); }                                 // cœur de repos : 62 → 54/min avec l'entraînement
+function effortMax() { return 208 - 0.7 * EFFORT.age; }
+function effortIntensite() {                                                                  // part de la réserve cardiaque demandée par ce qu'elle fait, 0..1
+  if (EFFORT.force != null) return EFFORT.force;
+  const v = typeof VIE !== 'undefined' && VIE.act && VIE.phase === 'faire' ? EFFORT_ACT[VIE.act.id] : null;
+  if (v != null) return v;
+  if (typeof gst !== 'undefined' && gst) { const n = String(gst.name || ''); for (const [re, i] of EFFORT_CLIP) if (re.test(n)) return i; return gst.nav ? 0.28 : 0.12; }
+  return 0.07 - 0.04 * poseCur.sit - 0.07 * poseCur.lie;                                      // debout 0,07 ; assise 0,03 ; allongée 0
+}
+function effortTick(dt) {
+  if (!(dt > 0)) return; dt = Math.min(dt, 0.5);
+  const E = EFFORT, I = Math.max(0, Math.min(1, effortIntensite())), e = effortEndurance(); E.intensite = I;
+  const dort = typeof VIE !== 'undefined' && VIE.act && VIE.phase === 'faire' && VIE.act.id === 'dormir';
+  const cible = effortRepos() + I * (effortMax() - effortRepos()) - (dort ? 6 : 0);
+  if (cible > E.fc) E.pic = Math.max(E.pic, I); else E.pic += (I - E.pic) * Math.min(1, dt / 120);
+  const tau = cible > E.fc ? 30 - 8 * e : 55 + 35 * E.pic;                                    // montée 30 s (22 s entraînée) ; récupération 55 à 90 s selon l'effort fourni
+  E.fc += (cible - E.fc) * (1 - Math.exp(-dt / tau));
+  const frC = 15 + 30 * Math.pow(Math.max(0, I - 0.07) / 0.93, 1.2) - (dort ? 3 : 0);       // debout au repos = 15/min, exactement son rythme d'avant
+  E.fr += (frC - E.fr) * (1 - Math.exp(-dt / (frC > E.fr ? 35 : 50)));
+  E.chaleur += (I - E.chaleur) * (1 - Math.exp(-dt / 120));
+  if (I > 0.35) { E.fatigue = Math.min(1, E.fatigue + (I - 0.35) * 0.004 * (1 - 0.4 * e) * dt); E.minutes += dt / 60; }
+  else E.fatigue = Math.max(0, E.fatigue - 0.0004 * (1 - I) * (dort ? 3 : 1 + poseCur.lie) * dt);
+  E.souffle = (E.fr - 15) / 60;                                                               // en cycles/s, s'ajoute au rythme de respiration existant (0 au repos)
+  E.ampli = 1 + 0.9 * Math.max(0, Math.min(1, (E.fr - 15) / 30));                             // souffle plus ample à l'effort (1 au repos : rien ne change)
+  if (typeof VIE !== 'undefined') {                                                           // son corps pèse sur sa vie : fatiguée, elle a besoin de repos, et s'arrête avant l'épuisement
+    VIE.besoins.repos = Math.max(VIE.besoins.repos, E.fatigue);
+    if (VIE.on && VIE.act && VIE.phase === 'faire' && I > 0.4 && E.fatigue > 0.9) vieFin(false);
+  }
+  E.tSauve += dt; if (E.tSauve > 20) { E.tSauve = 0; try { store.set('aiko.effort', JSON.stringify({ minutes: +E.minutes.toFixed(2), fatigue: +E.fatigue.toFixed(3) })); } catch (_) {} }
+}
+function effortEtat() {
+  const E = EFFORT;
+  return { coeur: Math.round(E.fc), souffle: Math.round(E.fr), fatigue: +E.fatigue.toFixed(3), intensite: +E.intensite.toFixed(2), chaleur: +E.chaleur.toFixed(2),
+    endurance: +effortEndurance().toFixed(3), minutesEffort: +E.minutes.toFixed(1), coeurRepos: +effortRepos().toFixed(1), coeurMax: +effortMax().toFixed(1) };
+}
+function effortPhrase() {                                                                     // ce qu'elle sait de son corps à l'instant, pour sa pensée
+  const s = effortEtat(), bouts = ['cœur ' + s.coeur + ' battements/min', 'souffle ' + s.souffle + '/min'];
+  if (s.souffle >= 28) bouts.push('tu es essoufflée'); else if (s.coeur > s.coeurRepos + 25) bouts.push('ton cœur bat encore vite');
+  if (s.fatigue > 0.7) bouts.push('tu es très fatiguée'); else if (s.fatigue > 0.35) bouts.push('tu sens la fatigue'); else bouts.push('tu es reposée');
+  if (s.chaleur > 0.45) bouts.push('tu as chaud');
+  let ou = '';
+  if (typeof VIE !== 'undefined' && typeof MONDE !== 'undefined' && MONDE.on && typeof NAV !== 'undefined' && NAV.pret) {
+    const j = VIE.journal.length ? VIE.journal[VIE.journal.length - 1] : null;
+    ou = VIE.act ? ' Tu es dans ta villa, en train de : ' + VIE.act.nom + (VIE.phase !== 'faire' ? ' (tu y vas)' : '') + '.' : j && Date.now() - j.quand < 600000 ? ' Tu es dans ta villa ; tu viens de : ' + j.nom + '.' : ' Tu es dans ta villa.';
+  }
+  return 'Ton corps en ce moment (calculé selon ce que tu viens de faire) : ' + bouts.join(', ') + ' ; endurance ' + Math.round(s.endurance * 100) + ' % (' + s.minutesEffort + ' min d\'effort cumulé).' + ou + ' N\'en parle que si c\'est naturel ou si on te le demande.';
+}
+
+/* ---------- sa volonté dans son monde : on peut lui demander d'aller quelque part, elle peut le décider elle-même, et sa journée suit l'heure ----------
+   Tout ceci marche SANS aucun modèle de langage : les demandes simples sont comprises sur place, et ses choix autonomes
+   sont calculés dans la page (besoins + fatigue + heure). Quand un moteur de conversation répond, il peut en plus écrire [vie: id]. */
+const VOLONTE_MOTS = {                                    // mots cherchés dans le texte SANS accents
+  courir: /\b(cour(s|ir|e)|footing|jogging|tapis de course)\b/, dormir: /\b(dor[st]|dormir|couche[- ]toi|te coucher|au lit|sieste)\b/,
+  canape: /\b(canape|sofa)\b/, yoga: /\b(yoga|etire(s|r|ments?)?)\b/, taichi: /\btai[- ]?chi\b/, bronzer: /\b(bronz\w*|bain de soleil|transat|bord de la piscine)\b/,
+  manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/ };
+const VOLONTE = { tTag: 0, dernier: '' };
+function volontePeut() { return typeof VIE !== 'undefined' && typeof MONDE !== 'undefined' && MONDE.on && typeof NAV !== 'undefined' && NAV.pret; }
+function volonteLire(texte) {                              // une demande adressée à elle → identifiant d'action, sinon null
+  const t = ' ' + String(texte || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+  if (!/\b(arrete|stop|reviens|reste|va|vas[- ]y|allez|viens|file|monte|descends|tu peux|tu veux|peux[- ]tu|veux[- ]tu|et si tu|j'aimerais que tu|installe[- ]toi|assieds[- ]toi|allonge[- ]toi|couche[- ]toi|repose[- ]toi|fais)\b/.test(t)) return null;
+  if (/\b(ne|n')\s*(va|vas|cours|dors|fais)\b.*\bpas\b/.test(t)) return null;
+  for (const id in VOLONTE_MOTS) if (VOLONTE_MOTS[id].test(t)) return id;
+  return /\b(arrete|stop|reviens|reste (ici|la))\b/.test(t) ? 'stop' : null;
+}
+function volonteFaire(id) {                                // lance (ou arrête) une activité ; renvoie vrai si elle s'y met
+  if (!volontePeut()) return false; id = String(id || '').trim().toLowerCase();
+  if (id === 'stop' || id === 'rien') { if (VIE.act) vieFin(true); VIE.attente = 40; return true; }
+  if (!VILLA_ACTIONS.some((a) => a.id === id)) return false;
+  if (VIE.act && VIE.act.id === id) return true;
+  if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }
+  const ok = vieFaire(id); if (ok) VOLONTE.dernier = id; return ok;
+}
+function volonteOrdre(texte) { const id = volonteLire(texte); return id ? volonteFaire(id) : false; }   // message de la personne
+function volonteTag(x) { const n = Date.now(); if (n - VOLONTE.tTag < 4000 && VOLONTE.dernier === String(x).trim().toLowerCase()) return; VOLONTE.tTag = n; VOLONTE.dernier = String(x).trim().toLowerCase(); volonteFaire(x); }   // balise [vie: id] écrite par Aiko
+function vieHeure(a, h) {                                  // sa journée suit l'heure locale : bonus de 0 à 0,6 pour l'activité a
+  if (h == null) h = new Date().getHours() + new Date().getMinutes() / 60;
+  const nuit = h >= 23 || h < 7, repas = (h >= 7 && h < 9) || (h >= 12 && h < 14) || (h >= 19 && h < 21);
+  if (nuit) return a.id === 'dormir' ? 0.6 : a.besoin === 'forme' ? -0.4 : 0;
+  if (repas && a.besoin === 'faim') return 0.4;
+  if (((h >= 9 && h < 12) || (h >= 17 && h < 19)) && a.besoin === 'forme') return 0.25;
+  if (h >= 14 && h < 17 && (a.id === 'bronzer' || a.id === 'jardin')) return 0.2;
+  if (h >= 21 && a.id === 'canape') return 0.3;
+  return 0;
+}
+function volontePhrase() {                                 // ce qu'elle peut décider, pour sa pensée
+  if (!volontePeut()) return '';
+  return 'Tu vis dans ta villa et tu t\'y déplaces vraiment. Pour aller faire quelque chose, écris une seule balise [vie: identifiant] (ou [vie: stop]) : ' + VILLA_ACTIONS.map((a) => a.id + ' = ' + a.nom).join(' ; ') + '. Si on te le demande, vas-y ; tu peux aussi le décider toi-même, selon ton envie, ta fatigue et l\'heure.';
+}
 
 </script>
 </body>

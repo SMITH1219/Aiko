@@ -91,6 +91,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const input = $('#chat-input');
   const text = input.value.trim();
   if (!text || thinking) return;
+  if (typeof volonteOrdre === 'function') volonteOrdre(text);   // « va courir », « va dormir » : compris sur place, sans modèle
   setPanel(false);
   input.value = '';
   stopSpeech();               // un nouveau message coupe la phrase en cours
