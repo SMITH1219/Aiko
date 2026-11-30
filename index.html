@@ -9310,7 +9310,7 @@ function anatPreparer() {
       for (let i = 0; i <= m.nL; i++) { const t = i / m.nL; m.Ro.push(m.rf(t)); m.L.push(R0.rAmp(t) - 3.2); m.g.push(0); }
     }
   });
-  ANAT_P.araRepos = anatAngle(0); anatCalibrer(); anatCalibrerAmpoule();
+  ANAT_P.araRepos = anatAngle(0); anatCalibrer(); anatCalibrerAmpoule(); anatPostureAncres();
 }
 const anatE = (vol) => 0.78 + 0.22 * Math.min(1, Math.max(0, vol) / ANAT_P.volRond);   // ovale au repos → quasi rond vers 100 mL [R]
 const anatH = (t) => anatSm(0, 0.08, t) * (1 - anatSm(0.82, 1, t));   // zone qui se distend (le ballonnet est dans le rectum, pas dans le canal)
@@ -9399,10 +9399,32 @@ function anatContactLisse(tc) {
   for (np = 0; np < 9; np++) { const c = anatContact(tc); nc += c; if (!c) break; if (np < (ANAT_P.lisPasses || 3)) anatLisserContact(tc, avant); }
   tc.forEach((o) => { o.userData.anat.pousse = null; }); ANAT.passes = np; return nc;
 }
+
+/* ══ SUIVI DE LA PEAU EN POSTURE ══ Le module suit le bassin (os Hips) ; la peau du périnée suit aussi les cuisses (skinning).
+   Cinq sommets de peau réels servent d ancres (marge anale, périnée devant elle, côtés de la marge, ×2 pour les côtés) ; leur
+   déplacement, exprimé dans le repère du bassin, est appliqué aux structures du bas avec un poids qui décroît en montant
+   (100 % à la marge, 0 à 45 mm au-dessus) et vers les côtés (0 à 55 mm de la ligne médiane). Les os (repères fixes) ne bougent pas. */
+function anatPostureAncres() {
+  const m = ANAT.corps, P = m.geometry.attributes.position, R = ANAT.R, cibles = [[0, R.marge.y, R.marge.z], [0, R.marge.y + 3, R.marge.z + 28], [24, R.marge.y + 2, R.marge.z], [-24, R.marge.y + 2, R.marge.z], [0, R.marge.y + 4, R.marge.z - 22]];
+  ANAT.ancresPeau = cibles.map((c) => { let b = -1, bd = 1e9; for (let k = 0; k < P.count; k++) { const d = (P.getX(k) * ANAT_MM - c[0]) ** 2 + (P.getY(k) * ANAT_MM - c[1]) ** 2 + (P.getZ(k) * ANAT_MM - c[2]) ** 2; if (d < bd) { bd = d; b = k; } }
+    const v = new THREE.Vector3().fromBufferAttribute(P, b).multiplyScalar(ANAT_MM); return { k: b, repos: v, dist: Math.sqrt(bd) }; });
+}
+// déplacements actuels des ancres (mm, repère du bassin) ; null si posture neutre ou suivi coupé
+function anatPostureLire() {
+  if (ANAT.postureOff || !ANAT.ancresPeau) return null;
+  const m = ANAT.corps, G = ANAT.groupe, inv = G.matrixWorld.clone().invert(), P = m.geometry.attributes.position; m.skeleton.update();
+  return ANAT.ancresPeau.map((a) => { const v = new THREE.Vector3().fromBufferAttribute(P, a.k); m.applyBoneTransform(a.k, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv).multiplyScalar(ANAT_MM); return [a.repos, v.sub(a.repos)]; });
+}
+// déplacement à appliquer en un point (mm) : moyenne pondérée des ancres (inverse du carré de la distance), atténuée en hauteur et sur les côtés
+function anatPostureDepl(x, y, z, D) {
+  if (!D) return null; const R = ANAT.R, fy = 1 - anatSm(R.marge.y, R.marge.y + 45, y), fx = 1 - anatSm(25, 55, Math.abs(x)), f = fy * fx; if (f < 1e-4) return null;
+  let sx = 0, sy = 0, sz = 0, sw = 0; for (const [p, d] of D) { const w = 1 / (100 + (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2); sx += d.x * w; sy += d.y * w; sz += d.z * w; sw += w; }
+  return [f * sx / sw, f * sy / sw, f * sz / sw];
+}
 // applique un état aux géométries, toujours depuis la position de repos (aucune dérive)
 function anatDeformer(st) {
   const G = ANAT.groupe, R = ANAT.R, ch = anatChamp(st.plancher), K = anatKVol(st.vol), e = anatE(st.vol), s = 1 / ANAT_MM, ax = R.dir, MMv = ANAT_MM, zP = ANAT_P.zPub;
-  const sE = ANAT_P.sE * Math.max(0, st.eas), sI = ANAT_P.sI * Math.max(0, 1 - st.ias), dJ = anatDJ(ch), t0 = performance.now(), touches = [];
+  const sE = ANAT_P.sE * Math.max(0, st.eas), sI = ANAT_P.sI * Math.max(0, 1 - st.ias), dJ = anatDJ(ch), t0 = performance.now(), touches = [], DP = anatPostureLire(); ANAT.postureDern = DP;
   G.traverse((o) => {
     const m = o.userData && o.userData.anat; if (!o.isMesh || !m || !m.repos || m.type === 'fixe') return;
     const P = o.geometry.attributes.position, A = P.array, Rp = m.repos, n = P.count;
@@ -9441,6 +9463,7 @@ function anatDeformer(st) {
     } else {
       const w = m.w; for (let k = 0; k < n; k++) { const z = Rp[3 * k + 2] * MMv; A[3 * k] = Rp[3 * k]; A[3 * k + 1] = Rp[3 * k + 1] + w[k] * ch.ly * s; A[3 * k + 2] = (z + w[k] * ch.cz * (zP - z)) * s; }
     }
+    if (DP && o.name !== 'OBTURATEUR_INTERNE_G' && o.name !== 'OBTURATEUR_INTERNE_D') { const rp = m.repos; for (let k = 0; k < n; k++) { const d = anatPostureDepl(rp[3 * k] * ANAT_MM, rp[3 * k + 1] * ANAT_MM, rp[3 * k + 2] * ANAT_MM, DP); if (d) { A[3 * k] += d[0] * s; A[3 * k + 1] += d[1] * s; A[3 * k + 2] += d[2] * s; } } }
     P.needsUpdate = true; touches.push(o);
   });
   ANAT.contacts = anatContactLisse(touches.filter((o) => anatEnContact(o.name)));
@@ -9524,6 +9547,7 @@ function anatUpdate(dt) {
   if (ANAT.commande === 'poussee' && e.plancher < -0.5) ias = Math.min(ias, 1 - P.relachementAnal);   // relâchement anal de 14 % [R], après la descente [R]
   e.ias = lisse(e.ias, ias, P.tauIas);
   const d = ANAT.dernier, eps = 3e-3; ANAT.tDef = (ANAT.tDef || 0) + dt; if (!ANAT.sale && ANAT.tDef < 1 / 30) return;
+  { const D = anatPostureLire(), A0 = ANAT.postureDern; if (D && (!A0 || D.some((x, i) => x[1].distanceTo(A0[i][1]) > 0.5))) ANAT.sale = true; }   // la posture a changé
   if (!d || ANAT.sale || Math.abs(d.plancher - e.plancher) > eps || Math.abs(d.eas - e.eas) > eps || Math.abs(d.ias - e.ias) > eps || Math.abs(d.vol - e.vol) > 0.5) { ANAT.sale = false; ANAT.tDef = 0; anatDeformer(e); }
 }
 // mode diagnostic : couleur = poids de mobilité (bleu fixe → rouge mobile) ; les repères osseux restent bleus
@@ -9614,6 +9638,7 @@ function anatVolumeMaillage(o) { const P = o.geometry.attributes.position, I = o
 // essais reproductibles ; statut 'FAIT' (mesure conforme), 'NON' (mesure non conforme), 'A VERIFIER' (mesuré, sans référence publiée pour juger)
 function anatValider() {
   const G = ANAT.groupe, T = [], ok = (nom, b, val, st) => T.push({ nom, ok: !!b, statut: st || (b ? 'FAIT' : 'NON'), val }), sauve = Object.assign({}, ANAT.etat);
+  const postureAvant = ANAT.postureOff; ANAT.postureOff = true;   // essais physiologiques sur la géométrie de référence (le suivi de posture a son propre essai)
   const get = (n) => G.getObjectByName(n), maxDepl = (o) => { const A = o.geometry.attributes.position.array, R = o.userData.anat.repos; let m = 0; for (let k = 0; k < A.length; k += 3) m = Math.max(m, Math.hypot(A[k] - R[k], A[k + 1] - R[k + 1], A[k + 2] - R[k + 2]) * ANAT_MM); return m; };
   const etat = (pl, ea, ias, vol) => { const s = { plancher: pl, eas: ea, ias, vol }; anatDeformer(s); return s; };
   const inter = (noms) => { let n = 0; for (const nm of noms) { const o = get(nm), A = o.geometry.attributes.position.array; for (let k = 0; k < A.length; k += 6) if (anatDansRectum(new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM)).dedans) n++; } return n; };
@@ -9732,26 +9757,31 @@ function anatValider() {
   ok('stabilité après 20 cycles (aucune dérive)', d1 < 1e-3, d1.toFixed(5) + ' mm');
   let tt = 0; for (let c = 0; c < 30; c++) { anatDeformer({ plancher: c % 2 ? 0.7 : -0.4, eas: 0.5, ias: 0.8, vol: 60 + c }); tt += ANAT.perf; }
   ok('11 performance : déformation complète', true, (tt / 30).toFixed(2) + ' ms par recalcul (' + ANAT.passes + ' passes de contact au dernier) (au plus 30 par seconde, seulement si l état change) ; mode normal : rien n est calculé', 'A VERIFIER');
-  anatDeformer(sauve); ANAT.sale = true;
+  ANAT.postureOff = postureAvant; anatDeformer(sauve); ANAT.sale = true;
   const r = { tests: T, reussis: T.filter((x) => x.statut === 'FAIT').length, total: T.length, echecs: T.filter((x) => x.statut !== 'FAIT').map((x) => x.nom), parametres: Object.assign({}, ANAT_P), vol0: ANAT.vol0, construction_ms: ANAT.tConstruction };
   ANAT.validation = r; return r;
 }
 // changement de posture : le module doit suivre la peau attachée au bassin (même transformation)
 function anatEcartMatrice() { const G = ANAT.groupe, M = G.parent.matrixWorld.clone().multiply(G.matrix); let d = 0; for (let k = 0; k < 16; k++) d = Math.max(d, Math.abs(M.elements[k] - G.matrixWorld.elements[k])); return d; }
 function anatTestPosture() {
-  // plusieurs postures (axes en radians, os bruts du squelette) : le groupe doit garder exactement la transformation du bassin,
-  // aucune valeur invalide ; on mesure aussi le décalage de la peau du périnée par rapport au module (le module ne suit pas les cuisses)
+  // pour chaque posture : écart de matrice groupe/bassin, matrices valides, et distance entre un sommet de peau de la marge et le
+  // sphincter externe sous-cutané (structure la plus basse) — sans suivi de la peau puis avec suivi ; intersections plancher/rectum avec suivi
   const G = ANAT.groupe, m = ANAT.corps, os = ['hips', 'spine', 'chest', 'leftUpperLeg', 'rightUpperLeg'].map((n) => vrm.humanoid.getRawBoneNode(n)), q0 = os.map((b) => b && b.quaternion.clone());
-  const P = m.geometry.attributes.position, mg = G.userData.reperes.marge; let kP = 0, dP = 1e9;
-  for (let k = 0; k < P.count; k++) { const d = (P.getX(k) - mg.x) ** 2 + (P.getY(k) - mg.y) ** 2 + (P.getZ(k) - mg.z) ** 2; if (d < dP) { dP = d; kP = k; } }
-  const loc = (k) => { vrm.scene.updateMatrixWorld(true); m.skeleton.update(); const v = new THREE.Vector3().fromBufferAttribute(P, k); m.applyBoneTransform(k, v); v.applyMatrix4(m.matrixWorld); return v.applyMatrix4(G.matrixWorld.clone().invert()); };
-  const ref = loc(kP), poses = { assise: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-1.5, 0, 0], [-1.5, 0, 0]], accroupie: [[0.3, 0, 0], [0.4, 0, 0], [0.2, 0, 0], [-2.0, 0, 0.2], [-2.0, 0, -0.2]], torsion_tronc: [[0, 0.3, 0.1], [0.2, 0.5, 0], [0.1, 0.4, 0.2], [0, 0, 0], [0, 0, 0]], penchee_avant: [[0.6, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.6, 0, 0], [-0.6, 0, 0]] }, out = {};
+  const P = m.geometry.attributes.position, kP = ANAT.ancresPeau[0].k, eas = G.getObjectByName('SPHINCTER_EXTERNE_SOUS_CUTANE');
+  const peau = () => { vrm.scene.updateMatrixWorld(true); m.skeleton.update(); const v = new THREE.Vector3().fromBufferAttribute(P, kP); m.applyBoneTransform(kP, v); return v.applyMatrix4(m.matrixWorld).applyMatrix4(G.matrixWorld.clone().invert()).multiplyScalar(ANAT_MM); };
+  const basEAS = () => { const A = eas.geometry.attributes.position.array; let y = 1e9, c = null; for (let k = 0; k < A.length; k += 3) if (A[k + 1] < y) { y = A[k + 1]; c = new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM); } return c; };
+  const st = Object.assign({}, ANAT.etat), sv = ANAT.postureOff;
+  const mesure = () => { ANAT.postureOff = true; anatDeformer(st); const a = peau().distanceTo(basEAS()); ANAT.postureOff = false; anatDeformer(st); const b = peau().distanceTo(basEAS());
+    let inter = 0; for (const nm of ['PUBORECTAL', 'ILEOCOCCYGIEN_G', 'ILEOCOCCYGIEN_D']) { const A = G.getObjectByName(nm).geometry.attributes.position.array; for (let k = 0; k < A.length; k += 9) if (anatDansRectum(new THREE.Vector3(A[k], A[k + 1], A[k + 2]).multiplyScalar(ANAT_MM)).dedans) inter++; } return [a, b, inter]; };
+  const [r0a, r0b] = mesure(), out = { reference: { sans_suivi_mm: +r0a.toFixed(1), avec_suivi_mm: +r0b.toFixed(1) } };
+  const poses = { assise: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-1.5, 0, 0], [-1.5, 0, 0]], accroupie: [[0.3, 0, 0], [0.4, 0, 0], [0.2, 0, 0], [-2.0, 0, 0.2], [-2.0, 0, -0.2]], torsion_tronc: [[0, 0.3, 0.1], [0.2, 0.5, 0], [0.1, 0.4, 0.2], [0, 0, 0], [0, 0, 0]], penchee_avant: [[0.6, 0, 0], [0.5, 0, 0], [0.4, 0, 0], [-0.6, 0, 0], [-0.6, 0, 0]] };
   for (const [nom, rots] of Object.entries(poses)) {
     os.forEach((b, i) => { if (!b) return; b.quaternion.copy(q0[i]); b.rotateX(rots[i][0]); b.rotateY(rots[i][1]); b.rotateZ(rots[i][2]); });
-    vrm.scene.updateMatrixWorld(true); const em = anatEcartMatrice(); let nan = 0; G.traverse((o) => { if (o.isMesh) { o.updateMatrixWorld(); if (!o.matrixWorld.elements.every(isFinite)) nan++; } });
-    out[nom] = { ecart_matrice: em, matrices_invalides: nan, peau_perinee_decalage_mm: +(loc(kP).distanceTo(ref) * ANAT_MM).toFixed(1) };
+    vrm.scene.updateMatrixWorld(true); const em = anatEcartMatrice(); let nan = 0; G.traverse((o) => { if (o.isMesh && !o.geometry.attributes.position.array.every(isFinite)) nan++; });
+    const [a, b, inter] = mesure();
+    out[nom] = { ecart_matrice: em, invalides: nan, variation_sans_suivi_mm: +(a - r0a).toFixed(1), variation_avec_suivi_mm: +(b - r0b).toFixed(1), intersections: inter };
   }
-  os.forEach((b, i) => { if (b) b.quaternion.copy(q0[i]); }); vrm.scene.updateMatrixWorld(true);
+  os.forEach((b, i) => { if (b) b.quaternion.copy(q0[i]); }); vrm.scene.updateMatrixWorld(true); ANAT.postureOff = sv; anatDeformer(st); ANAT.sale = true;
   return out;
 }
 function anatDetruire() {
