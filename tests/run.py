@@ -311,6 +311,64 @@ async def main():
           return JSON.stringify({centre:a, coin:b, boutons:getComputedStyle(document.getElementById('camctl')||document.body).display}); })()"""))
         ok('caméra : zoom vers le point visé (à droite et en haut → la visée y va), zoom au centre sans dérive, boutons de cadrage cachés',
            z['centre']==[1,0,0] and z['coin'][0]==1 and abs(z['coin'][1]-0.072)<0.002 and abs(z['coin'][2]-0.048)<0.002 and z['boutons']=='none', z)
+        # 23 la diriger comme un personnage de jeu (🎮) : direction relative à la caméra, vitesses, cadence des pieds, arrêt, pas de côté, caméra qui revient derrière elle,
+        #    escalier (monter, descendre, finir les marches si on lâche), jamais dans un obstacle ni à marcher sur place, elle se relève du canapé, sa vie attend puis reprend, interface
+        u=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=0; window.__dt=1/60; window.__nogest=1; window.__noautocam=0;
+          const T=__T, P=T.PILOTE, H=T.vrmRef().humanoid, V=T.THREE.Vector3, L=T.NAV.lien, out={}; const pas=(n,cb)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); if(cb) cb(i); } };
+          const ang=(a,b)=>+(Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1])/Math.hypot(...a)/Math.hypot(...b))))*57.3).toFixed(1);
+          const orteils=()=>{ const B=T.MONDE.base; return ['leftToes','rightToes'].map(n=>{ const w=H.getRawBoneNode(n).getWorldPosition(new V()); return [w.x+B.x, w.y, w.z+B.z]; }); };
+          const glisse=(tr)=>{ const r=[]; for(let k=0;k<2;k++){ const ys=tr.map(o=>o[k][1]), ymin=Math.min(...ys), v=[]; for(let f=1;f<tr.length;f++) if(tr[f][k][1]<ymin+0.012 && tr[f-1][k][1]<ymin+0.012) v.push(Math.hypot(tr[f][k][0]-tr[f-1][k][0], tr[f][k][2]-tr[f-1][k][2])*60); v.sort((a,b)=>a-b); r.push(+(v[v.length>>1]||9).toFixed(3)); } return r; };
+          const va=(x,z)=>{ if(T.VIE.act) T.vieFin(true); pas(40); T.NAV.etage=0; T.MONDE.base.y=0; T.navDeplace(x,z); pas(20); };
+          try{ T.setPose('front'); }catch(_){ } T.piloteSortir(); out.pret=T.NAV.pret&&!!L;
+          // dans la rue (ligne droite libre), caméra à l ouest : « haut » = vers l est
+          va(-25,-28); T.NAV.yaw=Math.PI/2-T.poseCur.turn; out.entre=T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=-Math.PI/2; T.AUTOCAM.lastUser=performance.now();
+          P.test={x:0,y:1}; const tr=[], pos=[]; pas(300,(i)=>{ const p=T.navPos(); pos.push([p.x,p.z]); if(i>120) tr.push(orteils()); });
+          const a=pos[180], b=pos[299]; out.marche={v:+(Math.hypot(b[0]-a[0],b[1]-a[1])/(119/60)).toFixed(2), angle:ang([b[0]-a[0],b[1]-a[1]],[1,0]), glisse:glisse(tr)};
+          P.test={x:0,y:1,court:true}; const pos2=[]; pas(240,()=>{ const p=T.navPos(); pos2.push([p.x,p.z]); }); out.course={v:+(Math.hypot(pos2[239][0]-pos2[120][0],pos2[239][1]-pos2[120][1])/(119/60)).toFixed(2), clip:(T.gstRef()||{}).name};
+          P.test={x:0,y:0}; const s0=T.navPos(); pas(120); const s1=T.navPos(); out.arret={d:+Math.hypot(s1.x-s0.x,s1.z-s0.z).toFixed(2), g:!!T.gstRef()};
+          const y0=T.CAM.yaw; P.test={x:1,y:0}; pas(60); const q0=T.navPos(); pas(120); const q1=T.navPos(); out.cote={angle:ang([q1.x-q0.x,q1.z-q0.z],[Math.cos(y0),-Math.sin(y0)]), cam:+Math.abs(T.CAM.yaw-y0).toFixed(3)};
+          P.test={x:0,y:0}; pas(60); T.CAM.yaw=T.CAMS.yaw=Math.round(T.CAM.yaw/(2*Math.PI))*2*Math.PI; const c0=T.CAM.yaw; P.test={x:0.6,y:0.8}; pas(180);
+          { const h=T.NAV.yaw+T.poseCur.turn; out.camera={tourne:+Math.abs(T.CAM.yaw-c0).toFixed(2), ecart:+Math.abs(Math.atan2(Math.sin(h+Math.PI-T.CAM.yaw),Math.cos(h+Math.PI-T.CAM.yaw))).toFixed(2)}; }
+          P.test={x:0,y:0}; pas(60); T.piloteSortir(); pas(60);
+          // escalier : monter, descendre, lâchée sur les marches elle les finit
+          { const q=T.navLibre(0,L.xm,L.pied.z+0.8)?{x:L.xm,z:L.pied.z+0.8}:{x:L.xm,z:L.pied.z}; va(q.x,q.z); } T.NAV.yaw=Math.PI-T.poseCur.turn; T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=0; T.AUTOCAM.lastUser=performance.now();
+          let hors=0; P.test={x:0,y:1}; pas(600,()=>{ const p=T.navPos(); if(!P.esc && !T.navLibre(p.f,p.x,p.z)) hors++; }); out.monte={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc};
+          P.test={x:0,y:-1}; pas(600,()=>{ const p=T.navPos(); if(!P.esc && !T.navLibre(p.f,p.x,p.z)) hors++; }); out.descend={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc};
+          P.test={x:0,y:1}; let k=0; while(!(P.esc && T.navPos().z<0.5) && k++<900) pas(1); P.test={x:0,y:0}; pas(400); out.lachee={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc}; out.hors=hors;
+          // errance : 40 directions au hasard (marche et course), à l étage puis au rez-de-chaussée
+          let r=7; const rnd=()=>{ r=(r*16807)%2147483647; return r/2147483647; }; let dans=0, surPlace=0;
+          for(const f of [1,0]){ if(T.NAV.etage!==f){ P.test={x:0,y:f?1:-1}; let q=0; while(T.NAV.etage!==f && q++<1200) pas(1); }
+            for(let s=0;s<20;s++){ const a=rnd()*Math.PI*2; P.test={x:Math.cos(a),y:Math.sin(a),court:rnd()<0.3}; let p0=T.navPos(), sp=0;
+              pas(60,()=>{ const p=T.navPos(), g=T.gstRef(); if(!P.esc && !T.navLibre(p.f,p.x,p.z)) dans++; const d=Math.hypot(p.x-p0.x,p.z-p0.z)*60; p0=p; if(g&&g.pilote&&g.dur>1e5&&g.t>1&&d<0.05){ if(++sp===37) surPlace++; } else sp=0; }); } }
+          out.errance={dans, surPlace}; P.test={x:0,y:0}; pas(120); T.piloteSortir(); P.esc=null; pas(60);
+          // assise sur le canapé (sa vie) : on la pousse, elle se relève proprement puis obéit
+          va(-1.5,1.8); out.canape=T.vieFaire('canape'); T.VIE.act.duree=[60,60]; let n=0; while(T.VIE.phase!=='faire' && n++<3000) pas(1); pas(200); out.assise=T.poseRef();
+          T.piloteEntrer(); P.test={x:0,y:1}; let t=0; while(!(T.gstRef()&&T.gstRef().pilote) && t++<900) pas(1); { const p=T.navPos(); out.releve={s:+(t/60).toFixed(2), pose:T.poseRef(), act:T.VIE.act&&T.VIE.act.id, libre:T.navLibre(p.f,p.x,p.z)}; }
+          P.test={x:0,y:0}; pas(60);
+          // sa vie attend pendant qu on la dirige, reprend quand on lui rend la main, et d elle-même après une minute sans commande
+          window.__nogest=0; T.VIE.on=true; T.VIE.attente=0.1; pas(900); out.pendant=T.VIE.act&&T.VIE.act.id; T.piloteSortir(); out.sortie=T.PILOTE.on; let u=0; while(!T.VIE.act && u++<3600) pas(1); out.reprise=T.VIE.act&&T.VIE.act.id;
+          T.vieFin(true); pas(60); T.piloteEntrer(); pas(30); window.__dt=1/6; for(let i=0;i<59*6;i++){ window.__vt+=1000/6; T.animateFrame(); } out.a59=T.PILOTE.on; for(let i=0;i<3*6;i++){ window.__vt+=1000/6; T.animateFrame(); } window.__dt=1/60; out.a62=T.PILOTE.on;
+          T.VIE.on=false; if(T.VIE.act) T.vieFin(true); window.__nogest=1; pas(60);
+          // interface : bouton, joystick (glisser), courir, clavier (ZQSD = codes physiques WASD), rien quand on écrit, Échap
+          window.__joy=1; T.piloteTick(0.3); const bt=document.getElementById('btn-pilote'), J=document.getElementById('pilote-joy'), R=document.getElementById('pilote-run'); out.ui={bouton:!!bt&&!bt.hidden};
+          bt.click(); T.piloteTick(0.3); out.ui.on=T.PILOTE.on; out.ui.joy=!J.hidden; out.ui.run=!R.hidden;
+          const rc=J.getBoundingClientRect(), cx=rc.left+rc.width/2, cy=rc.top+rc.height/2, pe=(t,x,y)=>J.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true}));
+          pe('pointerdown',cx,cy); pe('pointermove',cx+10,cy-60); out.ui.joyXY=[+P.joy.x.toFixed(2),+P.joy.y.toFixed(2)]; pe('pointerup',cx+10,cy-60); out.ui.joyLache=[P.joy.x,P.joy.y];
+          R.dispatchEvent(new PointerEvent('pointerdown',{pointerId:8,bubbles:true})); out.ui.court=P.court; R.dispatchEvent(new PointerEvent('pointerdown',{pointerId:8,bubbles:true}));
+          const kd=(c,el)=>(el||window).dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true,cancelable:true})), ku=(c)=>window.dispatchEvent(new KeyboardEvent('keyup',{code:c,bubbles:true}));
+          kd('KeyW'); kd('ShiftLeft'); kd('KeyA'); out.ui.clavier=Object.assign({},P.cle); ku('KeyW'); ku('ShiftLeft'); ku('KeyA');
+          kd('KeyD', document.getElementById('chat-input')); out.ui.ecrit=!!P.cle.d; kd('Escape'); out.ui.echap=T.PILOTE.on;
+          performance.now=pn; window.__dt=0; window.__joy=0; return JSON.stringify(out); })()"""))
+        ok('la diriger (🎮) : direction relative à la caméra (< 5°), marche 1,45 m/s et course 3,4 m/s, pieds qui ne glissent presque plus (< 0,25 m/s, contre 0,6 avant), arrêt en douceur, pas de côté sans tourner la caméra, caméra qui revient derrière elle',
+           u.get('pret') and u.get('entre') and u['marche']['angle']<5 and 1.40<=u['marche']['v']<=1.50 and max(u['marche']['glisse'])<0.25 and 3.3<=u['course']['v']<=3.5 and u['course']['clip']=='course'
+           and u['arret']['d']<0.8 and not u['arret']['g'] and u['cote']['angle']<8 and u['cote']['cam']<0.01 and u['camera']['tourne']>0.3 and u['camera']['ecart']<0.9, u)
+        ok('la diriger : escalier monté et descendu (bonne hauteur), fini seul si on lâche sur les marches ; jamais dans un mur ou un meuble ni à marcher sur place (40 directions au hasard) ; elle se relève du canapé avant d obéir',
+           u['monte']=={'etage':1,'h':3.215,'esc':False} and u['descend']=={'etage':0,'h':0,'esc':False} and u['lachee']=={'etage':1,'h':3.215,'esc':False} and u['hors']==0
+           and u['errance']=={'dans':0,'surPlace':0} and u['canape'] and u['assise']=='sit' and u['releve']['s']<3 and u['releve']['pose']=='front' and u['releve']['act'] is None and u['releve']['libre'], u)
+        ok('la diriger : sa vie autonome attend, reprend quand on lui rend la main (et seule après une minute sans commande) ; bouton, joystick, courir, ZQSD/flèches + Maj, rien pendant qu on écrit, Échap',
+           u['pendant'] is None and u['sortie'] is False and u['reprise'] is not None and u['a59'] is True and u['a62'] is False
+           and u['ui']=={'bouton':True,'on':True,'joy':True,'run':True,'joyXY':u['ui'].get('joyXY'),'joyLache':[0,0],'court':True,'clavier':{'h':True,'court':True,'g':True},'ecrit':False,'echap':False}
+           and abs(u['ui']['joyXY'][0]-0.16)<0.01 and u['ui']['joyXY'][1]>0.98, u)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))

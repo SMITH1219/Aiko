@@ -400,11 +400,12 @@ function animateFrame() {
       if (typeof peau4kCharger === 'function' && PEAU4K.etat === 'attente') peau4kCharger();   // peau 4K, une fois le corps prêt
       if (typeof visageRef === 'function' && !VISAGE.fait) visageRef();                          // couleurs du visage d'après ses photos
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
+      if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
       if (gst && gst.clip && gst.clip.dx && b.hips) { b.hips.getWorldPosition(_fv); fx = _fv.x; fz = _fv.z; }
-      const k = Math.min(1, dt * 2.5); camFollow.x += (fx - camFollow.x) * k; camFollow.z += (fz - camFollow.z) * k;
+      const k = Math.min(1, dt * (typeof PILOTE !== 'undefined' && PILOTE.on ? 8 : 2.5)); camFollow.x += (fx - camFollow.x) * k; camFollow.z += (fz - camFollow.z) * k;
       target.x = camFollow.x; target.z = camFollow.z;
       ground.position.x = WORLD.x; ground.position.z = WORLD.z;                      // le sol (ombre) et le soleil accompagnent son déplacement
       sun.position.set(1.6 + WORLD.x, 3.2, 2.6 + WORLD.z); sun.target.position.set(WORLD.x, 0, WORLD.z); sun.target.updateMatrixWorld(); }

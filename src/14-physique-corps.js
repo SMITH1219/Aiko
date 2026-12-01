@@ -824,7 +824,7 @@ function autoCamUpdate(dt) {
   if (AUTOCAM.t0 > 0 && performance.now() - AUTOCAM.t0 > 800 && !AUTOCAM.hold && !window.__noautocam) { AUTOCAM.t0 = -1; camFit('corps'); }   // au chargement : elle entière dans l'écran, à la bonne distance
   if (window.__noautocam) return;                                            // épreuves : la caméra reste où le test l'a mise
   const A = AUTOCAM, now = performance.now();
-  if (!A.on || LESSON.on || currentPose === 'bed' || document.hidden || !vrm) { CAM.slow = false; return; }
+  if (!A.on || LESSON.on || currentPose === 'bed' || document.hidden || !vrm || (typeof PILOTE !== 'undefined' && PILOTE.on)) { CAM.slow = false; return; }   // on la dirige : la caméra de jeu reste derrière elle
   if (A.hold || now - A.lastUser < 9000) { CAM.slow = false; return; }    // dès que l'utilisateur a pris la caméra, elle reste à lui (jusqu'au bouton « Auto »)
   const g = gst, k = body.k || 1, tt = now / 1000;
   let mode = '';

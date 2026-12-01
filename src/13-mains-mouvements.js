@@ -433,7 +433,7 @@ function applyClip(g, w, b) {
   const c = g.clip, nb = c.bones.length, sp = g.speed || 1, reps = g.reps || 1;
   if (c.ct && c._prep !== vrm) clipPrep(c);                              // appuis adaptés à son corps (une fois par mouvement)
   else if (!c.ct && c.rd && c._rt !== vrm) clipRetarget(c);               // anciens mouvements nommés : au moins la bonne pose des jambes et des pieds
-  let fr = g.t * sp * c.fps;
+  let fr = (g.ph != null ? g.ph : g.t * sp) * c.fps;                      // g.ph : temps propre du mouvement quand sa cadence varie (marche dirigée : plus lente quand elle va moins vite)
   if (reps > 1 && !c.loop) fr = Math.min(fr, c.n * reps - 1) % c.n;      // mode prof : le mouvement est répété
   if (!c.loop) fr = Math.min(fr, c.n - 1);
   const I = crIdx(c, fr, _ci), W = crWeights(fr - Math.floor(fr));        // interpolation lisse entre les images enregistrées

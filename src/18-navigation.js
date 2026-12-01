@@ -83,6 +83,7 @@ function navDeplace(x, z) { const p = navPos(), mx = x - p.x, mz = z - p.z; WORL
 function navStop() { if (gst && gst.nav) gst.dur = Math.min(gst.dur, gst.t + 0.6); NAV.cible = null; }
 /* Appelé à chaque image par l'application du mouvement de marche (w = enveloppe douce d'entrée et de sortie). */
 function navAvance(g, w) {
+  if (g.pilote) { if (typeof piloteAvance === 'function') piloteAvance(g, w); return; }   // on la dirige (joystick, clavier) : c'est le pilote qui la déplace
   const C = NAV.cible, dt = Math.min(0.1, Math.max(0, g.t - (g._nt == null ? g.t : g._nt))); g._nt = g.t; if (!C || !dt) return;
   const p = navPos(); let wp = C.ch[C.i], seg = wp;
   let dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz);
