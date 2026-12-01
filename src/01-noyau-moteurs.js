@@ -44,6 +44,9 @@ function estRefus(t) {
   return sansTag && x.length < 600 && /\b(?:je ne peux pas|i can(?:no|')t) (?:t'aider|vous aider|help|assist|r[ée]pondre|continuer|participer)/i.test(x) && REFUS_META.test(x);
 }
 const sansClaude = () => modeCerveau() === 'jamais';
+// Migration unique (demande d'Aman : tout par internet) : un « hybride » / « Claude d'abord » resté d'une version précédente
+// repasse une fois sur « internet d'abord ». Un choix refait ensuite (🧠 ou chat) est respecté, la migration ne rejoue pas.
+try { if (localStorage.getItem('aiko.cerveauMig') !== '1') { const v = localStorage.getItem('aiko.cerveau'); if (v === 'hybride' || v === 'claude') localStorage.setItem('aiko.cerveau', 'internet'); localStorage.setItem('aiko.cerveauMig', '1'); } } catch (_) {}
 if (sansClaude()) DIRECT = true;
 // Secours sans clé : l'ancienne adresse simple de Pollinations (GET), avec un contexte raccourci.
 async function directFallbackGet(msgs, sig) {
