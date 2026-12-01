@@ -101,7 +101,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const doc = window.__takeDoc ? window.__takeDoc() : null;
   const docBlock = doc ? guardDoc(doc.name + (doc.cut ? ' (début seulement)' : ''), doc.text) : '';
   const meLine = addLog('me', (doc ? '📄 ' + doc.name + ' · ' : '') + text);
-  if (pendingPhoto && cap.sample) {
+  if (pendingPhoto && (cap.sample || DIRECT || ownOk || brainNet)) {
     const im = document.createElement('img'); im.className = 'shot'; im.alt = 'Photo montrée à Aiko';
     im.src = URL.createObjectURL(pendingPhoto); meLine.appendChild(im);
   }
@@ -111,6 +111,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
+  { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (k === "claude d'abord" ? 'claude' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Je pense d\'abord avec Claude, mes moteurs internet en secours.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(ta curiosit[ée]|qu'est-ce qui te rend curieuse|qu'as-tu appris (toute )?seule|cherche (toute )?seule maintenant)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; if (/^cherche/i.test(a[1])) { addLog('ai', 'Je pars chercher…'); curioEtudier(false).then((e) => { try { addLog('ai', e && e.ok ? 'Trouvé : ' + e.note + '.' : 'Pas de réponse fiable cette fois : ' + ((e && e.note) || '?') + '.'); } catch (_) {} }); return; } let r = ''; try { r = curioEtatTexte(); } catch (e) { r = 'Curiosité indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // sa curiosité : ce qu elle se demande, ce qu elle a trouvé
   { const a = t.match(/^\s*(pr[ée]f[ée]rences apprises|ce que tu as appris de moi|oublie mes pr[ée]f[ée]rences apprises)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = /^\s*oublie/i.test(a[1]) ? prefOublier() : prefEtatTexte() + ' ' + rlEtatTexte(); } catch (e) { r = 'Apprentissage indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ce que ses réseaux ont appris, sur l'appareil
@@ -159,7 +160,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   else if (/apprends|enseigne|montre[- ]moi comment|cours de|le[çc]on/.test(t)) libPlay(text, { speed: 0.6, mirror: true, reps: 3 });
   else if (/\b(fais|refais|montre|danse|saute|cours|marche|tourne|joue)\b/.test(t)) libPlay(text);
 
-  if (pendingPhoto && cap.sample && /apprends|reproduis|imite|copie|fais pareil|fais comme|refais|cette (pose|danse|position|chor)|ces (poses|mouvements|pas)/.test(t)) {
+  if (pendingPhoto && (cap.sample || DIRECT || ownOk || brainNet) && /apprends|reproduis|imite|copie|fais pareil|fais comme|refais|cette (pose|danse|position|chor)|ces (poses|mouvements|pas)/.test(t)) {
     const photo = pendingPhoto; pendingPhoto = null; if (window.__attachChip) window.__attachChip();
     setThinking(true);
     try {
@@ -366,8 +367,9 @@ function briefPrompt(data, opening) {
 }
 async function greet() {
   await Promise.all([memLoaded, modelReady]);
-  for (let i = 0; i < 40 && !cap.sample; i++) await new Promise((r) => setTimeout(r, 250));
-  if (!cap.sample || thinking) return;
+  const pense = () => !!(cap.sample || DIRECT || ownOk || brainNet);   // Claude ou ses propres moteurs
+  for (let i = 0; i < 40 && !pense(); i++) await new Promise((r) => setTimeout(r, 250));
+  if (!pense() || thinking) return;
   const now = Date.now();
   const missed = life.reminders.filter((x) => !x.done && x.at < now - 60000);
   missed.forEach((x) => { x.done = true; });
@@ -404,12 +406,12 @@ setInterval(() => {                      // rappels à l'heure dite (page ouvert
 }, 4000);
 let reflecting = false;
 async function reflect() {               // toutes les 8 réponses : résumé pour le journal + une leçon pour s'améliorer
-  if (reflecting || !cap.sample || history.length < 6) return;
+  if (reflecting || !(cap.sample || DIRECT || ownOk || brainNet) || history.length < 6) return;
   reflecting = true;
   try {
     const conv = history.slice(-16).map((m) => (m.role === 'user' ? (life.name || 'Personne') : 'Aiko') + ' : ' + String(m.content).slice(0, 400)).join('\n');
-    const out = await cap.sample([{ role: 'user', content: 'Voici tes derniers échanges (tu es Aiko, compagne IA) :\n' + conv
-      + '\n\nRéponds exactement sur deux lignes :\nRÉSUMÉ: ce qui compte à retenir (faits, humeur, projets, en 1 ou 2 phrases)\nLEÇON: une chose concrète à faire mieux la prochaine fois pour lui être plus utile et agréable, ou « aucune »' }], { cache: false });
+    const out = await brainSample([{ role: 'user', content: 'Voici tes derniers échanges (tu es Aiko, compagne IA) :\n' + conv
+      + '\n\nRéponds exactement sur deux lignes :\nRÉSUMÉ: ce qui compte à retenir (faits, humeur, projets, en 1 ou 2 phrases)\nLEÇON: une chose concrète à faire mieux la prochaine fois pour lui être plus utile et agréable, ou « aucune »' }], { cache: false, fond: true });
     const t = String(out && out.text || '');
     const sm = t.match(/R[ÉE]SUM[ÉE]\s*:\s*(.+)/i), ls = t.match(/LE[ÇC]ON\s*:\s*(.+)/i);
     if (sm) life.journal.push({ d: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), t: sm[1].trim().slice(0, 300) });

@@ -99,7 +99,7 @@ function moveFromJson(j) {          // JSON de Claude → geste d'Aiko, chaque a
   return def;
 }
 async function learnMoveFromImage(photo, text) {
-  const out = await cap.sample([{ role: 'user', content: LEARN_SPEC + '\n\nDemande de la personne : ' + text }], { images: [photo], modelTier: 'complex', cache: false });
+  const out = await brainSample([{ role: 'user', content: LEARN_SPEC + '\n\nDemande de la personne : ' + text }], { images: [photo], modelTier: 'complex', cache: false });
   const m = String(out && out.text || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('pas de JSON');
   const j = JSON.parse(m[0]); const def = moveFromJson(j); if (!def) throw new Error('aucune pose lue');
   const name = (String(j.nom || 'appris').toLowerCase().replace(/[^a-z0-9à-ÿ-]+/g, '-').slice(0, 30) || 'appris');

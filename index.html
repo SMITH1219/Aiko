@@ -323,12 +323,19 @@ const DIRECT_DEFAULT = { url: 'https://text.pollinations.ai/openai', model: 'ope
 const IN_APP = location.host === 'appassets.androidplatform.net';
 function directCfg() { let c = null; try { c = JSON.parse(localStorage.getItem('aiko.direct')); } catch (_) {} return Object.assign({}, DIRECT_DEFAULT, c && typeof c === 'object' ? c : {}); }
 let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStorage.getItem('aiko.directOn') === '1') DIRECT = true; } catch (_) {}
+// Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
+/* Mode de pensée : 'internet' = ses moteurs internet d'abord, Claude seulement en secours (par défaut) ;
+   'claude' = Claude d'abord (ancien comportement) ; 'jamais' = jamais Claude. L'ancien réglage « sans Claude » devient 'jamais'. */
+const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'claude' || v === 'jamais') return v; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'internet'; };
+const sansClaude = () => modeCerveau() === 'jamais';
+if (sansClaude()) DIRECT = true;
 // Secours sans clé : l'ancienne adresse simple de Pollinations (GET), avec un contexte raccourci.
-async function directFallbackGet(msgs) {
+async function directFallbackGet(msgs, sig) {
   const sys = String(msgs[0].content || '').replace(/\s+/g, ' ').slice(0, 2200) + ' Termine toujours par [expr:happy], [expr:sad], [expr:angry], [expr:surprised], [expr:relaxed] ou [expr:neutral].';
   const turns = msgs.slice(2).slice(-7).map((m) => (m.role === 'assistant' ? 'Aiko : ' : 'Lui : ') + String(m.content || '').replace(/\s+/g, ' ').slice(0, 500)).join('\n');
   const prompt = (turns + '\nAiko :').slice(-2600);
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  if (sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort(), { once: true }); }
   try {
     const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai&system=' + encodeURIComponent(sys), { signal: ctl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -352,10 +359,10 @@ function engineList() {
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
-  if (pk) for (const m of ['openai-fast', 'mistral', 'gemini-fast']) L.push({ id: 'polgen-' + m, name: 'Pollinations · ' + m + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m, key: pk });   // nouvelle adresse officielle : clé gratuite requise (pk_…)
+  if (pk) for (const m of ['openai-fast', 'mistral', 'gemini-fast']) L.push({ id: 'polgen-' + m, name: 'Pollinations · ' + m + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m, key: pk, vision: m !== 'mistral' });   // nouvelle adresse officielle : clé gratuite requise (pk_…)
   L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '' });
-  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '' });
-  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true });
+  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false });
+  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false });
   return L;
 }
 function engineScore(st) { if (!st) return 0.5; const n = (st.ok || 0) + (st.fail || 0); const rate = n ? (st.ok || 0) / n : 0.5; const ms = st.ms || 8000; return rate - Math.min(0.3, ms / 60000); }
@@ -372,10 +379,35 @@ function engineNote(id, ok, ms, err, rateLimited) {
     if (rateLimited) st.until = Date.now() + 20000; else if (st.streak >= 3) st.until = Date.now() + 180000; }
   st.last = Date.now(); b.lastEngine = ok ? id : b.lastEngine; brainSave(b);
 }
-// Une seule demande à la fois vers les moteurs (chat, mission, étude ne se marchent plus dessus) ; si tous sont saturés
-// (429), elle patiente jusqu'à la fin de la pause et réessaie une fois, au lieu d'échouer.
-let _brainQ = Promise.resolve();
-function directSample(msgs, opts) { const run = _brainQ.then(() => directSampleRun(msgs, opts)); _brainQ = run.catch(() => {}); return run; }
+/* File à priorités vers les moteurs : une seule demande à la fois (le palier gratuit limite par adresse IP), mais la
+   CONVERSATION passe toujours avant les tâches de fond (étude, mission, bilan : opts.fond). Si une tâche de fond est en
+   cours quand on lui parle, elle est interrompue et relancée juste après, sans perte. Si tous les moteurs sont saturés
+   (429), elle patiente jusqu'à la fin de la pause et réessaie une fois, au lieu d'échouer. */
+const _file = { haute: [], fond: [], cours: null };
+function directSample(msgs, opts) {
+  return new Promise((ok, ko) => {
+    const t = { msgs, opts: opts || {}, ok, ko, fond: !!(opts && opts.fond), relances: 0 };
+    (t.fond ? _file.fond : _file.haute).push(t);
+    const c = _file.cours; if (!t.fond && c && c.fond) { c.preempte = true; try { c.ctl.abort(); } catch (_) {} }   // la conversation préempte le fond
+    _filePompe();
+  });
+}
+function _filePompe() {
+  if (_file.cours) return;
+  const t = _file.haute.shift() || _file.fond.shift(); if (!t) return;
+  _file.cours = t; t.ctl = new AbortController(); t.preempte = false;
+  directSampleRun(t.msgs, Object.assign({}, t.opts, { signal: t.ctl.signal })).then(
+    (r) => { _file.cours = null; t.ok(r); },
+    (e) => { _file.cours = null; if (t.preempte && t.relances++ < 8) _file.fond.unshift(t); else t.ko(e); }   // préemptée : en tête des tâches de fond
+  ).finally(_filePompe);
+}
+const _attendre = (ms, sig) => new Promise((ok, ko) => { if (sig && sig.aborted) return ko(new Error('préemptée')); const h = setTimeout(ok, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(h); ko(new Error('préemptée')); }, { once: true }); });
+// délai d'abandon d'un moteur, calé sur SA vitesse réelle (moyenne glissante) : un moteur pendu ne bloque plus 60 s
+function delaiMoteur(id, opts) {
+  const st = (brainState().eng || {})[id] || {}, img = !!(opts && opts.images && opts.images.length);
+  if (!(st.ok >= 3 && st.ms > 0)) return 60000;                          // moteur encore mal connu : marge large
+  return Math.round(Math.min(60000, Math.max(img ? 25000 : 15000, st.ms * 3 + 5000)));
+}
 async function directSampleRun(msgs, opts) {
   const errs = [];
   for (let round = 0; round < 2; round++) {
@@ -386,20 +418,22 @@ async function directSampleRun(msgs, opts) {
       if (!rl.length) { if (!order.length && !round) throw new Error('tous mes moteurs sont en pause après plusieurs échecs ; réessaie dans quelques minutes ou ajoute ton moteur dans 👗 › Réglages › 🧠'); break; }
       const wait = Math.min(Math.max(...rl.map((e) => b.eng[e.id].until)) - now + 300, window.__rlMax ?? 22000);
       try { showToast('Moteur saturé : je patiente ' + Math.ceil(wait / 1000) + ' s…'); } catch (_) {}
-      await new Promise((r) => setTimeout(r, wait));
+      await _attendre(wait, opts && opts.signal);
       const b2 = brainState(); rl.forEach((e) => { if (b2.eng[e.id]) b2.eng[e.id].until = 0; }); brainSave(b2);
       order = engineOrder(b2);
     }
     let limited = false;
+    if (opts && opts.images && opts.images.length) { order = order.filter((e) => e.vision !== false); if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
     for (const e of order) {
       const t0 = Date.now();
       try {
         let out;
-        if (e.get) { const text = await directFallbackGet(msgs); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
-        else out = await directPost(e, msgs, opts);
+        if (e.get) { const text = await directFallbackGet(msgs, opts && opts.signal); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
+        else out = await directPost(e, msgs, Object.assign({}, opts, { delai: delaiMoteur(e.id, opts) }));
         engineNote(e.id, true, Date.now() - t0);
         out.engine = e.id; out.text = guardOutput(out.text); return out;
       } catch (err) {
+        if (opts && opts.signal && opts.signal.aborted) throw new Error('préemptée');   // interrompue pour la conversation : pas la faute du moteur
         const m = String(err && err.message || err), rlim = /429/.test(m); limited = limited || rlim;
         engineNote(e.id, false, Date.now() - t0, m, rlim); errs.push(e.name + ' : ' + m.slice(0, 80));
       }
@@ -408,14 +442,18 @@ async function directSampleRun(msgs, opts) {
   }
   throw new Error('aucun de mes moteurs ne répond (' + errs.slice(-3).join(' · ') + '). Vérifie la connexion, ou ajoute ton moteur dans 👗 › Réglages › 🧠');
 }
+// photo jointe (Blob) → image en ligne au format standard des modèles qui voient (message utilisateur en plusieurs parties)
+const blobVersURL = (b) => new Promise((ok, ko) => { if (typeof b === 'string') return ok(b); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
 async function directPost(c, msgs, opts) {
   const chat = msgs.map((m, i) => ({ role: i === 0 ? 'system' : m.role, content: m.content }));
+  if (opts && opts.images && opts.images.length) { let k = chat.length - 1; while (k > 0 && chat[k].role !== 'user') k--; const urls = await Promise.all(opts.images.map(blobVersURL)); chat[k] = { role: chat[k].role, content: [{ type: 'text', text: String(chat[k].content || '') }].concat(urls.map((u) => ({ type: 'image_url', image_url: { url: u } }))) }; }
   const headers = { 'Content-Type': 'application/json' };
   if (c.key) headers.Authorization = 'Bearer ' + c.key;
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), (opts && opts.delai) || 60000);
+  const sig = opts && opts.signal; if (sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort(), { once: true }); }
   let res;
   try { res = await fetch(c.url.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers, signal: ctl.signal, body: JSON.stringify({ model: c.model, messages: chat, temperature: 0.8, max_tokens: (opts && opts.maxTokens) || 600 }) }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'le modèle met trop de temps à répondre' : 'pas de connexion à Internet, ou modèle injoignable (' + c.url.replace(/^https?:\/\//, '').split('/')[0] + ')'); }
+  catch (e) { if (sig && sig.aborted) throw new Error('préemptée'); throw new Error(e && e.name === 'AbortError' ? 'le modèle met trop de temps à répondre' : 'pas de connexion à Internet, ou modèle injoignable (' + c.url.replace(/^https?:\/\//, '').split('/')[0] + ')'); }
   finally { clearTimeout(t); }
   if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 160); } catch (_) {} throw new Error('le modèle a répondu HTTP ' + res.status + (d ? ' : ' + d : '') + (res.status === 429 ? ' (trop de demandes : attends un peu ou ajoute une clé dans 🧠)' : '')); }
   let text = ''; try { const j = await res.json(); text = String(j.choices[0].message.content || ''); } catch (_) { throw new Error('réponse du modèle illisible'); }
@@ -431,12 +469,27 @@ async function ownSample(msgs, opts) {
   if (opts && opts.onText) opts.onText({ text });
   return { text };
 }
-/* Son cerveau : Claude d'abord quand il est là (dans l'app Claude) ; s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
+/* Son cerveau : par défaut ses moteurs internet d'abord, Claude en simple secours (mode 'internet'). En mode 'claude' : Claude d'abord ; s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
    moteurs internet (même routage noté que hors de Claude) — elle ne dépend pas que de Claude. Hors de Claude : son serveur ou ses moteurs. */
 let brainNet = false;   // vrai dès que Claude a échoué ou refusé : tout son cerveau passe alors par ses moteurs internet
+const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); delete c.fond; delete c.signal; delete c.delai; return c; };
 async function brainSample(msgs, opts) {
-  if (typeof cap !== 'undefined' && cap.sample && !window.__noClaude) {
-    try { return await cap.sample(msgs, opts); }
+  const claude0 = (typeof cap !== 'undefined' && cap.sample && !window.__noClaude) ? cap.sample : null;
+  const claude = claude0 && ((m, o) => claude0(m, pourClaude(o)));
+  if (claude && modeCerveau() === 'internet') {   // ses moteurs internet pensent ; Claude n'est qu'un outil de secours s'ils échouent tous
+    try { const out = await directSample(msgs, opts); out.via = 'internet'; return out; }
+    catch (e) {
+      if (window.__noFallback) throw e;
+      try { showToast('Mes moteurs internet ne répondent pas : Claude m\'aide pour cette réponse'); } catch (_) {}
+      try { const out = await claude(msgs, opts); out.via = 'claude'; return out; }
+      catch (e2) {
+        if (e2 && e2.code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }
+        throw new Error('mes moteurs internet (' + ((e && e.message) || e) + ') puis Claude (' + ((e2 && (e2.code || e2.message)) || 'erreur') + ')');
+      }
+    }
+  }
+  if (claude) {
+    try { return await claude(msgs, opts); }
     catch (e) {
       const code = e && e.code;
       if (code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }
@@ -2937,7 +2990,7 @@ function brainContext(text) {
 function brainJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 async function brainCall(prompt, maxTokens) {
   const SM = (cap.sample || ownOk || DIRECT || brainNet) ? brainSample : null; if (!SM) throw new Error('aucun cerveau disponible');
-  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900 });
+  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900, fond: true });
   return String(r && (r.text || r.content) || '');
 }
 // ---- Curriculum : Aiko s'auto-forme sur Internet selon ce qui compte pour la personne ----
@@ -3410,19 +3463,19 @@ async function webSearch(q) {
     if (!t) return 'Aucun résultat trouvé pour « ' + q + ' » (pas d\'accès web ici).';
     try { const sc = String(TOOLS.schemas[t.server + '|' + t.name] || ''); const args = /search_queries|objective/.test(sc) ? { objective: q, search_queries: [q] } : { query: q }; const r = await TOOLS.mcp.callTool(t.server, t.name, args); let o = r && r.payload !== undefined ? r.payload : r && r.content; o = typeof o === 'string' ? o : JSON.stringify(o); return o.slice(0, 6000); } catch (_) { return 'Aucun résultat trouvé pour « ' + q + ' ».'; }
   }
-  const out = [], e = encodeURIComponent(q);
-  for (const lang of ['fr', 'en']) {
-    try {
-      const s = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + e + '&srlimit=3&format=json&origin=*');
-      const titles = ((s.query && s.query.search) || []).map((x) => x.title); if (!titles.length) continue;
-      const x = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=900&redirects=1&titles=' + encodeURIComponent(titles.join('|')) + '&format=json&origin=*');
-      for (const p of Object.values((x.query && x.query.pages) || {})) if (p.extract) out.push('• ' + p.title + ' : ' + p.extract.replace(/\s+/g, ' ').trim() + ' (source : https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) + ')');
-      if (out.length) break;
-    } catch (_) {}
-  }
-  try { const d = await webJSON('https://api.duckduckgo.com/?q=' + e + '&format=json&no_html=1&skip_disambig=1', 8000);
-    if (d && d.AbstractText) out.unshift('• ' + (d.Heading || q) + ' : ' + d.AbstractText + (d.AbstractURL ? ' (source : ' + d.AbstractURL + ')' : '')); } catch (_) {}
-  const web = await webPages(q); if (web.length) out.push('Pages web :', ...web);   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia
+  const e = encodeURIComponent(q);
+  const wiki = async (lang) => {   // Wikipédia d'une langue : recherche des titres puis extraits
+    const s = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + e + '&srlimit=3&format=json&origin=*');
+    const titles = ((s.query && s.query.search) || []).map((x) => x.title); if (!titles.length) return [];
+    const x = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=900&redirects=1&titles=' + encodeURIComponent(titles.join('|')) + '&format=json&origin=*');
+    return Object.values((x.query && x.query.pages) || {}).filter((p) => p.extract).map((p) => '• ' + p.title + ' : ' + p.extract.replace(/\s+/g, ' ').trim() + ' (source : https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) + ')');
+  };
+  // toutes les sources EN PARALLÈLE (avant : l'une après l'autre) ; même priorité qu'avant : Wikipédia FR, sinon EN
+  const [fr, en, d, web] = await Promise.all([wiki('fr').catch(() => []), wiki('en').catch(() => []),
+    webJSON('https://api.duckduckgo.com/?q=' + e + '&format=json&no_html=1&skip_disambig=1', 8000).catch(() => null), webPages(q).catch(() => [])]);
+  const out = fr.length ? fr : en;
+  if (d && d.AbstractText) out.unshift('• ' + (d.Heading || q) + ' : ' + d.AbstractText + (d.AbstractURL ? ' (source : ' + d.AbstractURL + ')' : ''));
+  if (web.length) out.push('Pages web :', ...web);   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia
   const txt = out.length ? out.join('\n') : 'Aucun résultat trouvé pour « ' + q + ' ». Dis-le honnêtement, n\'invente pas.';
   if (INJECT_RE.test(txt)) guardLog('web', 'consignes cachées dans un résultat de recherche');
   return txt.slice(0, 6000);
@@ -3618,12 +3671,8 @@ async function askClaude(text, onText, photo, hidden) {
   const C = (window.claude && typeof window.claude.use === 'function') ? window.claude : { use: () => Promise.resolve(null) };   // hors claude.ai : pas de capacités, mais 📎 / documents / modèle perso marchent quand même
   const get = (n) => Promise.resolve(C.use(n)).catch(() => null);
   get('sample').then(async (x) => {
-    cap.sample = x; setStatus();
-    if (!x) return;
-    let ok = false;
-    try { const l = await x.limits(); ok = !!(l && l.images); } catch (_) {}
-    imgOk = ok;
-  });
+    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
+  });   // photos : ses moteurs internet qui voient (Pollinations openai, ton moteur) suffisent ; Claude n'est plus requis
   async function shrink(file) {             // photo réduite à 1024 px et en JPEG : envoi rapide
     const url = URL.createObjectURL(file);
     try {
@@ -3634,7 +3683,7 @@ async function askClaude(text, onText, photo, hidden) {
       return await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
     } finally { URL.revokeObjectURL(url); }
   }
-  let pendingDoc = null, imgOk = false;
+  let pendingDoc = null, imgOk = true;
   window.__takeDoc = () => { const d = pendingDoc; pendingDoc = null; attachChip(); return d; };
   const chip = $('#attach-chip');
   function attachChip() {
@@ -3669,7 +3718,7 @@ async function askClaude(text, onText, photo, hidden) {
     try {
       if (/\.(glb|vrm)$/i.test(f.name)) { showToast('Chargement de ton modèle…'); loadVRMFile(f); return; }   // ton propre corps, directement depuis le 📎
       if (/^image\//.test(f.type)) {
-        if (!imgOk) { showToast('Les images marchent quand Aiko est ouverte dans claude.ai'); return; }
+        if (!imgOk) { showToast('Images indisponibles'); return; }
         pendingPhoto = await shrink(f); pendingDoc = null;
         if (!inp.value.trim()) inp.value = 'Regarde ça';
       } else {
@@ -4362,7 +4411,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const doc = window.__takeDoc ? window.__takeDoc() : null;
   const docBlock = doc ? guardDoc(doc.name + (doc.cut ? ' (début seulement)' : ''), doc.text) : '';
   const meLine = addLog('me', (doc ? '📄 ' + doc.name + ' · ' : '') + text);
-  if (pendingPhoto && cap.sample) {
+  if (pendingPhoto && (cap.sample || DIRECT || ownOk || brainNet)) {
     const im = document.createElement('img'); im.className = 'shot'; im.alt = 'Photo montrée à Aiko';
     im.src = URL.createObjectURL(pendingPhoto); meLine.appendChild(im);
   }
@@ -4372,6 +4421,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
+  { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (k === "claude d'abord" ? 'claude' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Je pense d\'abord avec Claude, mes moteurs internet en secours.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(ta curiosit[ée]|qu'est-ce qui te rend curieuse|qu'as-tu appris (toute )?seule|cherche (toute )?seule maintenant)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; if (/^cherche/i.test(a[1])) { addLog('ai', 'Je pars chercher…'); curioEtudier(false).then((e) => { try { addLog('ai', e && e.ok ? 'Trouvé : ' + e.note + '.' : 'Pas de réponse fiable cette fois : ' + ((e && e.note) || '?') + '.'); } catch (_) {} }); return; } let r = ''; try { r = curioEtatTexte(); } catch (e) { r = 'Curiosité indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // sa curiosité : ce qu elle se demande, ce qu elle a trouvé
   { const a = t.match(/^\s*(pr[ée]f[ée]rences apprises|ce que tu as appris de moi|oublie mes pr[ée]f[ée]rences apprises)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = /^\s*oublie/i.test(a[1]) ? prefOublier() : prefEtatTexte() + ' ' + rlEtatTexte(); } catch (e) { r = 'Apprentissage indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ce que ses réseaux ont appris, sur l'appareil
@@ -4420,7 +4470,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   else if (/apprends|enseigne|montre[- ]moi comment|cours de|le[çc]on/.test(t)) libPlay(text, { speed: 0.6, mirror: true, reps: 3 });
   else if (/\b(fais|refais|montre|danse|saute|cours|marche|tourne|joue)\b/.test(t)) libPlay(text);
 
-  if (pendingPhoto && cap.sample && /apprends|reproduis|imite|copie|fais pareil|fais comme|refais|cette (pose|danse|position|chor)|ces (poses|mouvements|pas)/.test(t)) {
+  if (pendingPhoto && (cap.sample || DIRECT || ownOk || brainNet) && /apprends|reproduis|imite|copie|fais pareil|fais comme|refais|cette (pose|danse|position|chor)|ces (poses|mouvements|pas)/.test(t)) {
     const photo = pendingPhoto; pendingPhoto = null; if (window.__attachChip) window.__attachChip();
     setThinking(true);
     try {
@@ -4627,8 +4677,9 @@ function briefPrompt(data, opening) {
 }
 async function greet() {
   await Promise.all([memLoaded, modelReady]);
-  for (let i = 0; i < 40 && !cap.sample; i++) await new Promise((r) => setTimeout(r, 250));
-  if (!cap.sample || thinking) return;
+  const pense = () => !!(cap.sample || DIRECT || ownOk || brainNet);   // Claude ou ses propres moteurs
+  for (let i = 0; i < 40 && !pense(); i++) await new Promise((r) => setTimeout(r, 250));
+  if (!pense() || thinking) return;
   const now = Date.now();
   const missed = life.reminders.filter((x) => !x.done && x.at < now - 60000);
   missed.forEach((x) => { x.done = true; });
@@ -4665,12 +4716,12 @@ setInterval(() => {                      // rappels à l'heure dite (page ouvert
 }, 4000);
 let reflecting = false;
 async function reflect() {               // toutes les 8 réponses : résumé pour le journal + une leçon pour s'améliorer
-  if (reflecting || !cap.sample || history.length < 6) return;
+  if (reflecting || !(cap.sample || DIRECT || ownOk || brainNet) || history.length < 6) return;
   reflecting = true;
   try {
     const conv = history.slice(-16).map((m) => (m.role === 'user' ? (life.name || 'Personne') : 'Aiko') + ' : ' + String(m.content).slice(0, 400)).join('\n');
-    const out = await cap.sample([{ role: 'user', content: 'Voici tes derniers échanges (tu es Aiko, compagne IA) :\n' + conv
-      + '\n\nRéponds exactement sur deux lignes :\nRÉSUMÉ: ce qui compte à retenir (faits, humeur, projets, en 1 ou 2 phrases)\nLEÇON: une chose concrète à faire mieux la prochaine fois pour lui être plus utile et agréable, ou « aucune »' }], { cache: false });
+    const out = await brainSample([{ role: 'user', content: 'Voici tes derniers échanges (tu es Aiko, compagne IA) :\n' + conv
+      + '\n\nRéponds exactement sur deux lignes :\nRÉSUMÉ: ce qui compte à retenir (faits, humeur, projets, en 1 ou 2 phrases)\nLEÇON: une chose concrète à faire mieux la prochaine fois pour lui être plus utile et agréable, ou « aucune »' }], { cache: false, fond: true });
     const t = String(out && out.text || '');
     const sm = t.match(/R[ÉE]SUM[ÉE]\s*:\s*(.+)/i), ls = t.match(/LE[ÇC]ON\s*:\s*(.+)/i);
     if (sm) life.journal.push({ d: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), t: sm[1].trim().slice(0, 300) });
@@ -5106,7 +5157,7 @@ function moveFromJson(j) {          // JSON de Claude → geste d'Aiko, chaque a
   return def;
 }
 async function learnMoveFromImage(photo, text) {
-  const out = await cap.sample([{ role: 'user', content: LEARN_SPEC + '\n\nDemande de la personne : ' + text }], { images: [photo], modelTier: 'complex', cache: false });
+  const out = await brainSample([{ role: 'user', content: LEARN_SPEC + '\n\nDemande de la personne : ' + text }], { images: [photo], modelTier: 'complex', cache: false });
   const m = String(out && out.text || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('pas de JSON');
   const j = JSON.parse(m[0]); const def = moveFromJson(j); if (!def) throw new Error('aucune pose lue');
   const name = (String(j.nom || 'appris').toLowerCase().replace(/[^a-z0-9à-ÿ-]+/g, '-').slice(0, 30) || 'appris');
@@ -8698,10 +8749,11 @@ animate();
       + '<label>Clé Pollinations (facultative, gratuite sur enter.pollinations.ai, commence par pk_)</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
+      + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="claude">Claude d\'abord, ses moteurs internet en secours</option><option value="jamais">Jamais Claude</option></select>'
       + '<div style="display:flex;gap:8px"><button id="b-ok" type="button" style="flex:1;padding:10px;border:0;border-radius:10px;background:#d5560f;color:#fff;font-size:14px">Enregistrer</button><button id="b-x" type="button" style="padding:10px 16px;border:0;border-radius:10px;background:#18101a;color:#fff;font-size:14px">Fermer</button></div>';
     ov.appendChild(box); document.body.appendChild(ov);
     const g = (id) => box.querySelector('#' + id);
-    g('b-url').value = c.url; g('b-model').value = c.model; g('b-key').value = c.key || ''; g('b-on').checked = DIRECT;
+    g('b-url').value = c.url; g('b-model').value = c.model; g('b-key').value = c.key || ''; g('b-on').checked = DIRECT; g('b-mode').value = modeCerveau();
     try { g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
     const xs = () => { try { return JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) { return []; } };
     const drawExtra = () => { const L = xs(); g('b-extra').innerHTML = L.length ? '<b>Moteurs supplémentaires</b> (Lexa les essaie tous)<br>' + L.map((x, i) => esc(x.name || 'Moteur') + ' · ' + esc(x.model) + ' <button type="button" data-rm="' + i + '" style="border:0;background:none;color:#b3261e;cursor:pointer">✕</button>').join('<br>') : '';
@@ -8718,9 +8770,9 @@ animate();
     wireCur(); drawExtra();
     g('b-x').onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     g('b-ok').onclick = () => {
-      try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0');
+      try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
         localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
-      DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked; ov.remove(); setStatus(); showToast('Cerveau enregistré');
+      const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude; ov.remove(); setStatus(); showToast('Cerveau enregistré');
     };
   });
 })();

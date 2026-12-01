@@ -28,12 +28,19 @@ const DIRECT_DEFAULT = { url: 'https://text.pollinations.ai/openai', model: 'ope
 const IN_APP = location.host === 'appassets.androidplatform.net';
 function directCfg() { let c = null; try { c = JSON.parse(localStorage.getItem('aiko.direct')); } catch (_) {} return Object.assign({}, DIRECT_DEFAULT, c && typeof c === 'object' ? c : {}); }
 let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStorage.getItem('aiko.directOn') === '1') DIRECT = true; } catch (_) {}
+// Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
+/* Mode de pensée : 'internet' = ses moteurs internet d'abord, Claude seulement en secours (par défaut) ;
+   'claude' = Claude d'abord (ancien comportement) ; 'jamais' = jamais Claude. L'ancien réglage « sans Claude » devient 'jamais'. */
+const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'claude' || v === 'jamais') return v; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'internet'; };
+const sansClaude = () => modeCerveau() === 'jamais';
+if (sansClaude()) DIRECT = true;
 // Secours sans clé : l'ancienne adresse simple de Pollinations (GET), avec un contexte raccourci.
-async function directFallbackGet(msgs) {
+async function directFallbackGet(msgs, sig) {
   const sys = String(msgs[0].content || '').replace(/\s+/g, ' ').slice(0, 2200) + ' Termine toujours par [expr:happy], [expr:sad], [expr:angry], [expr:surprised], [expr:relaxed] ou [expr:neutral].';
   const turns = msgs.slice(2).slice(-7).map((m) => (m.role === 'assistant' ? 'Aiko : ' : 'Lui : ') + String(m.content || '').replace(/\s+/g, ' ').slice(0, 500)).join('\n');
   const prompt = (turns + '\nAiko :').slice(-2600);
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  if (sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort(), { once: true }); }
   try {
     const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai&system=' + encodeURIComponent(sys), { signal: ctl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -57,10 +64,10 @@ function engineList() {
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
-  if (pk) for (const m of ['openai-fast', 'mistral', 'gemini-fast']) L.push({ id: 'polgen-' + m, name: 'Pollinations · ' + m + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m, key: pk });   // nouvelle adresse officielle : clé gratuite requise (pk_…)
+  if (pk) for (const m of ['openai-fast', 'mistral', 'gemini-fast']) L.push({ id: 'polgen-' + m, name: 'Pollinations · ' + m + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m, key: pk, vision: m !== 'mistral' });   // nouvelle adresse officielle : clé gratuite requise (pk_…)
   L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '' });
-  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '' });
-  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true });
+  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false });
+  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false });
   return L;
 }
 function engineScore(st) { if (!st) return 0.5; const n = (st.ok || 0) + (st.fail || 0); const rate = n ? (st.ok || 0) / n : 0.5; const ms = st.ms || 8000; return rate - Math.min(0.3, ms / 60000); }
@@ -77,10 +84,35 @@ function engineNote(id, ok, ms, err, rateLimited) {
     if (rateLimited) st.until = Date.now() + 20000; else if (st.streak >= 3) st.until = Date.now() + 180000; }
   st.last = Date.now(); b.lastEngine = ok ? id : b.lastEngine; brainSave(b);
 }
-// Une seule demande à la fois vers les moteurs (chat, mission, étude ne se marchent plus dessus) ; si tous sont saturés
-// (429), elle patiente jusqu'à la fin de la pause et réessaie une fois, au lieu d'échouer.
-let _brainQ = Promise.resolve();
-function directSample(msgs, opts) { const run = _brainQ.then(() => directSampleRun(msgs, opts)); _brainQ = run.catch(() => {}); return run; }
+/* File à priorités vers les moteurs : une seule demande à la fois (le palier gratuit limite par adresse IP), mais la
+   CONVERSATION passe toujours avant les tâches de fond (étude, mission, bilan : opts.fond). Si une tâche de fond est en
+   cours quand on lui parle, elle est interrompue et relancée juste après, sans perte. Si tous les moteurs sont saturés
+   (429), elle patiente jusqu'à la fin de la pause et réessaie une fois, au lieu d'échouer. */
+const _file = { haute: [], fond: [], cours: null };
+function directSample(msgs, opts) {
+  return new Promise((ok, ko) => {
+    const t = { msgs, opts: opts || {}, ok, ko, fond: !!(opts && opts.fond), relances: 0 };
+    (t.fond ? _file.fond : _file.haute).push(t);
+    const c = _file.cours; if (!t.fond && c && c.fond) { c.preempte = true; try { c.ctl.abort(); } catch (_) {} }   // la conversation préempte le fond
+    _filePompe();
+  });
+}
+function _filePompe() {
+  if (_file.cours) return;
+  const t = _file.haute.shift() || _file.fond.shift(); if (!t) return;
+  _file.cours = t; t.ctl = new AbortController(); t.preempte = false;
+  directSampleRun(t.msgs, Object.assign({}, t.opts, { signal: t.ctl.signal })).then(
+    (r) => { _file.cours = null; t.ok(r); },
+    (e) => { _file.cours = null; if (t.preempte && t.relances++ < 8) _file.fond.unshift(t); else t.ko(e); }   // préemptée : en tête des tâches de fond
+  ).finally(_filePompe);
+}
+const _attendre = (ms, sig) => new Promise((ok, ko) => { if (sig && sig.aborted) return ko(new Error('préemptée')); const h = setTimeout(ok, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(h); ko(new Error('préemptée')); }, { once: true }); });
+// délai d'abandon d'un moteur, calé sur SA vitesse réelle (moyenne glissante) : un moteur pendu ne bloque plus 60 s
+function delaiMoteur(id, opts) {
+  const st = (brainState().eng || {})[id] || {}, img = !!(opts && opts.images && opts.images.length);
+  if (!(st.ok >= 3 && st.ms > 0)) return 60000;                          // moteur encore mal connu : marge large
+  return Math.round(Math.min(60000, Math.max(img ? 25000 : 15000, st.ms * 3 + 5000)));
+}
 async function directSampleRun(msgs, opts) {
   const errs = [];
   for (let round = 0; round < 2; round++) {
@@ -91,20 +123,22 @@ async function directSampleRun(msgs, opts) {
       if (!rl.length) { if (!order.length && !round) throw new Error('tous mes moteurs sont en pause après plusieurs échecs ; réessaie dans quelques minutes ou ajoute ton moteur dans 👗 › Réglages › 🧠'); break; }
       const wait = Math.min(Math.max(...rl.map((e) => b.eng[e.id].until)) - now + 300, window.__rlMax ?? 22000);
       try { showToast('Moteur saturé : je patiente ' + Math.ceil(wait / 1000) + ' s…'); } catch (_) {}
-      await new Promise((r) => setTimeout(r, wait));
+      await _attendre(wait, opts && opts.signal);
       const b2 = brainState(); rl.forEach((e) => { if (b2.eng[e.id]) b2.eng[e.id].until = 0; }); brainSave(b2);
       order = engineOrder(b2);
     }
     let limited = false;
+    if (opts && opts.images && opts.images.length) { order = order.filter((e) => e.vision !== false); if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
     for (const e of order) {
       const t0 = Date.now();
       try {
         let out;
-        if (e.get) { const text = await directFallbackGet(msgs); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
-        else out = await directPost(e, msgs, opts);
+        if (e.get) { const text = await directFallbackGet(msgs, opts && opts.signal); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
+        else out = await directPost(e, msgs, Object.assign({}, opts, { delai: delaiMoteur(e.id, opts) }));
         engineNote(e.id, true, Date.now() - t0);
         out.engine = e.id; out.text = guardOutput(out.text); return out;
       } catch (err) {
+        if (opts && opts.signal && opts.signal.aborted) throw new Error('préemptée');   // interrompue pour la conversation : pas la faute du moteur
         const m = String(err && err.message || err), rlim = /429/.test(m); limited = limited || rlim;
         engineNote(e.id, false, Date.now() - t0, m, rlim); errs.push(e.name + ' : ' + m.slice(0, 80));
       }
@@ -113,14 +147,18 @@ async function directSampleRun(msgs, opts) {
   }
   throw new Error('aucun de mes moteurs ne répond (' + errs.slice(-3).join(' · ') + '). Vérifie la connexion, ou ajoute ton moteur dans 👗 › Réglages › 🧠');
 }
+// photo jointe (Blob) → image en ligne au format standard des modèles qui voient (message utilisateur en plusieurs parties)
+const blobVersURL = (b) => new Promise((ok, ko) => { if (typeof b === 'string') return ok(b); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
 async function directPost(c, msgs, opts) {
   const chat = msgs.map((m, i) => ({ role: i === 0 ? 'system' : m.role, content: m.content }));
+  if (opts && opts.images && opts.images.length) { let k = chat.length - 1; while (k > 0 && chat[k].role !== 'user') k--; const urls = await Promise.all(opts.images.map(blobVersURL)); chat[k] = { role: chat[k].role, content: [{ type: 'text', text: String(chat[k].content || '') }].concat(urls.map((u) => ({ type: 'image_url', image_url: { url: u } }))) }; }
   const headers = { 'Content-Type': 'application/json' };
   if (c.key) headers.Authorization = 'Bearer ' + c.key;
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), (opts && opts.delai) || 60000);
+  const sig = opts && opts.signal; if (sig) { if (sig.aborted) ctl.abort(); else sig.addEventListener('abort', () => ctl.abort(), { once: true }); }
   let res;
   try { res = await fetch(c.url.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers, signal: ctl.signal, body: JSON.stringify({ model: c.model, messages: chat, temperature: 0.8, max_tokens: (opts && opts.maxTokens) || 600 }) }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'le modèle met trop de temps à répondre' : 'pas de connexion à Internet, ou modèle injoignable (' + c.url.replace(/^https?:\/\//, '').split('/')[0] + ')'); }
+  catch (e) { if (sig && sig.aborted) throw new Error('préemptée'); throw new Error(e && e.name === 'AbortError' ? 'le modèle met trop de temps à répondre' : 'pas de connexion à Internet, ou modèle injoignable (' + c.url.replace(/^https?:\/\//, '').split('/')[0] + ')'); }
   finally { clearTimeout(t); }
   if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 160); } catch (_) {} throw new Error('le modèle a répondu HTTP ' + res.status + (d ? ' : ' + d : '') + (res.status === 429 ? ' (trop de demandes : attends un peu ou ajoute une clé dans 🧠)' : '')); }
   let text = ''; try { const j = await res.json(); text = String(j.choices[0].message.content || ''); } catch (_) { throw new Error('réponse du modèle illisible'); }
@@ -136,12 +174,27 @@ async function ownSample(msgs, opts) {
   if (opts && opts.onText) opts.onText({ text });
   return { text };
 }
-/* Son cerveau : Claude d'abord quand il est là (dans l'app Claude) ; s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
+/* Son cerveau : par défaut ses moteurs internet d'abord, Claude en simple secours (mode 'internet'). En mode 'claude' : Claude d'abord ; s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
    moteurs internet (même routage noté que hors de Claude) — elle ne dépend pas que de Claude. Hors de Claude : son serveur ou ses moteurs. */
 let brainNet = false;   // vrai dès que Claude a échoué ou refusé : tout son cerveau passe alors par ses moteurs internet
+const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); delete c.fond; delete c.signal; delete c.delai; return c; };
 async function brainSample(msgs, opts) {
-  if (typeof cap !== 'undefined' && cap.sample && !window.__noClaude) {
-    try { return await cap.sample(msgs, opts); }
+  const claude0 = (typeof cap !== 'undefined' && cap.sample && !window.__noClaude) ? cap.sample : null;
+  const claude = claude0 && ((m, o) => claude0(m, pourClaude(o)));
+  if (claude && modeCerveau() === 'internet') {   // ses moteurs internet pensent ; Claude n'est qu'un outil de secours s'ils échouent tous
+    try { const out = await directSample(msgs, opts); out.via = 'internet'; return out; }
+    catch (e) {
+      if (window.__noFallback) throw e;
+      try { showToast('Mes moteurs internet ne répondent pas : Claude m\'aide pour cette réponse'); } catch (_) {}
+      try { const out = await claude(msgs, opts); out.via = 'claude'; return out; }
+      catch (e2) {
+        if (e2 && e2.code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }
+        throw new Error('mes moteurs internet (' + ((e && e.message) || e) + ') puis Claude (' + ((e2 && (e2.code || e2.message)) || 'erreur') + ')');
+      }
+    }
+  }
+  if (claude) {
+    try { return await claude(msgs, opts); }
     catch (e) {
       const code = e && e.code;
       if (code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }

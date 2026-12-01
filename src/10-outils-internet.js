@@ -16,19 +16,19 @@ async function webSearch(q) {
     if (!t) return 'Aucun résultat trouvé pour « ' + q + ' » (pas d\'accès web ici).';
     try { const sc = String(TOOLS.schemas[t.server + '|' + t.name] || ''); const args = /search_queries|objective/.test(sc) ? { objective: q, search_queries: [q] } : { query: q }; const r = await TOOLS.mcp.callTool(t.server, t.name, args); let o = r && r.payload !== undefined ? r.payload : r && r.content; o = typeof o === 'string' ? o : JSON.stringify(o); return o.slice(0, 6000); } catch (_) { return 'Aucun résultat trouvé pour « ' + q + ' ».'; }
   }
-  const out = [], e = encodeURIComponent(q);
-  for (const lang of ['fr', 'en']) {
-    try {
-      const s = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + e + '&srlimit=3&format=json&origin=*');
-      const titles = ((s.query && s.query.search) || []).map((x) => x.title); if (!titles.length) continue;
-      const x = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=900&redirects=1&titles=' + encodeURIComponent(titles.join('|')) + '&format=json&origin=*');
-      for (const p of Object.values((x.query && x.query.pages) || {})) if (p.extract) out.push('• ' + p.title + ' : ' + p.extract.replace(/\s+/g, ' ').trim() + ' (source : https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) + ')');
-      if (out.length) break;
-    } catch (_) {}
-  }
-  try { const d = await webJSON('https://api.duckduckgo.com/?q=' + e + '&format=json&no_html=1&skip_disambig=1', 8000);
-    if (d && d.AbstractText) out.unshift('• ' + (d.Heading || q) + ' : ' + d.AbstractText + (d.AbstractURL ? ' (source : ' + d.AbstractURL + ')' : '')); } catch (_) {}
-  const web = await webPages(q); if (web.length) out.push('Pages web :', ...web);   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia
+  const e = encodeURIComponent(q);
+  const wiki = async (lang) => {   // Wikipédia d'une langue : recherche des titres puis extraits
+    const s = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + e + '&srlimit=3&format=json&origin=*');
+    const titles = ((s.query && s.query.search) || []).map((x) => x.title); if (!titles.length) return [];
+    const x = await webJSON('https://' + lang + '.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=900&redirects=1&titles=' + encodeURIComponent(titles.join('|')) + '&format=json&origin=*');
+    return Object.values((x.query && x.query.pages) || {}).filter((p) => p.extract).map((p) => '• ' + p.title + ' : ' + p.extract.replace(/\s+/g, ' ').trim() + ' (source : https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) + ')');
+  };
+  // toutes les sources EN PARALLÈLE (avant : l'une après l'autre) ; même priorité qu'avant : Wikipédia FR, sinon EN
+  const [fr, en, d, web] = await Promise.all([wiki('fr').catch(() => []), wiki('en').catch(() => []),
+    webJSON('https://api.duckduckgo.com/?q=' + e + '&format=json&no_html=1&skip_disambig=1', 8000).catch(() => null), webPages(q).catch(() => [])]);
+  const out = fr.length ? fr : en;
+  if (d && d.AbstractText) out.unshift('• ' + (d.Heading || q) + ' : ' + d.AbstractText + (d.AbstractURL ? ' (source : ' + d.AbstractURL + ')' : ''));
+  if (web.length) out.push('Pages web :', ...web);   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia   // VRAIE recherche de pages (actualité, prix, sujets précis) en plus de Wikipédia
   const txt = out.length ? out.join('\n') : 'Aucun résultat trouvé pour « ' + q + ' ». Dis-le honnêtement, n\'invente pas.';
   if (INJECT_RE.test(txt)) guardLog('web', 'consignes cachées dans un résultat de recherche');
   return txt.slice(0, 6000);
@@ -224,12 +224,8 @@ async function askClaude(text, onText, photo, hidden) {
   const C = (window.claude && typeof window.claude.use === 'function') ? window.claude : { use: () => Promise.resolve(null) };   // hors claude.ai : pas de capacités, mais 📎 / documents / modèle perso marchent quand même
   const get = (n) => Promise.resolve(C.use(n)).catch(() => null);
   get('sample').then(async (x) => {
-    cap.sample = x; setStatus();
-    if (!x) return;
-    let ok = false;
-    try { const l = await x.limits(); ok = !!(l && l.images); } catch (_) {}
-    imgOk = ok;
-  });
+    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
+  });   // photos : ses moteurs internet qui voient (Pollinations openai, ton moteur) suffisent ; Claude n'est plus requis
   async function shrink(file) {             // photo réduite à 1024 px et en JPEG : envoi rapide
     const url = URL.createObjectURL(file);
     try {
@@ -240,7 +236,7 @@ async function askClaude(text, onText, photo, hidden) {
       return await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
     } finally { URL.revokeObjectURL(url); }
   }
-  let pendingDoc = null, imgOk = false;
+  let pendingDoc = null, imgOk = true;
   window.__takeDoc = () => { const d = pendingDoc; pendingDoc = null; attachChip(); return d; };
   const chip = $('#attach-chip');
   function attachChip() {
@@ -275,7 +271,7 @@ async function askClaude(text, onText, photo, hidden) {
     try {
       if (/\.(glb|vrm)$/i.test(f.name)) { showToast('Chargement de ton modèle…'); loadVRMFile(f); return; }   // ton propre corps, directement depuis le 📎
       if (/^image\//.test(f.type)) {
-        if (!imgOk) { showToast('Les images marchent quand Aiko est ouverte dans claude.ai'); return; }
+        if (!imgOk) { showToast('Images indisponibles'); return; }
         pendingPhoto = await shrink(f); pendingDoc = null;
         if (!inp.value.trim()) inp.value = 'Regarde ça';
       } else {

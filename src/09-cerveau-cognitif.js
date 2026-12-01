@@ -51,7 +51,7 @@ function brainContext(text) {
 function brainJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 async function brainCall(prompt, maxTokens) {
   const SM = (cap.sample || ownOk || DIRECT || brainNet) ? brainSample : null; if (!SM) throw new Error('aucun cerveau disponible');
-  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900 });
+  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900, fond: true });
   return String(r && (r.text || r.content) || '');
 }
 // ---- Curriculum : Aiko s'auto-forme sur Internet selon ce qui compte pour la personne ----
