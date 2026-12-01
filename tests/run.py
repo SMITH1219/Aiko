@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Banc de tests d'Aiko : python3 tests/run.py  (assemble, sert la page, simule cerveau + web, vérifie tout)."""
-import asyncio, json, os, subprocess, sys, http.server, threading, functools
+import asyncio, json, os, subprocess, sys, http.server, threading, functools, urllib.parse
 from playwright.async_api import async_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT=9940; URL=f'http://localhost:{PORT}/_test.html'
 H={'access-control-allow-origin':'*'}; R=[]
@@ -16,11 +16,14 @@ async def page(br, fail_first=False, direct=True, gl=False, fail_n=0):
     pg=await br.new_page(viewport={'width':700,'height':1000}); pg.errs=[]; pg.n=0
     pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
-    if direct: await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString())}")   # page seulement (pas les bulles isolées du bac à essai)
+    if direct: await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString());if(!localStorage.getItem('aiko.life'))localStorage.setItem('aiko.life',JSON.stringify({lastSeen:Date.now(),lastDay:new Date().toDateString()}))}")   # pas d accueil à l ouverture non plus : depuis « internet d abord », il passe par les mêmes moteurs que l épreuve et lui prenait sa première réponse   # page seulement (pas les bulles isolées du bac à essai)
     async def brain(r):
         pg.n+=1
         if (fail_first and pg.n==1) or pg.n<=fail_n: return await r.fulfill(status=429,body='x',headers=H)
-        if r.request.method!='POST': return await r.fulfill(body='ok',headers=H)
+        if r.request.method!='POST':
+            pth=urllib.parse.urlparse(r.request.url).path
+            if len(pth)<=1 or pth.endswith('/models'): return await r.fulfill(body='ok',headers=H)
+            return await r.fulfill(body=brain_reply(urllib.parse.unquote(r.request.url)),headers=H)   # moteur « GET » : la question est dans l adresse, il répond en texte (comme le vrai)
         await r.fulfill(json={"choices":[{"message":{"content":brain_reply(r.request.post_data or '')}}]},headers=H)
     async def wiki(r):
         if 'list=search' in r.request.url: await r.fulfill(json={"query":{"search":[{"title":"Tour Eiffel"}]}},headers=H)
@@ -71,7 +74,10 @@ async def main():
         ok('pas de demandes en double','null' in r,r); await pg.close()
         # 5 mission + étude autonome
         pg=await page(br); e=await pg.evaluate("__T.studyOnce(null,true)"); ok('auto-formation',e and e['ok'],e)
-        await send(pg,'mission : préparer une synthèse sur les agents IA',18000)
+        await send(pg,'mission : préparer une synthèse sur les agents IA',2000)
+        for _ in range(45):   # jusqu à 45 s : depuis le respect des créneaux sans clé, ses requêtes sont espacées d environ 3,5 s (6 requêtes ≈ 20 s mesurées)
+            if await pg.evaluate("(()=>{const m=__T.brainState().missions; return !!(m&&m.length&&m[m.length-1].status==='terminée')})()"): break
+            await pg.wait_for_timeout(1000)
         m=json.loads(await pg.evaluate("JSON.stringify(__T.brainState().missions)")); ok('mission planifiée, vérifiée, terminée',m and m[-1]['status']=='terminée' and len(m[-1]['steps'])==2,m)
         # 6 bac à essai : code vraiment lancé (isolé), erreur avec sa ligne, boucle infinie tuée, réseau coupé, essais simultanés en file
         r=json.loads(await pg.evaluate("""Promise.all([__T.bacRun('js','let s=0;for(let i=1;i<=10;i++)s+=i;s'),__T.bacRun('js','1;\\nnope()'),__T.bacRun('js','while(true){}',{ms:1500}),__T.bacRun('js',"try{await fetch('https://exemple.org/');return 'ouvert'}catch(e){return 'bloqué'}"),__T.bacRun('js','typeof document')]).then(x=>JSON.stringify(x))"""))
