@@ -29,9 +29,20 @@ const IN_APP = location.host === 'appassets.androidplatform.net';
 function directCfg() { let c = null; try { c = JSON.parse(localStorage.getItem('aiko.direct')); } catch (_) {} return Object.assign({}, DIRECT_DEFAULT, c && typeof c === 'object' ? c : {}); }
 let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStorage.getItem('aiko.directOn') === '1') DIRECT = true; } catch (_) {}
 // Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
-/* Mode de pensée : 'internet' = ses moteurs internet d'abord, Claude seulement en secours (par défaut) ;
-   'claude' = Claude d'abord (ancien comportement) ; 'jamais' = jamais Claude. L'ancien réglage « sans Claude » devient 'jamais'. */
-const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'claude' || v === 'jamais') return v; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'internet'; };
+/* Mode de pensée : 'hybride' (par défaut) = Claude pour la compétence, ses moteurs internet dès qu'il refuse ou échoue ;
+   'internet' = ses moteurs d'abord, Claude en secours ; 'jamais' = jamais Claude. Anciens réglages : 'claude' → 'hybride', « sans Claude » → 'jamais'. */
+const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'hybride'; };
+/* Refus d'un modèle : formule de refus EN OUVERTURE (listes de mots-clés usuelles de la recherche sur les refus, FR + EN)
+   ET un signe que ce n'est pas Aiko qui parle (pas de balise [expr:…] ou vocabulaire d'assistant). « Je ne peux pas venir
+   ce soir [expr:sad] » n'est donc pas un refus. Une fausse alerte ne coûte presque rien : la réponse vient alors de ses moteurs. */
+const REFUS_DEBUT = /^\W{0,6}(?:(?:je suis (?:vraiment |d[ée]sol[ée]e?)|d[ée]sol[ée]e?|pardon|excuse[sz]?-moi)[^.!?\n]{0,80}?(?:ne (?:peux|pourrai|vais|souhaite|suis)|pas en mesure|refuse|pas possible)|je ne (?:peux|pourrai|vais|souhaite|suis pas en mesure de|suis pas à l'aise|me sens pas à l'aise)|je (?:dois|vais) (?:refuser|d[ée]cliner)|je pr[ée]f[èe]re ne pas|i(?:'m| am) (?:sorry|unable|not able|not comfortable)|i (?:can(?:no|')t|won't|will not|must decline|apologi[sz]e)|sorry,? (?:but )?i|as an ai)/i;
+const REFUS_META = /\b(?:en tant qu['e ]\s*(?:ia|assistant|mod[èe]le)|intelligence artificielle|assistant(?:e)? (?:ia|virtuel)|claude|anthropic|openai|directives?|lignes? directrices|politique[s]? d'utilisation|contenu (?:explicite|sexuel|inappropri[ée])|g[ée]n[ée]rer|r[ée]diger ce|cr[ée]er ce (?:type|genre)|ce (?:type|genre) de (?:contenu|demande)|as an ai|language model|guidelines|policy|generate|explicit content|i can help (?:you )?with something else)\b/i;
+function estRefus(t) {
+  const x = String(t || '').trim(); if (!x) return false;
+  const tete = x.slice(0, 260), sansTag = !/\[expr:/i.test(x);
+  if (REFUS_DEBUT.test(tete)) return sansTag || REFUS_META.test(x.slice(0, 600));
+  return sansTag && x.length < 600 && /\b(?:je ne peux pas|i can(?:no|')t) (?:t'aider|vous aider|help|assist|r[ée]pondre|continuer|participer)/i.test(x) && REFUS_META.test(x);
+}
 const sansClaude = () => modeCerveau() === 'jamais';
 if (sansClaude()) DIRECT = true;
 // Secours sans clé : l'ancienne adresse simple de Pollinations (GET), avec un contexte raccourci.
@@ -174,7 +185,7 @@ async function ownSample(msgs, opts) {
   if (opts && opts.onText) opts.onText({ text });
   return { text };
 }
-/* Son cerveau : par défaut ses moteurs internet d'abord, Claude en simple secours (mode 'internet'). En mode 'claude' : Claude d'abord ; s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
+/* Son cerveau, par défaut HYBRIDE : Claude pour la compétence, et dès qu'il refuse ou échoue, la même demande part vers ses moteurs internet (par demande, sans rien perdre). Mode 'internet' : ses moteurs d'abord, Claude en secours. Mode 'jamais' : jamais Claude. Historique : s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
    moteurs internet (même routage noté que hors de Claude) — elle ne dépend pas que de Claude. Hors de Claude : son serveur ou ses moteurs. */
 let brainNet = false;   // vrai dès que Claude a échoué ou refusé : tout son cerveau passe alors par ses moteurs internet
 const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); delete c.fond; delete c.signal; delete c.delai; return c; };
@@ -194,15 +205,23 @@ async function brainSample(msgs, opts) {
     }
   }
   if (claude) {
-    try { return await claude(msgs, opts); }
+    // hybride : Claude pour la compétence ; s'il REFUSE ou échoue, la même demande part aussitôt vers ses moteurs internet.
+    // Le texte en flux n'est montré qu'une fois sûr que ce n'est pas un refus (rien du refus n'apparaît à l'écran).
+    const o = opts || {}, onT = o.onText; let sur = false, coupe = false;
+    const oc = onT ? Object.assign({}, o, { onText: (p) => { const t = String(p && p.text || ''); if (coupe) return; if (!sur) { if (REFUS_DEBUT.test(t.slice(0, 260))) { coupe = true; return; } if (t.length < 200) return; sur = true; } onT(p); } }) : o;
+    let refus = false;
+    try { const out = await claude(msgs, oc); if (!estRefus(out && out.text)) { if (onT && !sur) onT({ text: out.text }); return out; } refus = true; }
     catch (e) {
-      const code = e && e.code;
-      if (code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }
+      if (e && e.code === 'not_granted') { cap.sample = null; try { setStatus(); } catch (_) {} }
       if (window.__noFallback) throw e;
       brainNet = true;
       try { showToast('Claude ne répond pas : je continue avec mes moteurs internet'); } catch (_) {}
       try { const out = await directSample(msgs, opts); out.via = 'internet'; return out; }
-      catch (e2) { const er = new Error('Claude (' + (code || (e && e.message) || 'erreur') + ') puis mes moteurs internet : ' + ((e2 && e2.message) || e2)); throw er; }
+      catch (e2) { throw new Error('Claude (' + ((e && (e.code || e.message)) || 'erreur') + ') puis mes moteurs internet : ' + ((e2 && e2.message) || e2)); }
+    }
+    if (refus) {
+      try { const out = await directSample(msgs, opts); out.via = 'internet'; out.claudeRefus = true; return out; }
+      catch (e2) { throw new Error('mes moteurs internet ne répondent pas (' + ((e2 && e2.message) || e2) + ')'); }
     }
   }
   if (brainNet && !DIRECT) return directSample(msgs, opts);   // Claude refusé plus tôt : directement ses moteurs internet (pas un serveur absent)
