@@ -284,7 +284,8 @@ const DOMAINS = {
 };
 function domainsOf(text) { const t = String(text || ''); return Object.keys(DOMAINS).filter((k) => DOMAINS[k].re.test(t)); }
 function brainObserve(text) {                 // appelé à chaque message tapé
-  try { curioObserve(text); } catch (_) {}   // réaction à sa réponse précédente : signal implicite, renforcement, nouvelles questions (avant que le contexte ne change)
+  try { curioObserve(text); } catch (_) {}
+  try { registreObserve(text); } catch (_) {}   // son langage suit le sien   // réaction à sa réponse précédente : signal implicite, renforcement, nouvelles questions (avant que le contexte ne change)
   try { prefObserve(text); const b0 = brainState(); if (b0.lastComp) { b0.lastComp = null; brainSave(b0); } } catch (_) {}   // nouveau message : les méthodes de la réponse précédente ne sont plus en jeu
   const b = brainState(), ds = domainsOf(text);
   for (const k of Object.keys(b.dom)) b.dom[k] = Math.round(b.dom[k] * 0.97 * 1000) / 1000;
