@@ -321,7 +321,7 @@ async def main():
           const va=(x,z)=>{ if(T.VIE.act) T.vieFin(true); pas(40); T.NAV.etage=0; T.MONDE.base.y=0; T.navDeplace(x,z); pas(20); };
           try{ T.setPose('front'); }catch(_){ } T.piloteSortir(); out.pret=T.NAV.pret&&!!L;
           // dans la rue (ligne droite libre), caméra à l ouest : « haut » = vers l est
-          va(-25,-28); T.NAV.yaw=Math.PI/2-T.poseCur.turn; out.entre=T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=-Math.PI/2; T.AUTOCAM.lastUser=performance.now();
+          va(-25,-24.6); T.NAV.yaw=Math.PI/2-T.poseCur.turn; out.entre=T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=-Math.PI/2; T.AUTOCAM.lastUser=performance.now();
           P.test={x:0,y:1}; const tr=[], pos=[]; pas(300,(i)=>{ const p=T.navPos(); pos.push([p.x,p.z]); if(i>120) tr.push(orteils()); });
           const a=pos[180], b=pos[299]; out.marche={v:+(Math.hypot(b[0]-a[0],b[1]-a[1])/(119/60)).toFixed(2), angle:ang([b[0]-a[0],b[1]-a[1]],[1,0]), glisse:glisse(tr)};
           P.test={x:0,y:1,court:true}; const pos2=[]; pas(240,()=>{ const p=T.navPos(); pos2.push([p.x,p.z]); }); out.course={v:+(Math.hypot(pos2[239][0]-pos2[120][0],pos2[239][1]-pos2[120][1])/(119/60)).toFixed(2), clip:(T.gstRef()||{}).name};
