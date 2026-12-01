@@ -401,6 +401,7 @@ function animateFrame() {
       if (typeof visageRef === 'function' && !VISAGE.fait) visageRef();                          // couleurs du visage d'après ses photos
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
+      if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;

@@ -369,6 +369,31 @@ async def main():
            u['pendant'] is None and u['sortie'] is False and u['reprise'] is not None and u['a59'] is True and u['a62'] is False
            and u['ui']=={'bouton':True,'on':True,'joy':True,'run':True,'joyXY':u['ui'].get('joyXY'),'joyLache':[0,0],'court':True,'clavier':{'h':True,'court':True,'g':True},'ecrit':False,'echap':False}
            and abs(u['ui']['joyXY'][0]-0.16)<0.01 and u['ui']['joyXY'][1]>0.98, u)
+        # 24 sa carte : vue de dessus par étage, mini-carte seulement quand on la dirige, grande carte (mini-carte ou « montre la carte »), zoom,
+        #    toucher un lieu = elle y va (et on lui rend la main), toucher un point libre = elle y marche, hors du monde = refusé, Échap ferme la carte sans lâcher le pilote
+        c=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=0; window.__dt=1/60; window.__nogest=1;
+          const T=__T, out={}; const pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }; const kd=(c)=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true,cancelable:true}));
+          if(T.VIE.act) T.vieFin(true); T.piloteSortir(); T.PILOTE.esc=null; pas(60); T.NAV.etage=0; T.MONDE.base.y=0; T.navDeplace(-1.5,1.8); pas(20);
+          out.capture=T.carteCapture(); out.img=[T.CARTE.img[0]&&T.CARTE.img[0].width, T.CARTE.img[1]&&T.CARTE.img[1].width];
+          T.carteTick(0.3); const mini=document.getElementById('carte-mini'); out.horsPilote={mini:!mini.hidden, bouton:!!document.getElementById('btn-carte')};
+          T.piloteEntrer(); T.carteTick(0.3); out.pilote=!mini.hidden; T.carteMini();
+          mini.click(); out.ouverte=T.CARTE.ouverte && !document.getElementById('carte').hidden; kd('Escape'); out.echap={carte:T.CARTE.ouverte, pilote:T.PILOTE.on};
+          T.carteOuvrir(); const cv=document.getElementById('carte-cv'), W=cv.clientWidth||360, H=cv.clientHeight||600, s0=T.CARTE.vue.s, r=cv.getBoundingClientRect();
+          cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-200, clientX:r.left+W/2, clientY:r.top+H/2, bubbles:true, cancelable:true})); out.zoom=T.CARTE.vue.s>s0;
+          T.CARTE.vue={x:-1.0,z:-35.6,s:20}; T.CARTE.etage=0; out.barOk=T.carteToucher(W/2+2, H/2-3); pas(5);
+          out.bar={act:T.VIE.act&&T.VIE.act.id, pilote:T.PILOTE.on, dest:!!T.CARTE.dest, fermee:!T.CARTE.ouverte, marche:!!(T.gstRef()&&T.gstRef().nav)}; pas(60); T.carteMini(); out.trajet=!!T.NAV.cible;
+          T.vieFin(true); pas(60); T.carteOuvrir(); T.CARTE.vue={x:0,z:-28,s:20}; T.CARTE.etage=0; out.pointOk=T.carteToucher(W/2, H/2); pas(5); out.point={marche:!!(T.gstRef()&&T.gstRef().nav), dest:T.CARTE.dest&&[+T.CARTE.dest.x.toFixed(1),+T.CARTE.dest.z.toFixed(1)]};
+          T.navStop(); pas(80); T.carteOuvrir(); T.CARTE.vue={x:200,z:200,s:20}; out.dehors=T.carteToucher(W/2,H/2); T.carteFermer();
+          T.CARTE.dest={x:0,z:0,f:0,vu:true}; T.carteTick(0.1); out.efface=T.CARTE.dest===null; T.carteTick(0.3); out.apres=!mini.hidden;
+          out.chat={}; for(const m of ['montre-moi la carte','La carte','ouvre ta map','paye avec ta carte bancaire','tu as aimé la carte du restaurant ?']){ T.carteFermer(); T.volonteOrdre(m); out.chat[m]=T.CARTE.ouverte; } T.carteFermer();
+          T.volonteOrdre('je te dirige'); out.dirige=T.PILOTE.on; T.volonteOrdre('je te rends la main'); out.rend=T.PILOTE.on; out.canape=(T.volonteOrdre('va te détendre sur le canapé') && T.VIE.act && T.VIE.act.id)||null; T.vieFin(true); pas(60);
+          performance.now=pn; window.__dt=0; return JSON.stringify(out); })()"""))
+        ok('carte : vue de dessus des deux étages, mini-carte seulement quand on la dirige (pas de bouton de plus), grande carte par la mini-carte ou en le demandant, zoom ; Échap ferme la carte sans lâcher le pilote',
+           c['capture'] and c['img']==[1024,1024] and c['horsPilote']=={'mini':False,'bouton':False} and c['pilote'] and c['ouverte'] and c['echap']=={'carte':False,'pilote':True} and c['zoom']
+           and c['chat']=={'montre-moi la carte':True,'La carte':True,'ouvre ta map':True,'paye avec ta carte bancaire':False,'tu as aimé la carte du restaurant ?':False}, c)
+        ok('carte : toucher le bar → elle y va seule (on lui rend la main), trajet affiché ; un point libre → elle y marche ; hors du monde → refusé ; « je te dirige » / « je te rends la main » compris ; « va au canapé » intact',
+           c['barOk'] and c['bar']=={'act':'bar','pilote':False,'dest':True,'fermee':True,'marche':True} and c['trajet'] and c['pointOk'] and c['point']['marche'] and c['point']['dest']==[0,-28]
+           and c['dehors'] is False and c['efface'] and c['apres'] is False and c['dirige'] is True and c['rend'] is False and c['canape']=='canape', c)
         ok('aucune erreur JS (page sans dessin)', not p2.errs, p2.errs); await ctx2.close(); await br.close()
 subprocess.run([sys.executable,os.path.join(ROOT,'build.py'),'--test'],check=True,stdout=subprocess.DEVNULL)
 srv=http.server.ThreadingHTTPServer(('localhost',PORT),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory=ROOT))

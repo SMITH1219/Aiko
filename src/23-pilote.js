@@ -159,7 +159,7 @@ function piloteUI(force) {
   const PK = { KeyW: 'h', ArrowUp: 'h', KeyS: 'b', ArrowDown: 'b', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'court', ShiftRight: 'court' };   // codes physiques : ZQSD en AZERTY = WASD en QWERTY
   const saisie = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   window.addEventListener('keydown', (e) => { if (!PILOTE.on || saisie(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape') { piloteSortir(); return; } const k = PK[e.code]; if (!k) return; PILOTE.cle[k] = true; e.preventDefault(); });
+    if (e.code === 'Escape') { if (typeof CARTE !== 'undefined' && CARTE.ouverte) return; piloteSortir(); return; } /* carte ouverte : Échap ferme la carte, pas le pilote */ const k = PK[e.code]; if (!k) return; PILOTE.cle[k] = true; e.preventDefault(); });
   window.addEventListener('keyup', (e) => { const k = PK[e.code]; if (k) PILOTE.cle[k] = false; });
   window.addEventListener('blur', () => { PILOTE.cle = {}; });
 })();

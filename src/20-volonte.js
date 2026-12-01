@@ -24,7 +24,7 @@ function volonteFaire(id) {                                // lance (ou arrête)
   if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }
   const ok = vieFaire(id); if (ok) VOLONTE.dernier = id; return ok;
 }
-function volonteOrdre(texte) { const id = volonteLire(texte); return id ? volonteFaire(id) : false; }   // message de la personne
+function volonteOrdre(texte) { if (typeof carteOrdre === 'function' && carteOrdre(texte)) return true; const id = volonteLire(texte); return id ? volonteFaire(id) : false; }   // message de la personne
 function volonteTag(x) { const n = Date.now(); if (n - VOLONTE.tTag < 4000 && VOLONTE.dernier === String(x).trim().toLowerCase()) return; VOLONTE.tTag = n; VOLONTE.dernier = String(x).trim().toLowerCase(); volonteFaire(x); }   // balise [vie: id] écrite par Aiko
 function vieHeure(a, h) {                                  // sa journée suit l'heure locale : bonus de 0 à 0,6 pour l'activité a
   if (h == null) h = new Date().getHours() + new Date().getMinutes() / 60;
