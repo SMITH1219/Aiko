@@ -46,8 +46,8 @@ function goutsVivre(objet, cat, obs, raison, source, init) {
   if (raison) { it.raisons.push({ t: String(raison).slice(0, 140), at: now, obs: +o.toFixed(2), src: source || '' }); it.raisons = it.raisons.slice(-3); }
   // bascule : un avis net (|v| > 0,2) de signe opposé au dernier avis net, même si la valeur est passée par zéro par petits pas
   const net = Math.abs(it.v) > 0.2 ? Math.sign(it.v) : 0; if (net && it.signe && net !== it.signe) it.evolution = { de: it.ref, a: it.v, at: now, pourquoi: String(raison || '').slice(0, 140) }; if (net) { it.signe = net; it.ref = it.v; }
-  if (!init) { d.vecu.push({ at: now, obs: +o.toFixed(2), quoi: objet, cat }); d.vecu = d.vecu.slice(-40); }
-  const ks = Object.keys(d.items); if (ks.length > 160) { ks.sort((x, y) => (Math.abs(d.items[x].v) + 0.02 * d.items[x].n) - (Math.abs(d.items[y].v) + 0.02 * d.items[y].n)); for (const x of ks.slice(0, ks.length - 160)) if (d.items[x].cat !== 'sujet' || Math.abs(d.items[x].v) < 0.3) delete d.items[x]; }
+  if (!init) { d.vecu.push({ at: now, obs: +o.toFixed(2), quoi: objet, cat }); d.vecu = garder(d.vecu, 40, 'vecu'); }
+  const ks = Object.keys(d.items); if (ks.length > 160) { ks.sort((x, y) => (Math.abs(d.items[x].v) + 0.02 * d.items[x].n) - (Math.abs(d.items[y].v) + 0.02 * d.items[y].n)); for (const x of ks.slice(0, ks.length - 160)) if (d.items[x].cat !== 'sujet' || Math.abs(d.items[x].v) < 0.3) { try { archiver('gout', [d.items[x]]); } catch (_) {} delete d.items[x]; } }
   if (!init) goutsSauver(); return it;
 }
 const goutsHeure = (h) => (h >= 6 && h < 12 ? 'matin' : h >= 18 || h < 2 ? 'soir' : 'journée');

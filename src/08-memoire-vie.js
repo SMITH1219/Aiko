@@ -193,6 +193,7 @@ function lifeContext() {
   if (life.exprs && Object.keys(life.exprs).length) out.push('Expressions du visage que tu as créées et qu\'elle a validées (joue-les avec [expr:nom]) : ' + Object.entries(life.exprs).map(([n, e]) => n + (e.desc ? ' (' + e.desc + ')' : '')).join(', ') + '.');
   if ((life.moves || []).length) out.push('Mouvements que tu as appris en regardant des images (joue-les avec [geste:nom]) : ' + life.moves.map((m) => m.name + (m.desc ? ' (' + m.desc + ')' : '')).join(', '));
   if (life.savoirs.length) out.push('Tes savoirs appris (sur internet ou avec elle), à réutiliser quand le sujet revient :\n- ' + savoirsFor(ctxQuery).map((k) => k.s + ' : ' + k.f + (k.src ? ' (source : ' + k.src + ')' : '')).join('\n- '));
+  try { const a = archPhrase(ctxQuery); if (a) out.push(a); } catch (_) {}   // mémoire sans plafond : ses souvenirs archivés pertinents
   const due = life.follow.filter((f) => !f.done && f.at <= Date.now() + 3600e3), later = life.follow.filter((f) => !f.done && f.at > Date.now() + 3600e3);
   if (due.length) out.push('SUJETS À RELANCER MAINTENANT (prends l\'initiative, un à la fois, naturellement) :\n- ' + due.slice(-5).map((f) => f.text).join('\n- '));
   if (later.length) out.push('Sujets à suivre plus tard (n\'en parle pas avant leur moment) :\n- ' + later.slice(-8).map((f) => f.text + ' (' + new Date(f.at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ')').join('\n- '));
@@ -253,12 +254,12 @@ function applyLife(r) {           // applique les balises « vie » écrites par
     life.follow.push({ text: txt, at, done: false, raised: 0 }); changed = true;
   }
   for (const f of r.followDone || []) { const k = _nrm(f); const it = life.follow.find((x) => !x.done && (_nrm(x.text).includes(k) || k.includes(_nrm(x.text)))); if (it) { it.done = true; changed = true; } }
-  life.follow = life.follow.filter((x) => !x.done || x.at > Date.now() - 7 * 864e5).slice(-40);
+  life.follow = archDiff('suivi', life.follow, life.follow.filter((x) => !x.done || x.at > Date.now() - 7 * 864e5).slice(-40));
   for (const l of r.lessons) { if (!life.lessons.some((x) => x.toLowerCase() === l.toLowerCase())) { life.lessons.push(l); changed = true; } }
   for (const k of r.savoirs || []) { const i = life.savoirs.findIndex((x) => x.s.toLowerCase() === k.s.toLowerCase() && x.f.slice(0, 40) === k.f.slice(0, 40)); if (i >= 0) life.savoirs.splice(i, 1); life.savoirs.push(k); changed = true; }
-  life.savoirs = life.savoirs.slice(-200);
-  life.notes = life.notes.slice(-80); life.tasks = life.tasks.filter((t, i, a) => !t.done || i >= a.length - 30).slice(-80);
-  life.reminders = life.reminders.filter((x) => !x.done || x.at > Date.now() - 864e5).slice(-40); life.lessons = life.lessons.slice(-25);
+  life.savoirs = garder(life.savoirs, 200, 'savoir');
+  life.notes = garder(life.notes, 80, 'note'); life.tasks = archDiff('tache', life.tasks, life.tasks.filter((t, i, a) => !t.done || i >= a.length - 30).slice(-80));
+  life.reminders = archDiff('rappel', life.reminders, life.reminders.filter((x) => !x.done || x.at > Date.now() - 864e5).slice(-40)); life.lessons = garder(life.lessons, 25, 'lecon');
   if (changed) saveLife();
   return changed;
 }

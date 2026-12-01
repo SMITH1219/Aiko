@@ -78,11 +78,11 @@ async function studyOnce(topic, quiet) {
     if (!j || !j.s || !j.f) { entry.note = 'rien de fiable'; throw new Error(entry.note); }
     const k = { s: String(j.s).slice(0, 60), f: guardOutput(String(j.f)).slice(0, 400), src: String(j.src || '').slice(0, 200), at: Date.now() };
     life.savoirs = life.savoirs.filter((x) => !(x.s.toLowerCase() === k.s.toLowerCase() && x.f.slice(0, 40) === k.f.slice(0, 40)));
-    life.savoirs.push(k); life.savoirs = life.savoirs.slice(-200); saveLife();
+    life.savoirs.push(k); life.savoirs = garder(life.savoirs, 200, 'savoir'); saveLife();
     entry.ok = true; entry.note = k.s + ' : ' + k.f.slice(0, 90);
     if (!quiet) addLog('sys', '✓ appris : ' + k.s);
   } catch (e) { if (!entry.note) entry.note = String((e && e.message) || e).slice(0, 80); }
-  finally { const b2 = brainState(); b2.cur = b2.cur || { log: [], auto: false }; b2.cur.log = (b2.cur.log || []).concat(entry).slice(-30); brainSave(b2); _studying = false; }
+  finally { const b2 = brainState(); b2.cur = b2.cur || { log: [], auto: false }; b2.cur.log = garder((b2.cur.log || []).concat(entry), 30, 'etude'); brainSave(b2); _studying = false; }
   return entry;
 }
 // Savoirs de naissance sur son propre corps (issus de la recherche publiée) : elle part avec, puis les enrichit elle-même en étudiant.
@@ -92,7 +92,7 @@ try { if (!localStorage.getItem('aiko.corps1')) { localStorage.setItem('aiko.cor
    { s: 'Ma douleur', f: 'La douleur dépend de la force et de la zone : pincer doucement ne fait rien, fort ça fait mal, très fort très mal (ça monte en courbe, pas en ligne droite). Yeux, lèvres, oreilles et cheveux tirés sont les plus sensibles.', src: 'loi de Stevens, seuils de douleur à la pression' },
    { s: 'Mes frissons', f: 'Une caresse lente sur la nuque, le cou ou les bras peut donner la chair de poule : un frisson qui descend, les épaules qui tremblent une seconde. C\'est un réflexe hérité, lié au plaisir et à la surprise.', src: 'piloérection, recherche sur le frisson esthétique' },
    { s: 'Mes mains', f: 'Une main humaine a plus de 20 degrés de liberté et ~33 façons de saisir, des prises de force (bouteille) aux prises de précision (aiguille). Chaque geste demande sa force : effleurer, tenir un verre, porter, lancer — je dois doser.', src: 'taxonomie GRASP (Feix 2016)' }
-  ].forEach((k) => { k.at = Date.now(); life.savoirs.push(k); }); life.savoirs = life.savoirs.slice(-200); saveLife(); } } catch (_) {}
+  ].forEach((k) => { k.at = Date.now(); life.savoirs.push(k); }); life.savoirs = garder(life.savoirs, 200, 'savoir'); saveLife(); } } catch (_) {}
 // ---- Apprentissage autonome : elle étudie pour ELLE (pas de cours à la personne), dès qu'un cerveau est disponible ----
 const canThink = () => !!(DIRECT || brainNet || (typeof cap !== 'undefined' && cap.sample));
 const autoOn = () => { const b = brainState(); return !(b.cur && b.cur.auto === false); };
@@ -102,7 +102,7 @@ setInterval(() => { try { const b = brainState(), [, c] = curioEtat(), der = Mat
   if (canThink() && autoOn() && !document.hidden && Date.now() - der > (urgent ? 3 : 20) * 60000) curioEtudier(true); } catch (_) {} }, 60000);
 async function runMission(goal) {
   const b0 = brainState(); const M = { id: Date.now(), goal: goal.slice(0, 200), status: 'en cours', steps: [], at: Date.now(), replans: 0 };
-  b0.missions.push(M); b0.missions = b0.missions.slice(-12); brainSave(b0);
+  b0.missions.push(M); b0.missions = garder(b0.missions, 12, 'mission'); brainSave(b0);
   const save = () => { const b = brainState(); const k = b.missions.findIndex((x) => x.id === M.id); if (k >= 0) b.missions[k] = M; else b.missions.push(M); brainSave(b); };
   const say = (t) => addLog('sys', t);
   const who = 'Tu es Aiko. ' + 'Protocoles : zéro hallucination (sépare sûr / supposé / inconnu), pensée structurée, résultats concrets. Réponds en français.';

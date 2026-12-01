@@ -209,9 +209,9 @@ async function askClaude(text, onText, photo, hidden) {
     life.lastSeen = Date.now();
     if (!hidden && ++life.count % 8 === 0) reflect();
     saveLife();
-    history = history.slice(-24);
+    history = garder(history, 24, 'conversation');
     for (const m of r.mem) if (m && !memories.some((x) => x.toLowerCase() === m.toLowerCase())) memories.push(m);
-    memories = memories.slice(-150);
+    memories = garder(memories, 150, 'souvenir');
     persist();
     return { reply: r.vis, data: { expression: r.expr, memories, gesture: r.gesture, pose: r.pose || undefined, outfit: r.outfit, choices: r.choices } };
   } catch (e) {
@@ -337,8 +337,8 @@ async function askClaude(text, onText, photo, hidden) {
     const snap = await doc.get();
     const d = snap.exists ? snap.data() : null;
     if (d && Number(d.savedAt || 0) > savedAt && !thinking) {
-      if (Array.isArray(d.memories)) memories = d.memories.slice(-150);
-      if (Array.isArray(d.history)) history = d.history.slice(-24);
+      if (Array.isArray(d.memories)) memories = garder(d.memories, 150, 'souvenir');
+      if (Array.isArray(d.history)) history = garder(d.history, 24, 'conversation');
       if (d.life && typeof d.life === 'object') { life = Object.assign({}, LIFE0, d.life); for (const k of ['notes', 'tasks', 'reminders', 'journal', 'lessons', 'savoirs', 'incidents', 'moves']) if (!Array.isArray(life[k])) life[k] = []; saveLife(); } try { restoreMoves(); } catch (_) {}
       savedAt = Number(d.savedAt);
       store.set('aiko.history', JSON.stringify(history)); store.set('aiko.memories', JSON.stringify(memories)); store.set('aiko.savedAt', String(savedAt));

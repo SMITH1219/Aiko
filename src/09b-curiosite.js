@@ -82,7 +82,7 @@ function curioRetenir(v) {
   try { kaizenFeedback(v); } catch (_) {}
   try { const at = CURIO.repAt, gs = typeof played !== 'undefined' ? [...new Set(played.filter((x) => x.at >= at - 25000 && x.at <= at + 3000).map((x) => x.n))].slice(0, 4) : [];
     for (const g of gs) life.likes.g[g] = Math.max(-3, Math.min(5, (life.likes.g[g] || 0) + v));
-    life.likes.s.push({ v, t: CURIO.derniereRep.slice(0, 90), g: gs.join(', '), at: Date.now(), lu: 1 }); life.likes.s = life.likes.s.slice(-30); if (typeof saveLife === 'function') saveLife(); } catch (_) {}
+    life.likes.s.push({ v, t: CURIO.derniereRep.slice(0, 90), g: gs.join(', '), at: Date.now(), lu: 1 }); life.likes.s = garder(life.likes.s, 30, 'reaction'); if (typeof saveLife === 'function') saveLife(); } catch (_) {}
 }
 // couverture : un savoir partage-t-il un mot significatif avec le message ?
 function curioCouverture(msg) { const Q = curioJetons(msg); let m = 0; for (const k of life.savoirs) { const D = curioJetons(k.s + ' ' + k.f); let n = 0; for (const w of Q) if (D.has(w)) n++; m = Math.max(m, n); } return m; }
@@ -110,7 +110,7 @@ async function curioEtudier(quiet) {
     if (!s1) throw new Error('source absente des résultats : rejeté');
     const k = { s: String(j.s).slice(0, 60), f: (typeof guardOutput === 'function' ? guardOutput(String(j.f)) : String(j.f)).slice(0, 400), src: s1 + (s2 ? ' ; ' + s2 : ''), conf: s2 ? 'confirmé' : 'une source', q: it.q.slice(0, 160), at: Date.now() };
     const ci = Number.isInteger(j.contredit) ? j.contredit : -1; if (ci >= 0 && lies[ci]) { lies[ci].douteux = Date.now(); nouv.push([lies[ci].s + ' : ' + lies[ci].f.slice(0, 120) + ' — contredit par ' + dom(s1), 'verifier', { prof: it.prof }]); e.contredit = lies[ci].s; }
-    life.savoirs = life.savoirs.filter((x) => !(x.s.toLowerCase() === k.s.toLowerCase() && x.f.slice(0, 40) === k.f.slice(0, 40))); life.savoirs.push(k); life.savoirs = life.savoirs.slice(-200);
+    life.savoirs = life.savoirs.filter((x) => !(x.s.toLowerCase() === k.s.toLowerCase() && x.f.slice(0, 40) === k.f.slice(0, 40))); life.savoirs.push(k); life.savoirs = garder(life.savoirs, 200, 'savoir');
     if (j.suite && it.prof < CURIO.profMax) nouv.push([String(j.suite), 'suite', { prof: it.prof + 1 }]);
     if (j.reponse && /^(lacune|personne|verifier)$/.test(it.kind) && life.follow.filter((f) => !f.done && f.curio).length < 2) {
       life.follow.push({ text: 'Tu avais une question (« ' + it.q.slice(0, 90) + ' ») : j\'ai cherché seule. ' + String(j.reponse).slice(0, 260) + ' (source : ' + dom(s1) + (s2 ? ', confirmé par ' + dom(s2) : '') + ')', at: Date.now(), done: false, raised: 0, curio: it.kind }); }
@@ -122,9 +122,9 @@ async function curioEtudier(quiet) {
   } catch (err) { e.note = String((err && err.message) || err).slice(0, 90); }
   finally {
     CURIO.enCours = false; const [b2, c2] = curioEtat(), x = c2.q.find((y) => y.q === it.q); if (x) x.essais = it.essais;
-    if (x && (e.ok || x.essais >= 2)) { c2.q = c2.q.filter((y) => y !== x); c2.vus.push({ q: it.q, at: Date.now(), ok: e.ok }); c2.vus = c2.vus.slice(-80); }
+    if (x && (e.ok || x.essais >= 2)) { c2.q = c2.q.filter((y) => y !== x); c2.vus.push({ q: it.q, at: Date.now(), ok: e.ok }); c2.vus = garder(c2.vus, 80, 'etude'); }
     for (const [q, k, ex] of nouv) { if (q === '@partage') { c2.partageJour = Date.now(); continue; } curioAjouter(c2, q, k, ex); }
-    c2.journal = c2.journal.concat(e).slice(-30); c2.heure = c.heure; brainSave(b2);
+    c2.journal = garder(c2.journal.concat(e), 30, 'etude'); c2.heure = c.heure; brainSave(b2);
   }
   return e;
 }
