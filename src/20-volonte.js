@@ -2,6 +2,7 @@
    Tout ceci marche SANS aucun modèle de langage : les demandes simples sont comprises sur place, et ses choix autonomes
    sont calculés dans la page (besoins + fatigue + heure). Quand un moteur de conversation répond, il peut en plus écrire [vie: id]. */
 const VOLONTE_MOTS = {                                    // mots cherchés dans le texte SANS accents
+  restaurant: /\b(restaurant|resto)\b/, bar: /\bbar\b/, magasin: /\b(magasin|boutique|superette|faire (les|des) courses)\b/,
   courir: /\b(cour(s|ir|e)|footing|jogging|tapis de course)\b/, dormir: /\b(dor[st]|dormir|couche[- ]toi|te coucher|au lit|sieste)\b/,
   canape: /\b(canape|sofa)\b/, yoga: /\b(yoga|etire(s|r|ments?)?)\b/, taichi: /\btai[- ]?chi\b/, bronzer: /\b(bronz\w*|bain de soleil|transat|bord de la piscine)\b/,
   manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/,

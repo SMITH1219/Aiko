@@ -1140,6 +1140,15 @@ function scalpSetup() {
      (« double aréole »). L'ancien relief est aplani ;
    - au sommet, un vrai mamelon : fût arrondi d'environ 20 mm de large et 12 mm de haut, sur une aréole très légèrement bombée, avec des normales
      calculées d'après ce profil (avant, les normales d'origine étaient gardées : le relief n'accrochait pas la lumière). Le volume du sein ne change pas. */
+const TETON = { liste: [], fait: false, S: (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } };
+TETON.prof = (r) => 0.0105 * (1 - TETON.S(0.0070, 0.0120, r)) + 0.0012 * Math.max(0, 1 - (r / 0.0095) ** 2) + 0.0025 * (1 - TETON.S(0.010, 0.038, r));   // fût (~20 mm de large, 12 mm de haut) + dôme + aréole bombée (m)
+/* Le corps de collision (proxy.json) sert à poser sa main sur sa peau. Il ne connaissait pas le nouveau mamelon : la main s'y enfonçait jusqu'à 25 mm
+   (« poitrine : caresse », mesuré). On lui applique le même relief, pour que la main se pose DESSUS. */
+function tetonsProxy() {
+  if (TETON.fait || !TETON.liste.length || typeof SURF === 'undefined' || !SURF.rest || !SURF.nv) return; TETON.fait = true;
+  const R = SURF.rest; for (const { c, A } of TETON.liste) for (let v = 0; v < SURF.nv; v++) { const x = R[v * 3] - c.x, y = R[v * 3 + 1] - c.y, z = R[v * 3 + 2] - c.z, ax = x * A.x + y * A.y + z * A.z; if (Math.abs(ax) > 0.03) continue;
+    const r = Math.hypot(x - A.x * ax, y - A.y * ax, z - A.z * ax); if (r > 0.04) continue; const h = TETON.prof(r); R[v * 3] += A.x * h; R[v * 3 + 1] += A.y * h; R[v * 3 + 2] += A.z * h; }
+}
 function tetonsV2(m, P, tips) {
   const g = m.geometry, Nn = g.attributes.normal, U = g.attributes.uv, ix = g.index && g.index.array; if (!Nn || !U || !ix) return false;
   const n = P.count, pos = (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), Q = new THREE.Vector3(), C = new THREE.Vector3(), S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -1154,12 +1163,12 @@ function tetonsV2(m, P, tips) {
       for (const [i, x, y, z] of neuf) P.setXYZ(i, x, y, z); }
   }
   // --- 2. mamelon au sommet du sein ---
-  const prof = (r) => 0.0105 * (1 - S(0.0070, 0.0120, r)) + 0.0012 * Math.max(0, 1 - (r / 0.0095) ** 2) + 0.0025 * (1 - S(0.010, 0.038, r));   // fût (~20 mm de large, 12 mm de haut) + dôme + aréole bombée (m) : mamelon généreux de femme mûre
+  const prof = TETON.prof;
   const A = new THREE.Vector3(), R = new THREE.Vector3(), N0 = new THREE.Vector3();
   for (const ti of tips) {
     pos(ti, C); const c = C.clone(); A.set(0, 0, 0);
     for (let i = 0; i < n; i++) { if (pos(i, Q).distanceTo(c) < 0.012) A.add(N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i))); }
-    if (A.lengthSq() < 1e-8) continue; A.normalize();
+    if (A.lengthSq() < 1e-8) continue; A.normalize(); TETON.liste.push({ c: c.clone(), A: A.clone() });
     for (let i = 0; i < n; i++) {
       pos(i, Q); R.copy(Q).sub(c); const ax = R.dot(A); if (Math.abs(ax) > 0.03) continue; R.addScaledVector(A, -ax); const r = R.length(); if (r > 0.04) continue;
       const h = prof(r), dh = (prof(r + 0.0004) - prof(Math.max(0, r - 0.0004))) / (r > 0.0004 ? 0.0008 : 0.0004 + r);
@@ -1167,7 +1176,7 @@ function tetonsV2(m, P, tips) {
       N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); if (r > 1e-5) N0.addScaledVector(R, -Math.max(-2.5, Math.min(2.5, dh)) / r); N0.normalize(); Nn.setXYZ(i, N0.x, N0.y, N0.z);
     }
   }
-  P.needsUpdate = true; Nn.needsUpdate = true; return true;
+  P.needsUpdate = true; Nn.needsUpdate = true; return true;   // le corps de collision reprend ces positions de lui-même (surfUpdate : chaque sommet suit son sommet de peau)
 }
 function areolaSetup() {
   try {
@@ -6866,6 +6875,10 @@ function touchDef(zone, style, hand, force) {
     head: [0.03, 0, (zone === 'joue' ? 0.12 : 0.02) * side], face: feel.face, sense };
   for (const h2 of (deux ? ['l', 'r'] : [hk])) {
     def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.9, Z[0], o], [dur - 1.3, Z[0], o], [dur, 'sh', [0.2, -0.4, 0.05]]];
+    // Vers le visage, le cou ou l'épaule, la ligne droite depuis la hanche traversait sa propre poitrine (mesuré : cible jusqu'à 15 cm sous la peau, puis sauts de 10 cm
+    // quand elle était ramenée « au plus près »). La main passe donc par un point DEVANT la poitrine, à l'aller comme au retour, comme un vrai bras.
+    if (/levre|bouche|epaule/.test(zone) && !window.__noDevant) {   // zones où le gain est mesuré (le front se dégradait : doigts à −8 mm)
+      const pv = window.__pv || [0.16, -0.22, 0.36]; def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.42, 'sh', pv], [0.95, Z[0], o], [dur - 1.3, Z[0], o], [dur - 0.62, 'sh', pv], [dur, 'sh', [0.2, -0.4, 0.05]]]; }
     def[h2 + 'Pole'] = Z[3]; def[h2 + 'Hand'] = [[0, 'open'], [0.7, shape], [dur - 1.2, 'open']];
   }
   if (/^(avbL|poigL|mainL|cdL)$/.test(Z[0])) def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'hips', [-0.14, 0.26, 0.30]], [dur - 1.2, 'hips', [-0.14, 0.26, 0.30]], [dur, 'sh', [0.2, -0.4, 0.05]]];   // le bras gauche se présente devant le buste, décollé du ventre
@@ -9048,7 +9061,7 @@ async function mondePlan(o, plan) {
   const mv = new THREE.MeshPhysicalMaterial({ color: 0xd4e6ea, transparent: true, opacity: 0.14, roughness: 0.04, metalness: 0, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false });
   for (const v of plan.vitres || []) { const m = new THREE.Mesh(new THREE.PlaneGeometry(v.x1 - v.x0, v.z1 - v.z0), mv); m.position.set((v.x0 + v.x1) / 2, (v.z0 + v.z1) / 2, -v.y); m.name = 'vitre'; m.renderOrder = 3; G.add(m); }
   { const cr = document.getElementById('credit'); if (cr && !/Wayfair/.test(cr.textContent)) cr.append(' · Villa : modèle original. Meubles 3D : Wayfair (CC BY 4.0 / CC0) et Darmstadt Graphics Group d\'après Poly Haven (CC BY 4.0), bibliothèque glTF Khronos.'); }
-  MONDE.objets = (plan.boites || []).filter((b) => !/^(a-|mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-)/.test(b.n)).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
+  MONDE.objets = (plan.boites || []).filter((b) => !/^(a-|q-|mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-)/.test(b.n)).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
   for (const m of plan.meubles || []) {
     try { const j = await (await fetch('./monde/' + m.f.replace(/\.glb$/, '.json'))).json(); const g = await gltfLoader.parseAsync(mondeB64(j.b64), ''); const q = g.scene; const bb = new THREE.Box3().setFromObject(q), sz = bb.getSize(new THREE.Vector3());
       const k = m.larg ? m.larg / Math.max(sz.x, sz.z, 1e-3) : m.haut ? m.haut / Math.max(sz.y, 1e-3) : 1; q.scale.multiplyScalar(k); q.rotation.y = m.ry || 0; q.updateMatrixWorld(true);
@@ -9201,7 +9214,7 @@ function mondeCamera(tx, ty, tz, dt) {
    - elle marche avec SA marche existante (mouvement sur place) : c'est ici qu'on la déplace, à la vitesse exacte de sa foulée, pour que
      ses pieds ne glissent pas ; sa direction passe par NAV.yaw (ajouté à l'orientation de sa pose).
    Repère : celui de la page (x, z au sol ; y = hauteur). Sa position réelle = MONDE.base + WORLD. */
-const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -17.5, z0: -17.5, n: 350, grilles: [], lien: null, hEtage: 3.215, vitesse: 1.05, cible: null, etage: 0 };
+const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -32.5, z0: -47.5, n: 650, grilles: [], lien: null, hEtage: 3.215, vitesse: 1.05, cible: null, etage: 0 };
 const _navI = (x, z) => { const i = Math.floor((x - NAV.x0) / NAV.pas), j = Math.floor((z - NAV.z0) / NAV.pas); return (i < 0 || j < 0 || i >= NAV.n || j >= NAV.n) ? -1 : j * NAV.n + i; };
 const _navX = (k) => NAV.x0 + ((k % NAV.n) + 0.5) * NAV.pas, _navZ = (k) => NAV.z0 + (Math.floor(k / NAV.n) + 0.5) * NAV.pas;
 function navBuild(plan) {
@@ -9310,6 +9323,9 @@ const VILLA_ACTIONS = [
   { id: 'bronzer', nom: 'bronzer au bord de la piscine', besoin: 'repos', x: -6.7, z: 8.0, f: 0, yaw: 0, pose: 'bed', dh: 0.0, duree: [30, 60] },
   { id: 'manger', nom: 's\'asseoir à table', besoin: 'faim', x: 1.7, z: -0.75, f: 0, yaw: Math.PI, pose: 'sit', duree: [20, 35] },
   { id: 'cuisine', nom: 'aller voir dans le frigo', besoin: 'faim', x: -0.6, z: -2.95, f: 0, yaw: Math.PI, duree: [6, 10] },
+  { id: 'restaurant', nom: 'aller au restaurant de la rue', besoin: 'faim', x: -17.0, z: -34.6, f: 0, yaw: Math.PI, duree: [14, 24] },                // quartier : la rue devant la villa (locaux encore peu meublés)
+  { id: 'bar', nom: 'aller au bar de la rue', besoin: 'detente', x: -1.0, z: -35.6, f: 0, yaw: Math.PI, duree: [12, 22] },
+  { id: 'magasin', nom: 'faire un tour au magasin de la rue', besoin: 'detente', x: 15.8, z: -34.0, f: 0, yaw: Math.PI, duree: [10, 18] },
   { id: 'fitness', nom: 's\'étirer dans la salle de fitness de l\'annexe', besoin: 'forme', x: 12.2, z: 3.5, f: 0, yaw: Math.PI / 2, clip: 'etirement', duree: [15, 25] },       // annexe bien-être (gros œuvre : pièces encore vides)
   { id: 'studio', nom: 'aller dans son studio de musique', besoin: 'detente', x: 12.2, z: -4.0, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
   { id: 'bassin', nom: 'regarder l\'eau de la piscine intérieure', besoin: 'detente', x: 8.0, z: 10.2, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
@@ -9348,8 +9364,10 @@ function vieTick(dt) {
       else { NAV.cible = { ch: [{ x: p.x, z: p.z, f: a.f }, { x: a.x, z: a.z, f: a.f }], i: 1, long: 1, fin: false }; gst = { name: 'marche', t: 0, dur: 1e6, clip: CLIPS.marche, nav: true }; VIE.phase = 'entrer'; VIE.t = 0; } } }   // tapis de course : elle monte dessus en marchant
   else if (VIE.phase === 'entrer') { if (!VIE.bord) VIE.bord = navPos(); const p = navPos(), D = Math.hypot(a.x - VIE.bord.x, a.z - VIE.bord.z) || 1; NAV.dh = (a.dh || 0) * clamp(1 - Math.hypot(a.x - p.x, a.z - p.z) / D, 0, 1);   // la hauteur monte avec ses pas, sans saut
     if ((!marche && VIE.t > 0.3) || VIE.t > 6) { VIE.phase = 'tourner'; VIE.t = 0; } }
-  else if (VIE.phase === 'tourner') { let e = (a.yaw - poseCur.turn) - NAV.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); NAV.yaw += clamp(e, -3.5 * dt, 3.5 * dt);
-    if (Math.abs(e) < 0.03 || VIE.t > 2.5) { NAV.yaw = a.yaw - poseCur.turn; NAV.dh = a.dh || 0; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = a.duree[0] + Math.random() * (a.duree[1] - a.duree[0]);
+  else if (VIE.phase === 'tourner') { if (!a.pose) { const p = navPos(), k = Math.min(1, dt * 5); if (Math.hypot(a.x - p.x, a.z - p.z) > 0.002) navDeplace(p.x + (a.x - p.x) * k, p.z + (a.z - p.z) * k); }   // la marche s'arrête jusqu'à 6 cm du point : elle finit de s'y placer en se tournant (mesuré : 5,9 cm d'écart au fitness)
+    let e = (a.yaw - poseCur.turn) - NAV.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); NAV.yaw += clamp(e, -3.5 * dt, 3.5 * dt);
+    const placee = a.pose || (() => { const p = navPos(); return Math.hypot(a.x - p.x, a.z - p.z) < 0.005; })();   // déjà tournée ne suffit pas : elle doit aussi être sur le point
+    if ((Math.abs(e) < 0.03 && placee) || VIE.t > 2.5) { NAV.yaw = a.yaw - poseCur.turn; NAV.dh = a.dh || 0; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = a.duree[0] + Math.random() * (a.duree[1] - a.duree[0]);
       if (a.pose) { const p = navPos(); VIE.glisse = { bx: p.x, bz: p.z, x: a.x, z: a.z }; try { setPose(a.pose); } catch (_) {} } else if (a.clip && CLIPS[a.clip]) { gst = { name: a.clip, t: 0, dur: VIE.dure, clip: CLIPS[a.clip], vie: true }; } } }
   else if (VIE.phase === 'faire') {
     if (a.pose && currentPose !== a.pose && VIE.t > 1) { vieFin(true); return; }                 // l'utilisateur a changé sa pose : elle obéit, l'activité s'arrête
@@ -9381,7 +9399,7 @@ function vieTick(dt) {
    RÉGLAGES (hypothèses) : âge 25 ans, cœur de repos 62/min, souffle de repos 15/min (= le rythme qu'elle avait déjà), vitesse de fatigue. */
 const EFFORT = { age: 25, fc: 62, fr: 15, fatigue: 0, chaleur: 0, intensite: 0.07, pic: 0, minutes: 0, force: null, souffle: 0, ampli: 1, tSauve: 0 };
 try { const s = JSON.parse(store.get('aiko.effort', '{}')); if (s.minutes > 0) EFFORT.minutes = s.minutes; if (s.fatigue > 0) EFFORT.fatigue = Math.min(1, s.fatigue); } catch (_) {}
-const EFFORT_ACT = { fitness: 0.24, studio: 0.07, bassin: 0.07, courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
+const EFFORT_ACT = { restaurant: 0.05, bar: 0.05, magasin: 0.09, fitness: 0.24, studio: 0.07, bassin: 0.07, courir: 0.72, yoga: 0.22, taichi: 0.25, jardin: 0.15, cuisine: 0.12, banc: 0.1, manger: 0.05, canape: 0.03, bronzer: 0, dormir: 0 };
 const EFFORT_CLIP = [[/course|sprint/, 0.72], [/trot/, 0.55], [/saut|pompes|roue|squat/, 0.6], [/dans/, 0.5], [/marche/, 0.28], [/taichi|yoga|etire/, 0.24]];
 function effortEndurance() { return 1 - Math.exp(-EFFORT.minutes / 120); }                    // 0 (jamais entraînée) → 1 ; ~63 % après 2 h d'effort cumulé
 function effortRepos() { return 62 - 8 * effortEndurance(); }                                 // cœur de repos : 62 → 54/min avec l'entraînement
@@ -9436,6 +9454,7 @@ function effortPhrase() {                                                       
    Tout ceci marche SANS aucun modèle de langage : les demandes simples sont comprises sur place, et ses choix autonomes
    sont calculés dans la page (besoins + fatigue + heure). Quand un moteur de conversation répond, il peut en plus écrire [vie: id]. */
 const VOLONTE_MOTS = {                                    // mots cherchés dans le texte SANS accents
+  restaurant: /\b(restaurant|resto)\b/, bar: /\bbar\b/, magasin: /\b(magasin|boutique|superette|faire (les|des) courses)\b/,
   courir: /\b(cour(s|ir|e)|footing|jogging|tapis de course)\b/, dormir: /\b(dor[st]|dormir|couche[- ]toi|te coucher|au lit|sieste)\b/,
   canape: /\b(canape|sofa)\b/, yoga: /\b(yoga|etire(s|r|ments?)?)\b/, taichi: /\btai[- ]?chi\b/, bronzer: /\b(bronz\w*|bain de soleil|transat|bord de la piscine)\b/,
   manger: /\b(mange[rs]?|a table|dejeune[rs]?|dine[rs]?)\b/, cuisine: /\b(frigo|cuisine)\b/, jardin: /\b(jardin|terrasse)\b/, banc: /\bbanc\b/,

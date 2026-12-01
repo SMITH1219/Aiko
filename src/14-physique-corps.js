@@ -736,6 +736,10 @@ function touchDef(zone, style, hand, force) {
     head: [0.03, 0, (zone === 'joue' ? 0.12 : 0.02) * side], face: feel.face, sense };
   for (const h2 of (deux ? ['l', 'r'] : [hk])) {
     def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.9, Z[0], o], [dur - 1.3, Z[0], o], [dur, 'sh', [0.2, -0.4, 0.05]]];
+    // Vers le visage, le cou ou l'épaule, la ligne droite depuis la hanche traversait sa propre poitrine (mesuré : cible jusqu'à 15 cm sous la peau, puis sauts de 10 cm
+    // quand elle était ramenée « au plus près »). La main passe donc par un point DEVANT la poitrine, à l'aller comme au retour, comme un vrai bras.
+    if (/levre|bouche|epaule/.test(zone) && !window.__noDevant) {   // zones où le gain est mesuré (le front se dégradait : doigts à −8 mm)
+      const pv = window.__pv || [0.16, -0.22, 0.36]; def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.42, 'sh', pv], [0.95, Z[0], o], [dur - 1.3, Z[0], o], [dur - 0.62, 'sh', pv], [dur, 'sh', [0.2, -0.4, 0.05]]]; }
     def[h2 + 'Pole'] = Z[3]; def[h2 + 'Hand'] = [[0, 'open'], [0.7, shape], [dur - 1.2, 'open']];
   }
   if (/^(avbL|poigL|mainL|cdL)$/.test(Z[0])) def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'hips', [-0.14, 0.26, 0.30]], [dur - 1.2, 'hips', [-0.14, 0.26, 0.30]], [dur, 'sh', [0.2, -0.4, 0.05]]];   // le bras gauche se présente devant le buste, décollé du ventre

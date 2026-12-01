@@ -157,6 +157,15 @@ function scalpSetup() {
      (« double aréole »). L'ancien relief est aplani ;
    - au sommet, un vrai mamelon : fût arrondi d'environ 20 mm de large et 12 mm de haut, sur une aréole très légèrement bombée, avec des normales
      calculées d'après ce profil (avant, les normales d'origine étaient gardées : le relief n'accrochait pas la lumière). Le volume du sein ne change pas. */
+const TETON = { liste: [], fait: false, S: (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } };
+TETON.prof = (r) => 0.0105 * (1 - TETON.S(0.0070, 0.0120, r)) + 0.0012 * Math.max(0, 1 - (r / 0.0095) ** 2) + 0.0025 * (1 - TETON.S(0.010, 0.038, r));   // fût (~20 mm de large, 12 mm de haut) + dôme + aréole bombée (m)
+/* Le corps de collision (proxy.json) sert à poser sa main sur sa peau. Il ne connaissait pas le nouveau mamelon : la main s'y enfonçait jusqu'à 25 mm
+   (« poitrine : caresse », mesuré). On lui applique le même relief, pour que la main se pose DESSUS. */
+function tetonsProxy() {
+  if (TETON.fait || !TETON.liste.length || typeof SURF === 'undefined' || !SURF.rest || !SURF.nv) return; TETON.fait = true;
+  const R = SURF.rest; for (const { c, A } of TETON.liste) for (let v = 0; v < SURF.nv; v++) { const x = R[v * 3] - c.x, y = R[v * 3 + 1] - c.y, z = R[v * 3 + 2] - c.z, ax = x * A.x + y * A.y + z * A.z; if (Math.abs(ax) > 0.03) continue;
+    const r = Math.hypot(x - A.x * ax, y - A.y * ax, z - A.z * ax); if (r > 0.04) continue; const h = TETON.prof(r); R[v * 3] += A.x * h; R[v * 3 + 1] += A.y * h; R[v * 3 + 2] += A.z * h; }
+}
 function tetonsV2(m, P, tips) {
   const g = m.geometry, Nn = g.attributes.normal, U = g.attributes.uv, ix = g.index && g.index.array; if (!Nn || !U || !ix) return false;
   const n = P.count, pos = (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), Q = new THREE.Vector3(), C = new THREE.Vector3(), S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -171,12 +180,12 @@ function tetonsV2(m, P, tips) {
       for (const [i, x, y, z] of neuf) P.setXYZ(i, x, y, z); }
   }
   // --- 2. mamelon au sommet du sein ---
-  const prof = (r) => 0.0105 * (1 - S(0.0070, 0.0120, r)) + 0.0012 * Math.max(0, 1 - (r / 0.0095) ** 2) + 0.0025 * (1 - S(0.010, 0.038, r));   // fût (~20 mm de large, 12 mm de haut) + dôme + aréole bombée (m) : mamelon généreux de femme mûre
+  const prof = TETON.prof;
   const A = new THREE.Vector3(), R = new THREE.Vector3(), N0 = new THREE.Vector3();
   for (const ti of tips) {
     pos(ti, C); const c = C.clone(); A.set(0, 0, 0);
     for (let i = 0; i < n; i++) { if (pos(i, Q).distanceTo(c) < 0.012) A.add(N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i))); }
-    if (A.lengthSq() < 1e-8) continue; A.normalize();
+    if (A.lengthSq() < 1e-8) continue; A.normalize(); TETON.liste.push({ c: c.clone(), A: A.clone() });
     for (let i = 0; i < n; i++) {
       pos(i, Q); R.copy(Q).sub(c); const ax = R.dot(A); if (Math.abs(ax) > 0.03) continue; R.addScaledVector(A, -ax); const r = R.length(); if (r > 0.04) continue;
       const h = prof(r), dh = (prof(r + 0.0004) - prof(Math.max(0, r - 0.0004))) / (r > 0.0004 ? 0.0008 : 0.0004 + r);
@@ -184,7 +193,7 @@ function tetonsV2(m, P, tips) {
       N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); if (r > 1e-5) N0.addScaledVector(R, -Math.max(-2.5, Math.min(2.5, dh)) / r); N0.normalize(); Nn.setXYZ(i, N0.x, N0.y, N0.z);
     }
   }
-  P.needsUpdate = true; Nn.needsUpdate = true; return true;
+  P.needsUpdate = true; Nn.needsUpdate = true; return true;   // le corps de collision reprend ces positions de lui-même (surfUpdate : chaque sommet suit son sommet de peau)
 }
 function areolaSetup() {
   try {

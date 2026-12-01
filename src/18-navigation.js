@@ -6,7 +6,7 @@
    - elle marche avec SA marche existante (mouvement sur place) : c'est ici qu'on la déplace, à la vitesse exacte de sa foulée, pour que
      ses pieds ne glissent pas ; sa direction passe par NAV.yaw (ajouté à l'orientation de sa pose).
    Repère : celui de la page (x, z au sol ; y = hauteur). Sa position réelle = MONDE.base + WORLD. */
-const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -17.5, z0: -17.5, n: 350, grilles: [], lien: null, hEtage: 3.215, vitesse: 1.05, cible: null, etage: 0 };
+const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -32.5, z0: -47.5, n: 650, grilles: [], lien: null, hEtage: 3.215, vitesse: 1.05, cible: null, etage: 0 };
 const _navI = (x, z) => { const i = Math.floor((x - NAV.x0) / NAV.pas), j = Math.floor((z - NAV.z0) / NAV.pas); return (i < 0 || j < 0 || i >= NAV.n || j >= NAV.n) ? -1 : j * NAV.n + i; };
 const _navX = (k) => NAV.x0 + ((k % NAV.n) + 0.5) * NAV.pas, _navZ = (k) => NAV.z0 + (Math.floor(k / NAV.n) + 0.5) * NAV.pas;
 function navBuild(plan) {
@@ -115,6 +115,9 @@ const VILLA_ACTIONS = [
   { id: 'bronzer', nom: 'bronzer au bord de la piscine', besoin: 'repos', x: -6.7, z: 8.0, f: 0, yaw: 0, pose: 'bed', dh: 0.0, duree: [30, 60] },
   { id: 'manger', nom: 's\'asseoir à table', besoin: 'faim', x: 1.7, z: -0.75, f: 0, yaw: Math.PI, pose: 'sit', duree: [20, 35] },
   { id: 'cuisine', nom: 'aller voir dans le frigo', besoin: 'faim', x: -0.6, z: -2.95, f: 0, yaw: Math.PI, duree: [6, 10] },
+  { id: 'restaurant', nom: 'aller au restaurant de la rue', besoin: 'faim', x: -17.0, z: -34.6, f: 0, yaw: Math.PI, duree: [14, 24] },                // quartier : la rue devant la villa (locaux encore peu meublés)
+  { id: 'bar', nom: 'aller au bar de la rue', besoin: 'detente', x: -1.0, z: -35.6, f: 0, yaw: Math.PI, duree: [12, 22] },
+  { id: 'magasin', nom: 'faire un tour au magasin de la rue', besoin: 'detente', x: 15.8, z: -34.0, f: 0, yaw: Math.PI, duree: [10, 18] },
   { id: 'fitness', nom: 's\'étirer dans la salle de fitness de l\'annexe', besoin: 'forme', x: 12.2, z: 3.5, f: 0, yaw: Math.PI / 2, clip: 'etirement', duree: [15, 25] },       // annexe bien-être (gros œuvre : pièces encore vides)
   { id: 'studio', nom: 'aller dans son studio de musique', besoin: 'detente', x: 12.2, z: -4.0, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
   { id: 'bassin', nom: 'regarder l\'eau de la piscine intérieure', besoin: 'detente', x: 8.0, z: 10.2, f: 0, yaw: Math.PI / 2, duree: [10, 18] },
@@ -153,8 +156,10 @@ function vieTick(dt) {
       else { NAV.cible = { ch: [{ x: p.x, z: p.z, f: a.f }, { x: a.x, z: a.z, f: a.f }], i: 1, long: 1, fin: false }; gst = { name: 'marche', t: 0, dur: 1e6, clip: CLIPS.marche, nav: true }; VIE.phase = 'entrer'; VIE.t = 0; } } }   // tapis de course : elle monte dessus en marchant
   else if (VIE.phase === 'entrer') { if (!VIE.bord) VIE.bord = navPos(); const p = navPos(), D = Math.hypot(a.x - VIE.bord.x, a.z - VIE.bord.z) || 1; NAV.dh = (a.dh || 0) * clamp(1 - Math.hypot(a.x - p.x, a.z - p.z) / D, 0, 1);   // la hauteur monte avec ses pas, sans saut
     if ((!marche && VIE.t > 0.3) || VIE.t > 6) { VIE.phase = 'tourner'; VIE.t = 0; } }
-  else if (VIE.phase === 'tourner') { let e = (a.yaw - poseCur.turn) - NAV.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); NAV.yaw += clamp(e, -3.5 * dt, 3.5 * dt);
-    if (Math.abs(e) < 0.03 || VIE.t > 2.5) { NAV.yaw = a.yaw - poseCur.turn; NAV.dh = a.dh || 0; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = a.duree[0] + Math.random() * (a.duree[1] - a.duree[0]);
+  else if (VIE.phase === 'tourner') { if (!a.pose) { const p = navPos(), k = Math.min(1, dt * 5); if (Math.hypot(a.x - p.x, a.z - p.z) > 0.002) navDeplace(p.x + (a.x - p.x) * k, p.z + (a.z - p.z) * k); }   // la marche s'arrête jusqu'à 6 cm du point : elle finit de s'y placer en se tournant (mesuré : 5,9 cm d'écart au fitness)
+    let e = (a.yaw - poseCur.turn) - NAV.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); NAV.yaw += clamp(e, -3.5 * dt, 3.5 * dt);
+    const placee = a.pose || (() => { const p = navPos(); return Math.hypot(a.x - p.x, a.z - p.z) < 0.005; })();   // déjà tournée ne suffit pas : elle doit aussi être sur le point
+    if ((Math.abs(e) < 0.03 && placee) || VIE.t > 2.5) { NAV.yaw = a.yaw - poseCur.turn; NAV.dh = a.dh || 0; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = a.duree[0] + Math.random() * (a.duree[1] - a.duree[0]);
       if (a.pose) { const p = navPos(); VIE.glisse = { bx: p.x, bz: p.z, x: a.x, z: a.z }; try { setPose(a.pose); } catch (_) {} } else if (a.clip && CLIPS[a.clip]) { gst = { name: a.clip, t: 0, dur: VIE.dure, clip: CLIPS[a.clip], vie: true }; } } }
   else if (VIE.phase === 'faire') {
     if (a.pose && currentPose !== a.pose && VIE.t > 1) { vieFin(true); return; }                 // l'utilisateur a changé sa pose : elle obéit, l'activité s'arrête
