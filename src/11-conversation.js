@@ -103,7 +103,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const meLine = addLog('me', (doc ? '📄 ' + doc.name + ' · ' : '') + text);
   if (pendingPhoto && (cap.sample || DIRECT || ownOk || brainNet)) {
     const im = document.createElement('img'); im.className = 'shot'; im.alt = 'Photo montrée à Aiko';
-    im.src = URL.createObjectURL(pendingPhoto); meLine.appendChild(im);
+    im.src = URL.createObjectURL(Array.isArray(pendingPhoto) ? pendingPhoto[0] : pendingPhoto); meLine.appendChild(im);
+    if (Array.isArray(pendingPhoto)) { im.alt = 'Vidéo montrée à Aiko'; for (const b of pendingPhoto.slice(1)) { const m2 = document.createElement('img'); m2.className = 'shot'; m2.alt = ''; m2.style.cssText = 'display:inline-block;width:46px;margin:4px 3px 0 0'; m2.src = URL.createObjectURL(b); meLine.appendChild(m2); } im.style.cssText = 'display:inline-block;width:46px;margin:4px 3px 0 0'; }
   }
 
   // Mission : « mission : … » lance le cycle plan → tentative → vérification → re-planification
@@ -178,7 +179,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   let line = null;                          // ligne du journal remplie au fil de l'eau
   let r;
   if (viaClaude) {
-    const photo = pendingPhoto; pendingPhoto = null; $('#btn-photo').classList.remove('on');
+    const photo = pendingPhoto; pendingPhoto = null; $('#btn-photo').classList.remove('on'); if (window.__attachChip) window.__attachChip();   // la puce « prête » disparaît une fois l'image ou la vidéo envoyée
     streamBegin();
     let ask = text;
     if (BRIEF_RE.test(text)) { const note = addLog('sys', '↻ je rassemble ton agenda, tes mails et tes tâches…'); try { ask = text + '\n\n' + briefPrompt(await gatherBrief(), false); note.textContent = '✓ briefing prêt'; } catch (_) { note.remove(); } }

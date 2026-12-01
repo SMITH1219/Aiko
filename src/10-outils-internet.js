@@ -185,8 +185,8 @@ async function runTool(tc) {
 async function askClaude(text, onText, photo, hidden) {
   try {
     const opts = { cache: false, onText: ({ text: t }) => onText(parseBrain(t).vis) };
-    if (photo) opts.images = [photo];
-    let msgs = brainMessages(photo ? text + '\n(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement.)' : text);
+    if (photo) opts.images = Array.isArray(photo) ? photo : [photo];
+    let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement.)') : text);
     const SMP = brainSample;                // Claude, avec bascule automatique vers ses moteurs internet
     let out = await SMP(msgs, opts);
     for (let step = 0, lim = 3; step < lim && (TOOLS.mcp || TOOLS.list.some((t) => t.builtin)); step++) {        // boucle outils : appel → résultat → nouvelle réponse
@@ -205,7 +205,7 @@ async function askClaude(text, onText, photo, hidden) {
     if (!r.vis) return { error: 'réponse vide' };
     applyLife(r);
     if (hidden) history.push({ role: 'user', content: '(elle/il vient d\'ouvrir la page)' }, { role: 'assistant', content: r.vis });
-    else { history.push({ role: 'user', content: photo ? text + ' [photo montrée]' : text }, { role: 'assistant', content: r.vis }); try { curioReponse(text, r.vis); } catch (_) {} }
+    else { history.push({ role: 'user', content: photo ? text + (Array.isArray(photo) && photo.video ? ' [vidéo montrée : « ' + photo.video.nom + ' », ' + Math.round(photo.video.duree) + ' s]' : ' [photo montrée]') : text }, { role: 'assistant', content: r.vis }); try { curioReponse(text, r.vis); } catch (_) {} }
     life.lastSeen = Date.now();
     if (!hidden && ++life.count % 8 === 0) reflect();
     saveLife();
@@ -236,11 +236,55 @@ async function askClaude(text, onText, photo, hidden) {
       return await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
     } finally { URL.revokeObjectURL(url); }
   }
+  /* Vidéo → images clés horodatées. Méthode éprouvée : on se place à chaque instant (écouteur branché AVANT le saut), on dessine
+     sur un canevas ; détection des changements de scène sur une version très réduite, bloc par bloc (moins sensible au bruit
+     de compression qu'une comparaison pixel par pixel) ; on garde la 1re image, les plus gros changements de scène, puis on
+     complète en répartissant dans le temps. 8 images par défaut (assez pour suivre l'action, sans redondance ni lourdeur). */
+  async function videoImagesCles(file, k) {
+    k = k || 8;
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const url = URL.createObjectURL(file); v.src = url;
+    const attendre = (ev, ms) => new Promise((ok, ko) => { const t = setTimeout(() => { nettoie(); ko(new Error('délai dépassé (' + ev + ')')); }, ms || 8000);
+      const f = () => { nettoie(); ok(); }, e = () => { nettoie(); ko(new Error('vidéo illisible par ce navigateur')); }, nettoie = () => { clearTimeout(t); v.removeEventListener(ev, f); v.removeEventListener('error', e); };
+      v.addEventListener(ev, f); v.addEventListener('error', e); });
+    try {
+      await attendre('loadedmetadata', 15000);
+      if (!isFinite(v.duration) || !v.duration) { const p = attendre('durationchange', 8000); v.currentTime = 1e101; await p.catch(() => {}); }   // webm sans durée : astuce connue
+      const D = isFinite(v.duration) && v.duration > 0 ? v.duration : 0; if (!D || !v.videoWidth) throw new Error('vidéo sans image lisible');
+      // Passage 1 (léger) : détection des scènes sur des vignettes 32×18, sans encoder d'image
+      const N = Math.max(2 * k, Math.min(32, Math.round(D * 2)));
+      const pt = document.createElement('canvas'); pt.width = 32; pt.height = 18; const px = pt.getContext('2d', { willReadFrequently: true });
+      const saut = async (t) => { const p = attendre('seeked', 8000); v.currentTime = Math.max(0, Math.min(D - 0.04, t)); await p; };
+      const cand = [];
+      for (let i = 0; i < N; i++) {
+        const t = (i + 0.5) * D / N; await saut(t); px.drawImage(v, 0, 0, 32, 18);
+        const d = px.getImageData(0, 0, 32, 18).data, g = new Float32Array(48);          // 4×4 blocs × rouge, vert, bleu (la luminosité seule rate rouge → vert)
+        for (let y = 0; y < 18; y++) for (let x = 0; x < 32; x++) { const o = 4 * (y * 32 + x), bl = 3 * (Math.min(3, y >> 2) * 4 + (x >> 3)); g[bl] += d[o] / 36; g[bl + 1] += d[o + 1] / 36; g[bl + 2] += d[o + 2] / 36; }
+        cand.push({ t, g, diff: 0 });
+      }
+      for (let i = 1; i < cand.length; i++) { let s2 = 0; for (let b = 0; b < 48; b++) s2 += Math.abs(cand[i].g[b] - cand[i - 1].g[b]); cand[i].diff = s2 / 48; }
+      // Scènes : coupures nettes (au plus k-1, les plus fortes) ; chaque scène a au moins une image, le reste au prorata de sa durée
+      const coupes = cand.slice(1).filter((c) => c.diff >= 6).sort((a, b) => b.diff - a.diff).slice(0, k - 1).map((c) => cand.indexOf(c)).sort((a, b) => a - b);
+      const bornes = [0].concat(coupes.map((i) => (cand[i - 1].t + cand[i].t) / 2), [D]), seg = [];
+      for (let i = 0; i < bornes.length - 1; i++) seg.push({ a: bornes[i], b: bornes[i + 1], n: 1 });
+      let reste = k - seg.length; const parts = seg.map((x) => (x.b - x.a) / D * k);
+      const ordre = seg.map((x, i) => i).sort((a, b) => (parts[b] - seg[b].n) - (parts[a] - seg[a].n));
+      while (reste > 0) { for (const i of ordre) { if (reste <= 0) break; if (seg[i].n < Math.max(1, Math.round(parts[i]))) { seg[i].n++; reste--; } } if (reste > 0 && ordre.every((i) => seg[i].n >= Math.max(1, Math.round(parts[i])))) { seg[ordre[0]].n++; reste--; } }
+      const temps = []; for (const x of seg) for (let j2 = 0; j2 < x.n; j2++) temps.push(x.a + (j2 + 0.5) * (x.b - x.a) / x.n);
+      // Passage 2 : on n'exporte que les images retenues (640 px au plus, JPEG)
+      const sc = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), W = Math.round(v.videoWidth * sc), H = Math.round(v.videoHeight * sc);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), imgs = [];
+      for (const t of temps) { await saut(t); cx.drawImage(v, 0, 0, W, H); imgs.push(await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8))); }
+      imgs.video = { nom: file.name.slice(0, 60), duree: D, temps, scenes: seg.length };
+      return imgs;
+    } finally { URL.revokeObjectURL(url); v.removeAttribute('src'); try { v.load(); } catch (_) {} }
+  }
+  window.__videoImagesCles = videoImagesCles;
   let pendingDoc = null, imgOk = true;
   window.__takeDoc = () => { const d = pendingDoc; pendingDoc = null; attachChip(); return d; };
   const chip = $('#attach-chip');
   function attachChip() {
-    const lab = pendingDoc ? '📄 ' + pendingDoc.name : (pendingPhoto ? '🖼️ Image prête' : '');
+    const lab = pendingDoc ? '📄 ' + pendingDoc.name : (pendingPhoto ? (Array.isArray(pendingPhoto) ? '🎞️ Vidéo prête (' + pendingPhoto.length + ' images clés)' : '🖼️ Image prête') : '');
     chip.hidden = !lab; chip.firstElementChild.textContent = lab;
     $('#btn-photo').classList.toggle('on', !!lab);
   }
@@ -270,7 +314,11 @@ async function askClaude(text, onText, photo, hidden) {
     const inp = $('#chat-input');
     try {
       if (/\.(glb|vrm)$/i.test(f.name)) { showToast('Chargement de ton modèle…'); loadVRMFile(f); return; }   // ton propre corps, directement depuis le 📎
-      if (/^image\//.test(f.type)) {
+      if (/^video\//.test(f.type) || /\.(mp4|webm|mov|m4v|ogv)$/i.test(f.name)) {   // vidéo : images clés horodatées pour un moteur qui voit
+        showToast('Je regarde ta vidéo…');
+        pendingPhoto = await videoImagesCles(f); pendingDoc = null;
+        if (!inp.value.trim()) inp.value = 'Regarde cette vidéo';
+      } else if (/^image\//.test(f.type)) {
         if (!imgOk) { showToast('Images indisponibles'); return; }
         pendingPhoto = await shrink(f); pendingDoc = null;
         if (!inp.value.trim()) inp.value = 'Regarde ça';
@@ -288,7 +336,7 @@ async function askClaude(text, onText, photo, hidden) {
         if (!inp.value.trim()) inp.value = 'Lis ce document et résume-le';
       }
       attachChip(); showToast('Joint : écris un mot et envoie'); inp.focus();
-    } catch (err) { console.log("attach", err && err.message); showToast("Impossible de lire ce fichier"); }
+    } catch (err) { console.log("attach", err && err.message); showToast(/vid[ée]o|délai/.test(String(err && err.message)) ? 'Vidéo : ' + err.message + ' (essaie un .mp4 ou un .webm)' : "Impossible de lire ce fichier"); }
   });
   get('mcp').then((m) => { if (m) { TOOLS.mcp = m; toolsRefresh(); } });
   get('tts').then((x) => {

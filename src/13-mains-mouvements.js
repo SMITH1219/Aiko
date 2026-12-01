@@ -99,11 +99,12 @@ function moveFromJson(j) {          // JSON de Claude → geste d'Aiko, chaque a
   return def;
 }
 async function learnMoveFromImage(photo, text) {
-  const out = await brainSample([{ role: 'user', content: LEARN_SPEC + '\n\nDemande de la personne : ' + text }], { images: [photo], modelTier: 'complex', cache: false });
+  const vid = Array.isArray(photo) && photo.video;
+  const out = await brainSample([{ role: 'user', content: LEARN_SPEC + (vid ? '\n\nCe sont les images clés d\'une VIDÉO, dans l\'ordre, aux instants ' + photo.video.temps.map((t) => t.toFixed(1) + ' s').join(', ') + ' : tes étapes suivent le mouvement d\'une image à l\'autre, avec ces durées réelles.' : '') + '\n\nDemande de la personne : ' + text }], { images: Array.isArray(photo) ? photo : [photo], modelTier: 'complex', cache: false });
   const m = String(out && out.text || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('pas de JSON');
   const j = JSON.parse(m[0]); const def = moveFromJson(j); if (!def) throw new Error('aucune pose lue');
   const name = (String(j.nom || 'appris').toLowerCase().replace(/[^a-z0-9à-ÿ-]+/g, '-').slice(0, 30) || 'appris');
-  GLIB[name] = def; life.moves = life.moves.filter((x) => x.name !== name); life.moves.push({ name, desc: String(j.description || '').slice(0, 200), def, at: Date.now() }); life.moves = life.moves.slice(-60); saveLife();
+  GLIB[name] = def; life.moves = life.moves.filter((x) => x.name !== name); life.moves.push({ name, desc: String(j.description || '').slice(0, 200), def, at: Date.now() }); life.moves = garder(life.moves, 60, 'mouvement'); saveLife();
   playGesture(name);
   return { name, desc: j.description || '', n: (j.etapes || []).length };
 }

@@ -194,4 +194,7 @@ async function persist() {
   saving = false;
   if (saveAgain) { saveAgain = false; persist(); }
 }
-let pendingPhoto = null;     // Blob JPEG réduit, joint au prochain message
+let pendingPhoto = null;     // Blob JPEG réduit (photo) ou tableau d'images clés horodatées (vidéo, .video = nom, durée, instants), joint au prochain message
+const _mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const _instant = (s, D) => D < 60 ? (Math.round(s * 10) / 10).toFixed(1).replace('.', ',') + ' s' : _mmss(s);   // vidéo courte : au dixième de seconde
+function videoConsigne(imgs) { const v = imgs.video || {}; return '(Je te montre une VIDÉO « ' + (v.nom || 'vidéo') + ' » de ' + _mmss(v.duree || 0) + '. Les ' + imgs.length + ' images jointes sont ses images clés, dans l\'ordre chronologique, prises aux instants : ' + (v.temps || []).map((t, i) => 'image ' + (i + 1) + ' = ' + _instant(t, v.duree || 0)).join(', ') + (v.scenes > 1 ? ' (' + v.scenes + ' scènes différentes repérées)' : '') + '. Regarde-les comme une vidéo : comprends ce qui se passe, ce qui change d\'une image à l\'autre, et réagis naturellement. Ne décris pas image par image sauf si on te le demande.)'; }

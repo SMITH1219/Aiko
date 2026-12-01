@@ -21,7 +21,7 @@ function amelPreview(p) {                // « Voir » : tu la vois faire AVANT 
 function amelApply(p) {
   if (p.type === 'version') { p.avant = amelVers()[p.cle]; amelSetVer(p.cle, p.vers); }
   else if (p.type === 'expression') { GLB_EXPR[p.nom] = p.formes; if (vrm && vrm.addShapes) vrm.addShapes(Object.keys(p.formes)); if (!PRESETS.includes(p.nom)) PRESETS.push(p.nom); life.exprs = Object.assign(life.exprs || {}, { [p.nom]: { formes: p.formes, desc: p.detail || '' } }); }
-  else if (p.type === 'geste') { GLIB[p.nom] = p.def; life.moves = (life.moves || []).filter((m) => m.name !== p.nom); life.moves.push({ name: p.nom, desc: (p.detail || p.titre).slice(0, 200), def: p.def, at: Date.now() }); life.moves = life.moves.slice(-60); }
+  else if (p.type === 'geste') { GLIB[p.nom] = p.def; life.moves = (life.moves || []).filter((m) => m.name !== p.nom); life.moves.push({ name: p.nom, desc: (p.detail || p.titre).slice(0, 200), def: p.def, at: Date.now() }); life.moves = garder(life.moves, 60, 'mouvement'); }
   else return;
   p.etat = 'appliquée'; p.quand = Date.now(); saveLife();
 }

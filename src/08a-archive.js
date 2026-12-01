@@ -4,8 +4,8 @@
    limite pratique). Les souvenirs archivés pertinents lui reviennent d'eux-mêmes : score = pertinence (mots partagés,
    pondérés par leur rareté) + récence + importance (comme Generative Agents), sans appel à un modèle. */
 const ARCH = { db: null, items: [], cles: new Set(), df: new Map(), pret: false, attente: [], persistance: null, erreur: '' };
-const ARCH_IMP = { souvenir: 1.0, note: 0.9, lecon: 0.9, journal: 0.8, savoir: 0.7, tache: 0.6, gout: 0.6, conversation: 0.5, etude: 0.5, mission: 0.5, suivi: 0.5, rappel: 0.4, reaction: 0.4, vecu: 0.3 };
-const ARCH_NOM = { souvenir: 'souvenir', note: 'note', lecon: 'leçon', journal: 'journal', savoir: 'savoir', tache: 'tâche', gout: 'goût', conversation: 'conversation', etude: 'étude', mission: 'mission', suivi: 'suivi', rappel: 'rappel', reaction: 'réaction', vecu: 'vécu' };
+const ARCH_IMP = { souvenir: 1.0, note: 0.9, lecon: 0.9, journal: 0.8, savoir: 0.7, tache: 0.6, gout: 0.6, conversation: 0.5, etude: 0.5, mission: 0.5, mouvement: 0.5, suivi: 0.5, rappel: 0.4, reaction: 0.4, vecu: 0.3 };
+const ARCH_NOM = { souvenir: 'souvenir', note: 'note', lecon: 'leçon', journal: 'journal', savoir: 'savoir', tache: 'tâche', gout: 'goût', conversation: 'conversation', etude: 'étude', mission: 'mission', mouvement: 'mouvement', suivi: 'suivi', rappel: 'rappel', reaction: 'réaction', vecu: 'vécu' };
 function archTexte(k, x) {
   if (x == null) return '';
   if (typeof x === 'string') return x;
@@ -15,6 +15,7 @@ function archTexte(k, x) {
     case 'journal': return (x.d ? x.d + ' : ' : '') + (x.t || '');
     case 'gout': return (x.objet || '') + ' (' + (x.cat || '') + ', ' + (x.v >= 0 ? 'aimé' : 'pas aimé') + ' ' + Math.abs(+x.v || 0).toFixed(2) + ')' + (x.raisons && x.raisons.length ? ' — ' + x.raisons.map((r) => r.t).join(' ; ') : '');
     case 'reaction': return (x.v > 0 ? 'Elle a aimé : ' : 'Elle n\'a pas aimé : ') + '« ' + (x.t || '') + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '');
+    case 'mouvement': return 'Mouvement appris « ' + (x.name || '') + ' »' + (x.desc ? ' : ' + x.desc : '');
     case 'mission': return 'Mission « ' + (x.goal || '') + ' » (' + (x.status || '') + ')';
     case 'vecu': return (x.quoi || '') + ' (' + (x.cat || '') + ', ressenti ' + (+x.obs || 0).toFixed(2) + ')';
     case 'suivi': case 'rappel': case 'tache': return String(x.text || '') + (x.at && k !== 'tache' ? ' (' + archDate(x.at) + ')' : '') + (x.done ? ' — fait' : '');
