@@ -180,7 +180,7 @@ async function directSampleRun(msgs, opts) {
       order = engineOrder(b2, opts);
     }
     let limited = false;
-    if (opts && opts.images && opts.images.length) { order = order.filter((e) => e.vision !== false); if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
+    if (opts && opts.images && opts.images.length) { { const bv = brainState().eng || {}; order = order.filter((e) => e.vision !== false && !(bv[e.id] && bv[e.id].aveugle)); } if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
     for (const e of order) {
       const t0 = Date.now();
       try {
@@ -192,6 +192,9 @@ async function directSampleRun(msgs, opts) {
         out.engine = e.id; out.text = guardOutput(out.text); return out;
       } catch (err) {
         if (opts && opts.signal && opts.signal.aborted) throw new Error('préemptée');   // interrompue pour la conversation : pas la faute du moteur
+        if (opts && opts.images && opts.images.length && /HTTP 4(0[0-9]|1[0-9]|2[0-8])\b/.test(String(err && err.message)) && !/HTTP (401|402|403|404|408)\b/.test(String(err && err.message))) {   // refuse l'IMAGE (pas une panne) : marqué « ne voit pas », sans pénalité pour la conversation
+          const bb = brainState(); const st = bb.eng[e.id] = bb.eng[e.id] || { ok: 0, fail: 0, ms: 0, streak: 0 }; st.aveugle = true; brainSave(bb); continue;
+        }
         const m = String(err && err.message || err), rlim = /\b(429|402)\b/.test(m); limited = limited || rlim;
         engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
         if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
@@ -203,6 +206,39 @@ async function directSampleRun(msgs, opts) {
 }
 // photo jointe (Blob) → image en ligne au format standard des modèles qui voient (message utilisateur en plusieurs parties)
 const blobVersURL = (b) => new Promise((ok, ko) => { if (typeof b === 'string') return ok(b); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
+/* « Tester ce moteur » (🧠) : essaie un moteur avec EXACTEMENT le chemin d'une conversation (directPost), sans rien
+   enregistrer, puis traduit l'erreur en cause concrète ; vérifie aussi s'il voit les images (petite image rouge). */
+function moteurErreurClaire(m, fin) {
+  m = String(m || '');
+  if (/HTTP 40[13]\b/.test(m)) return 'Clé refusée (' + m.match(/HTTP 40[13]/)[0] + ') : vérifie la clé, et qu\'elle a bien accès à ce modèle.';
+  if (/HTTP 404\b/.test(m)) return 'Introuvable (HTTP 404) : adresse ou nom de modèle incorrect. Adresse appelée : ' + fin;
+  if (/HTTP 400\b/.test(m)) return 'Demande refusée (HTTP 400), souvent un nom de modèle inconnu. Détail : ' + m.replace(/^.*HTTP 400\s*:?\s*/, '').slice(0, 120);
+  if (/HTTP (402|429)\b/.test(m)) return 'Limite atteinte ou crédit épuisé (' + m.match(/HTTP (402|429)/)[0] + ') : attends un peu ou vérifie ton compte chez ce fournisseur.';
+  if (/HTTP 5\d\d\b/.test(m)) return 'Le service est en panne (' + m.match(/HTTP 5\d\d/)[0] + ') : réessaie plus tard.';
+  if (/trop de temps/.test(m)) return 'Pas de réponse en 25 secondes : service saturé, ou modèle trop lent.';
+  if (/illisible/.test(m)) return 'Réponse au mauvais format : ce service n\'est pas compatible OpenAI à cette adresse (souvent il manque /v1 à la fin).';
+  if (/vide/.test(m)) return 'Le modèle a répondu, mais avec un texte vide.';
+  if (/injoignable|connexion/.test(m)) return 'Injoignable : adresse fausse, pas d\'Internet, ou le service refuse les appels venant d\'un navigateur (CORS) ; dans ce dernier cas il faut passer par ton serveur.';
+  return m.slice(0, 160);
+}
+async function testerMoteur(c) {
+  const url = String(c.url || '').trim(), fin = url.replace(/\/$/, '') + '/chat/completions', lignes = [];
+  if (!url || !c.model) return { ok: false, lignes: ['Adresse et modèle requis.'] };
+  if (!/^https:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url)) return { ok: false, lignes: ['L\'adresse doit commencer par https:// (une page en https ne peut pas appeler une adresse en http, sauf ta propre machine).'] };
+  if (/\/chat\/completions\/?$/i.test(url)) return { ok: false, lignes: ['Enlève « /chat/completions » de l\'adresse : Aiko l\'ajoute elle-même (sinon elle appellerait ' + fin + ').'] };
+  const t0 = performance.now();
+  try {
+    const r = await directPost({ url, model: c.model, key: c.key }, [{ role: 'system', content: 'Tu réponds en un seul mot.' }, { role: 'user', content: 'Réponds seulement : OK' }], { maxTokens: 20, delai: 25000 });
+    lignes.push('✅ Il répond en ' + (Math.round((performance.now() - t0) / 100) / 10).toString().replace('.', ',') + ' s : « ' + String(r.text).trim().slice(0, 60) + ' »');
+  } catch (e) { return { ok: false, lignes: ['❌ ' + moteurErreurClaire(e && e.message, fin)] }; }
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'); x.fillStyle = '#e01010'; x.fillRect(0, 0, 32, 32);
+    const img = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const v = await directPost({ url, model: c.model, key: c.key }, [{ role: 'system', content: 'Tu réponds en un seul mot.' }, { role: 'user', content: 'De quelle couleur est cette image ? Un seul mot.' }], { maxTokens: 20, delai: 25000, images: [img] });
+    lignes.push(/rouge|red|rojo|rot\b/i.test(v.text) ? '👁️ Il voit les images (photos et vidéos possibles).' : '👁️ Il ne semble pas voir les images (réponse : « ' + String(v.text).trim().slice(0, 40) + ' ») : photos et vidéos iront à un autre moteur.');
+  } catch (e) { const h = String(e && e.message || '').match(/HTTP \d{3}/); lignes.push('👁️ Il n\'accepte pas les images' + (h ? ' (' + h[0] + ')' : '') + ' : photos et vidéos iront à un autre moteur.'); }   // le modèle existe (il vient de répondre) : ce n'est pas un nom inconnu
+  return { ok: true, lignes };
+}
 async function directPost(c, msgs, opts) {
   const chat = msgs.map((m, i) => ({ role: i === 0 ? 'system' : m.role, content: m.content }));
   if (opts && opts.images && opts.images.length) { let k = chat.length - 1; while (k > 0 && chat[k].role !== 'user') k--; const urls = await Promise.all(opts.images.map(blobVersURL)); chat[k] = { role: chat[k].role, content: [{ type: 'text', text: String(chat[k].content || '') }].concat(urls.map((u) => ({ type: 'image_url', image_url: { url: u } }))) }; }

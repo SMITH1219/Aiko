@@ -69,7 +69,7 @@
     box.innerHTML = '<b style="font-size:16px">🧠 Cerveau d\'Aiko</b><div id="b-stats">' + stats() + '</div>'
       + '<hr style="border:0;border-top:1px solid #eee;margin:14px 0"><b>Ton moteur</b><p style="margin:6px 0;font-size:12px;color:#555">Facultatif. S\'il est réglé, Lexa l\'essaie en premier ; sinon elle utilise ses moteurs gratuits. Ses limites sont celles du moteur choisi.</p><div id="pr" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>'
       + '<label>Adresse</label><input id="b-url" style="' + inp + '"><label>Modèle</label><input id="b-model" style="' + inp + '"><label>Clé (laisser vide si aucune)</label><input id="b-key" type="password" autocomplete="off" style="' + inp + '">'
-      + '<button id="b-add" type="button" style="width:100%;padding:8px;margin:-4px 0 10px;border:1px solid #d5560f;border-radius:10px;background:#fff;color:#d5560f;font-size:13px">＋ Ajouter aussi comme moteur supplémentaire</button>'
+      + '<button id="b-test" type="button" style="width:100%;padding:8px;margin:-4px 0 6px;border:1px solid #2e7d32;border-radius:10px;background:#fff;color:#2e7d32;font-size:13px">🔌 Tester ce moteur (sans rien enregistrer)</button><div id="b-test-res" style="font-size:12px;line-height:1.45;margin:0 0 10px"></div>' + '<button id="b-add" type="button" style="width:100%;padding:8px;margin:-4px 0 10px;border:1px solid #d5560f;border-radius:10px;background:#fff;color:#d5560f;font-size:13px">＋ Ajouter aussi comme moteur supplémentaire</button>'
       + '<div id="b-extra" style="font-size:12px;margin-bottom:10px"></div>'
       + '<label>Clé Pollinations (gratuite sur enter.pollinations.ai) : débloque les grands modèles (openai-large, gemini-large, deepseek-pro) et lève la limite d\'une demande toutes les 30 s</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
@@ -83,6 +83,11 @@
     const xs = () => { try { return JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) { return []; } };
     const drawExtra = () => { const L = xs(); g('b-extra').innerHTML = L.length ? '<b>Moteurs supplémentaires</b> (Lexa les essaie tous)<br>' + L.map((x, i) => esc(x.name || 'Moteur') + ' · ' + esc(x.model) + ' <button type="button" data-rm="' + i + '" style="border:0;background:none;color:#b3261e;cursor:pointer">✕</button>').join('<br>') : '';
       g('b-extra').querySelectorAll('[data-rm]').forEach((bt) => bt.onclick = () => { const L2 = xs(); L2.splice(+bt.dataset.rm, 1); try { localStorage.setItem('aiko.engines', JSON.stringify(L2)); } catch (_) {} drawExtra(); g('b-stats').innerHTML = stats(); wireCur(); }); };
+    g('b-test').onclick = async () => {
+      const bt = g('b-test'), out = g('b-test-res'); bt.disabled = true; out.textContent = 'Test en cours…';
+      try { const r = await testerMoteur({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() }); out.innerHTML = r.lignes.map(esc).join('<br>') + (r.ok ? '<br><span style="color:#666">Rien n\'est enregistré : appuie sur Enregistrer pour l\'utiliser.</span>' : ''); }
+      catch (e) { out.textContent = '❌ ' + (e && e.message || e); } finally { bt.disabled = false; }
+    };
     g('b-add').onclick = () => { const u = g('b-url').value.trim(), m = g('b-model').value.trim(); if (!u || !m) { showToast('Adresse et modèle requis'); return; }
       const nm = (PRESETS_B.find((p) => p[1] === u) || [u.replace(/^https?:\/\//, '').split('/')[0]])[0];
       const L = xs(); if (!L.some((x) => x.url === u && x.model === m)) L.push({ name: nm, url: u, model: m, key: g('b-key').value.trim() }); try { localStorage.setItem('aiko.engines', JSON.stringify(L)); } catch (_) {}
@@ -98,6 +103,7 @@
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
         localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
       try { polDecouvrir(true); } catch (_) {}   // nouvelle clé : liste réelle des modèles relue tout de suite
+      try { const q = brainState(); if (q.eng && q.eng.perso && q.eng.perso.aveugle) { delete q.eng.perso.aveugle; brainSave(q); } } catch (_) {}   // moteur changé : on lui redonne sa chance avec les images
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude; ov.remove(); setStatus(); showToast('Cerveau enregistré');
     };
   });

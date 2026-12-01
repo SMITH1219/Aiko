@@ -150,6 +150,20 @@ function brainMessages(text) {
     + lifeContext() + toolsPrompt() + brainContext(text);
   return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-24), { role: 'user', content: text }];
 }
+/* Parler comme une vraie personne : retire de SES réponses les tics d'assistante qui passent encore (quel que soit le moteur),
+   ouvertures creuses, « n'hésite pas à… », « en tant qu'IA », mise en forme écrite (gras, titres) lue à voix haute. Une
+   phrase n'est retirée que s'il en reste une autre ; rien n'est inventé ni reformulé. */
+const TIC_OUVERTURE = /^\s*(?:(?:excellente|très bonne|super|bonne|quelle) question|absolument|certainement|bien entendu|avec (?:grand )?plaisir|je comprends (?:tout à fait|parfaitement)|great question|certainly|absolutely|of course)\s*[!.,]+\s*/i;
+const TIC_PHRASE = /n['’]h[ée]site(?:z)? (?:surtout )?pas (?:à|a)\s|je (?:suis|reste) (?:toujours )?(?:là|disponible|à ta disposition|à votre disposition) (?:si|pour (?:t['’]aider|vous aider|répondre))|j['’]esp[èe]re que (?:ça|cela|ceci) (?:t['’]aide|t['’]aidera|vous aide|répond)|dis-moi si tu as (?:d['’]autres|besoin)|si tu as d['’]autres questions|en quoi (?:puis-je|je peux) (?:t['’]|vous )aider|\ben tant qu['’](?:ia|intelligence artificielle|assistante? (?:virtuelle|ia)|modèle de langage)\b|\bas an ai\b|feel free to|let me know if you have/i;
+function humaniser(t) {
+  let x = String(t || '');
+  x = x.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/__([^_\n]+)__/g, '$1').replace(/^\s{0,3}#{1,6}\s+/gm, '');   // gras et titres : invisibles à l'oral
+  x = x.replace(/\bil est important de (?:noter|souligner|rappeler) que\s+/gi, '').replace(/\bil convient de noter que\s+/gi, '');
+  const sansOuv = x.replace(TIC_OUVERTURE, ''); if (sansOuv.trim().length > 8 && sansOuv !== x) x = sansOuv.charAt(0).toUpperCase() + sansOuv.slice(1);
+  const ph = x.split(/(?<=[.!?…])\s+/), gard = ph.filter((p) => !TIC_PHRASE.test(p));
+  if (gard.length && gard.length < ph.length) x = gard.join(' ');
+  return x;
+}
 function parseBrain(raw) {
   const mem = [], notes = [], tasks = [], done = [], reminders = [], lessons = [], forget = [], savoirs = [], follow = [], followDone = [];
   let expr = null, gesture = null, pose = null, outfit = null, mode = null, name = null, choices = null, guide;
@@ -178,7 +192,7 @@ function parseBrain(raw) {
     .replace(/\[parcours\s*:\s*([^\]]+)\]/gi, (_, x) => { const p = x.split('|').map((c) => c.trim()); guide = /^(fin|termin)/i.test(p[0]) ? null : { title: p[0], step: p[1] || '', next: p[2] || '', at: Date.now() }; return ''; });
   const cut = vis.lastIndexOf('[');                 // balise encore en cours d'écriture : on ne l'affiche pas
   if (cut !== -1 && vis.indexOf(']', cut) === -1) vis = vis.slice(0, cut);
-  return { vis: vis.replace(/\s+\n/g, '\n').trim(), expr, mem: guardMem(mem), gesture, pose, outfit, notes, tasks, done, reminders, lessons, mode, name, choices, guide, forget, savoirs, follow, followDone };
+  return { vis: humaniser(vis.replace(/\s+\n/g, '\n').trim()).trim(), expr, mem: guardMem(mem), gesture, pose, outfit, notes, tasks, done, reminders, lessons, mode, name, choices, guide, forget, savoirs, follow, followDone };
 }
 let saving = false, saveAgain = false;
 addEventListener('pagehide', () => { try { if (_lifeT) { clearTimeout(_lifeT); persist(); } } catch (_) {} });
