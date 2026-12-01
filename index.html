@@ -324,9 +324,9 @@ const IN_APP = location.host === 'appassets.androidplatform.net';
 function directCfg() { let c = null; try { c = JSON.parse(localStorage.getItem('aiko.direct')); } catch (_) {} return Object.assign({}, DIRECT_DEFAULT, c && typeof c === 'object' ? c : {}); }
 let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStorage.getItem('aiko.directOn') === '1') DIRECT = true; } catch (_) {}
 // Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
-/* Mode de pensée : 'hybride' (par défaut) = Claude pour la compétence, ses moteurs internet dès qu'il refuse ou échoue ;
-   'internet' = ses moteurs d'abord, Claude en secours ; 'jamais' = jamais Claude. Anciens réglages : 'claude' → 'hybride', « sans Claude » → 'jamais'. */
-const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'hybride'; };
+/* Mode de pensée : 'internet' (par défaut) = ses moteurs internet d'abord, Claude seulement en secours ;
+   'hybride' = Claude pour la compétence, ses moteurs internet dès qu'il refuse ou échoue ; 'jamais' = jamais Claude. Anciens réglages : 'claude' → 'hybride', « sans Claude » → 'jamais'. */
+const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'internet'; };
 /* Refus d'un modèle : formule de refus EN OUVERTURE (listes de mots-clés usuelles de la recherche sur les refus, FR + EN)
    ET un signe que ce n'est pas Aiko qui parle (pas de balise [expr:…] ou vocabulaire d'assistant). « Je ne peux pas venir
    ce soir [expr:sad] » n'est donc pas un refus. Une fausse alerte ne coûte presque rien : la réponse vient alors de ses moteurs. */
@@ -363,6 +363,33 @@ function brainState() { let b = null; try { b = JSON.parse(localStorage.getItem(
   for (const k of ['eng', 'dom', 'sat', 'guard']) if (!b[k] || typeof b[k] !== 'object') b[k] = {};
   if (!Array.isArray(b.missions)) b.missions = []; if (!Array.isArray(b.guard.log)) b.guard.log = []; b.guard.n = b.guard.n || 0; b.turns = b.turns || 0; return b; }
 function brainSave(b) { try { localStorage.setItem(BRAIN_KEY, JSON.stringify(b)); } catch (_) {} }
+/* Modèles Pollinations avec clé (gratuite sur enter.pollinations.ai) : la liste RÉELLE est lue sur /v1/models (gardée 24 h),
+   puis classée par qualité. La conversation va au plus fort, le travail de fond au plus rapide. Les modèles « claude »
+   sont exclus exprès : ce serait Claude par un autre chemin, avec les mêmes refus (ajoutable à la main dans 🧠 si voulu). */
+const POL_RANG = ['openai-large', 'gemini-large', 'deepseek-pro', 'grok', 'qwen-large', 'openai', 'gemini', 'deepseek', 'kimi', 'qwen', 'mistral-large', 'openai-fast', 'gemini-fast', 'mistral', 'qwen-fast'];
+const POL_DEFAUT = ['openai-large', 'gemini-large', 'deepseek-pro', 'openai', 'gemini', 'openai-fast', 'gemini-fast', 'mistral'];
+function polModeles() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.polModels')); } catch (_) {}
+  const ids = c && Array.isArray(c.ids) && c.ids.length ? c.ids : POL_DEFAUT;
+  return ids.filter((m) => !/claude|anthropic/i.test(m) && POL_RANG.includes(m)).sort((a, b) => POL_RANG.indexOf(a) - POL_RANG.indexOf(b))
+    .map((m) => ({ id: m, q: POL_RANG.length - POL_RANG.indexOf(m), vision: c && c.vision && m in c.vision ? !!c.vision[m] : /^(openai|gemini|grok)/.test(m) && !/fast$/.test(m) || /^(openai-fast|gemini-fast)$/.test(m) }));
+}
+let _polDecouv = 0;
+async function polDecouvrir(force) {
+  let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {} if (!pk) return null;
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.polModels')); } catch (_) {}
+  if (!force && c && c.k === pk.slice(-6) && Date.now() - (c.t || 0) < 864e5) return c;
+  if (Date.now() - _polDecouv < 60000) return c; _polDecouv = Date.now();
+  try {
+    const h = { Authorization: 'Bearer ' + pk };
+    const r = await fetch('https://gen.pollinations.ai/v1/models', { headers: h }); if (!r.ok) return c;
+    const j = await r.json(); const ids = ((j && j.data) || j || []).map((x) => String(typeof x === 'string' ? x : (x.id || x.name || ''))).filter(Boolean);
+    const vision = {};
+    try { const r2 = await fetch('https://gen.pollinations.ai/text/models', { headers: h }); if (r2.ok) { const L = await r2.json(); (Array.isArray(L) ? L : (L.data || [])).forEach((m) => { const id = m.name || m.id; const im = m.input_modalities || m.inputModalities; if (id && Array.isArray(im)) vision[id] = im.includes('image'); if (id && m.vision !== undefined) vision[id] = !!m.vision; }); } } catch (_) {}
+    if (!ids.length) return c;
+    c = { t: Date.now(), k: pk.slice(-6), ids, vision }; localStorage.setItem('aiko.polModels', JSON.stringify(c)); return c;
+  } catch (_) { return c; }
+}
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && c.model === DIRECT_DEFAULT.model);
@@ -370,24 +397,28 @@ function engineList() {
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
-  if (pk) for (const m of ['openai-fast', 'mistral', 'gemini-fast']) L.push({ id: 'polgen-' + m, name: 'Pollinations · ' + m + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m, key: pk, vision: m !== 'mistral' });   // nouvelle adresse officielle : clé gratuite requise (pk_…)
-  L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '' });
-  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false });
-  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false });
+  if (pk) { for (const m of polModeles()) L.push({ id: 'polgen-' + m.id, name: 'Pollinations · ' + m.id + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m.id, key: pk, vision: m.vision, q: m.q }); polDecouvrir(); }   // nouvelle adresse officielle : clé gratuite requise (pk_…)
+  L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '', anon: true, q: 2 });
+  L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
+  L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation
   return L;
 }
 function engineScore(st) { if (!st) return 0.5; const n = (st.ok || 0) + (st.fail || 0); const rate = n ? (st.ok || 0) / n : 0.5; const ms = st.ms || 8000; return rate - Math.min(0.3, ms / 60000); }
-function engineOrder(b) {
-  const now = Date.now();
+function engineOrder(b, opts) {
+  const now = Date.now(), fond = !!(opts && opts.fond);
+  const fiable = (st) => { const n = (st.ok || 0) + (st.fail || 0); return n >= 4 && (st.ok || 0) / n < 0.5 ? -100 : 0; };   // un modèle fort mais qui échoue souvent recule
   return engineList().map((e) => ({ e, st: b.eng[e.id] || {} }))
     .filter((x) => !(x.st.until > now))
-    .sort((a, c) => (c.e.pref ? 1 : 0) - (a.e.pref ? 1 : 0) || engineScore(c.st) - engineScore(a.st)).map((x) => x.e);
+    .sort((a, c) => (c.e.pref ? 1 : 0) - (a.e.pref ? 1 : 0)
+      || (fond ? 0 : ((c.e.q || 0) + fiable(c.st)) - ((a.e.q || 0) + fiable(a.st)))   // conversation : le modèle le plus fort d'abord
+      || engineScore(c.st) - engineScore(a.st)
+      || (fond ? (a.e.q || 0) - (c.e.q || 0) : 0)).map((x) => x.e);   // fond, à égalité : le modèle léger (plus rapide)
 }
-function engineNote(id, ok, ms, err, rateLimited) {
+function engineNote(id, ok, ms, err, rateLimited, retryMs) {
   const b = brainState(), st = b.eng[id] = b.eng[id] || { ok: 0, fail: 0, ms: 0, streak: 0 };
   if (ok) { st.ok++; st.ms = st.ms ? Math.round(st.ms * 0.7 + ms * 0.3) : ms; st.streak = 0; st.until = 0; st.err = ''; }
   else { st.fail++; st.streak = (st.streak || 0) + 1; st.err = String(err || '').slice(0, 120);
-    if (rateLimited) st.until = Date.now() + 20000; else if (st.streak >= 3) st.until = Date.now() + 180000; }
+    if (rateLimited) st.until = Date.now() + Math.min(Math.max(retryMs || 20000, 3000), 120000); else if (st.streak >= 3) st.until = Date.now() + 180000; }
   st.last = Date.now(); b.lastEngine = ok ? id : b.lastEngine; brainSave(b);
 }
 /* File à priorités vers les moteurs : une seule demande à la fois (le palier gratuit limite par adresse IP), mais la
@@ -398,13 +429,20 @@ const _file = { haute: [], fond: [], cours: null };
 function directSample(msgs, opts) {
   return new Promise((ok, ko) => {
     const t = { msgs, opts: opts || {}, ok, ko, fond: !!(opts && opts.fond), relances: 0 };
-    (t.fond ? _file.fond : _file.haute).push(t);
+    (t.fond ? _file.fond : _file.haute).push(t); if (!t.fond) _derConv = Date.now();
     const c = _file.cours; if (!t.fond && c && c.fond) { c.preempte = true; try { c.ctl.abort(); } catch (_) {} }   // la conversation préempte le fond
     _filePompe();
   });
 }
+const ANON_ECART = 30000;   // documentation Pollinations : sans clé, une demande de texte à la fois, au moins 30 s d'écart
+function _anonPause(ms) { const b = brainState(), u = Date.now() + Math.min(Math.max(ms || ANON_ECART, 3000), 120000); engineList().filter((e) => e.anon).forEach((e) => { const st = b.eng[e.id] = b.eng[e.id] || { ok: 0, fail: 0, ms: 0, streak: 0 }; st.until = Math.max(st.until || 0, u); }); brainSave(b); }
+const anonSeul = () => engineList().every((e) => e.anon);   // ni clé ni moteur perso : chaque créneau de 30 s compte
+let _derConv = 0, _pompeT = 0;
 function _filePompe() {
   if (_file.cours) return;
+  if (!_file.haute.length && _file.fond.length && anonSeul() && Date.now() - _derConv < 90000) {   // on lui parle : le fond attend, la conversation garde les créneaux
+    if (!_pompeT) _pompeT = setTimeout(() => { _pompeT = 0; _filePompe(); }, 5000); return;
+  }
   const t = _file.haute.shift() || _file.fond.shift(); if (!t) return;
   _file.cours = t; t.ctl = new AbortController(); t.preempte = false;
   directSampleRun(t.msgs, Object.assign({}, t.opts, { signal: t.ctl.signal })).then(
@@ -422,16 +460,16 @@ function delaiMoteur(id, opts) {
 async function directSampleRun(msgs, opts) {
   const errs = [];
   for (let round = 0; round < 2; round++) {
-    let order = engineOrder(brainState());
+    let order = engineOrder(brainState(), opts);
     if (!order.length || round) {
       const b = brainState(), now = Date.now();
-      const rl = engineList().filter((e) => { const u = (b.eng[e.id] || {}).until || 0; return u > now && u - now <= 25000; });   // pauses courtes = saturation
+      const rl = engineList().filter((e) => { const u = (b.eng[e.id] || {}).until || 0; return u > now && u - now <= 65000; });   // pauses courtes = saturation (Pollinations sans clé : 30 s)
       if (!rl.length) { if (!order.length && !round) throw new Error('tous mes moteurs sont en pause après plusieurs échecs ; réessaie dans quelques minutes ou ajoute ton moteur dans 👗 › Réglages › 🧠'); break; }
-      const wait = Math.min(Math.max(...rl.map((e) => b.eng[e.id].until)) - now + 300, window.__rlMax ?? 22000);
+      const wait = Math.min(Math.min(...rl.map((e) => b.eng[e.id].until)) - now + 300, window.__rlMax ?? 65000);   // le PREMIER moteur qui se libère suffit
       try { showToast('Moteur saturé : je patiente ' + Math.ceil(wait / 1000) + ' s…'); } catch (_) {}
       await _attendre(wait, opts && opts.signal);
       const b2 = brainState(); rl.forEach((e) => { if (b2.eng[e.id]) b2.eng[e.id].until = 0; }); brainSave(b2);
-      order = engineOrder(b2);
+      order = engineOrder(b2, opts);
     }
     let limited = false;
     if (opts && opts.images && opts.images.length) { order = order.filter((e) => e.vision !== false); if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
@@ -442,11 +480,13 @@ async function directSampleRun(msgs, opts) {
         if (e.get) { const text = await directFallbackGet(msgs, opts && opts.signal); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
         else out = await directPost(e, msgs, Object.assign({}, opts, { delai: delaiMoteur(e.id, opts) }));
         engineNote(e.id, true, Date.now() - t0);
+        if (e.anon) _anonPause(ANON_ECART);   // Pollinations sans clé : une demande toutes les 30 s par IP — on n'en gaspille plus
         out.engine = e.id; out.text = guardOutput(out.text); return out;
       } catch (err) {
         if (opts && opts.signal && opts.signal.aborted) throw new Error('préemptée');   // interrompue pour la conversation : pas la faute du moteur
-        const m = String(err && err.message || err), rlim = /429/.test(m); limited = limited || rlim;
-        engineNote(e.id, false, Date.now() - t0, m, rlim); errs.push(e.name + ' : ' + m.slice(0, 80));
+        const m = String(err && err.message || err), rlim = /\b(429|402)\b/.test(m); limited = limited || rlim;
+        engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
+        if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
       }
     }
     if (!limited) break;
@@ -466,7 +506,7 @@ async function directPost(c, msgs, opts) {
   try { res = await fetch(c.url.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers, signal: ctl.signal, body: JSON.stringify({ model: c.model, messages: chat, temperature: 0.8, max_tokens: (opts && opts.maxTokens) || 600 }) }); }
   catch (e) { if (sig && sig.aborted) throw new Error('préemptée'); throw new Error(e && e.name === 'AbortError' ? 'le modèle met trop de temps à répondre' : 'pas de connexion à Internet, ou modèle injoignable (' + c.url.replace(/^https?:\/\//, '').split('/')[0] + ')'); }
   finally { clearTimeout(t); }
-  if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 160); } catch (_) {} throw new Error('le modèle a répondu HTTP ' + res.status + (d ? ' : ' + d : '') + (res.status === 429 ? ' (trop de demandes : attends un peu ou ajoute une clé dans 🧠)' : '')); }
+  if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 160); } catch (_) {} const ra = parseFloat(res.headers.get('Retry-After') || ''); const er = new Error('le modèle a répondu HTTP ' + res.status + (d ? ' : ' + d : '') + (res.status === 429 || res.status === 402 ? ' (trop de demandes : attends un peu ou ajoute une clé dans 🧠)' : '')); if (ra > 0) er.retryMs = ra * 1000; throw er; }
   let text = ''; try { const j = await res.json(); text = String(j.choices[0].message.content || ''); } catch (_) { throw new Error('réponse du modèle illisible'); }
   if (!text.trim()) throw new Error('réponse du modèle vide');
   if (opts && opts.onText) opts.onText({ text });
@@ -8765,10 +8805,10 @@ animate();
       + '<label>Adresse</label><input id="b-url" style="' + inp + '"><label>Modèle</label><input id="b-model" style="' + inp + '"><label>Clé (laisser vide si aucune)</label><input id="b-key" type="password" autocomplete="off" style="' + inp + '">'
       + '<button id="b-add" type="button" style="width:100%;padding:8px;margin:-4px 0 10px;border:1px solid #d5560f;border-radius:10px;background:#fff;color:#d5560f;font-size:13px">＋ Ajouter aussi comme moteur supplémentaire</button>'
       + '<div id="b-extra" style="font-size:12px;margin-bottom:10px"></div>'
-      + '<label>Clé Pollinations (facultative, gratuite sur enter.pollinations.ai, commence par pk_)</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Pollinations (gratuite sur enter.pollinations.ai) : débloque les grands modèles (openai-large, gemini-large, deepseek-pro) et lève la limite d\'une demande toutes les 30 s</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
-      + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="jamais">Jamais Claude</option></select>'
+      + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="jamais">Jamais Claude</option></select>'
       + '<div style="display:flex;gap:8px"><button id="b-ok" type="button" style="flex:1;padding:10px;border:0;border-radius:10px;background:#d5560f;color:#fff;font-size:14px">Enregistrer</button><button id="b-x" type="button" style="padding:10px 16px;border:0;border-radius:10px;background:#18101a;color:#fff;font-size:14px">Fermer</button></div>';
     ov.appendChild(box); document.body.appendChild(ov);
     const g = (id) => box.querySelector('#' + id);
@@ -8791,6 +8831,7 @@ animate();
     g('b-ok').onclick = () => {
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
         localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
+      try { polDecouvrir(true); } catch (_) {}   // nouvelle clé : liste réelle des modèles relue tout de suite
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude; ov.remove(); setStatus(); showToast('Cerveau enregistré');
     };
   });
