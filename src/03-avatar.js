@@ -194,7 +194,7 @@ function setRealistic(on) {
         if (!m) continue;
         for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) { m[k].anisotropy = aniso; m[k].needsUpdate = true; }
         if (m.alphaTest > 0) m.alphaToCoverage = true;          // bords des cheveux adoucis
-        if ('envMapIntensity' in m) m.envMapIntensity = /hair/i.test(o.name) ? 0.55 : 0.9;
+        if ('envMapIntensity' in m && !m.userData.skin) m.envMapIntensity = /hair/i.test(o.name) ? 0.55 : 0.9;   // la peau garde son propre réglage
         if (/tongue/i.test(o.name)) { m.color.setHex(0xf0a4a4); m.roughness = 0.36; }   // langue : rose plus soutenu et humide (salive) — sa texture d'origine sortait presque blanche sous la lumière
         m.needsUpdate = true;
       }

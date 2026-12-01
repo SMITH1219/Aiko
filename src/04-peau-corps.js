@@ -56,7 +56,7 @@ const SKIN_WRAP = 'float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG
   .replace('reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material ) * hz_ * mix( 1.0, saturate( 1.0 + uHzK * dot( directLight.direction, ngG_ ) ), zcG_ );')
   .replace('reflectedLight.indirectSpecular += radiance * singleScattering;', 'reflectedLight.indirectSpecular += radiance * singleScattering * hz_;')
   .replace('reflectedLight.indirectSpecular += multiScattering * cosineWeightedIrradiance;', 'reflectedLight.indirectSpecular += multiScattering * cosineWeightedIrradiance * hz_;');
-const SKIN_TONE = 0xf7e2d4;                 // teint chaud doré (multiplie la texture de peau)
+const SKIN_TONE = 0xe4bea2;                 // teint hâlé et chaud de l'image de référence d'Aiko (multiplie la texture de peau ; avant 0xf7e2d4, plus pâle)
 
 // Chair qui s'écrase au contact du sol : un point de peau qui passerait sous le sol y est posé, et la chair
 // déborde un peu sur les côtés (fesses et cuisses assises ou allongées, genoux, hanches).
@@ -64,6 +64,93 @@ const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
 const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
 const AREO = { uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
+/* Détail de peau sur TOUT le corps (le visage avait déjà ses taches de rousseur) : grain de beauté rares, taches de rousseur en semis
+   irréguliers, marbrure de couleur très douce. Calculé dans le repère de repos du corps : chaque tache reste à sa place quand elle bouge.
+   Partout, aréoles comprises, sauf les zones de la liste d'Aman (zoneListe) ; uFreck/uMole/uMot à 0 = comme avant. */
+/* ZONES DE LA LISTE (vulve, région périanale externe ; le reste de la liste est interne) — seules zones exclues, nulle part ailleurs.
+   Repère de repos du corps d'origine. Région périanale externe : peau à moins de 5 cm de la marge anale (définition clinique) ; marge relevée
+   sur ce maillage (22 : 0, 163, -92 mm modèle = 0 ; 0,1955 ; -0,110). Vulve (mont du pubis, lèvres, clitoris, vestibule) : de la fourchette
+   (z ≈ -0,06, fin du périnée plat) au haut du mont (y ≈ 0,33, ~3 cm au-dessus de la symphyse relevée en 22), demi-largeur 4,5 cm en bas → 8,5 cm en haut — approx. */
+const ZONE_LISTE_GLSL = `float zoneListe(vec3 p) {
+  float pa = 1.0 - smoothstep(0.063, 0.072, distance(p, vec3(0.0, 0.1955, -0.110)));
+  float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
+  float vu = (1.0 - smoothstep(w, w + 0.01, abs(p.x))) * smoothstep(-0.07, -0.06, p.z) * smoothstep(0.15, 0.17, p.y) * (1.0 - smoothstep(0.33, 0.35, p.y));
+  return max(pa, vu);
+}
+`;
+function zoneListeJS(x, y, z) {
+  const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const pa = 1 - sm(0.063, 0.072, Math.hypot(x, y - 0.1955, z + 0.110)), w = 0.045 + 0.04 * sm(0.2, 0.33, y);
+  const vu = (1 - sm(w, w + 0.01, Math.abs(x))) * sm(-0.07, -0.06, z) * sm(0.15, 0.17, y) * (1 - sm(0.33, 0.35, y));
+  return Math.max(pa, vu);
+}
+// Lumière de la PEAU seulement (la maison garde son éclairage) : moins de lumière d'ambiance uniforme, un peu plus de lumière directe —
+// c'est ce qui donne le modelé de la référence (ombres de forme, reflets) sans assombrir la pièce. 1 / 1 = comme avant.
+const PEAU_L = { uAmbK: { value: window.__ambK ?? 0.42 }, uDirK: { value: window.__dirK ?? 1.35 } };
+const PEAU_Q = { uFreck: { value: window.__freck ?? 0.55 }, uMole: { value: window.__mole ?? 0.8 }, uMot: { value: window.__mot ?? 1.0 } };
+const PEAU_Q_GLSL = `  {
+    float ex_ = vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
+    if (ex_ > 0.001) {
+      float n1_ = vn3(vRest * 160.0), n2_ = vn3(vRest * 370.0 + 17.0), zo_ = smoothstep(0.30, 0.80, vn3(vRest * 7.0 + 3.0));
+      float fr_ = smoothstep(0.74, 0.92, n1_ * 0.55 + n2_ * 0.45) * (0.35 + 0.65 * zo_);
+      diffuseColor.rgb *= 1.0 - uFreck * ex_ * fr_ * vec3(0.22, 0.30, 0.38);
+      float mo_ = smoothstep(0.972, 0.99, vn3(vRest * 62.0 + 41.0)) * smoothstep(0.55, 0.9, vn3(vRest * 600.0 + 5.0) * 0.5 + 0.5);
+      diffuseColor.rgb *= 1.0 - uMole * ex_ * mo_ * vec3(0.42, 0.50, 0.56);
+      float bl_ = vn3(vRest * 9.0 + 7.0) - 0.5, bl2_ = vn3(vRest * 40.0 + 11.0) - 0.5;
+      diffuseColor.rgb *= 1.0 + uMot * ex_ * (bl_ * vec3(0.07, -0.005, -0.035) + bl2_ * vec3(0.035, 0.02, 0.012));
+    }
+  }`;
+/* RELIEF ANATOMIQUE (sans toucher au maillage) : ligne blanche et bords des grands droits, intersections tendineuses, pli de l'aine,
+   épine iliaque, clavicules et creux sous-claviculaire, fourchette sternale, rotule, creux sous la rotule, vaste interne, crête du tibia,
+   rebord costal, bord de l'oblique externe, sillon entre droit fémoral et vaste externe.
+   Chaque relief est un trait posé sur la surface AVANT du corps au repos (repère du maillage, relevé sur le modèle d'Aiko) : hauteur en
+   gaussienne autour du trait, puis la lumière est déviée par le gradient de cette hauteur (méthode « surface gradient », Mikkelsen 2010).
+   Symétrique gauche/droite. Seulement sur le corps d'origine d'Aiko (62 437 sommets) ; uRelief = 0 → comme avant. */
+const RELIEF_DEF = [
+  [0,0.475,0.0821,0.007,0,0.54,0.09,-0.0022],
+  [0,0.54,0.09,0.007,0,0.6,0.1135,-0.0022],
+  [0.07,0.36,0.0966,0.013,0.075,0.45,0.0816,-0.0018],
+  [0.075,0.45,0.0816,0.013,0.085,0.53,0.0802,-0.0018],
+  [0.085,0.53,0.0802,0.013,0.1,0.6,0.1293,-0.0018],
+  [0.012,0.512,0.0837,0.008,0.04,0.515,0.0846,-0.001],
+  [0.04,0.515,0.0846,0.008,0.068,0.508,0.0793,-0.001],
+  [0.012,0.562,0.095,0.008,0.045,0.566,0.0995,-0.001],
+  [0.045,0.566,0.0995,0.008,0.076,0.556,0.0955,-0.001],
+  [0.13,0.33,0.0771,0.012,0.06,0.27,0.094,-0.0016],
+  [0.135,0.335,0.0758,0.015,0.135,0.335,0.0758,0.0014],
+  [0.02,0.93,-0.1753,0.009,0.06,0.927,0.0334,0.0026],
+  [0.06,0.927,0.0334,0.009,0.1,0.925,0.0275,0.0026],
+  [0.1,0.925,0.0275,0.009,0.14,0.918,0.052,0.0026],
+  [0.14,0.918,0.052,0.009,0.175,0.905,0.0562,0.0026],
+  [0.06,0.911,0.0626,0.013,0.1,0.909,0.0778,-0.0012],
+  [0.1,0.909,0.0778,0.013,0.14,0.902,0.1025,-0.0012],
+  [0.14,0.902,0.1025,0.013,0.175,0.889,0.0945,-0.0012],
+  [0.0,0.955,-0.1545,0.012,0.0,0.955,-0.1545,-0.003],
+  [0.215,-0.3,0.007,0.022,0.215,-0.3,0.007,0.0042],
+  [0.193,-0.345,-0.0226,0.012,0.193,-0.345,-0.0226,-0.0026],
+  [0.24,-0.345,-0.0101,0.012,0.24,-0.345,-0.0101,-0.0026],
+  [0.172,-0.245,0.0151,0.022,0.172,-0.245,0.0151,0.003],
+  [0.226,-0.37,-0.0139,0.008,0.24,-0.48,-0.022,0.0015],
+  [0.012,0.612,0.1204,0.012,0.06,0.6,0.1223,-0.0012],
+  [0.06,0.6,0.1223,0.012,0.11,0.578,0.103,-0.0012],
+  [0.135,0.58,0.0983,0.016,0.142,0.48,0.0402,-0.0014],
+  [0.142,0.48,0.0402,0.016,0.14,0.38,0.0697,-0.0014],
+  [0.2,0.14,0.0702,0.013,0.205,0.0,0.0513,-0.0011],
+  [0.205,0.0,0.0513,0.013,0.212,-0.17,0.0291,-0.0011]];   // [xA, yA, zA, sigma, xB, yB, zB, amplitude] (unités du maillage ; 1 cm ≈ 0,012)
+const RELIEF_N = 30;
+const PEAU_R = { uRelief: { value: 0 }, uRA: { value: RELIEF_DEF.map((f) => new THREE.Vector4(f[0], f[1], f[2], f[3])) }, uRB: { value: RELIEF_DEF.map((f) => new THREE.Vector4(f[4], f[5], f[6], f[7])) }, uRk: { value: 1 } };
+const PEAU_R_GLSL = `  if (uRelief > 0.001) {
+    vec3 pr_ = vec3(abs(vRest.x), vRest.y, vRest.z); float h_ = 0.0;
+    for (int i = 0; i < ${RELIEF_N}; i++) {
+      vec4 A = uRA[i], B = uRB[i]; vec2 ab = B.xy - A.xy, ap = pr_.xy - A.xy; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+      vec2 d = ap - ab * t; float zc = mix(A.z, B.z, t);
+      h_ += B.w * exp(-dot(d, d) / (2.0 * A.w * A.w)) * smoothstep(zc - 0.045, zc - 0.02, pr_.z);
+    }
+    h_ *= uRelief * uRk * (vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0);   // même intensité qu'avant ; seules les zones de la liste sont exclues
+    vec3 sx_ = dFdx(-vViewPosition), sy_ = dFdy(-vViewPosition), r1_ = cross(sy_, normal), r2_ = cross(normal, sx_);
+    float det_ = dot(sx_, r1_); vec3 g_ = sign(det_) * (dFdx(h_) * r1_ + dFdy(h_) * r2_);
+    normal = normalize(abs(det_) * normal - g_);
+  }`;
 const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 },
   // ASSISE : la chair qui passerait dans le siège s'y aplatit et déborde sur les côtés (même loi que le sol). uSeat = hauteur du siège en monde,
   // centre (x, z) sous le bassin, poids (0 = rien) ; uSeatR = rayon de la zone d'appui (m), et bande de hauteur AU REPOS du maillage où
@@ -81,11 +168,13 @@ function squashPatch(sh) {
   sh.uniforms.uHair = HAIR_COL;
   Object.assign(sh.uniforms, AREO);
   Object.assign(sh.uniforms, MONS);
-  sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR;
-  sh.fragmentShader = 'float vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS;\n' + sh.fragmentShader
-    .replace('#include <map_fragment>', '#include <map_fragment>\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D); float ang = atan(D.y, D.x); float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.74, R * 1.02, d)) * uAS; vec3 g = floor(vRest * 900.0); float mot = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float rad = fract(sin(floor(ang * 26.0) * 12.989) * 4375.85); vec3 cA = uSkinAvg * vec3(0.71, 0.50, 0.51) * (0.95 + 0.07 * mot) * mix(0.9, 1.04, smoothstep(0.18, 0.85, d / uAR)) * (1.0 - 0.05 * rad * (1.0 - smoothstep(0.2, 0.6, d / uAR))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); float ring = step(0.42, d / uAR) * (1.0 - step(0.86, d / uAR)); vec3 cc = (fract(vRest * 190.0) - 0.5); float bump = ring * step(0.9, hb) * (1.0 - smoothstep(0.12, 0.3, length(cc))); cA *= 1.0 + 0.14 * bump; float nr = uAR * 0.22; float nz = 1.0 - smoothstep(nr * 0.7, nr * 1.1, d); vec3 cN = uSkinAvg * vec3(0.56, 0.33, 0.35) * (1.0 + 0.04 * (1.0 - smoothstep(0.0, nr * 0.5, d))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
+  sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR; Object.assign(sh.uniforms, PEAU_Q, PEAU_R, PEAU_L);
+  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS;\n' + sh.fragmentShader
+    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D); float ang = atan(D.y, D.x); float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.74, R * 1.02, d)) * uAS; vec3 g = floor(vRest * 900.0); float mot = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float rad = fract(sin(floor(ang * 26.0) * 12.989) * 4375.85); vec3 cA = uSkinAvg * vec3(0.71, 0.50, 0.51) * (0.95 + 0.07 * mot) * mix(0.9, 1.04, smoothstep(0.18, 0.85, d / uAR)) * (1.0 - 0.05 * rad * (1.0 - smoothstep(0.2, 0.6, d / uAR))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); float ring = step(0.42, d / uAR) * (1.0 - step(0.86, d / uAR)); vec3 cc = (fract(vRest * 190.0) - 0.5); float bump = ring * step(0.9, hb) * (1.0 - smoothstep(0.12, 0.3, length(cc))); cA *= 1.0 + 0.14 * bump; float nr = uAR * 0.22; float nz = 1.0 - smoothstep(nr * 0.7, nr * 1.1, d); vec3 cN = uSkinAvg * vec3(0.56, 0.33, 0.35) * (1.0 + 0.04 * (1.0 - smoothstep(0.0, nr * 0.5, d))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float p1 = ang * 26.0 + 5.0 * n1; float w = sin(p1) * 0.7 * (1.0 - smoothstep(0.10, 0.34, r)) * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.8; vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00005 * w + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }')
+    .replace('#include <emissivemap_fragment>', PEAU_R_GLSL + '\n#include <emissivemap_fragment>')
+    .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0));');
   sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
@@ -527,13 +616,16 @@ function skinUpgrade() {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.name !== 'Peau' || o.material.userData.skin) return;
     const old = o.material;
     try { skinCurv(o.geometry); } catch (e) { console.warn('courbure', e); }
+    if (o.geometry.attributes.position.count === 62437 && !window.__norelief) { PEAU_R.uRelief.value = window.__relief ?? 2.2; try { o.updateWorldMatrix(true, false); PEAU_R.uRk.value = o.getWorldScale(new THREE.Vector3()).y; } catch (_) {} }   // corps d'origine d'Aiko : relief anatomique (repères relevés sur CE maillage)
+    if (o.geometry.attributes.position.count === 62437 && typeof MORPHO !== 'undefined') { try { MORPHO.mesh = o; if (!o.geometry.attributes.aMorph) o.geometry.setAttribute('aMorph', new THREE.BufferAttribute(new Float32Array(62437).fill(1), 1)); MORPHO.on = true; } catch (_) {} }   // morphodynamique (19c) : corps d'origine seulement
+    else if (!o.geometry.attributes.aMorph) o.geometry.setAttribute('aMorph', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count), 1));   // autres maillages de peau (même matériau) : jamais déformés
     if (made.has(old)) { o.material = made.get(old); return; }
     const m = new THREE.MeshPhysicalMaterial({
-      name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.56, metalness: 0,
+      name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.44, metalness: 0,
       normalMap: poreTex, normalScale: new THREE.Vector2(window.__pore ?? 0.32, window.__pore ?? 0.32), roughnessMap: window.__noRoughMap ? null : roughTex,
-      sheen: window.__sheen ?? 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.55,
-      clearcoat: window.__cc ?? 0.04, clearcoatRoughness: 0.55,                 // peau mate et satinée, pas plastique
-      envMapIntensity: 0.75, side: old.side,
+      sheen: window.__sheen ?? 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.75,
+      clearcoat: window.__cc ?? 0.15, clearcoatRoughness: 0.32,                 // film hydraté (sébum, crème) : reflets doux et larges comme sur la référence d'Aiko, pas plastique
+      envMapIntensity: window.__envSkin ?? 0.45, side: old.side,   // moins de lumière d'ambiance uniforme : la forme se lit par la lumière principale (avant 0,75 : corps aplati, épaules surexposées)
     });
     m.userData.skin = true;
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_WRAP);
@@ -544,7 +636,7 @@ function skinUpgrade() {
           return 'mix( 1.0, ( ' + x + ' + ' + tap('1.0', '0.6') + ' + ' + tap('-0.6', '1.0') + ' + ' + tap('-1.0', '-0.6') + ' + ' + tap('0.6', '-1.0') + ' ) * 0.2, uShK * ( 1.0 - smoothstep( 0.3, 0.58, vMons.z ) ) )'; })); window.__shK = 1;
           sh.fragmentShader = sh.fragmentShader.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? mix\( 1\.0,[\s\S]*?vDirectionalShadowCoord[\s\S]*?: 1\.0);/g, (x, e) => 'directLight.color *= skinShadow( ' + e + ' );');
           sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 skinShadow( float s ) { return uSSS > 0.5 ? vec3( pow( s, 0.6 ), pow( s, 1.0 ), pow( s, 1.12 ) ) : vec3( s ); }   // pénombre : la lumière rouge passe sous le bord de l\'ombre (Penner)\nvoid main() {'); } }
-      squashPatch(sh); };
+      squashPatch(sh); if (typeof morphoPatch === 'function') morphoPatch(sh); };
     m.customProgramCacheKey = () => 'aiko-skin-sq';
     made.set(old, m); o.material = m;
   });

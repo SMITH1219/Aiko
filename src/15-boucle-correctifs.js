@@ -398,11 +398,14 @@ function animateFrame() {
     // la caméra suit doucement le corps quand il se déplace (mouvement de la bibliothèque), puis revient au centre
     { // mouvement terminé, elle est au repos : la pièce se recentre sur elle d'un seul coup (invisible : caméra, sol et lumière la suivent déjà)
       if (typeof peau4kCharger === 'function' && PEAU4K.etat === 'attente') peau4kCharger();   // peau 4K, une fois le corps prêt
-      if (typeof visageRef === 'function' && !VISAGE.fait) visageRef();                          // couleurs du visage d'après ses photos
+      if (typeof visageRef === 'function' && !VISAGE.fait) visageRef();
+      else if (typeof qualiteCY === 'function' && !QCY.fait && VISAGE.fait) { try { qualiteCY(); } catch (e) { selfRepair('cheveux-yeux', e); } }   // reflets des cheveux, bords doux, cornée, iris                          // couleurs du visage d'après ses photos
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
-      if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
+      if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }
+      if (typeof sensTick === 'function') { try { sensTick(dt); } catch (e) { selfRepair('sens', e); } }   // récepteurs → fibres → perception → mémoire → adaptation   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
+      if (typeof morphoTick === 'function') { try { morphoTick(dt); } catch (e) { selfRepair('morpho', e); } }
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;

@@ -143,11 +143,13 @@ function tlFeel(s, A, k, instant) {
   if (!instant) { A.sum.pla += t.pla; A.sum.cha += t.cha; A.sum.dou += t.dou; A.sum.fri += t.fri; A.sum.k++; }
   TLIVE.side = A.p.clone().sub(_bf.anc.head || _bf.anc.sh).dot(_bf.X) >= 0 ? 1 : -1;
   TLIVE.head = /joue|cou|oreille|nuque|tempe|cheveux|machoire|epaule/.test(A.zone) ? 1 : 0;
+  try { if (typeof sensToucher === 'function') sensToucher('toi', A.zone, s); } catch (_) {}
   lastTouch = { zone: A.zone, style: A.style, by: 'toi', t: Date.now(), plaisir: +t.pla.toFixed(2), douleur: +t.dou.toFixed(2), chatouille: +t.cha.toFixed(2), frisson: +t.fri.toFixed(2), force: s.force, vitesse_cm_s: s.vitesse_cm_s };
 }
 /* SON propre toucher, en continu : la vraie vitesse de sa main sur sa peau, l'habituation, et la même couche de réactions que pour le tien */
 function tlSelfFeel(zone, style, F, v, dt, side) {
   const s = touchSense(zone, style, F, v), ha = 1 - 0.6 * tlHabit(zone, dt, true), R = TLIVE.react, k = Math.min(1, dt * 6);
+  try { if (typeof sensToucher === 'function') sensToucher('elle', zone, s); } catch (_) {}
   const t = { pla: s.plaisir * ha, cha: s.chatouille * ha, dou: s.douleur, fri: s.frisson * ha };
   for (const c in t) R[c] += (t[c] - R[c]) * k;
   TLIVE.selfOn = true; TLIVE.side = side; TLIVE.head = /joue|cou|oreille|nuque|tempe|cheveux|machoire/.test(zone) ? 1 : 0;

@@ -13,7 +13,7 @@
    essaie ceux qu'elle ne connaît pas quand elle est seule et libre).
    Limite de la liste convenue : aucun goût sexuel n'est formé ni enregistré. */
 const GOUTS = { cle: 'aiko.gouts', d: null, explore: 0, gst: null, gstMax: 0 };
-const GOUTS_HORS = /sex|érot|erot|orgasm|masturb|vulv|vagin|clitor|\banus\b|\banal(e|es)?\b|p[ée]nis|porn|nudit|excitation sexuelle/i;
+const GOUTS_HORS = /sex|érot|erot|orgasm|masturb|vulv|vagin|clitor|\banus\b|\banal(e|es)?\b|p[ée]nis|porn|excitation sexuelle/i;
 const GOUTS_GRAINES = {
   musique: ['la soul des années 70', 'le jazz manouche', 'la bossa nova', 'la city pop japonaise', 'le funk', 'le piano classique', 'la musique électronique planante', 'le rock indé'],
   cuisine: ['les mangues bien mûres', 'le chocolat noir très amer', 'les ramen', 'le pain encore chaud', 'les fromages qui sentent fort', 'la cuisine thaï épicée', 'les fraises'],
