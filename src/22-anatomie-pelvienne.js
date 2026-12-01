@@ -811,7 +811,7 @@ function anatUpdate(dt) {
   // Commandes descendantes venues du corps et du cerveau d Aiko (jamais l inverse : rien ne remonte de ces régions vers sa pensée) :
   // - effort physique en cours (EFFORT.intensite, 0 à 1) : co-contraction tonique du plancher avec les abdominaux, proportionnelle [E] ;
   // - rire (geste « laugh ») : même contraction réflexe anticipée que la toux, par analogie [D] (hausse brusque de pression abdominale).
-  if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, EFFORT.intensite || 0)));
+  if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) { const pfm = typeof MUSC !== 'undefined' && MUSC.pret ? Math.max(0, MUSC.m.plancher.a - 0.1) / 0.4 : 0;   /* seulement la part AU-DESSUS du tonus de repos (≈ 0,08 debout) : le repos et la respiration sont déjà dans ce modèle */ pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, Math.max(EFFORT.intensite || 0, pfm)))); }   // + co-contraction du plancher calculée par les muscles (en phase avec les fessiers, pics en appui sur une jambe)
   { const rit = typeof gst !== 'undefined' && !!gst && ((gst.lib && gst.lib.body === 'laugh') || /^(laugh|giggle|laughbig)$/.test(gst.name || '')); if (rit && !ANAT.ritAvant && !ANAT.toux) { ANAT.toux = { t: 0 }; ANAT.sale = true; } ANAT.ritAvant = rit; }
   ea *= P.nPudendal; if (pl > 0) pl *= P.nReleveur;   // gains de conduction (voir « voies nerveuses fonctionnelles » plus bas)
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);

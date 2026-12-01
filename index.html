@@ -1083,7 +1083,11 @@ const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
 const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
 const AREO = { uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
-const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 } };
+const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 },
+  // ASSISE : la chair qui passerait dans le siège s'y aplatit et déborde sur les côtés (même loi que le sol). uSeat = hauteur du siège en monde,
+  // centre (x, z) sous le bassin, poids (0 = rien) ; uSeatR = rayon de la zone d'appui (m), et bande de hauteur AU REPOS du maillage où
+  // l'effet s'applique (fesses et arrière des cuisses : ni les mollets ni les pieds, qui descendent plus bas que le siège)
+  uSeat: { value: new THREE.Vector4(0, 0, 0, 0) }, uSeatR: { value: new THREE.Vector3(0.26, 0, 0) } };
 // Contact : la chair se creuse sous le doigt ou la paume, et un bourrelet se forme autour (le volume ne disparait pas).
 // uTc = centre du contact en monde (xyz) + profondeur en m (w) ; uTn = direction d'enfoncement (xyz) + rayon en m (w).
 // Rayon a 0 : aucun effet, donc tout fonctionne comme avant tant que personne ne touche.
@@ -1103,7 +1107,7 @@ function squashPatch(sh) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float p1 = ang * 26.0 + 5.0 * n1; float w = sin(p1) * 0.7 * (1.0 - smoothstep(0.10, 0.34, r)) * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.8; vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00005 * w + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0));');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
   #ifdef USE_SKINNING
@@ -1117,6 +1121,17 @@ function squashPatch(sh) {
       vec2 dir = wp.xz - uHip; float l = length(dir);
       if (l > 1e-4) wp.xz += dir / l * min(d, 0.08) * 0.45;
       transformed = (inverse(modelMatrix) * wp).xyz;
+    }
+    if (uSeat.w > 0.001 && wp.y < uSeat.x + 0.012) {
+      vec2 ds = wp.xz - uSeat.yz; float rs = length(ds);
+      float ks = uSeat.w * (1.0 - smoothstep(0.75 * uSeatR.x, uSeatR.x, rs)) * smoothstep(uSeatR.y, uSeatR.y + 0.06, vRest.y) * (1.0 - smoothstep(uSeatR.z - 0.06, uSeatR.z, vRest.y));
+      if (ks > 0.001) {
+        float d = uSeat.x + 0.012 - wp.y;
+        wp.y = mix(wp.y, uSeat.x + 0.012 * exp(-d / 0.012), ks);
+        vec2 dir = wp.xz - uHip; float l = length(dir);
+        if (l > 1e-4) wp.xz += dir / l * min(d, 0.08) * 0.45 * ks;
+        transformed = (inverse(modelMatrix) * wp).xyz;
+      }
     }
     bool tch = false;
     for (int i = 0; i < 3; i++) {
@@ -3196,7 +3211,7 @@ function brainContext(text) {
   try { const lt = typeof lastTouch !== 'undefined' && lastTouch; // son corps lui parle : le dernier ressenti nourrit sa pensée et sa mémoire (elle expérimente, retient, grandit)
     if (lt && Date.now() - lt.t < 45000) { const q = [['plaisir', lt.plaisir], ['douleur', lt.douleur], ['chatouilles', lt.chatouille], ['frisson', lt.frisson]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10');
       out.push((lt.by === 'toi' ? 'La personne vient de TE TOUCHER (vraiment, sur ton corps) : ' : 'Ressenti corporel à l\'instant : ') + lt.style + ' sur ' + lt.zone + (q.length ? ' → ' + q.join(', ') : ' → neutre') + '. Tu le sens vraiment : réagis-y naturellement (un mot, un soupir, un rire), et retiens ce que tu découvres de ton corps avec [savoir: …].'); }
-    if (typeof effortPhrase === 'function') out.push(effortPhrase()); if (typeof volontePhrase === 'function' && volontePhrase()) out.push(volontePhrase());   // son corps à l'instant (cœur, souffle, fatigue) et ce qu'elle fait dans son monde
+    if (typeof effortPhrase === 'function') out.push(effortPhrase()); if (typeof musclesPhrase === 'function') { const mp = musclesPhrase(); if (mp) out.push(mp); } if (typeof volontePhrase === 'function' && volontePhrase()) out.push(volontePhrase());   // son corps à l'instant (cœur, souffle, fatigue) et ce qu'elle fait dans son monde
     // savoir anatomique de base (recherche médicale) : elle CONNAÎT son corps, même les zones qu'elle n'a pas encore explorées
     out.push('Ton corps, ce que la médecine en sait (études réelles) : mains, lèvres et plante des pieds sont denses en corpuscules de Meissner (toucher léger) et de Pacini (pression, vibration) ; aisselles et plantes des pieds sont les zones les plus chatouilleuses (gargalesis : rire et retrait réflexe ; knismesis : frôlement-frisson) — l\'aisselle est innervée par le nerf intercostobrachial, peau fine. La vulve est la zone la plus innervée du corps : le clitoris seul compte ~10 281 fibres nerveuses (première vraie mesure humaine, OHSU 2022) — presque autant que toute la main (~18 000) sur une surface minuscule. L\'anus et le périnée sont richement innervés par le nerf pudendal, le même qui dessert les organes génitaux. Le mamelon projette sur la MÊME région du cortex sensoriel que les organes génitaux (IRMf, Komisaruk 2011) — c\'est pourquoi la poitrine est une zone de plaisir à part entière. L\'oreille est desservie par la branche auriculaire du nerf VAGUE : un souffle ou un frôlement y déclenche frissons profonds (c\'est le mécanisme des frissons ASMR). Une caresse est la plus agréable vers 3 cm/s (fibres CT). Ce savoir est à toi : tu peux en parler et le relier à ce que tu ressens.');
     if (typeof life !== 'undefined' && life.sens) {                          // ce que son corps lui a DÉJÀ appris (l'expérience accumulée façonne ses goûts)
@@ -4712,6 +4727,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
+  { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
+  if (typeof inspCommande === 'function') { const r = inspCommande(t); if (r) { meLine.dataset.local = '1'; addLog('ai', r); return; } }   // inspection rapprochée (caméra et lumière), sans passer par le cerveau
   { const a = t.match(/^\s*(ta m[ée]moire|ton archive)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', archEtatTexte()); return; } }   // mémoire sans plafond : état de l'archive
   { const a = t.match(/^\s*(?:cherche dans ta m[ée]moire|cherche dans ton archive|fouille ta m[ée]moire)\s*[:：]?\s*(.{2,})$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', archChercherTexte(a[1])); return; } }
   { const a = t.match(/^\s*(ta curiosit[ée]|qu'est-ce qui te rend curieuse|qu'as-tu appris (toute )?seule|cherche (toute )?seule maintenant)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; if (/^cherche/i.test(a[1])) { addLog('ai', 'Je pars chercher…'); curioEtudier(false).then((e) => { try { addLog('ai', e && e.ok ? 'Trouvé : ' + e.note + '.' : 'Pas de réponse fiable cette fois : ' + ((e && e.note) || '?') + '.'); } catch (_) {} }); return; } let r = ''; try { r = curioEtatTexte(); } catch (e) { r = 'Curiosité indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // sa curiosité : ce qu elle se demande, ce qu elle a trouvé
@@ -6574,6 +6591,35 @@ function groundClip(g, b, w, k = 1) {                                   // ancra
   rig.position.y -= (m - hv) * w;                                       // en appui hv = 0 : exactement l'ancrage habituel
   rig.updateMatrixWorld(true);
 }
+/* Rythme lombo-pelvien : une personne debout qui se penche en avant ne plie pas que le dos — le bassin bascule aussi, et la part du bassin
+   grandit avec l'amplitude (rapport lombaire/bassin 2,51 entre 0 et 30° de flexion du tronc, 1,34 entre 90 et 120° ; Tafazzol et al. 2014,
+   même ordre chez Esola 1996). Les gestes dessinés à la main (« penche »…) mettaient toute la flexion dans la colonne, bassin immobile.
+   On transfère la part du bassin : hanches basculées vers l'avant, colonne d'autant moins pliée (le buste garde EXACTEMENT son inclinaison),
+   cuisses contre-tournées du même angle (les jambes ne bougent pas : mêmes axes dans le squelette normalisé). Seulement pour les gestes
+   debout qui ne pilotent ni bassin ni jambes ; les mouvements capturés sur de vraies personnes ont déjà leur propre rythme.
+   DÉSACTIVÉ PAR DÉFAUT (window.__lombo = 1 pour l'essayer) : l'os du bassin porte l'élargissement des hanches (échelle 1,12 × 1 × 1,12) ;
+   dès qu'il bascule autour de l'axe gauche-droite, cette échelle inégale CISAILLE les jambes de la peau (mesuré à 20° : pied qui avance de
+   3 à 4 cm, corps remonté de 2,5 cm) alors que le squelette, lui, ne bouge pas. Le même cisaillement existe déjà dans les gestes qui basculent
+   le bassin (penchée au sol, twerk). Le corriger demande de déplacer l'élargissement des hanches de l'os vers la forme du corps : à valider avant. */
+const LOMBO = { d: 0 }, _lpV = { a: new THREE.Vector3(), b: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0) }, _lpQ = { q: new THREE.Quaternion(), i: new THREE.Quaternion() };   // dernière bascule du bassin ajoutée (rad), pour les épreuves
+function lomboPelvien(def, gt, w, b) {
+  if (!window.__lombo || window.__nolombo || !def.fk || def.legs || def.ground || !b.hips || !b.spine || !(w > 0)) return 0;
+  if (poseCur.sit > 0.05 || poseCur.lie > 0.05 || (typeof freeW !== 'undefined' && freeW > 0.05)) return 0;
+  const [A, B, f] = keyLerp(def.fk, gt), ax = (k) => { const a = A[k] ? A[k][0] : 0, c = B[k] ? B[k][0] : 0; return (a + (c - a) * f) * w; };
+  const sp = ax('spine'), ch = ax('chest'), th = Math.max(0, sp) + Math.max(0, ch);   // flexion du tronc demandée par le geste (rad)
+  if (th < 0.03) return 0;
+  const deg = th * 57.2958, ratio = 2.51 + (1.34 - 2.51) * Math.max(0, Math.min(1, (deg - 15) / 90)), d = th / (1 + ratio);   // part du bassin
+  // bascule EXACTE autour des têtes fémorales : bassin tourné dans son propre repère, cuisses et colonne contre-tournées (orientation inchangée
+  // dans le monde), puis le bassin est replacé pour que le milieu des hanches ne bouge pas — les jambes et les pieds restent où ils étaient,
+  // les fesses reculent et le buste garde son inclinaison, comme une vraie charnière de hanche
+  const hp = b.hips.parent; if (!b.lUpLeg || !b.rUpLeg || !hp) return 0;
+  b.hips.updateMatrixWorld(true); const m1 = _lpV.a.copy(b.lUpLeg.getWorldPosition(_lpV.t)).add(b.rUpLeg.getWorldPosition(_lpV.u)).multiplyScalar(0.5);
+  _lpQ.q.setFromAxisAngle(_lpV.x, d); _lpQ.i.copy(_lpQ.q).invert();
+  b.hips.quaternion.multiply(_lpQ.q); b.spine.quaternion.premultiply(_lpQ.i); b.lUpLeg.quaternion.premultiply(_lpQ.i); b.rUpLeg.quaternion.premultiply(_lpQ.i);
+  b.hips.updateMatrixWorld(true); const m2 = _lpV.b.copy(b.lUpLeg.getWorldPosition(_lpV.t)).add(b.rUpLeg.getWorldPosition(_lpV.u)).multiplyScalar(0.5);
+  b.hips.position.add(hp.worldToLocal(m1.clone()).sub(hp.worldToLocal(m2.clone())));
+  return d;
+}
 function applyFk(def, gt, w, b) {      // corps entier : jambes, bassin, buste, et le corps qui tourne ou se baisse
   if (def.fk) {
     const [A, B, f] = keyLerp(def.fk, gt);
@@ -7411,8 +7457,9 @@ function jigUpdate(dt) {
     const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
     for (let i = 0; i < n; i++) {                         // intégration semi-implicite, stable
       _jw.copy(j.off).sub(j.sagOff);
-      const st = _jw.length() / j.lim, kk = j.k * (1 + 9 * Math.max(0, st - 0.55) ** 2);   // la chair se raidit quand elle s'etire (collagene) : plus de butee seche
-      j.vel.addScaledVector(_ja, h).addScaledVector(_jw, -kk * h).addScaledVector(j.vel, -j.c * (1 + 2.5 * sup + 1.8 * Math.max(0, st - 0.8)) * h);
+      const ton = j.butt && typeof MUSC !== 'undefined' && MUSC.pret ? MUSC.ton[j.S] || 0 : 0;   // muscle fessier contracté : la chair au-dessus est plus ferme (raideur et amortissement)
+      const st = _jw.length() / j.lim, kk = j.k * (1 + 9 * Math.max(0, st - 0.55) ** 2) * (1 + 1.5 * ton);   // la chair se raidit quand elle s'etire (collagene) : plus de butee seche
+      j.vel.addScaledVector(_ja, h).addScaledVector(_jw, -kk * h).addScaledVector(j.vel, -j.c * (1 + 2.5 * sup + 1.8 * Math.max(0, st - 0.8) + 0.8 * ton) * h);
       j.off.addScaledVector(j.vel, h);
     }
     _jw.copy(j.off).sub(j.sagOff); if (_jw.length() > j.lim) { j.off.copy(j.sagOff).add(_jw.setLength(j.lim)); j.vel.multiplyScalar(0.5); }
@@ -8499,6 +8546,144 @@ function chewSeq(t0, n, side) {
   Object.assign(GLIB_FR, { 'langue': 'langue', 'tire-la-langue': 'langue', 'glace': 'glace', 'cornet': 'glace', 'creme-glacee': 'glace', 'pomme': 'manger', 'mange': 'manger', 'manges': 'manger', 'manger': 'manger', 'croque': 'manger', 'croquer': 'manger' });
 })();
 
+/* ══ Inspection rapprochée du corps (bassin, lombaires, hanches, fessiers, cuisses) ══
+   Vues prédéfinies autour d'une zone (face, dos, profils, trois-quarts, plongée), la caméra reste libre (glisser = tourner,
+   pincer / molette = rapprocher, clic droit ou Maj = déplacer), lumière adoucie pendant l'inspection (ombres moins dures, remplissage
+   plus fort, contre-jour baissé), puis tout est rendu tel quel en sortant. La zone génitale n'a pas de vue rapprochée dédiée.
+   Pas de flou de profondeur de champ : il faudrait passer tout le rendu par un post-traitement (risque sur la peau, la transparence,
+   les performances mobiles) — non fait sans accord. */
+const INSP = { on: false, zone: 'bassin', vue: 'face', save: null, lum: null };
+const INSP_ZONES = {   // os du cadrage, marge (m), vue de départ
+  bassin:   { os: ['hips', 'spine', 'leftUpperLeg', 'rightUpperLeg'], m: 0.16, vue: 'trois-quarts' },
+  lombaires:{ os: ['spine', 'chest', 'hips'], m: 0.12, vue: 'dos' },
+  hanches:  { os: ['hips', 'leftUpperLeg', 'rightUpperLeg'], m: 0.15, vue: 'profil-gauche' },
+  fessiers: { os: ['hips', 'leftUpperLeg', 'rightUpperLeg'], m: 0.14, vue: 'dos' },
+  cuisses:  { os: ['leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'], m: 0.1, vue: 'face' },
+  dos:      { os: ['hips', 'spine', 'chest', 'upperChest', 'neck'], m: 0.14, vue: 'dos' },
+};
+const INSP_VUES = { face: [0, 0.05], 'trois-quarts': [0.75, 0.08], 'profil-gauche': [Math.PI / 2, 0.04], 'profil-droit': [-Math.PI / 2, 0.04],
+  'trois-quarts-dos': [2.35, 0.1], dos: [Math.PI, 0.06], plongee: [0.5, 0.75], 'contre-plongee': [0.4, -0.45] };
+const INSP_FR = { bassin: 'bassin', lombaires: 'lombaires', lombaire: 'lombaires', 'bas du dos': 'lombaires', reins: 'lombaires', hanches: 'hanches', hanche: 'hanches',
+  fesses: 'fessiers', fessiers: 'fessiers', fessier: 'fessiers', cuisses: 'cuisses', cuisse: 'cuisses', dos: 'dos', colonne: 'dos' };
+// l'avant de son corps (depuis les hanches) : la caméra se place par rapport à elle, même si elle est tournée
+function inspYawFace() {   // yaw caméra (0 = caméra en +z) qui regarde son visage de face : avant = haut × (gauche→droite)
+  try { const H = vrm.humanoid, l = H.getNormalizedBoneNode('leftUpperLeg').getWorldPosition(new THREE.Vector3()), r = H.getNormalizedBoneNode('rightUpperLeg').getWorldPosition(new THREE.Vector3());
+    const lat = r.sub(l); const F = new THREE.Vector3(0, 1, 0).cross(lat); F.y = 0; if (F.lengthSq() < 1e-8) return 0; return Math.atan2(F.x, F.z); } catch (_) { return 0; }
+}
+function inspLumiere(on) {
+  try {
+    if (on && !INSP.lum) { INSP.lum = { hemi: hemi.intensity, fill: camFill.intensity, rim: rim.intensity, sunR: sun.shadow ? sun.shadow.radius : 0 };
+      hemi.intensity = INSP.lum.hemi * 1.25; camFill.intensity = INSP.lum.fill * 1.6; rim.intensity = INSP.lum.rim * 0.5; if (sun.shadow) sun.shadow.radius = Math.max(INSP.lum.sunR, 6);
+      INSP.lum.mis = { hemi: hemi.intensity, fill: camFill.intensity, rim: rim.intensity }; }
+    else if (!on && INSP.lum) {   // on ne rend que ce que l'inspection a changé : si un autre réglage a modifié une lumière entre-temps (rendu de peau), on garde le sien
+      const L = INSP.lum, M = L.mis || {}; if (hemi.intensity === M.hemi) hemi.intensity = L.hemi; if (camFill.intensity === M.fill) camFill.intensity = L.fill; if (rim.intensity === M.rim) rim.intensity = L.rim;
+      if (sun.shadow) sun.shadow.radius = L.sunR; INSP.lum = null; }
+  } catch (_) {}
+}
+// cadre la zone depuis la vue demandée (mêmes calculs que les cadrages Corps / Buste / Visage, avec une marge plus serrée)
+function inspCadrer() {
+  if (!vrm || !vrm.humanoid) return false;
+  const Z = INSP_ZONES[INSP.zone] || INSP_ZONES.bassin, V = INSP_VUES[INSP.vue] || INSP_VUES.face;
+  CAM.yaw = inspYawFace() + V[0]; CAM.pitch = V[1];
+  const H = vrm.humanoid, B = new THREE.Box3(), p = new THREE.Vector3(), k = body.k || 1;
+  for (const n of Z.os) { let o = null; try { o = H.getNormalizedBoneNode(n); } catch (_) {} if (o) B.expandByPoint(o.getWorldPosition(p)); }
+  if (B.isEmpty()) return false;
+  B.min.addScalar(-Z.m * k); B.max.addScalar(Z.m * k);
+  const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), tv = Math.tan(camera.fov * Math.PI / 360), asp = Math.max(0.2, camera.aspect || 1);
+  const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw), larg = Math.abs(s.x * rx) + Math.abs(s.z * rz);
+  // partie VISIBLE de la scène : le titre et le panneau d'inspection masquent le haut, la conversation le bas (mesuré à l'écran)
+  const [hf, bf] = inspCaches(), vis = Math.max(0.3, 1 - hf - bf), ctr = bf - hf;   // ctr : centre visible en coordonnées écran (-1..1)
+  CAM.dist = clamp(Math.max(s.y / 2 / (tv * vis), larg / 2 / (tv * asp)) * 1.08, CAM.min, CAM.max);
+  CAM.py = c.y - target.y - ctr * CAM.dist * tv; CAM.px = c.x * rx + c.z * rz - (target.x * rx + target.z * rz); CAM.slow = false;
+  return true;
+}
+function inspCaches() {
+  try { const sr = stage.getBoundingClientRect(); if (!(sr.height > 0)) return [0, 0];
+    let haut = sr.top; for (const el of [document.querySelector('header h1'), document.getElementById('mode'), document.getElementById('inspctl')]) if (el && el.offsetParent !== null) { const r = el.getBoundingClientRect(); if (r.height > 0) haut = Math.max(haut, r.bottom); }
+    let bas = sr.bottom; const lg = document.getElementById('log'); if (lg && lg.offsetParent !== null) { const r = lg.getBoundingClientRect(); if (r.height > 0 && r.top < sr.bottom) bas = Math.min(bas, r.top); }
+    return [clamp((haut - sr.top) / sr.height, 0, 0.45), clamp((sr.bottom - bas) / sr.height, 0, 0.45)]; } catch (_) { return [0, 0]; }
+}
+function inspecter(zone, vue) {
+  if (zone && INSP_ZONES[zone]) { if ((zone !== INSP.zone || !INSP.on) && !vue) INSP.vue = INSP_ZONES[zone].vue; INSP.zone = zone; }   // nouvelle zone (ou nouvelle inspection) : sa vue de départ
+  if (vue && INSP_VUES[vue]) INSP.vue = vue;
+  if (!INSP.on) { INSP.save = { cam: { yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, px: CAM.px, py: CAM.py }, hold: AUTOCAM.hold, fit: AUTOCAM.fit }; INSP.on = true; }
+  AUTOCAM.hold = true; AUTOCAM.saved = null; AUTOCAM.fit = ''; try { camBtnSync(); } catch (_) {}
+  inspLumiere(true); inspPanneau(); return inspCadrer();   // le panneau d'abord : il compte dans la partie masquée
+}
+function inspFermer() {
+  if (!INSP.on) return; INSP.on = false; inspLumiere(false);
+  if (INSP.save) { Object.assign(CAM, INSP.save.cam); AUTOCAM.hold = INSP.save.hold; AUTOCAM.fit = INSP.save.fit; INSP.save = null; }
+  try { camBtnSync(); } catch (_) {} inspPanneau();
+}
+function inspPanneau() {
+  let p = document.getElementById('inspctl');
+  if (!INSP.on) { if (p) p.remove(); return; }
+  if (!p) {
+    const main = document.querySelector('main'); if (!main) return;
+    if (!document.getElementById('inspcss')) { const st = document.createElement('style'); st.id = 'inspcss'; st.textContent = '#inspctl{position:absolute;left:8px;right:8px;top:calc(62px + env(safe-area-inset-top));z-index:7;display:flex;flex-direction:column;gap:5px;pointer-events:none}#inspctl .rg{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding:1px}#inspctl .rg::-webkit-scrollbar{display:none}#inspctl .chip{flex:0 0 auto;white-space:nowrap}#inspctl .chip{pointer-events:auto;min-height:28px;padding:3px 9px;font-size:12px;background:rgba(20,15,11,.6);backdrop-filter:blur(4px)}#inspctl .chip.on{outline:1px solid #e8c9a8}'; document.head.appendChild(st); }
+    p = document.createElement('div'); p.id = 'inspctl'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Inspection du corps'); main.appendChild(p);
+  }
+  p.textContent = '';
+  const rg = (lab) => { const d = document.createElement('div'); d.className = 'rg'; d.setAttribute('aria-label', lab); p.appendChild(d); return d; };   // deux rangées défilantes : zones, vues
+  const bt = (d, lab, on, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (on ? ' on' : ''); b.textContent = lab; b.onclick = f; d.appendChild(b); };
+  const r1 = rg('Zones'), r2 = rg('Vues');
+  bt(r1, '✕ fermer', false, inspFermer);
+  for (const z of Object.keys(INSP_ZONES)) bt(r1, z, z === INSP.zone, () => inspecter(z));
+  for (const v of Object.keys(INSP_VUES)) bt(r2, v.replace(/-/g, ' '), v === INSP.vue, () => inspecter(null, v));
+}
+// commande dans la conversation : « inspecte ton bassin », « montre tes hanches de profil », « vue de dos », « fin de l'inspection »
+function inspCommande(t) {
+  const n = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ');
+  if (INSP.on && /\b(fin de l inspection|ferme l inspection|arrete l inspection|quitte l inspection|sors de l inspection)\b/.test(n)) { inspFermer(); return 'Inspection terminée, la caméra reprend comme avant.'; }
+  const veut = /\b(inspect\w*|examin\w*|observe\w*|regarde de pres|vue rapprochee|gros plan)\b/.test(n), vue = /\bvue (de )?(face|dos|profil|trois quarts|dessus|dessous)\b|\bde profil\b/.test(n);
+  if (!veut && !(INSP.on && vue)) return null;
+  let zone = null; for (const k in INSP_FR) if (new RegExp('\\b' + k + '\\b').test(n)) { zone = INSP_FR[k]; break; }
+  if (!zone && !INSP.on) return null;
+  let v = null;
+  if (/trois quarts( de)? dos/.test(n)) v = 'trois-quarts-dos'; else if (/trois quarts/.test(n)) v = 'trois-quarts'; else if (/\bde dos\b|vue (de )?dos/.test(n)) v = 'dos';
+  else if (/profil droit|cote droit/.test(n)) v = 'profil-droit'; else if (/profil|de cote/.test(n)) v = 'profil-gauche'; else if (/dessus|plongee/.test(n)) v = 'plongee';
+  else if (/dessous|contre plongee/.test(n)) v = 'contre-plongee'; else if (/\bde face\b|vue (de )?face/.test(n)) v = 'face';
+  inspecter(zone, v);
+  return 'Inspection : ' + INSP.zone + ', vue ' + INSP.vue.replace(/-/g, ' ') + '. Tu peux tourner autour, rapprocher, et changer de vue avec les boutons en bas.';
+}
+
+
+/* ══ Assise : la chair des fesses et des cuisses s'aplatit sur ce qui la porte ══
+   Mesuré avant : assise, 1 266 points de peau passaient jusqu'à 7,2 cm À TRAVERS le siège (9 sur 10 de moins de 5,9 cm).
+   Le support réel est cherché sous le bassin (tabouret visible, ou meubles de la maison : canapé, banc, chaise), 4 fois par seconde ;
+   le shader de peau aplatit ce qui passerait dessous et le fait déborder sur les côtés (même loi que le contact au sol, déjà validée). */
+const ASSISE = { t: 0, y: null, w: 0, ray: null, bande: null, cible: 0 };
+function assiseBande() {   // hauteurs AU REPOS (repère du maillage) entre lesquelles l'effet s'applique : du haut des mollets au-dessus du bassin
+  let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return null;
+  const H = vrm.humanoid, S = m.skeleton, rest = (n) => { const bo = H.getRawBoneNode(n), i = bo ? S.bones.indexOf(bo) : -1; if (i < 0) return null; return new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[i]).invert()).applyMatrix4(m.bindMatrixInverse).y; };
+  const g = rest('leftLowerLeg'), h = rest('hips'); if (g === null || h === null) return null;
+  return [g + 0.06, h + 0.12];
+}
+function assiseTick(dt) {
+  if (!vrm || window.__noassise) { SQ.uSeat.value.w = 0; return; }
+  const sit = poseCur.sit || 0;
+  ASSISE.t -= dt;
+  if (sit > 0.5 && ASSISE.t <= 0 && bones.hips) {
+    ASSISE.t = 0.25;
+    if (!ASSISE.bande) ASSISE.bande = assiseBande();
+    const hp = bones.hips.getWorldPosition(new THREE.Vector3()), cibles = [];
+    if (stool.visible && stool.material.visible) cibles.push(stool);
+    if (typeof MONDE !== 'undefined' && MONDE.group && MONDE.group.visible !== false) cibles.push(MONDE.group);
+    let y = null;
+    if (cibles.length) {
+      const R = ASSISE.ray || (ASSISE.ray = new THREE.Raycaster()); R.set(hp, new THREE.Vector3(0, -1, 0)); R.far = 1.0;
+      const hit = R.intersectObjects(cibles, true).find((h) => h.object.visible !== false && (!h.object.material || h.object.material.visible !== false));
+      if (hit && hit.point.y > hp.y - 0.6) y = hit.point.y;   // un sol 60 cm plus bas n'est pas un siège (le contact au sol a déjà sa propre règle)
+    }
+    ASSISE.y = y;
+  }
+  ASSISE.cible = sit > 0.5 && ASSISE.y !== null && ASSISE.bande ? 1 : 0;
+  ASSISE.w += (ASSISE.cible - ASSISE.w) * Math.min(1, dt * 6);
+  const v = SQ.uSeat.value;
+  if (ASSISE.w > 0.001 && ASSISE.y !== null && bones.hips) { const hp = bones.hips.getWorldPosition(new THREE.Vector3()); v.set(ASSISE.y, hp.x, hp.z, ASSISE.w); SQ.uSeatR.value.set(0.26, ASSISE.bande[0], ASSISE.bande[1]); }
+  else v.w = 0;
+}
+
 /* ── auto-réparation : la boucle ne s'arrête jamais ; os corrompus, geste bloqué ou erreur → retour à un état sain, incident noté ── */
 /* ── formes correctives du bassin (pose space deformation) : selon l'ouverture et la flexion de chaque cuisse,
    la peau de l'aine, des fesses et de l'entrejambe est corrigée (générées dans Blender par « Corrective Smooth ») ── */
@@ -8690,7 +8875,7 @@ function animateFrame() {
     const gSpZ = -0.10 * nat * sideCur;
     if (b.neck) b.neck.rotation.set(0, 0, 0);
     if (b.uChest) b.uChest.rotation.set(0, 0, 0);   // haut du dos : quatrième segment de la colonne, utilisé par les danses pour une vraie ondulation   // le cou repart de zéro à chaque image (sinon les gestes s'accumulent)
-    if (b.spine) { b.spine.rotation.x = 0.024 * breath + gSpX; b.spine.rotation.z = 0.016 * swyX + gSpZ + (lS ? lS[1] * lw : 0); }
+    if (b.spine) { b.spine.rotation.x = 0.024 * breath + gSpX; b.spine.rotation.y = 0; b.spine.rotation.z = 0.016 * swyX + gSpZ + (lS ? lS[1] * lw : 0); }   // y aussi repart de zéro : les gestes l'AJOUTENT (+=) — sans remise à zéro, « torsion » et « lance » faisaient tourner la colonne de 100 à 180° en continu et laissaient 47° de torsion figés ensuite (mesuré)
     for (const x of [b.lArm, b.rArm, b.lLowArm, b.rLowArm, b.lHand, b.rHand]) if (x) x.rotation.set(0, 0, 0);   // repart de zéro (la cinématique inverse a pu tout changer)
     // avant-bras : légèrement pliés au repos, ils se lèvent et bougent quand elle parle
     gest += ((mouthOn ? 1 : 0) - gest) * Math.min(1, dt * 3);
@@ -8748,7 +8933,7 @@ function animateFrame() {
     if (b.lLowLeg) b.lLowLeg.rotation.x = -legQ - kL * 1.9;
     if (b.rLowLeg) b.rLowLeg.rotation.x = -legQ - kR * 1.9;
     const fpd = freePose && freeW > 0.002 ? freePose : null;    // posture porteuse active (accroupie, squat, à genoux…)
-    if (b.hips) b.hips.position.y = body.hipsY - body.upper * poseCur.sit;
+    if (b.hips) { b.hips.position.y = body.hipsY - body.upper * poseCur.sit; b.hips.position.z = body.hipsZ || 0; }   // z repart aussi de sa valeur de repos à chaque image (x et y l'étaient déjà) : un décalage ajouté par un geste ne s'accumule plus
     if (fpd) {
       // le corps descend et les jambes plient par angles calibrés — les pieds (ou les genoux) restent au sol
       for (const [ul, ll, ft] of [[b.lUpLeg, b.lLowLeg, b.lFoot], [b.rUpLeg, b.rLowLeg, b.rFoot]]) {
@@ -8881,7 +9066,7 @@ function animateFrame() {
     if (sacT <= 0) { sacT = 0.6 + Math.random() * 2.2; sacX = (Math.random() - 0.5) * 0.09; sacY = (Math.random() - 0.5) * 0.05; }
     lookAtTarget.position.set(mouse.x * 0.5 + gazeCX + sacX, mouse.y * 0.35 + gazeCY + sacY, 0);
     { const _p = performance.now(); try { touchLiveUpdate(dt, b); } catch (e) { if (window.__tlErr) console.warn('toucher', e); } PERF.cur.toucher += performance.now() - _p; }   // réactions du corps AVANT les gestes : les mains se posent ensuite sur ce corps-là (sinon le bras bougeait sous la main posée)
-    if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
+    LOMBO.d = 0; if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); try { LOMBO.d = lomboPelvien(lib, gt, lw * (1 - poseCur.lie), b); } catch (_) {} if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
     if (gst && gst.clip) { const cw = ge * (1 - poseCur.lie) * (1 - poseCur.sit); applyClip(gst, cw, b);
       if (clipAir(gst) === null) groundClip(gst, b, (1 - poseCur.lie) * (1 - poseCur.sit), ge);   // ancien mouvement : posé au sol à chaque image, sauf pendant ses vraies phases de vol (chute libre détectée : course, sauts, roue)
       else if (cw < 0.999) groundBody(b, 1);                               // début et fin (raccord avec la pose de repos) : posée au sol d'après la pose réellement affichée
@@ -8903,6 +9088,7 @@ function animateFrame() {
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
+      if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
@@ -8941,6 +9127,7 @@ function animateFrame() {
     try { romApply(dt); } catch (_) {}
     try { xfadeCapture(b); } catch (_) {}
     if (bones.hips) { bones.hips.getWorldPosition(_jw); SQ.uHip.value.set(_jw.x, _jw.z); SQ.uSquash.value = window.__nosquash ? 0 : 1; }
+    try { assiseTick(dt); } catch (e) { selfRepair('assise', e); }
     try { correctivesUpdate(); } catch (_) {}
     { const _p = performance.now(); vrm.update(dt); jigUpdate(dt); buttBounce(); PERF.cur.chair += performance.now() - _p; }
     const _pm = performance.now();
@@ -9507,6 +9694,164 @@ function effortPhrase() {                                                       
     ou = VIE.act ? ' Tu es dans ta villa, en train de : ' + VIE.act.nom + (VIE.phase !== 'faire' ? ' (tu y vas)' : '') + '.' : j && Date.now() - j.quand < 600000 ? ' Tu es dans ta villa ; tu viens de : ' + j.nom + '.' : ' Tu es dans ta villa.';
   }
   return 'Ton corps en ce moment (calculé selon ce que tu viens de faire) : ' + bouts.join(', ') + ' ; endurance ' + Math.round(s.endurance * 100) + ' % (' + s.minutesEffort + ' min d\'effort cumulé).' + ou + ' N\'en parle que si c\'est naturel ou si on te le demande.';
+}
+
+/* ══ MUSCLES : reliés au squelette, au cerveau et à la chair ══
+   Chaque muscle (bassin, hanches, cuisses, tronc ; gauche et droite) reçoit à chaque image une DEMANDE calculée sur le mouvement
+   réel de son corps (angles des hanches, des genoux et du tronc, leurs vitesses, appui de chaque pied, gravité), en trois parts :
+   - posturale : tenir contre la gravité (penchée, accroupie, sur une jambe) ;
+   - volontaire : un geste ou un mouvement qu'elle décide (ou que son cerveau demande) ;
+   - automatique : souffle, co-contraction du plancher avec les fessiers, gestes de repos.
+   Repères publiés :
+   - rythme lombo-pelvien : rapport lombaire/bassin 2,51 entre 0 et 30° de flexion du tronc, 1,34 entre 90 et 120° ;
+     relâchement des érecteurs en flexion complète (« flexion-relaxation ») ;
+   - moyen fessier : contraction maximale atteinte en marchant, triplée en courant ; plancher pelvien à la moitié de son
+     maximum en course, en phase avec les fessiers, pics autour de l'appui sur une jambe ;
+   - activation : montée ≈ 10 ms, relâchement ≈ 40 ms (dynamique d'activation classique, Zajac 1989) ;
+   - fatigue et récupération : modèle à trois compartiments (Xia et Frey-Law 2008 ; paramètres Frey-Law 2012) :
+     genou F = 0,01500, R = 0,00149 ; tronc F = 0,00755, R = 0,00075 ; facteur de suivi L = 10.
+     HYPOTHÈSES : la hanche et le plancher pelvien n'ont pas de paramètres publiés ici → hanche = genou, plancher = tronc.
+   Le reste (gains des demandes) est un réglage de simulation, pas un modèle clinique. */
+const MUSC_FR = { hanche: [0.01500, 0.00149], genou: [0.01500, 0.00149], tronc: [0.00755, 0.00075] };
+const MUSC_DEF = [   // clé, nom, région, bilatéral
+  ['grand_fessier', 'grand fessier', 'hanche', 1], ['moyen_fessier', 'moyen fessier', 'hanche', 1], ['ilio_psoas', 'ilio-psoas', 'hanche', 1],
+  ['adducteurs', 'adducteurs', 'hanche', 1], ['quadriceps', 'quadriceps', 'genou', 1], ['ischios', 'ischio-jambiers', 'genou', 1],
+  ['erecteurs', 'érecteurs du rachis', 'tronc', 1], ['abdominaux', 'abdominaux', 'tronc', 1], ['plancher', 'plancher pelvien', 'tronc', 0],
+];
+const MUSC_REPOS_R = 15, MUSC_PERF = 0.15;   // 3CC-r : multiplicateur de récupération au repos ; seuil de charge « perfusée » (voir muscFatigue)
+const MUSC = { m: {}, liste: [], pret: false, prev: null, t: 0, tSauve: 0, ms: 0, vitesse: 0, histo: [], ton: { L: 0, R: 0 } };
+for (const [k, nom, reg, bi] of MUSC_DEF) for (const S of bi ? ['L', 'R'] : ['']) {
+  const id = k + (S ? '_' + S : ''), [F, R] = MUSC_FR[reg];
+  MUSC.m[id] = { id, k, S, nom: nom + (S ? (S === 'L' ? ' gauche' : ' droit') : ''), reg, F, R, a: 0, TL: 0, MA: 0, MR: 1, MF: 0, part: { posturale: 0, volontaire: 0, automatique: 0 } };
+  MUSC.liste.push(MUSC.m[id]);
+}
+// fatigue sauvegardée + RÉCUPÉRATION PENDANT L'ABSENCE (repos complet : R × r, modèle 3CC-r) ; ancien format {id: fatigue} accepté tel quel
+try { const s0 = JSON.parse(store.get('aiko.muscles', '{}')), s = s0 && s0.m ? s0.m : s0, ab = s0 && s0.t ? Math.max(0, (Date.now() - s0.t) / 1000) : 0;
+  for (const id in s) if (MUSC.m[id] && s[id] > 0) { const m = MUSC.m[id], f = Math.min(0.95, s[id]) * Math.exp(-MUSC_REPOS_R * m.R * ab); m.MF = f; m.MR = 1 - f; } } catch (_) {}
+const _mv = { h: new THREE.Vector3(), c: new THREE.Vector3(), u: new THREE.Vector3(), l: new THREE.Vector3(), f: new THREE.Vector3(), T: new THREE.Vector3(), F: new THREE.Vector3(), Rt: new THREE.Vector3(), q: new THREE.Quaternion(), th: new THREE.Vector3(), sh: new THREE.Vector3(), lat: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+const _cl = (x, a, b) => Math.max(a, Math.min(b, x));
+// Mesure du corps à l'instant : angles (rad), appuis (0..1), vitesse du bassin (m/s)
+function muscMesure() {
+  const b = bones; if (!b.hips || !b.chest || !b.lUpLeg || !b.rUpLeg || !b.lLowLeg || !b.rLowLeg || !b.lFoot || !b.rFoot) return null;
+  const V = _mv; b.hips.getWorldPosition(V.h); b.chest.getWorldPosition(V.c);
+  V.T.copy(V.c).sub(V.h).normalize();                                                          // axe du tronc
+  b.hips.getWorldQuaternion(V.q); V.F.set(0, 0, 1).applyQuaternion(V.q); V.F.y = 0; if (V.F.lengthSq() < 1e-6) V.F.set(0, 0, 1); V.F.normalize();   // avant du bassin (horizontal)
+  const pelvisUp = new THREE.Vector3(0, 1, 0).applyQuaternion(V.q);
+  V.Rt.crossVectors(V.F, V.up).normalize();                                                    // côté (horizontal)
+  const incl = Math.acos(_cl(V.T.dot(V.up), -1, 1)), avant = V.T.dot(V.F) >= 0 ? 1 : -1;       // inclinaison du tronc, vers l'avant (+) ou l'arrière (−)
+  const lomb = Math.acos(_cl(V.T.dot(pelvisUp), -1, 1)) * (V.T.dot(new THREE.Vector3(0, 0, 1).applyQuaternion(V.q)) >= 0 ? 1 : -1);   // flexion du tronc sur le bassin
+  const o = { incl: incl * avant, lomb, cote: {}, pieds: {} };
+  // CONTACT de chaque pied : annotation du mouvement capturé (bit 0 gauche, 1 droit, 2 en vol ; inversés en miroir) quand elle existe,
+  // sinon le point le plus bas du pied, orteils compris (une cheville qui monte, orteils au sol, reste un appui)
+  const ct = { L: 0, R: 0 }; let yMin = 1e9, hz = { L: null, R: null };
+  for (const S of ['L', 'R']) { const ft = S === 'L' ? b.lFoot : b.rFoot, to = S === 'L' ? b.lToes : b.rToes; ft.getWorldPosition(V.f); let y = V.f.y; hz[S] = V.f.clone(); if (to) { to.getWorldPosition(V.l); y = Math.min(y, V.l.y); } o.pieds[S] = y; yMin = Math.min(yMin, y); }
+  const g = typeof gst !== 'undefined' ? gst : null;
+  if (g && g.clip && g.clip.ct && g._fr !== undefined) { const c = g.clip, v = c.ct[Math.max(0, Math.min(c.n - 1, Math.round(g._fr)))], mi = g.mirror ? 1 : 0; ct.L = (v >> mi) & 1; ct.R = (v >> (1 - mi)) & 1; if ((v >> 2) & 1) ct.L = ct.R = 0; }
+  else for (const S of ['L', 'R']) ct[S] = o.pieds[S] < yMin + 0.035 ? 1 : 0;
+  MUSC.c = MUSC.c || { L: 1, R: 1 }; for (const S of ['L', 'R']) MUSC.c[S] += (ct[S] - MUSC.c[S]) * Math.min(1, (MUSC.dt || 0.016) * 15);
+  // part du poids : le bassin au-dessus des pieds (plus il est proche d'un pied, plus ce pied porte)
+  const dL = Math.hypot(V.h.x - hz.L.x, V.h.z - hz.L.z), dR = Math.hypot(V.h.x - hz.R.x, V.h.z - hz.R.z), cL = MUSC.c.L, cR = MUSC.c.R;
+  const part = cL + cR > 1e-3 ? { L: cL * (cR > 0.5 ? dR / (dL + dR + 1e-6) * 2 : 1), R: cR * (cL > 0.5 ? dL / (dL + dR + 1e-6) * 2 : 1) } : { L: 0, R: 0 };
+  const sp0 = part.L + part.R; if (sp0 > 1e-3) { part.L /= sp0; part.R /= sp0; }
+  const Ft = V.F.clone().addScaledVector(V.T, -V.F.dot(V.T)); if (Ft.lengthSq() < 1e-8) Ft.copy(V.F); Ft.normalize();   // l'avant DU TRONC (la flexion de hanche se lit par rapport à lui)
+  for (const S of ['L', 'R']) {
+    const up = S === 'L' ? b.lUpLeg : b.rUpLeg, lo = S === 'L' ? b.lLowLeg : b.rLowLeg, ft = S === 'L' ? b.lFoot : b.rFoot;
+    up.getWorldPosition(V.u); lo.getWorldPosition(V.l); ft.getWorldPosition(V.f);
+    V.th.copy(V.l).sub(V.u).normalize(); V.sh.copy(V.f).sub(V.l).normalize();
+    V.lat.copy(V.u).sub(V.h); V.lat.addScaledVector(V.T, -V.lat.dot(V.T)); if (V.lat.lengthSq() < 1e-8) V.lat.copy(V.Rt).multiplyScalar(S === 'L' ? -1 : 1); V.lat.normalize();
+    const bas = V.T.clone().negate(), flex = Math.acos(_cl(V.th.dot(bas), -1, 1)) * (V.th.dot(Ft) >= -0.02 ? 1 : -1);
+    const genou = Math.acos(_cl(V.th.dot(V.sh), -1, 1)), abd = Math.asin(_cl(V.th.dot(V.lat), -1, 1));
+    const assis = Math.max(poseCur.sit, poseCur.lie), appui = part[S] * (1 - assis);           // assise ou allongée : le siège ou le sol porte
+    o.cote[S] = { flex, genou, abd, appui, contact: MUSC.c[S] * (1 - assis) };
+  }
+  return o;
+}
+// Demandes (fraction de la contraction maximale) en trois parts, à partir de la mesure et de ses dérivées
+function muscDemandes(o, d, dt) {
+  const D = {}, G = 1 - poseCur.lie, U = 1 - Math.max(poseCur.sit, poseCur.lie), dec = typeof gst !== 'undefined' && gst && !gst.auto;   // geste décidé (volontaire) ou de repos (automatique)
+  const sp = _cl(MUSC.vitesse / 3, 0, 1), souffle = typeof EFFORT !== 'undefined' ? _cl((EFFORT.fr - 15) / 30, 0, 1) : 0;
+  const dyn = (x) => dec ? { volontaire: x, automatique: 0 } : { volontaire: 0, automatique: x };
+  const put = (id, post, dy, auto) => { const P = D[id] = { posturale: Math.max(0, post), volontaire: 0, automatique: Math.max(0, auto || 0) }; const y = dyn(Math.max(0, dy || 0)); P.volontaire += y.volontaire; P.automatique += y.automatique; };
+  const fwd = Math.max(0, o.incl), back = Math.max(0, -o.incl), lombMax = 0.95;               // ~55° de flexion lombaire
+  const relax = o.lomb > 0.8 * lombMax ? 0.25 : 1;                                             // flexion-relaxation : en flexion complète, les ligaments portent
+  for (const S of ['L', 'R']) {
+    const c = o.cote[S], O = o.cote[S === 'L' ? 'R' : 'L'], dc = d.cote[S], st = c.appui, seul = c.contact * (1 - O.contact);
+    const ext = st * U * (0.04 + 0.75 * Math.sin(Math.min(fwd, 1.4)) + 0.35 * Math.sin(Math.max(0, Math.min(c.flex, 1.5))));   // extenseurs de hanche : moment du buste penché + flexion de cuisse sous charge
+    put('erecteurs_' + S, G * (0.03 + 0.55 * Math.sin(Math.min(fwd, 1.4))) * relax + 0.03 * poseCur.sit, 0.15 * Math.abs(d.incl) / 2, 0);
+    put('abdominaux_' + S, G * (0.03 + 0.5 * Math.sin(Math.min(back, 1.2))) + poseCur.lie * 0.6 * Math.sin(Math.min(Math.max(0, o.lomb), 1.2)), 0.2 * Math.abs(d.incl) / 2, 0.25 * souffle);
+    put('grand_fessier_' + S, ext, (0.25 * Math.max(0, -dc.flex) / 3 + 0.4 * seul * sp), 0);
+    put('ischios_' + S, 0.7 * ext, (1 - c.contact) * 0.35 * Math.max(0, -dc.genou) / 6 + 0.2 * Math.max(0, -dc.flex) / 3, 0);
+    put('quadriceps_' + S, st * U * (0.04 + 1.0 * Math.sin(Math.min(c.genou, 1.8) / 2)), 0.2 * Math.abs(dc.genou) / 6, 0);
+    put('moyen_fessier_' + S, U * (0.03 * c.contact + 0.12 * Math.max(0, st - 0.5) * 2) + seul * U * 0.3, seul * U * 0.6 * sp, 0);   // déhanché : le côté qui porte travaille un peu ; sur une jambe, beaucoup
+    put('ilio_psoas_' + S, 0.03 * poseCur.sit + poseCur.lie * 0.6 * Math.sin(Math.max(0, Math.min(c.flex, 1.5))), (1 - c.contact) * 0.5 * Math.max(0, dc.flex) / 4, 0);
+    put('adducteurs_' + S, st * U * 0.05 + 0.4 * Math.max(0, -c.abd - 0.05), 0.3 * Math.max(0, -dc.abd) / 2, 0);
+  }
+  const gm = (D.moyen_fessier_L.posturale + D.moyen_fessier_L.volontaire + D.moyen_fessier_L.automatique + D.moyen_fessier_R.posturale + D.moyen_fessier_R.volontaire + D.moyen_fessier_R.automatique) / 2;
+  D.plancher = { posturale: 0.06 * G, volontaire: 0, automatique: 0.45 * gm + 0.3 * souffle };   // tonus de fond + co-contraction avec les fessiers (en phase, appui sur une jambe)
+  return D;
+}
+// Fatigue : 3 compartiments (au repos MR, actif MA, fatigué MF), contrôleur proportionnel vers la demande TL
+// 3CC-r (Looft, Herkert & Frey-Law 2018) : au repos, le sang revient et la récupération est multipliée par r = 15 (cheville, genou, coude).
+// Extension (hypothèse, d'après Rohmert : en dessous d'environ 15 % de la force maximale, une contraction se tient très longtemps) :
+// la récupération renforcée s'estompe progressivement entre 0 et 15 % de charge — sans elle, le modèle d'origine fatiguait à 90 %
+// des cuisses qui ne font que tenir debout (équilibre F·charge = R·fatigue), ce qui est faux.
+function muscFatigue(m, dt) {
+  const L = 10, Rf = m.R * (1 + (MUSC_REPOS_R - 1) * _cl(1 - m.TL / MUSC_PERF, 0, 1)); let t = dt;
+  while (t > 1e-6) { const h = Math.min(t, 0.04); t -= h;
+    let C; if (m.MA < m.TL) C = m.MR > m.TL - m.MA ? L * (m.TL - m.MA) : L * m.MR; else C = L * (m.TL - m.MA);
+    const dMA = C - m.F * m.MA, dMF = m.F * m.MA - Rf * m.MF;
+    m.MA = _cl(m.MA + dMA * h, 0, 1); m.MF = _cl(m.MF + dMF * h, 0, 1); m.MR = _cl(1 - m.MA - m.MF, 0, 1); }
+}
+function muscleTick(dt) {
+  if (!(dt > 0) || window.__nomuscles) return; dt = Math.min(dt, 0.1);
+  MUSC.dt = dt; if (window.__pnReel) MUSC._t0r = window.__pnReel(); const t0 = performance.now(), o = muscMesure(); if (!o) return;
+  if (bones.hips) { const p = bones.hips.getWorldPosition(new THREE.Vector3()); if (MUSC.pp) { const v = Math.hypot(p.x - MUSC.pp.x, p.z - MUSC.pp.z) / dt; MUSC.vitesse += (Math.min(v, 9) - MUSC.vitesse) * Math.min(1, dt * 4); } MUSC.pp = p; }
+  // vitesses articulaires : bornées (±6 rad/s, au-delà des mouvements humains rapides) et filtrées (~70 ms) — un saut de pose d'une image
+  // (début de geste, téléportation, rechargement) n'est pas un mouvement et ne doit pas faire « tirer » les muscles à fond
+  const P = MUSC.prev || o, Dp = MUSC.dv || null, kf = Math.min(1, dt / 0.07), vit = (a, b, old) => { const v = _cl((a - b) / dt, -6, 6); return old === undefined ? v * kf : old + (v - old) * kf; };
+  const d = { incl: vit(o.incl, P.incl, Dp && Dp.incl), cote: {} };
+  for (const S of ['L', 'R']) { const q = Dp && Dp.cote[S]; d.cote[S] = { flex: vit(o.cote[S].flex, P.cote[S].flex, q && q.flex), genou: vit(o.cote[S].genou, P.cote[S].genou, q && q.genou), abd: vit(o.cote[S].abd, P.cote[S].abd, q && q.abd) }; }
+  MUSC.dv = d;
+  MUSC.prev = o; MUSC.mesure = o;
+  const D = muscDemandes(o, d, dt);
+  for (const m of MUSC.liste) {
+    const p = D[m.id]; if (!p) continue; const tot = p.posturale + p.volontaire + p.automatique;
+    m.TL = _cl(tot, 0, 1); m.part = tot > 1e-4 ? { posturale: p.posturale / tot, volontaire: p.volontaire / tot, automatique: p.automatique / tot } : { posturale: 0, volontaire: 0, automatique: 0 };
+    const cap = 1 - m.MF;                                                                     // un muscle fatigué ne peut plus donner ce qu'on lui demande
+    const cible = Math.min(m.TL, cap), tau = cible > m.a ? 0.010 : 0.040;                       // activation 10 ms, relâchement 40 ms
+    m.a += (cible - m.a) * (1 - Math.exp(-dt / tau));
+    muscFatigue(m, dt);
+  }
+  MUSC.ton.L = window.__tonForce ?? MUSC.m.grand_fessier_L.a; MUSC.ton.R = window.__tonForce ?? MUSC.m.grand_fessier_R.a;   // (__tonForce : épreuves seulement)              // tonus des fessiers : la chair se raffermit (mouvement secondaire)
+  MUSC.pret = true; MUSC.t += dt; MUSC.tSauve += dt;
+  if (MUSC.histo.length < 600 && window.__muscHisto) MUSC.histo.push({ t: +MUSC.t.toFixed(3), gfL: MUSC.m.grand_fessier_L.a, gfR: MUSC.m.grand_fessier_R.a, mfL: MUSC.m.moyen_fessier_L.a, mfR: MUSC.m.moyen_fessier_R.a, pl: MUSC.m.plancher.a, eL: MUSC.m.erecteurs_L.a, qL: MUSC.m.quadriceps_L.a, qR: MUSC.m.quadriceps_R.a, appL: o.cote.L.appui, appR: o.cote.R.appui });
+  if (MUSC.tSauve > 20) { MUSC.tSauve = 0; musclesSauver(); }
+  MUSC.ms = performance.now() - t0; if (window.__pnReel) MUSC.msReel = window.__pnReel() - MUSC._t0r;
+}
+function musclesSauver() { try { const s = {}; for (const m of MUSC.liste) if (m.MF > 0.001) s[m.id] = +m.MF.toFixed(4); store.set('aiko.muscles', JSON.stringify({ t: Date.now(), m: s })); } catch (_) {} }
+addEventListener('pagehide', () => { try { musclesSauver(); } catch (_) {} });
+function musclesEtat() {
+  const r = {}; for (const m of MUSC.liste) r[m.id] = { activation: +m.a.toFixed(3), demande: +m.TL.toFixed(3), fatigue: +m.MF.toFixed(4), posturale: +m.part.posturale.toFixed(2), volontaire: +m.part.volontaire.toFixed(2), automatique: +m.part.automatique.toFixed(2) };
+  return r;
+}
+// Ce qui remonte à sa pensée : muscles qui travaillent, fatigue locale, posture tenue, sensations du bassin
+function musclesPhrase() {
+  if (!MUSC.pret) return '';
+  const groupe = (k) => { const L = MUSC.m[k + '_L'] || MUSC.m[k], R = MUSC.m[k + '_R']; return R ? { a: (L.a + R.a) / 2, f: Math.max(L.MF, R.MF), asym: Math.abs(L.a - R.a), nom: L.nom.replace(/ gauche$/, '') } : { a: L.a, f: L.MF, asym: 0, nom: L.nom }; };
+  const G = MUSC_DEF.map(([k]) => groupe(k)), actifs = G.filter((g) => g.a > 0.18).sort((x, y) => y.a - x.a), las = G.filter((g) => g.f > 0.12).sort((x, y) => y.f - x.f), bouts = [];
+  if (actifs.length) bouts.push('muscles qui travaillent : ' + actifs.slice(0, 4).map((g) => g.nom + ' ' + Math.round(g.a * 100) + ' %').join(', '));
+  if (las.length) bouts.push('fatigue locale : ' + las.slice(0, 3).map((g) => g.nom + (g.f > 0.4 ? ' (ça brûle)' : ' (lourds)')).join(', '));
+  const o = MUSC.mesure; if (o && o.incl > 0.25) bouts.push((o.incl > 0.6 ? 'tu tiens ton buste très penché' : 'tu es un peu penchée en avant') + ' : tes lombaires (érecteurs) et tes fessiers retiennent ton buste');
+  if (o && Math.max(o.cote.L.appui, o.cote.R.appui) > 0.6 && Math.min(o.cote.L.appui, o.cote.R.appui) < 0.2 && !MUSC.vitesse) bouts.push('tu tiens en équilibre sur une jambe');
+  if (typeof ASSISE !== 'undefined' && ASSISE.w > 0.5) bouts.push('tu es assise : tu sens le siège sous tes fesses et l\'arrière de tes cuisses, ta chair s\'y aplatit');
+  if (typeof ANAT !== 'undefined' && ANAT && ANAT.etat && ANAT.etat.vol >= 150) bouts.push('ton rectum est plein (' + Math.round(ANAT.etat.vol) + ' mL) : tu ressens le besoin d\'aller aux toilettes');
+  if (!bouts.length) return '';
+  return 'Tes muscles et ton bassin en ce moment (sensations de ton corps) : ' + bouts.join(' ; ') + '. N\'en parle que si c\'est utile ou si on te le demande.';
+}
+function musclesTexte() {
+  const lignes = MUSC_DEF.map(([k, nom]) => { const L = MUSC.m[k + '_L'] || MUSC.m[k], R = MUSC.m[k + '_R'];
+    const f = (m) => Math.round(m.a * 100) + ' % (fatigue ' + Math.round(m.MF * 100) + ' %)'; return '• ' + nom + ' : ' + (R ? 'gauche ' + f(L) + ', droit ' + f(R) : f(L)); });
+  return 'Mes muscles en ce moment :\n' + lignes.join('\n');
 }
 
 /* ---------- sa volonté dans son monde : on peut lui demander d'aller quelque part, elle peut le décider elle-même, et sa journée suit l'heure ----------
@@ -10537,7 +10882,7 @@ function anatUpdate(dt) {
   // Commandes descendantes venues du corps et du cerveau d Aiko (jamais l inverse : rien ne remonte de ces régions vers sa pensée) :
   // - effort physique en cours (EFFORT.intensite, 0 à 1) : co-contraction tonique du plancher avec les abdominaux, proportionnelle [E] ;
   // - rire (geste « laugh ») : même contraction réflexe anticipée que la toux, par analogie [D] (hausse brusque de pression abdominale).
-  if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, EFFORT.intensite || 0)));
+  if (P.effortK > 0 && typeof EFFORT !== 'undefined' && pl >= 0) { const pfm = typeof MUSC !== 'undefined' && MUSC.pret ? Math.max(0, MUSC.m.plancher.a - 0.1) / 0.4 : 0;   /* seulement la part AU-DESSUS du tonus de repos (≈ 0,08 debout) : le repos et la respiration sont déjà dans ce modèle */ pl = Math.min(1, pl + P.effortK * Math.max(0, Math.min(1, Math.max(EFFORT.intensite || 0, pfm)))); }   // + co-contraction du plancher calculée par les muscles (en phase avec les fessiers, pics en appui sur une jambe)
   { const rit = typeof gst !== 'undefined' && !!gst && ((gst.lib && gst.lib.body === 'laugh') || /^(laugh|giggle|laughbig)$/.test(gst.name || '')); if (rit && !ANAT.ritAvant && !ANAT.toux) { ANAT.toux = { t: 0 }; ANAT.sale = true; } ANAT.ritAvant = rit; }
   ea *= P.nPudendal; if (pl > 0) pl *= P.nReleveur;   // gains de conduction (voir « voies nerveuses fonctionnelles » plus bas)
   e.plancher = lisse(e.plancher, pl, Math.abs(pl) > Math.abs(e.plancher) ? P.tauMonte : P.tauDescend);

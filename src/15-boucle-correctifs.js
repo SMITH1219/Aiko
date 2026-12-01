@@ -189,7 +189,7 @@ function animateFrame() {
     const gSpZ = -0.10 * nat * sideCur;
     if (b.neck) b.neck.rotation.set(0, 0, 0);
     if (b.uChest) b.uChest.rotation.set(0, 0, 0);   // haut du dos : quatrième segment de la colonne, utilisé par les danses pour une vraie ondulation   // le cou repart de zéro à chaque image (sinon les gestes s'accumulent)
-    if (b.spine) { b.spine.rotation.x = 0.024 * breath + gSpX; b.spine.rotation.z = 0.016 * swyX + gSpZ + (lS ? lS[1] * lw : 0); }
+    if (b.spine) { b.spine.rotation.x = 0.024 * breath + gSpX; b.spine.rotation.y = 0; b.spine.rotation.z = 0.016 * swyX + gSpZ + (lS ? lS[1] * lw : 0); }   // y aussi repart de zéro : les gestes l'AJOUTENT (+=) — sans remise à zéro, « torsion » et « lance » faisaient tourner la colonne de 100 à 180° en continu et laissaient 47° de torsion figés ensuite (mesuré)
     for (const x of [b.lArm, b.rArm, b.lLowArm, b.rLowArm, b.lHand, b.rHand]) if (x) x.rotation.set(0, 0, 0);   // repart de zéro (la cinématique inverse a pu tout changer)
     // avant-bras : légèrement pliés au repos, ils se lèvent et bougent quand elle parle
     gest += ((mouthOn ? 1 : 0) - gest) * Math.min(1, dt * 3);
@@ -247,7 +247,7 @@ function animateFrame() {
     if (b.lLowLeg) b.lLowLeg.rotation.x = -legQ - kL * 1.9;
     if (b.rLowLeg) b.rLowLeg.rotation.x = -legQ - kR * 1.9;
     const fpd = freePose && freeW > 0.002 ? freePose : null;    // posture porteuse active (accroupie, squat, à genoux…)
-    if (b.hips) b.hips.position.y = body.hipsY - body.upper * poseCur.sit;
+    if (b.hips) { b.hips.position.y = body.hipsY - body.upper * poseCur.sit; b.hips.position.z = body.hipsZ || 0; }   // z repart aussi de sa valeur de repos à chaque image (x et y l'étaient déjà) : un décalage ajouté par un geste ne s'accumule plus
     if (fpd) {
       // le corps descend et les jambes plient par angles calibrés — les pieds (ou les genoux) restent au sol
       for (const [ul, ll, ft] of [[b.lUpLeg, b.lLowLeg, b.lFoot], [b.rUpLeg, b.rLowLeg, b.rFoot]]) {
@@ -380,7 +380,7 @@ function animateFrame() {
     if (sacT <= 0) { sacT = 0.6 + Math.random() * 2.2; sacX = (Math.random() - 0.5) * 0.09; sacY = (Math.random() - 0.5) * 0.05; }
     lookAtTarget.position.set(mouse.x * 0.5 + gazeCX + sacX, mouse.y * 0.35 + gazeCY + sacY, 0);
     { const _p = performance.now(); try { touchLiveUpdate(dt, b); } catch (e) { if (window.__tlErr) console.warn('toucher', e); } PERF.cur.toucher += performance.now() - _p; }   // réactions du corps AVANT les gestes : les mains se posent ensuite sur ce corps-là (sinon le bras bougeait sous la main posée)
-    if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
+    LOMBO.d = 0; if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); try { LOMBO.d = lomboPelvien(lib, gt, lw * (1 - poseCur.lie), b); } catch (_) {} if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
     if (gst && gst.clip) { const cw = ge * (1 - poseCur.lie) * (1 - poseCur.sit); applyClip(gst, cw, b);
       if (clipAir(gst) === null) groundClip(gst, b, (1 - poseCur.lie) * (1 - poseCur.sit), ge);   // ancien mouvement : posé au sol à chaque image, sauf pendant ses vraies phases de vol (chute libre détectée : course, sauts, roue)
       else if (cw < 0.999) groundBody(b, 1);                               // début et fin (raccord avec la pose de repos) : posée au sol d'après la pose réellement affichée
@@ -402,6 +402,7 @@ function animateFrame() {
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
+      if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
@@ -440,6 +441,7 @@ function animateFrame() {
     try { romApply(dt); } catch (_) {}
     try { xfadeCapture(b); } catch (_) {}
     if (bones.hips) { bones.hips.getWorldPosition(_jw); SQ.uHip.value.set(_jw.x, _jw.z); SQ.uSquash.value = window.__nosquash ? 0 : 1; }
+    try { assiseTick(dt); } catch (e) { selfRepair('assise', e); }
     try { correctivesUpdate(); } catch (_) {}
     { const _p = performance.now(); vrm.update(dt); jigUpdate(dt); buttBounce(); PERF.cur.chair += performance.now() - _p; }
     const _pm = performance.now();

@@ -385,6 +385,35 @@ function groundClip(g, b, w, k = 1) {                                   // ancra
   rig.position.y -= (m - hv) * w;                                       // en appui hv = 0 : exactement l'ancrage habituel
   rig.updateMatrixWorld(true);
 }
+/* Rythme lombo-pelvien : une personne debout qui se penche en avant ne plie pas que le dos — le bassin bascule aussi, et la part du bassin
+   grandit avec l'amplitude (rapport lombaire/bassin 2,51 entre 0 et 30° de flexion du tronc, 1,34 entre 90 et 120° ; Tafazzol et al. 2014,
+   même ordre chez Esola 1996). Les gestes dessinés à la main (« penche »…) mettaient toute la flexion dans la colonne, bassin immobile.
+   On transfère la part du bassin : hanches basculées vers l'avant, colonne d'autant moins pliée (le buste garde EXACTEMENT son inclinaison),
+   cuisses contre-tournées du même angle (les jambes ne bougent pas : mêmes axes dans le squelette normalisé). Seulement pour les gestes
+   debout qui ne pilotent ni bassin ni jambes ; les mouvements capturés sur de vraies personnes ont déjà leur propre rythme.
+   DÉSACTIVÉ PAR DÉFAUT (window.__lombo = 1 pour l'essayer) : l'os du bassin porte l'élargissement des hanches (échelle 1,12 × 1 × 1,12) ;
+   dès qu'il bascule autour de l'axe gauche-droite, cette échelle inégale CISAILLE les jambes de la peau (mesuré à 20° : pied qui avance de
+   3 à 4 cm, corps remonté de 2,5 cm) alors que le squelette, lui, ne bouge pas. Le même cisaillement existe déjà dans les gestes qui basculent
+   le bassin (penchée au sol, twerk). Le corriger demande de déplacer l'élargissement des hanches de l'os vers la forme du corps : à valider avant. */
+const LOMBO = { d: 0 }, _lpV = { a: new THREE.Vector3(), b: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0) }, _lpQ = { q: new THREE.Quaternion(), i: new THREE.Quaternion() };   // dernière bascule du bassin ajoutée (rad), pour les épreuves
+function lomboPelvien(def, gt, w, b) {
+  if (!window.__lombo || window.__nolombo || !def.fk || def.legs || def.ground || !b.hips || !b.spine || !(w > 0)) return 0;
+  if (poseCur.sit > 0.05 || poseCur.lie > 0.05 || (typeof freeW !== 'undefined' && freeW > 0.05)) return 0;
+  const [A, B, f] = keyLerp(def.fk, gt), ax = (k) => { const a = A[k] ? A[k][0] : 0, c = B[k] ? B[k][0] : 0; return (a + (c - a) * f) * w; };
+  const sp = ax('spine'), ch = ax('chest'), th = Math.max(0, sp) + Math.max(0, ch);   // flexion du tronc demandée par le geste (rad)
+  if (th < 0.03) return 0;
+  const deg = th * 57.2958, ratio = 2.51 + (1.34 - 2.51) * Math.max(0, Math.min(1, (deg - 15) / 90)), d = th / (1 + ratio);   // part du bassin
+  // bascule EXACTE autour des têtes fémorales : bassin tourné dans son propre repère, cuisses et colonne contre-tournées (orientation inchangée
+  // dans le monde), puis le bassin est replacé pour que le milieu des hanches ne bouge pas — les jambes et les pieds restent où ils étaient,
+  // les fesses reculent et le buste garde son inclinaison, comme une vraie charnière de hanche
+  const hp = b.hips.parent; if (!b.lUpLeg || !b.rUpLeg || !hp) return 0;
+  b.hips.updateMatrixWorld(true); const m1 = _lpV.a.copy(b.lUpLeg.getWorldPosition(_lpV.t)).add(b.rUpLeg.getWorldPosition(_lpV.u)).multiplyScalar(0.5);
+  _lpQ.q.setFromAxisAngle(_lpV.x, d); _lpQ.i.copy(_lpQ.q).invert();
+  b.hips.quaternion.multiply(_lpQ.q); b.spine.quaternion.premultiply(_lpQ.i); b.lUpLeg.quaternion.premultiply(_lpQ.i); b.rUpLeg.quaternion.premultiply(_lpQ.i);
+  b.hips.updateMatrixWorld(true); const m2 = _lpV.b.copy(b.lUpLeg.getWorldPosition(_lpV.t)).add(b.rUpLeg.getWorldPosition(_lpV.u)).multiplyScalar(0.5);
+  b.hips.position.add(hp.worldToLocal(m1.clone()).sub(hp.worldToLocal(m2.clone())));
+  return d;
+}
 function applyFk(def, gt, w, b) {      // corps entier : jambes, bassin, buste, et le corps qui tourne ou se baisse
   if (def.fk) {
     const [A, B, f] = keyLerp(def.fk, gt);
@@ -1222,8 +1251,9 @@ function jigUpdate(dt) {
     const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
     for (let i = 0; i < n; i++) {                         // intégration semi-implicite, stable
       _jw.copy(j.off).sub(j.sagOff);
-      const st = _jw.length() / j.lim, kk = j.k * (1 + 9 * Math.max(0, st - 0.55) ** 2);   // la chair se raidit quand elle s'etire (collagene) : plus de butee seche
-      j.vel.addScaledVector(_ja, h).addScaledVector(_jw, -kk * h).addScaledVector(j.vel, -j.c * (1 + 2.5 * sup + 1.8 * Math.max(0, st - 0.8)) * h);
+      const ton = j.butt && typeof MUSC !== 'undefined' && MUSC.pret ? MUSC.ton[j.S] || 0 : 0;   // muscle fessier contracté : la chair au-dessus est plus ferme (raideur et amortissement)
+      const st = _jw.length() / j.lim, kk = j.k * (1 + 9 * Math.max(0, st - 0.55) ** 2) * (1 + 1.5 * ton);   // la chair se raidit quand elle s'etire (collagene) : plus de butee seche
+      j.vel.addScaledVector(_ja, h).addScaledVector(_jw, -kk * h).addScaledVector(j.vel, -j.c * (1 + 2.5 * sup + 1.8 * Math.max(0, st - 0.8) + 0.8 * ton) * h);
       j.off.addScaledVector(j.vel, h);
     }
     _jw.copy(j.off).sub(j.sagOff); if (_jw.length() > j.lim) { j.off.copy(j.sagOff).add(_jw.setLength(j.lim)); j.vel.multiplyScalar(0.5); }

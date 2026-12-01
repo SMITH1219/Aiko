@@ -64,7 +64,11 @@ const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
 const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
 const AREO = { uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
-const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 } };
+const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash: { value: 1 },
+  // ASSISE : la chair qui passerait dans le siège s'y aplatit et déborde sur les côtés (même loi que le sol). uSeat = hauteur du siège en monde,
+  // centre (x, z) sous le bassin, poids (0 = rien) ; uSeatR = rayon de la zone d'appui (m), et bande de hauteur AU REPOS du maillage où
+  // l'effet s'applique (fesses et arrière des cuisses : ni les mollets ni les pieds, qui descendent plus bas que le siège)
+  uSeat: { value: new THREE.Vector4(0, 0, 0, 0) }, uSeatR: { value: new THREE.Vector3(0.26, 0, 0) } };
 // Contact : la chair se creuse sous le doigt ou la paume, et un bourrelet se forme autour (le volume ne disparait pas).
 // uTc = centre du contact en monde (xyz) + profondeur en m (w) ; uTn = direction d'enfoncement (xyz) + rayon en m (w).
 // Rayon a 0 : aucun effet, donc tout fonctionne comme avant tant que personne ne touche.
@@ -84,7 +88,7 @@ function squashPatch(sh) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float p1 = ang * 26.0 + 5.0 * n1; float w = sin(p1) * 0.7 * (1.0 - smoothstep(0.10, 0.34, r)) * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.8; vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00005 * w + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0));');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
   #ifdef USE_SKINNING
@@ -98,6 +102,17 @@ function squashPatch(sh) {
       vec2 dir = wp.xz - uHip; float l = length(dir);
       if (l > 1e-4) wp.xz += dir / l * min(d, 0.08) * 0.45;
       transformed = (inverse(modelMatrix) * wp).xyz;
+    }
+    if (uSeat.w > 0.001 && wp.y < uSeat.x + 0.012) {
+      vec2 ds = wp.xz - uSeat.yz; float rs = length(ds);
+      float ks = uSeat.w * (1.0 - smoothstep(0.75 * uSeatR.x, uSeatR.x, rs)) * smoothstep(uSeatR.y, uSeatR.y + 0.06, vRest.y) * (1.0 - smoothstep(uSeatR.z - 0.06, uSeatR.z, vRest.y));
+      if (ks > 0.001) {
+        float d = uSeat.x + 0.012 - wp.y;
+        wp.y = mix(wp.y, uSeat.x + 0.012 * exp(-d / 0.012), ks);
+        vec2 dir = wp.xz - uHip; float l = length(dir);
+        if (l > 1e-4) wp.xz += dir / l * min(d, 0.08) * 0.45 * ks;
+        transformed = (inverse(modelMatrix) * wp).xyz;
+      }
     }
     bool tch = false;
     for (int i = 0; i < 3; i++) {
