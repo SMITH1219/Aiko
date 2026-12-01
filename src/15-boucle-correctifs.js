@@ -465,6 +465,6 @@ loadClips();
 loadLibIndex();
 setStatus();
 loadDefault();
-animate();
+requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les modules (appelée ici directement, elle touchait MONDE avant sa création : incident à chaque démarrage)
 
 { const bf = document.getElementById('btn-fps'); if (bf) { bf.classList.toggle('on', PERF.on); bf.addEventListener('click', () => { PERF.on = !PERF.on; bf.classList.toggle('on', PERF.on); }); } }

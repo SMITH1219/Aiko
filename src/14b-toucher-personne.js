@@ -107,7 +107,7 @@ function tlMove(A) {
   const now = performance.now(), dts = Math.max(1e-3, (now - A.tl) / 1000), d = h.point.distanceTo(A.p);
   if (d > 0.04) { A.p.copy(h.point); A.n.copy(h.normal); A.tl = now; const z0 = tlZone(h); if (z0) A.zone = z0; return; }   // SAUT d'une surface à l'autre (bord du corps, bras le long du flanc) : pas une vitesse — on repart de ce point (vu : pic à 176 cm/s)
   const vi = d / dts * 100; A.v += (vi - A.v) * Math.min(1, dts * 10);
-  if (window.__tlLog) window.__tlLog.push([+(d * 1000).toFixed(1), +(dts * 1000).toFixed(0), +vi.toFixed(1), +A.v.toFixed(1), e.clientX, e.clientY]); A.vpk = Math.max(A.vpk, vi); A.travel += d;
+  if (window.__tlLog) window.__tlLog.push([+(d * 1000).toFixed(1), +(dts * 1000).toFixed(0), +vi.toFixed(1), +A.v.toFixed(1), A.cx, A.cy]); A.vpk = Math.max(A.vpk, vi); A.travel += d;
   A.p.copy(h.point); A.n.copy(h.normal); A.tl = now; A.bone = surfTriBone(h.tri);
   const z = tlZone(h); if (z) A.zone = z;
 }
