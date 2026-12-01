@@ -328,7 +328,7 @@ function anatConstruire() {
     }
     vx('NERF_HYPOGASTRIQUE_' + S, [[s * 4, 360, -116], [s * 12, 348, -124], [s * 28, 320, -140], [s * 35, 292, -132]], 1.3, CM.nerf, 'nerf', 'fixe');
     // Plexus hypogastrique inférieur : triangle à 1-3 cm en dehors du rectum (× 1,3), au-dessus des releveurs, pointe vers l avant [R]
-    add('PLEXUS_HYPOGASTRIQUE_INFERIEUR_' + S, anatNappe([[s * 38, 292, -136], [s * 37, 270, -134], [s * 36, 250, -130]], [[s * 35, 262, -84], [s * 35, 259, -82], [s * 35, 256, -80]], 1.5, 10, 0), CM.plexus, { type: 'fixe', cat: 'nerf' });
+    add('PLEXUS_HYPOGASTRIQUE_INFERIEUR_' + S, anatNappe([[s * 38, 292, -136], [s * 37, 270, -134], [s * 36, 250, -130]], [[s * 35, 262, -84], [s * 35, 259, -82], [s * 35, 256, -80]], 1.5, 10, 0), CM.plexus, { cat: 'nerf' });   // repoussé par le rectum qui se remplit (était « fixe » : 3 sommets entraient dans la paroi à 200 mL)
     vx('PLEXUS_BRANCHE_RECTALE_' + S, [[s * 36, 268, -118], [s * 30, 262, -120], [s * 22, 258, -121]], 0.7, CM.nerf, 'nerf');
     vx('PLEXUS_BRANCHE_UTERINE_' + S, [[s * 35, 260, -86], [s * 26, 264, -66], [s * 17, 266, -58]], 0.7, CM.nerf, 'nerf', 'fixe');
     vx('PLEXUS_BRANCHE_VESICALE_' + S, [[s * 35, 256, -82], [s * 32, 254, -50], [s * 22, 252, -16]], 0.7, CM.nerf, 'nerf', 'fixe');
@@ -553,7 +553,7 @@ function anatDJ(ch) { const R = ANAT.R; return [0, ch.ly, ch.cz * (ANAT_P.zPub -
    dans la paroi musculaire du rectum (section elliptique réelle) est repoussé sur sa surface + 0,6 mm, dans le plan de la section.
    Candidats fixés au repos (sommets à moins de 2,5 rayons + 30 mm d une section) ; recherche sur toutes les sections à chaque état. */
 const ANAT_CONTACT = ['PUBORECTAL', 'PUBOCOCCYGIEN_G', 'PUBOCOCCYGIEN_D', 'ILEOCOCCYGIEN_G', 'ILEOCOCCYGIEN_D', 'COCCYGIEN_G', 'COCCYGIEN_D', 'RAPHE_ANO_COCCYGIEN', 'FOSSE_ISCHIO_ANALE_G', 'FOSSE_ISCHIO_ANALE_D', 'CORPS_PERINEAL', 'SPHINCTER_EXTERNE_PROFOND'];
-const anatEnContact = (n) => ANAT_CONTACT.includes(n) || /UTEROSACRE|RECTALE_SUPERIEURE_BRANCHE|RECTALE_MOYENNE|BRANCHE_RECTALE|PERITOINE_RECTO/.test(n);
+const anatEnContact = (n) => ANAT_CONTACT.includes(n) || /UTEROSACRE|RECTALE_SUPERIEURE_BRANCHE|RECTALE_MOYENNE|BRANCHE_RECTALE|PERITOINE_RECTO|PLEXUS_HYPOGASTRIQUE_INFERIEUR/.test(n);
 function anatSections() {
   const o = ANAT.groupe.getObjectByName('RECTUM_MUSCULEUSE_LONGITUDINALE'), m = o.userData.anat, A = o.geometry.attributes.position.array, nR1 = m.nR + 1, S = [];
   for (let i = 0; i <= m.nL; i++) { let x = 0, y = 0, z = 0; for (let j = 0; j < m.nR; j++) { const k = i * nR1 + j; x += A[3 * k]; y += A[3 * k + 1]; z += A[3 * k + 2]; }
@@ -629,14 +629,14 @@ function anatPostureLire() {
 }
 /* Liaison de proximité (principe du « proximity wrap » / « skin wrap », mode décalage) : au repos, chaque sommet des structures du bas
    est lié à ses 6 sommets de peau les plus proches (poids = inverse du carré de la distance) ; en posture, il reçoit la moyenne pondérée
-   de leurs déplacements, atténuée avec la profondeur sous la peau (complète à 8 mm, nulle à 45 mm). Peau candidate : périnée et fesses, |x| < 55 mm (les cuisses,
+   de leurs déplacements (poids 1/(1+d²)^6), atténuée avec la profondeur sous la peau (complète à 8 mm, nulle à 45 mm). Peau candidate : périnée et fesses, |x| < 55 mm (les cuisses,
    très mobiles, sont exclues). Calculée une fois à la construction ; en posture, seuls les sommets de peau liés sont recalculés. */
 function anatPostureLier() {
   const m = ANAT.corps, P = m.geometry.attributes.position, R = ANAT.R, C = [];
   for (let k = 0; k < P.count; k++) { const x = P.getX(k) * ANAT_MM, y = P.getY(k) * ANAT_MM, z = P.getZ(k) * ANAT_MM; if (Math.abs(x) < 55 && y > R.marge.y - 25 && y < R.marge.y + 70 && Math.abs(z - R.marge.z) < 80) C.push(k); }
-  ANAT.nbPeauCand = C.length; const pas = Math.max(1, Math.ceil(C.length / 4000)), cand = Int32Array.from(C.filter((_, i) => i % pas === 0)), nc = cand.length, cp = new Float32Array(3 * nc);
+  ANAT.nbPeauCand = C.length; const pas = Math.max(1, Math.ceil(C.length / (ANAT.wrapMax || Infinity))),   /* toute la peau candidate (avant : 4000 points sur ~6350 → écart jusqu à 16 mm en course) */ cand = Int32Array.from(C.filter((_, i) => i % pas === 0)), nc = cand.length, cp = new Float32Array(3 * nc);
   for (let i = 0; i < nc; i++) { cp[3 * i] = P.getX(cand[i]) * ANAT_MM; cp[3 * i + 1] = P.getY(cand[i]) * ANAT_MM; cp[3 * i + 2] = P.getZ(cand[i]) * ANAT_MM; }
-  ANAT.peau = { cand, cp, D: new Float32Array(3 * nc) }; const K = 6;
+  ANAT.peau = { cand, cp, D: new Float32Array(3 * nc) }; const K = ANAT.wrapK || 6, PW = ANAT.wrapPow || 6;   /* poids (1 + d²)^-6 : la peau la plus proche domine, les 6 voisins lissent (mesuré : écart max 16 → 2,5 mm, étirement au 99e centile 102 → 97 %) */
   ANAT.groupe.traverse((o) => {
     const m2 = o.userData && o.userData.anat; if (!o.isMesh || !m2 || !m2.repos || m2.type === 'fixe') return;
     const rp = m2.repos, n = rp.length / 3, ks = [], cs = [], ws = [], fs = [];
@@ -645,10 +645,10 @@ function anatPostureLier() {
       const bi = new Int32Array(K).fill(-1), bd = new Float64Array(K).fill(1e18);
       for (let i = 0; i < nc; i++) { const d = (cp[3 * i] - x) ** 2 + (cp[3 * i + 1] - y) ** 2 + (cp[3 * i + 2] - z) ** 2; if (d < bd[K - 1]) { let j = K - 1; while (j > 0 && bd[j - 1] > d) { bd[j] = bd[j - 1]; bi[j] = bi[j - 1]; j--; } bd[j] = d; bi[j] = i; } }
       const f = 1 - anatSm(8, 45, Math.sqrt(bd[0])); if (f < 1e-4) continue;   // suit pleinement la peau jusqu à 8 mm de profondeur, plus du tout au-delà de 45 mm [D]
-      let sw = 0; const w = []; for (let j = 0; j < K; j++) { const q = 1 / (1 + bd[j]); w.push(q); sw += q; }
+      let sw = 0; const w = []; for (let j = 0; j < K; j++) { const q = 1 / Math.pow(1 + bd[j], PW); w.push(q); sw += q; }
       ks.push(k); fs.push(f); for (let j = 0; j < K; j++) { cs.push(bi[j]); ws.push(w[j] / sw); }
     }
-    m2.lien = ks.length ? { k: Int32Array.from(ks), c: Int32Array.from(cs), w: Float32Array.from(ws), f: Float32Array.from(fs) } : null;
+    m2.lien = ks.length ? { K, k: Int32Array.from(ks), c: Int32Array.from(cs), w: Float32Array.from(ws), f: Float32Array.from(fs) } : null;
   });
 }
 // déplacements actuels des sommets de peau liés (mm, repère du bassin)
@@ -717,7 +717,7 @@ function anatDeformer(st) {
     } else {
       const w = m.w; for (let k = 0; k < n; k++) { const z = Rp[3 * k + 2] * MMv; A[3 * k] = Rp[3 * k]; A[3 * k + 1] = Rp[3 * k + 1] + w[k] * ch.ly * s; A[3 * k + 2] = (z + w[k] * ch.cz * (zP - z)) * s; }
     }
-    if (DP && m.lien && ANAT.peau && o.name !== 'OBTURATEUR_INTERNE_G' && o.name !== 'OBTURATEUR_INTERNE_D') { const L = m.lien, D = ANAT.peau.D; for (let q = 0; q < L.k.length; q++) { const k = L.k[q], f = L.f[q] * s; let x = 0, y = 0, z = 0; for (let j = 0; j < 6; j++) { const c = L.c[6 * q + j], w = L.w[6 * q + j]; x += D[3 * c] * w; y += D[3 * c + 1] * w; z += D[3 * c + 2] * w; } A[3 * k] += x * f; A[3 * k + 1] += y * f; A[3 * k + 2] += z * f; } }
+    if (DP && m.lien && ANAT.peau && o.name !== 'OBTURATEUR_INTERNE_G' && o.name !== 'OBTURATEUR_INTERNE_D') { const L = m.lien, D = ANAT.peau.D; for (let q = 0; q < L.k.length; q++) { const k = L.k[q], f = L.f[q] * s; let x = 0, y = 0, z = 0; for (let j = 0, KL = L.K || 6; j < KL; j++) { const c = L.c[KL * q + j], w = L.w[KL * q + j]; x += D[3 * c] * w; y += D[3 * c + 1] * w; z += D[3 * c + 2] * w; } A[3 * k] += x * f; A[3 * k + 1] += y * f; A[3 * k + 2] += z * f; } }
     else if (DP && o.name !== 'OBTURATEUR_INTERNE_G' && o.name !== 'OBTURATEUR_INTERNE_D') { const rp = m.repos; for (let k = 0; k < n; k++) { const d = anatPostureDepl(rp[3 * k] * ANAT_MM, rp[3 * k + 1] * ANAT_MM, rp[3 * k + 2] * ANAT_MM, DP); if (d) { A[3 * k] += d[0] * s; A[3 * k + 1] += d[1] * s; A[3 * k + 2] += d[2] * s; } } }
     P.needsUpdate = true; touches.push(o);
   });
@@ -1054,7 +1054,7 @@ function anatValider() {
   const interOrg = (vol) => { etat(0, 0, 1, vol); let n = 0; const det = []; for (const nm of ORG) { let k = 0; for (const p of sommets(nm, 2)) if (anatDansRectum(p).dedans) k++; if (k) det.push(nm + ' ' + k); n += k; } return [n, det]; };
   const [o0, d0o] = interOrg(0), [o200, d200] = interOrg(200);
   ok('organes pelviens hors du rectum (repos)', o0 === 0, o0 + ' sommets' + (d0o.length ? ' : ' + d0o.join(', ') : ''));
-  ok('rectum à 200 mL : contact avec les organes voisins', true, o200 + ' sommets d organes dans la paroi' + (d200.length ? ' (' + d200.join(', ') + ')' : '') + ' ; compression des structures voisines documentée à partir de 200 mL [R]', 'A VERIFIER');
+  ok('rectum à 200 mL : les organes voisins sont repoussés, aucun dans la paroi', o200 === 0, o200 + ' sommets d organes dans la paroi' + (d200.length ? ' (' + d200.join(', ') + ')' : '') + ' ; compression des structures voisines documentée à partir de 200 mL [R]');
   etat(0, 0, 1, 0);
   let uv = 0; for (const p of sommets('UTERUS')) if (dansEll(p, [0, 262, 12], [40, 22, 26])) uv++;
   ok('utérus hors de la vessie', uv === 0, uv + ' sommets');
@@ -1282,6 +1282,7 @@ function anatTestPosture() {
     os.forEach((b, i) => { if (!b) return; b.quaternion.copy(q0[i]); b.rotateX(rots[i][0]); b.rotateY(rots[i][1]); b.rotateZ(rots[i][2]); });
     vrm.scene.updateMatrixWorld(true); const em = anatEcartMatrice(); let nan = 0; G.traverse((o) => { if (o.isMesh && !o.geometry.attributes.position.array.every(isFinite)) nan++; });
     const [a, b, inter] = mesure(), [eMoy, eMax, ou] = ecartSuivi();
+    if (window.__anatPostureHook) try { window.__anatPostureHook(nom, G); } catch (_) {}   // épreuves : mesures en posture (sans effet sinon)
     out[nom] = { suivi_peau_moy_mm: +eMoy.toFixed(1), suivi_peau_max_mm: +eMax.toFixed(1), pire_sommet: ou, ecart_matrice: em, invalides: nan, variation_sans_suivi_mm: +(a - r0a).toFixed(1), variation_avec_suivi_mm: +(b - r0b).toFixed(1), intersections: inter };
   }
   os.forEach((b, i) => { if (b) b.quaternion.copy(q0[i]); }); vrm.scene.updateMatrixWorld(true); ANAT.postureOff = sv; anatDeformer(st); ANAT.sale = true;
