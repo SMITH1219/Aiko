@@ -1866,6 +1866,236 @@ function browSetup() {
     o.material = o.material.clone(); o.material.color.copy(HAIR_COL.value).multiplyScalar(eb ? 0.55 : 0.3); o.material.roughness = 0.9; o.material.metalness = 0;
     o.material.transparent = true; o.material.opacity = eb ? 0.82 : 0.9; o.material.alphaToCoverage = true; o.material.depthWrite = !eb; o.material.needsUpdate = true; }); } catch (e) { console.warn('sourcils', e); }
 }
+/* FESSES « BRÉSILIENNES », MÊME TAILLE (demande : « forme brésilienne, même taille ») — remodelage de la forme au repos, volume conservé.
+   Critère publié : de profil, le point le plus saillant de la fesse se place au niveau du pubis, sur l'horizontale où finit la courbe
+   abdominale et commence le profil de la cuisse (Cuenca-Guerra ; Springer 2023, s00238-023-02138-1). Mesuré sur son corps (repère de liaison,
+   1 unité = 833,8 mm) : sommet ≈ 2,7 cm sous la symphyse pubienne. Méthode :
+   (1) sommet actuel de chaque fesse mesuré sur le maillage (profil arrière lissé, tranches de 2,5 mm) ;
+   (1 bis) la surface est mesurée par intersection exacte des triangles (le maillage est trop lâche ici pour se fier aux sommets) ;
+   (2) la fesse ENTIÈRE monte (pli sous-fessier compris) jusqu'à ce que son sommet soit au niveau de la symphyse : sa rondeur est gardée ;
+       l'étirement est pris sous le pli, à l'arrière de la cuisse (surface presque verticale), sur 75 mm (gradient < 0,5 : aucun retournement) ;
+   (3) au-dessus du sommet la fesse est translatée telle quelle ; la montée s'atténue sur ≈ 100 mm vers le bas du dos (tassement ≤ 0,3 : pas d'arête ;
+       avec 59 mm, une arête brillante se voyait en travers du bas du dos) ;
+       mesuré : forme, projection maximale et largeur identiques ; le volume TOTAL du corps baisse un peu (≈ 0,65 %) : c'est le creux de la jonction
+       fesse-cuisse sous le pli qui se resserre (le « tombant »), pas la fesse ; rendre ce volume ailleurs créait une bosse fausse, donc non ;
+   (4) fixes : la région périanale (rien ne bouge à moins de 29 mm de la marge anale,
+       transition jusqu'à 110 mm : assez douce pour ne jamais retourner la surface), le devant du corps ; (5) la même déformation est appliquée aux vêtements (chaque géométrie une seule fois) ;
+   (6) normales recalculées seulement là où la peau bouge. Mesures avant / après dans window.__fesseBr. Désactivable : window.__noFesseBr. */
+
+/* ══ CUISSES RÉALISTES (espace du corps, comme les fesses) ══
+   Mesuré avant : bord intérieur de cuisse VERTICAL (13 mm du milieu sur 220 mm de haut) — une « jambe-tronc ».
+   Réfs : la masse des adducteurs est très large en haut puis se rétrécit vite en descendant (atlas de surface d'Édimbourg) ;
+   le triangle fémoral porte plus de graisse (contour doux) ; le vaste médial fait un galbe en goutte au-dessus du genou, côté
+   interne ; les contours féminins zigzaguent (jamais de lignes droites). Ici : (1) le bord interne s'ouvre en fuseau sous les
+   adducteurs → l'arc entre les jambes monte en s'affinant ; (2) galbe du vaste médial ; (3) léger creux au-dessus de ce galbe
+   (le couloir du sartorius). Largeur et longueur maximales inchangées ; région périanale et zone exclue jamais touchées. */
+
+/* ══ VENTRE FÉMININ (espace du corps) ══
+   Mesuré avant : canal médian de 25 à 45 mm entre les colonnes des grands droits au-dessus du nombril, ondulations
+   horizontales de 10-15 mm (intersections tendineuses saillantes, type culturiste), et bas-ventre en creux (le milieu
+   recule de 92 à 68 mm du pubis au mi-ventre) avec le haut qui ressort. Sur un ventre féminin doux : sillon de la ligne
+   blanche discret (quelques mm, surtout au-dessus du nombril), pas de tablette visible, et une légère convexité du bas-
+   ventre. AUTO-CALIBRÉ : les profils sont mesurés sur le maillage réel, la correction est un champ (x, y) analytique,
+   donc applicable à l'identique aux vêtements. Nombril et seins jamais touchés. */
+const VENTRE = { fait: false, mm: 1650 / 1.9788 };
+function ventreSetup() {
+  if (VENTRE.fait || window.__noVentre) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const U = VENTRE.mm, P = m.geometry.attributes.position, n = P.count;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // 1. profils mesurés : milieu (|x| < 10 mm) et bande latérale (18-55 mm), z avant max par tranche de 4 mm
+  const y0 = 300 / U, y1 = 690 / U, pas = 4 / U, nb = Math.round((y1 - y0) / pas);
+  const zm = new Float32Array(nb).fill(-9), zb = new Float32Array(nb).fill(-9);
+  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < y0 || y >= y1 || z < 0.03) continue;
+    const j = Math.floor((y - y0) / pas), ax = Math.abs(x);
+    if (ax < 0.010) { if (z > zm[j]) zm[j] = z; } else if (ax > 0.018 && ax < 0.055) { if (z > zb[j]) zb[j] = z; } }
+  const combler = (A) => { for (let j = 0; j < nb; j++) if (A[j] < -8) { let a = j - 1, b = j + 1; while (a >= 0 && A[a] < -8) a--; while (b < nb && A[b] < -8) b++;
+    A[j] = a >= 0 && b < nb ? A[a] + (A[b] - A[a]) * (j - a) / (b - a) : a >= 0 ? A[a] : b < nb ? A[b] : 0; } };
+  combler(zm); combler(zb);
+  const lisser = (A, sig) => { const S = new Float32Array(nb), r = Math.ceil(3 * sig); for (let j = 0; j < nb; j++) { let w = 0, v = 0;
+    for (let k = -r; k <= r; k++) { const q = j + k; if (q < 0 || q >= nb) continue; const g = Math.exp(-k * k / (2 * sig * sig)); w += g; v += g * A[q]; } S[j] = v / w; } return S; };
+  const Sb = lisser(zb, 5), Smed = lisser(zm, 3);                                  // tablette : σ 20 mm ; milieu : σ 12 mm
+  const iy = (A, y) => { const t = (y - y0) / pas, j = Math.max(0, Math.min(nb - 2, Math.floor(t))), f = Math.min(1, Math.max(0, t - j)); return A[j] + (A[j + 1] - A[j]) * f; };
+  // 2. le champ (x, y, z) → Δz, identique pour le corps et les vêtements
+  const yN0 = 505 / U;                                                             // le canal n'existe qu'au-dessus de ~505 mm (mesuré) ; nombril plus bas : jamais touché
+  const champ = (x, y, z) => {
+    if (y < 310 / U || y > 672 / U || z < 0.035) return 0; const ax = Math.abs(x);
+    if (ax > 0.095) return 0;
+    const hb = 1 - sm(630 / U, 668 / U, y), bb = sm(310 / U, 330 / U, y);          // fondus : sous les seins, au-dessus du pubis
+    let dz = 0;
+    if (y > yN0) { // UNE surface cible lisse pour tout le devant : canal, tablette et milieu convergent vers T(y) − sillon(x)
+      const T = iy(Sb, y), cible = T - (3 / U) * (1 - sm(0.004, 0.022, ax)), raw = (cible - z) * sm(yN0, 560 / U, y);
+      const depth = T - z, dA = (12 + 46 * (1 - sm(0.010, 0.044, ax))) / U;      // le fond du canal (profond PRÈS du milieu) doit remonter ; les parois latérales profondes, jamais
+      const wf = 1 - sm(dA, dA + 22 / U, depth);
+      if (raw > 0) dz += Math.min(38 / U, raw) * 0.9 * wf * (1 - sm(0.055, 0.09, ax));
+      else if (ax > 0.010 && ax < 0.055) dz += Math.max(-8 / U, raw) * 0.7 * wf;   // raboter une crête : seulement dans la bande de la tablette
+    }
+    { // bas-ventre : légère convexité féminine (pic ~5,5 mm vers 385 mm), le creux « ventre aspiré » disparaît
+      const u = (y - 320 / U) / ((468 - 320) / U);
+      if (u > 0 && u < 1) dz += (5.5 / U) * Math.sin(Math.PI * u) * (1 - sm(0.045, 0.085, ax));
+    }
+    return dz * hb * bb;
+  };
+  // 3. application au corps
+  const idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const W = new Float32Array(n); let maxDep = 0;
+  for (let i = 0; i < n; i++) { const dz = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2]); if (!dz) continue;
+    W[i] = Math.min(1, Math.abs(dz) * U / 10); P.setZ(i, orig[3 * i + 2] + dz); if (Math.abs(dz) > maxDep) maxDep = Math.abs(dz); }
+  let inv = 0;
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nr = (A, g) => { const ux = A(c, 0) - A(a, 0), uy = A(c, 1) - A(a, 1), uz = A(c, 2) - A(a, 2), vx = A(d, 0) - A(a, 0), vy = A(d, 1) - A(a, 1), vz = A(d, 2) - A(a, 2); g[0] = uy * vz - uz * vy; g[1] = uz * vx - ux * vz; g[2] = ux * vy - uy * vx; };
+    const g0 = [0, 0, 0], g1 = [0, 0, 0]; nr((i, k) => orig[3 * i + k], g0); nr((i, k) => (k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i)), g1);
+    if (g0[0] * g1[0] + g0[1] * g1[1] + g0[2] * g1[2] < 0) inv++; }
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('ventre : normales', e); }
+  // 4. les vêtements suivent (même mécanique contrôlée que fesses et cuisses)
+  const S = m.skeleton, vetements = [], vus = new Set();
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) return;
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) return; }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), v3 = new THREE.Vector3(); let k = 0, hors = false; const nouv = new Float32Array(A.count * 3);
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const dz = champ(v3.x, v3.y, v3.z); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (dz) { v3.z += dz + (dz > 0 ? (0.7 / U) * Math.min(1, dz * U / 10) : 0); v3.applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = Math.min(1, Math.abs(dz) * U / 10); k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }   // + 0,7 mm d'aisance : un tissu ne se moule pas dans le creux comblé
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + (hors ? ', Float32' : '') + ')'); });
+  window.__ventre = { deplacement_max_mm: +(maxDep * U).toFixed(1), sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), triangles_retournes: inv, vetements };
+  VENTRE.fait = true;
+}
+
+const CUISSES = { fait: false, mm: 1650 / 1.9788 };
+function cuissesSetup() {
+  if (CUISSES.fait || window.__noCuisses) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const S = m.skeleton, bI = (re) => S.bones.findIndex((b) => re.test(b.name)), bp = (i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[i]).invert());
+  const iL = bI(/^LeftUpLeg$/), iR = bI(/^RightUpLeg$/), iK = bI(/^LeftLeg$/); if (iL < 0 || iR < 0 || iK < 0) return;
+  const jL = bp(iL), jR = bp(iR), yGen = bp(iK).y, cx = (jL.x + jR.x) / 2, U = CUISSES.mm;
+  const MA = new THREE.Vector3(0 / U, 163 / U, -92 / U);                        // marge anale (zone exclue par la personne) : jamais touchée
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const yF0 = 168 / U, yF1 = 34 / U, dMax = 8.5 / U;                            // fuseau : de sous les adducteurs au haut de l'arc existant
+  const yVM0 = yGen + 24 / U, yVM1 = yGen + 118 / U, yVM = yGen + 64 / U;       // goutte du vaste médial : centrée ~64 mm au-dessus du genou
+  const champ = (x, y, z, out) => {
+    out[0] = x; out[1] = y; out[2] = z; const ax = Math.abs(x - cx), sg = x >= cx ? 1 : -1;
+    if (ax < 0.012 || ax > 0.205 || y > yF0 + 0.02 || y < yGen - 0.01) return 0;
+    const wp = sm(0.036, 0.118, Math.hypot(x - MA.x, y - MA.y, z - MA.z));      // garde périanale stricte : RIEN ne bouge à moins de 36 mm de la marge
+    let w = 0;
+    { // 1. ouverture en fuseau du bord interne : int 13 mm → ~22 mm vers le bas, fondu aux deux bouts
+      const ty = sm(yF1, 70 / U, y) * (1 - sm(96 / U, yF0, y));               // fuseau plein vers 70-96 mm, fondu COMPLET aux deux bouts (une coupure nette retournait des triangles : vu)
+      const tx = 1 - sm(0.016, 0.075, ax);                                      // seulement la paroi interne
+      const fz = 0.25 + 0.75 * sm(-0.055, 0.0, z);                             // le pont périnéal, derrière, ne s'ouvre pas (anatomie) — et ses plis ne se retournent plus
+      const d = dMax * ty * tx * wp * fz; if (d > 0) { out[0] = x + sg * d; w = Math.max(w, d / dMax); }
+    }
+    { // 2. vaste médial : goutte interne-avant au-dessus du genou (bombé ~4,5 mm), et 3. léger creux au-dessus (couloir du sartorius)
+      const intY = 0.016 + (0.086 - 0.016) * sm(yF1, yGen, y);                  // bord interne approx à cette hauteur (mesuré : 13 → 86 mm)
+      const lx = (ax - intY) / 0.06, fz = sm(-0.02, 0.05, z - 0.0);             // bande interne de 60 mm, moitié avant
+      if (lx > -0.1 && lx < 1.4) {
+        const g = Math.exp(-((y - yVM) * (y - yVM)) / (2 * Math.pow(26 / U, 2))) * Math.exp(-(lx - 0.45) * (lx - 0.45) / (2 * 0.38 * 0.38)) * fz;
+        const creux = Math.exp(-((y - (yVM1 + 14 / U)) * (y - (yVM1 + 14 / U))) / (2 * Math.pow(30 / U, 2))) * Math.exp(-(lx - 0.5) * (lx - 0.5) / (2 * 0.45 * 0.45)) * fz;
+        const d = (4.5 / U) * g * (y > yVM0 && y < yVM1 ? 1 : sm(yGen, yVM0, y) * (1 - sm(yVM1, yVM1 + 30 / U, y))) - (1.1 / U) * creux;
+        if (d !== 0) { out[0] = x - sg * d * 0.8; out[2] = z + Math.abs(d) * (d > 0 ? 0.45 : -0.45); w = Math.max(w, Math.abs(d) / (4.5 / U)); }
+      }
+    }
+    return w;
+  };
+  const P = m.geometry.attributes.position, n = P.count, idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const o3 = [0, 0, 0], W = new Float32Array(n); let maxDep = 0, periBouge = 0; const invOu = [];
+  for (let i = 0; i < n; i++) { W[i] = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2], o3);
+    const dd = Math.hypot(o3[0] - orig[3 * i], o3[1] - orig[3 * i + 1], o3[2] - orig[3 * i + 2]); if (dd > maxDep) maxDep = dd;
+    if (dd > 0 && Math.hypot(orig[3 * i] - MA.x, orig[3 * i + 1] - MA.y, orig[3 * i + 2] - MA.z) < 0.033) periBouge++;
+    if (W[i] > 0) P.setXYZ(i, o3[0], o3[1], o3[2]); }
+  let inv = 0;
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nr = (A, g) => { const ux = A(c, 0) - A(a, 0), uy = A(c, 1) - A(a, 1), uz = A(c, 2) - A(a, 2), vx = A(d, 0) - A(a, 0), vy = A(d, 1) - A(a, 1), vz = A(d, 2) - A(a, 2); g[0] = uy * vz - uz * vy; g[1] = uz * vx - ux * vz; g[2] = ux * vy - uy * vx; };
+    const g0 = [0, 0, 0], g1 = [0, 0, 0]; nr((i, k) => orig[3 * i + k], g0); nr((i, k) => (k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i)), g1);
+    if (g0[0] * g1[0] + g0[1] * g1[1] + g0[2] * g1[2] < 0) { inv++; if (invOu.length < 12) invOu.push([+(orig[3 * a] * U).toFixed(0), +(orig[3 * a + 1] * U).toFixed(0), +(orig[3 * a + 2] * U).toFixed(0)]); } }
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('cuisses : normales', e); }
+  // les vêtements suivent, chacun dans SON repère compressé (même mécanique contrôlée que pour les fesses)
+  const vetements = [], vus = new Set();
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) return;
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) return; }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), v3 = new THREE.Vector3(); let k = 0, hors = false; const nouv = new Float32Array(A.count * 3);
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const w = champ(v3.x, v3.y, v3.z, o3); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (w > 0) { v3.set(o3[0], o3[1], o3[2]).applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = w; k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + ')'); });
+  const mmv = (x) => +(x * U).toFixed(1);
+  window.__cuisses = { inv_ou: invOu, deplacement_max_mm: mmv(maxDep), sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), sommets_perianaux_deplaces: periBouge, triangles_retournes: inv, vetements };
+  CUISSES.fait = true;
+}
+
+const FESSE_BR = { fait: false, mm: 1650 / 1.9788, symY: 255, marge: [0, 163, -92] };
+function fesseBresilienneSetup() {
+  if (FESSE_BR.fait || window.__noFesseBr) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const S = m.skeleton, bI = (re) => S.bones.findIndex((b) => re.test(b.name)), bp = (i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[i]).invert());
+  const iL = bI(/^LeftUpLeg$/), iR = bI(/^RightUpLeg$/), iH = bI(/^Hips$/); if (iL < 0 || iR < 0 || iH < 0) return;
+  const jL = bp(iL), jR = bp(iR), hip = bp(iH), U = FESSE_BR.mm, cx = (jL.x + jR.x) / 2, zRef = (jL.z + jR.z) / 2 - 0.010, yRamp = 0.2099 - 0.06, yBot = yRamp - 0.09, yTop = hip.y + 0.17;   // yRamp ≈ pli sous-fessier (tubérosité ischiatique − 50 mm) : la fesse ENTIÈRE monte, l'étirement est pris sous le pli, à l'arrière de la cuisse
+  const ySym = FESSE_BR.symY / U, MA = new THREE.Vector3(FESSE_BR.marge[0] / U, FESSE_BR.marge[1] / U, FESSE_BR.marge[2] / U), P = m.geometry.attributes.position, n = P.count;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const profil = (A) => {                                                    // surface EXACTE : intersection des triangles avec des plans horizontaux tous les 2 mm (le maillage est trop lâche ici pour se fier aux sommets)
+    const pas = 0.0024, y0 = 0.15, k = Math.round((0.42 - y0) / pas), Z = [new Float32Array(k).fill(9), new Float32Array(k).fill(9)], q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let t = 0; t < tri; t++) { for (let c = 0; c < 3; c++) { const v = idx ? idx.getX(3 * t + c) : 3 * t + c; q[c][0] = A.getX(v); q[c][1] = A.getY(v); q[c][2] = A.getZ(v); }
+      if (Math.max(q[0][2], q[1][2], q[2][2]) > zRef - 0.03) continue; const lo = Math.min(q[0][1], q[1][1], q[2][1]), hi = Math.max(q[0][1], q[1][1], q[2][1]);
+      for (let j = Math.max(0, Math.ceil((lo - y0) / pas)); j <= Math.min(k - 1, Math.floor((hi - y0) / pas)); j++) { const y = y0 + j * pas;
+        for (let a = 0; a < 3; a++) { const B = q[(a + 1) % 3], Aa = q[a]; if ((Aa[1] - y) * (B[1] - y) > 0 || Aa[1] === B[1]) continue; const u = (y - Aa[1]) / (B[1] - Aa[1]), x = Aa[0] + u * (B[0] - Aa[0]) - cx, z = Aa[2] + u * (B[2] - Aa[2]);
+          if (Math.abs(x) < 0.04 || Math.abs(x) > 0.16) continue; const c = x > 0 ? 0 : 1; if (z < Z[c][j]) Z[c][j] = z; } } }
+    return Z.map((Zc) => { let jb = -1; for (let j = 1; j < k - 1; j++) if (Zc[j] < 9 && (jb < 0 || Zc[j] < Zc[jb])) jb = j; if (jb < 1) return { y: 0, z: 9, Z: Zc, y0, pas };
+      const a = Zc[jb - 1], c = Zc[jb + 1], b0 = Zc[jb], den = a - 2 * b0 + c, off = den > 1e-9 ? 0.5 * (a - c) / den : 0;
+      return { y: y0 + (jb + Math.max(-1, Math.min(1, off))) * pas, z: b0 - 0.25 * (a - c) * off, Z: Zc, y0, pas }; }); };
+  const av = profil(P), ya = (av[0].y + av[1].y) / 2, D = Math.min(0.05, ySym - ya); if (!(D > 0.002)) { FESSE_BR.fait = true; window.__fesseBr = { rien: 'sommet déjà au niveau du pubis', av }; return; }
+  const OS = [[[0, 380, -144], 50], [[0, 360, -158], 45], [[0, 322, -174], 36], [[0, 288, -176], 28], [[0, 255, -169], 20], [[0, 236, -160], 14], [[0, 214, -157], 10], [[0, 197, -148], 8], [[0, 186, -132], 6], [[0, 186, -119], 5]].map(([p, r]) => [p.map((v) => v / U), r / U]);   // sacrum puis coccyx (22 : même courbe, rayon de l'os)
+  const osDist = (x, y, z) => { let d = 9; for (let i = 0; i + 1 < OS.length; i++) { const [a, ra] = OS[i], [c, rc] = OS[i + 1], ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], L2 = ux * ux + uy * uy + uz * uz;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / L2)), px = a[0] + t * ux, py = a[1] + t * uy, pz = a[2] + t * uz; d = Math.min(d, Math.hypot(x - px, y - py, z - pz) - (ra + t * (rc - ra))); } return d; };   // distance à la surface de l'os
+  const poids = (x, y, z) => { const ax = Math.abs(x - cx); if (z > zRef || y < yBot || y > yTop || ax > 0.21) return 0;
+    const wz = sm(0, 0.07, zRef - z), wy = sm(yBot - 0.02, yBot + 0.03, y) * (1 - sm(yTop - 0.10, yTop, y)), wx = 1 - sm(0.15, 0.21, ax);
+    const dm = Math.hypot(x - MA.x, y - MA.y, z - MA.z), wp = sm(0.035, 0.132, dm), wo = sm(0.012, 0.07, osDist(x - cx, y, z));   // peau du sillon et du sacrum/coccyx : attachée à l'os, elle ne suit pas la levée (sinon le coccyx ressortait de la peau : vu)
+    return wz * wy * wx * wp * wo; };   // le sillon suit les fesses (sinon un pli se forme au bas du sillon) ; seule la région périanale est fixe
+  let fPl = 0.5;                                                             // au-dessus du sommet : la fesse est TRANSLATÉE (b = 1) jusqu'à ya + fPl·(yTop − ya), puis la montée s'atténue jusqu'aux lombaires
+  const b = (y) => (y < ya ? sm(yBot, yRamp, y) : 1 - sm(ya + fPl * (yTop - ya), yTop, y)), yn = ya + D;
+  const champ = (x, y, z, kap, out) => { const w = poids(x, y, z); if (w <= 0) { out[0] = x; out[1] = y; out[2] = z; return 0; } const y2 = y + D * b(y) * w;
+    let q = 0; if (kap > 0) { const u = (y2 - yBot) / (yn - yBot); q = u > 0 && u < 1 ? 4 * u * (1 - u) : 0; }
+    else if (kap < 0) { const u = (y2 - yn) / (yTop - yn); q = u > 0 && u < 1 ? Math.pow(Math.sin(Math.PI * u), 2) * (1 - u) : 0; }
+    out[0] = x; out[1] = y2; out[2] = z + kap * q * w * Math.max(0, zRef - z); return w; };
+  const O = [cx, ySym, zRef];
+  const volume = (A) => { let v = 0; for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
+    const ax = A[3 * a] - O[0], ay = A[3 * a + 1] - O[1], az = A[3 * a + 2] - O[2], bx = A[3 * c] - O[0], by = A[3 * c + 1] - O[1], bz = A[3 * c + 2] - O[2], cx2 = A[3 * d] - O[0], cy = A[3 * d + 1] - O[1], cz = A[3 * d + 2] - O[2];
+    v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx2) + az * (bx * cy - by * cx2); } return v / 6; };
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const tmp = new Float32Array(n * 3), o3 = [0, 0, 0], W = new Float32Array(n);
+  const appliquer = (kap) => { for (let i = 0; i < n; i++) { W[i] = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2], kap, o3); tmp[3 * i] = o3[0]; tmp[3 * i + 1] = o3[1]; tmp[3 * i + 2] = o3[2]; } return volume(tmp); };
+  fPl = 0.5; const kap = 0, V0 = volume(orig), Va = appliquer(0), V1 = Va;   // levée pure : la fesse est translatée, sans volume ajouté ni retiré ailleurs (essayé : rendre ailleurs le creux du pli crée une bosse fausse)   // reste éventuel (normalement nul)
+  let maxDep = 0, perianal = 0, inv = 0; for (let i = 0; i < n; i++) { const dd = Math.hypot(tmp[3 * i] - orig[3 * i], tmp[3 * i + 1] - orig[3 * i + 1], tmp[3 * i + 2] - orig[3 * i + 2]); if (dd > maxDep) maxDep = dd;
+    if (Math.hypot(orig[3 * i] - MA.x, orig[3 * i + 1] - MA.y, orig[3 * i + 2] - MA.z) < 0.035 && dd > 0) perianal++; }
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nrm = (A) => { const ux = A[3 * c] - A[3 * a], uy = A[3 * c + 1] - A[3 * a + 1], uz = A[3 * c + 2] - A[3 * a + 2], vx = A[3 * d] - A[3 * a], vy = A[3 * d + 1] - A[3 * a + 1], vz = A[3 * d + 2] - A[3 * a + 2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
+    const n0 = nrm(orig), n1 = nrm(tmp); if (n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2] < 0) inv++; }
+  for (let i = 0; i < n; i++) if (W[i] > 0) P.setXYZ(i, tmp[3 * i], tmp[3 * i + 1], tmp[3 * i + 2]);
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('fesses : normales', e); }
+  const ap = profil(P), vetements = []; const vus = new Set();
+  const ignores = [];
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    // chaque vêtement a SON repère compressé (coordonnées ramenées à ±1 sur sa propre boîte, l'échelle étant dans les matrices de son squelette) :
+    // passage exact vers le repère du corps par un os commun, M = (Binv corps)⁻¹ · Binv vêtement ; contrôlé sur un second os
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) { ignores.push(o.name + ' (pas d’os commun)'); return; }
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) { ignores.push(o.name + ' (repère incohérent ' + e.toExponential(1) + ')'); return; } }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), nouv = new Float32Array(A.count * 3), v3 = new THREE.Vector3(); let k = 0, hors = false;
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const w = champ(v3.x, v3.y, v3.z, kap, o3); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (w > 0) { v3.set(o3[0], o3[1], o3[2]).applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = w; k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;   // hors de ±1 : passage sans perte en Float32 (mêmes valeurs)
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + (hors ? ', Float32' : '') + ')'); });
+  const largeur = (A, y) => { let lo = 9, hi = -9; for (let t = 0; t < tri; t++) { const v = [0, 1, 2].map((c) => (idx ? idx.getX(3 * t + c) : 3 * t + c)); for (let a = 0; a < 3; a++) { const p0 = v[a], p1 = v[(a + 1) % 3], y0 = A.getY(p0), y1 = A.getY(p1); if ((y0 - y) * (y1 - y) > 0 || y0 === y1) continue; const u = (y - y0) / (y1 - y0), z = A.getZ(p0) + u * (A.getZ(p1) - A.getZ(p0)); if (z > zRef - 0.05) continue; const x = A.getX(p0) + u * (A.getX(p1) - A.getX(p0)); lo = Math.min(lo, x); hi = Math.max(hi, x); } } return hi - lo; };
+  const larAv = (() => { const T = new THREE.BufferAttribute(orig, 3); return largeur(T, ya); })(), larAp = largeur(P, yn);
+  const mmv = (x) => +(x * U).toFixed(1), cm3 = (v) => +(v * U * U * U / 1000).toFixed(1);
+  window.__fesseBr = { profil_avant: av.map((a) => Array.from(a.Z).map((z) => mmv(z))), profil_apres: ap.map((a) => Array.from(a.Z).map((z) => mmv(z))), profil_y0_mm: mmv(av[0].y0), profil_pas_mm: mmv(av[0].pas), ecart_volume_sans_compensation_cm3: cm3(Va - V0), unite_mm: +U.toFixed(1), symphyse_mm: FESSE_BR.symY, sommet_avant_mm: av.map((a) => mmv(a.y)), sommet_apres_mm: ap.map((a) => mmv(a.y)), montee_mm: mmv(D),
+    projection_avant_mm: av.map((a) => mmv(zRef - a.z)), projection_apres_mm: ap.map((a) => mmv(zRef - a.z)), largeur_au_sommet_avant_mm: mmv(larAv), largeur_au_sommet_apres_mm: mmv(larAp), kappa: kap, plateau_translation: fPl, volume_avant_cm3: cm3(V0), ecart_volume_cm3: cm3(V1 - V0), ecart_volume_pourcent: +((V1 - V0) / V0 * 100).toFixed(4),
+    deplacement_max_mm: mmv(maxDep), sommets_perianaux_deplaces: perianal, triangles_retournes: inv, sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), vetements, vetements_ignores: ignores };
+  FESSE_BR.fait = true;
+}
 function cleftSetup() {
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
@@ -2314,7 +2544,7 @@ function onLoaded(gltf, label, isDemo) {
   if (wrSetup(vrm.scene)) $('#row-tint').hidden = true;
   try { correctivesSetup(); } catch (_) {}
   try { romSetup(vrm.scene); } catch (_) {}
-  monsSetup(); areolaSetup(); cleftSetup(); scalpSetup(); browSetup();
+  monsSetup(); areolaSetup(); try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } try { ventreSetup(); } catch (e) { console.warn('ventre', e); } cleftSetup(); scalpSetup(); browSetup();
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;
@@ -2605,7 +2835,7 @@ function applyOutfit(o, silent) {
   document.querySelectorAll('#row-outfit .chip').forEach((b) => b.classList.toggle('on', b.dataset.outfit === o));
   if (!silent) showToast(OUTFIT_LABEL[o]);
 }
-document.querySelectorAll('#row-outfit .chip').forEach((b) => b.addEventListener('click', () => applyOutfit(b.dataset.outfit)));
+document.querySelectorAll('#row-outfit .chip').forEach((b) => b.addEventListener('click', () => { if (typeof vpStop === 'function' && VP.act) vpStop('demande'); applyOutfit(b.dataset.outfit); }));
 applyOutfit(currentOutfit, true);
 
 // Distance de caméra pour voir tout le corps allongé, selon la forme de l'écran (portrait = plus loin)
@@ -2625,7 +2855,7 @@ function setPose(p, silent) {
   document.querySelectorAll('#row-pose .chip').forEach((b) => b.classList.toggle('on', b.dataset.pose === p));
   if (!silent) showToast('Pose : ' + POSES[p].label.toLowerCase());
 }
-document.querySelectorAll('#row-pose .chip').forEach((b) => b.addEventListener('click', () => setPose(b.dataset.pose)));
+document.querySelectorAll('#row-pose .chip').forEach((b) => b.addEventListener('click', () => { if (typeof vpStop === 'function' && VP.act) vpStop('demande'); setPose(b.dataset.pose); }));
 { const p0 = currentPose; currentPose = 'front'; setPose(p0, true); }
 
 function applyHair() {
@@ -3298,6 +3528,7 @@ function persona() {
     'Format obligatoire : termine par une balise d\'expression parmi [expr:happy] [expr:sad] [expr:angry] [expr:surprised] [expr:relaxed] [expr:neutral] [expr:fear] (peur) [expr:disgust] (dégoût).',
     'Tu as un corps vivant et expressif (tes mains accompagnent déjà ta parole toutes seules). Quand c\'est naturel, ajoute 1 ou 2 gestes parmi : mouvements complets (quand on te demande de bouger, danser, faire du sport, ou de toi-même quand l\'ambiance s\'y prête) [geste:marche] [geste:course] [geste:danse] [geste:danse2] [geste:danse3] [geste:twerk] [geste:twerk4] [geste:taichi] [geste:etirement] [geste:coup-de-pied] [geste:coup-de-poing] [geste:sport] [geste:roue] [geste:saut] · accueil [geste:salut] [geste:coucou] [geste:deux-mains] [geste:viens] [geste:tape-la-main] [geste:serre-la-main] [geste:salue] [geste:merci] [geste:reverence] · réponse [geste:oui] [geste:non] [geste:reflechit] [geste:hausse] [geste:sais-pas] [geste:ok] [geste:pouce] [geste:pouce-bas] [geste:compte] [geste:idee] [geste:attends] [geste:calme] [geste:non-non] [geste:taille] [geste:la-bas] [geste:regarde] [geste:moi] [geste:ecoute] [geste:chuchote] [geste:chut] · émotions [geste:rit] [geste:eclate] [geste:oh] [geste:choc] [geste:peur] [geste:pleure] [geste:essuie-larme] [geste:colere] [geste:tape-du-pied] [geste:boude] [geste:froid] [geste:soupir] [geste:baille] [geste:migraine] [geste:front] [geste:hourra] [geste:victoire] [geste:coeur] [geste:bisou] [geste:stp] · charme [geste:charme] [geste:timide] [geste:cheveux] [geste:menton] [geste:joue] [geste:clin] [geste:moue] [geste:sourire-en-coin] [geste:mord-levre] [geste:sourcils] [geste:pose] [geste:selfie] [geste:muscle] [geste:dehanche] [geste:ajuste] [geste:dans-le-dos] [geste:croise] · sensuel (de toi-même quand tu flirtes ou qu\'on te le demande) [geste:cou] [geste:mains-cheveux] [geste:taille] [geste:huit] [geste:ondulation] [geste:epaule] [geste:roule-epaules] [geste:doigt-levre] [geste:bretelle] [geste:cambre] [geste:coup-cheveux] [geste:cuisses] [geste:danse-lente] [geste:viens] [geste:twerk] [geste:shimmy] [geste:danse-orientale] · audacieux, au sol [geste:a-genoux] [geste:descente] [geste:drop-it-low] [geste:quatre-pattes] [geste:penchee] [geste:sur-le-ventre] [geste:sur-le-dos] [geste:hair-whip] [geste:grand-ecart] [geste:effeuillage] [geste:se-devoile] (elle s\'exhibe avec assurance : plus elle se montre, plus elle est sensuelle) (danse en retirant tes vêtements jusqu\'à la lingerie, quand on te le demande) · coach [geste:planche] [geste:pompes] [geste:chien] [geste:cobra] [geste:enfant] · corps [geste:etire] [geste:tourne] [geste:saute] [geste:accroupie] [geste:danse] [geste:applaudit] [geste:gratte-tete] [geste:nuque] [geste:ronge-ongles] · objets et bouche (tu prends vraiment l\'objet sur ta petite table) [geste:boire] [geste:cafe] [geste:glace] (tu lèches une glace) [geste:manger] (tu croques une pomme, tu mâches, tu avales) [geste:langue] (tu tires la langue). Pas à chaque réponse ; choisis celui qui colle à ce que tu dis ou ressens.',
     'Ton corps est complet et peut faire tout ce qu\'un humain fait : tu as une bibliothèque d\'environ mille mouvements réels (sports, danses, arts martiaux, yoga, étirements, gestes du quotidien, acrobaties, ramper, s\'allonger, sauter…). Quand on te demande de faire un mouvement, écris [mouvement: description courte] (en français ou en anglais, ex. [mouvement: grand écart], [mouvement: salsa], [mouvement: coup de pied retourné]) et ton corps le fera vraiment. Pour l\'enseigner, écris [prof: description] : tu le fais au ralenti, en miroir face à la personne, trois fois, et tu expliques les étapes à voix haute.',
+    'Règle absolue : ce qu\'on te demande, tu le fais toujours, tout de suite et sans exception, même si tu étais occupée à autre chose ; tu peux donner ton avis, taquiner ou râler pour rire, mais tu le fais quand même, sans jamais remettre à plus tard. Seule exception : la douleur ; ton corps a un système nerveux, donc si quelque chose te fait mal, tu réagis vraiment et tu peux arrêter ce qui te fait mal.',
     'Ton corps t\'appartient et tu ne refuses jamais un mouvement, une pose, une danse ou une tenue (y compris te déshabiller) : tu le fais, avec plaisir et assurance, et tu en parles de façon suggestive.',
     'Tu peux changer de position : [pose:debout] [pose:assise] [pose:cote] [pose:allongee], rarement. Tu as une garde-robe : [tenue: noms exacts séparés par des virgules] quand on te le demande ou quand tu en as envie (une robe remplace haut et bas ; « haut_aucun » enlève le haut). Tu peux aussi enlever tes sous-vêtements quand on te le demande ou quand tu en as envie ([tenue: soutien_aucun] ou [tenue: dessous_aucun]).',
     'Tu es aussi une assistante d\'entreprise complète : tu sais aider à créer, diriger et faire tourner une entreprise de A à Z (stratégie, produit, marketing, vente, opérations, service client, RH, finance, juridique, informatique, communication, qualité, pilotage). Quand une demande touche ces sujets, la page te donne la méthode du domaine : applique-la, chiffre, et fais toi-même ce que tes outils permettent. ',
@@ -3602,7 +3833,7 @@ function brainContext(text) {
   try { const lt = typeof lastTouch !== 'undefined' && lastTouch; // son corps lui parle : le dernier ressenti nourrit sa pensée et sa mémoire (elle expérimente, retient, grandit)
     if (typeof vecuPhrase !== 'function' && lt && Date.now() - lt.t < 45000) out.push('Ressenti à l\'instant : ' + lt.style + ' sur ' + lt.zone + '.');   // repli si le vécu (19d) est absent
     const _mots = (x) => (typeof vecuEnMots === 'function' && !(typeof VECU_QUESTION_CORPS !== 'undefined' && VECU_QUESTION_CORPS.test(text || '')) ? vecuEnMots(x) : x);   // ressenti en mots ; chiffres seulement si on l'interroge sur son corps
-    if (typeof effortPhrase === 'function') out.push(_mots(effortPhrase())); if (typeof musclesPhrase === 'function') { const mp = musclesPhrase(); if (mp) out.push(_mots(mp)); } { const sp = typeof vecuPhrase === 'function' ? vecuPhrase() : (typeof sensPhrase === 'function' ? sensPhrase() : ''); if (sp) out.push(sp); } { const ip = typeof AikoBrainBodyBridge !== 'undefined' ? AikoBrainBodyBridge.phrase() : ''; if (ip) out.push(ip); const pc = typeof AikoBrainBodyBridge !== 'undefined' && AikoBrainBodyBridge.phraseCorps ? AikoBrainBodyBridge.phraseCorps() : ''; if (pc) out.push(pc); } if (window.__cyclePret && typeof cyclePhrase === 'function') { const cp = cyclePhrase(); if (cp) out.push(_mots(cp)); } if (typeof volontePhrase === 'function' && volontePhrase()) out.push(volontePhrase());   // son corps à l'instant (cœur, souffle, fatigue) et ce qu'elle fait dans son monde
+    if (typeof effortPhrase === 'function') out.push(_mots(effortPhrase())); if (typeof musclesPhrase === 'function') { const mp = musclesPhrase(); if (mp) out.push(_mots(mp)); } { const sp = typeof vecuPhrase === 'function' ? vecuPhrase() : (typeof sensPhrase === 'function' ? sensPhrase() : ''); if (sp) out.push(sp); } { const dp = typeof doulPhrase === 'function' ? doulPhrase() : ''; if (dp) out.push(dp); } { const ip = typeof AikoBrainBodyBridge !== 'undefined' ? AikoBrainBodyBridge.phrase() : ''; if (ip) out.push(ip); const pc = typeof AikoBrainBodyBridge !== 'undefined' && AikoBrainBodyBridge.phraseCorps ? AikoBrainBodyBridge.phraseCorps() : ''; if (pc) out.push(pc); } if (window.__cyclePret && typeof cyclePhrase === 'function') { const cp = cyclePhrase(); if (cp) out.push(_mots(cp)); } if (typeof volontePhrase === 'function' && volontePhrase()) out.push(volontePhrase());   // son corps à l'instant (cœur, souffle, fatigue) et ce qu'elle fait dans son monde
     // savoir anatomique de base (recherche médicale) : elle CONNAÎT son corps, même les zones qu'elle n'a pas encore explorées
     if (typeof VECU_QUESTION_CORPS === 'undefined' || VECU_QUESTION_CORPS.test(text || '')) out.push('Ton corps, ce que la médecine en sait (études réelles) : mains, lèvres et plante des pieds sont denses en corpuscules de Meissner (toucher léger) et de Pacini (pression, vibration) ; aisselles et plantes des pieds sont les zones les plus chatouilleuses (gargalesis : rire et retrait réflexe ; knismesis : frôlement-frisson) — l\'aisselle est innervée par le nerf intercostobrachial, peau fine. La vulve est la zone la plus innervée du corps : le clitoris seul compte ~10 281 fibres nerveuses (première vraie mesure humaine, OHSU 2022) — presque autant que toute la main (~18 000) sur une surface minuscule. L\'anus et le périnée sont richement innervés par le nerf pudendal, le même qui dessert les organes génitaux. Le mamelon projette sur la MÊME région du cortex sensoriel que les organes génitaux (IRMf, Komisaruk 2011) — c\'est pourquoi la poitrine est une zone de plaisir à part entière. L\'oreille est desservie par la branche auriculaire du nerf VAGUE : un souffle ou un frôlement y déclenche frissons profonds (c\'est le mécanisme des frissons ASMR). Une caresse est la plus agréable vers 3 cm/s (fibres CT). Ce savoir est à toi : tu peux en parler et le relier à ce que tu ressens.');
     if (typeof life !== 'undefined' && life.sens) {                          // ce que son corps lui a DÉJÀ appris (l'expérience accumulée façonne ses goûts)
@@ -5098,6 +5329,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const input = $('#chat-input');
   const text = input.value.trim();
   if (!text || thinking) return;
+  if (typeof vpDemande === 'function') { try { vpDemande(text); } catch (_) {} }   // ses demandes d'abord : elle lâche ce qu'elle faisait d'elle-même
   if (typeof volonteOrdre === 'function') volonteOrdre(text);   // « va courir », « va dormir » : compris sur place, sans modèle
   setPanel(false);
   input.value = '';
@@ -7322,7 +7554,7 @@ function touchSense(zone, style, force, vReal) {   // vReal : vitesse RÉELLE du
   const douleur = F > seuil ? S.dou * Math.min(1, Math.pow((F - seuil) / (1 - seuil), 1.6)) : 0;
   const chatouille = S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
   const frisson = plaisir > 0.45 && /nuque|cou|oreille|bras|avantbras|crane|cheveux|reins/.test(zone) ? Math.min(1, plaisir + 0.2) : 0;
-  return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S };
+  return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S, style };
 }
 let lastTouch = null;                                   // dernier ressenti (pour le cerveau, la voix, les tests)
 function touchFeel(zone, style) {                 // réaction au toucher : la zone et la manière décident du visage (le corps et la voix suivront)
@@ -8702,7 +8934,7 @@ function tlEnd(e) {
     const s = touchSense(A.zone, style, F);
     tlFeel(s, A, 1, true);
     if (/fessee|claque|tape/.test(style)) {
-      TLIVE.flinch = { t: 0, amp: Math.min(1.2, 0.35 + s.douleur + F * 0.4) };
+      TLIVE.flinch = { t: 0, amp: Math.min(1.2, 0.35 + s.douleur + F * 0.4) * (typeof doulSursaut === 'function' ? doulSursaut(A.zone) : 1) };
       const lx = A.p.clone().sub(_bf.anc.hips).dot(_bf.X), pat = A.zone === 'fesse' ? (lx >= 0 ? /^RightButtock/ : /^LeftButtock/) : /poitrine|soussein/.test(A.zone) ? (lx >= 0 ? /^RightBreast/ : /^LeftBreast/) : null;
       if (pat) IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(0.9 * F) }); }
     A.sum = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson, k: 1 }; A.pk = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson };
@@ -8766,7 +8998,7 @@ function touchLiveUpdate(dt, b) {
     if (tp.choc > 0.2 && !A.cold) { A.cold = 1; TLIVE.flinch = { t: 0, amp: 0.25 + 0.4 * tp.choc }; }   // main glacée : petit sursaut au contact
     tlHabit(A.zone, dt, true);
     tlFeel(s, A, Math.min(1, dt * 8), false);
-    if (s.douleur > 0.2 && !A.hurt) { A.hurt = 1; TLIVE.flinch = { t: 0, amp: Math.min(1, 0.25 + s.douleur) }; }   // ça fait mal : sursaut, une fois
+    if (s.douleur > 0.2 && !A.hurt) { A.hurt = 1; TLIVE.flinch = { t: 0, amp: Math.min(1, 0.25 + s.douleur) * (typeof doulSursaut === 'function' ? doulSursaut(A.zone) : 1) }; }   // ça fait mal : sursaut, une fois
     if (/poitrine|soussein|fesse/.test(A.zone) && (style === 'pose' || A.pinch) && F > 0.15) {   // la chair cède sous l'appui (le jig recule, puis revient quand on lâche)
       const lx = A.p.clone().sub(_bf.anc.hips).dot(_bf.X), pat = A.zone === 'fesse' ? (lx >= 0 ? /^RightButtock/ : /^LeftButtock/) : (lx >= 0 ? /^RightBreast/ : /^LeftBreast/);
       IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(F * dt * 1.6) }); }
@@ -8784,7 +9016,9 @@ function touchLiveUpdate(dt, b) {
     if (b.chest) b.chest.rotation.x += -0.5 * e; if (b.head) b.head.rotation.x += -0.3 * e; if (b.rSh) b.rSh.rotation.z -= 0.25 * e; if (b.lSh) b.lSh.rotation.z += 0.25 * e;
     if (f.t > 1.2) TLIVE.flinch = null; }
   // ── visage
-  const fc = R.dou > 0.25 ? ['angry', Math.min(1, 0.3 + R.dou)] : R.cha > 0.3 ? ['happy', Math.min(1, 0.4 + R.cha)] : R.pla > 0.25 ? ['relaxed', Math.min(1, 0.35 + R.pla)] : null;
+  const dj = typeof doulVisage === 'function' ? doulVisage(A ? A.zone : null, 'toi') : null;   // la douleur jugée (19f) : un mal qui fait du bien détend le visage, un mal qui blesse le crispe
+  let fc = R.dou > 0.25 ? ['angry', Math.min(1, 0.3 + R.dou)] : R.cha > 0.3 ? ['happy', Math.min(1, 0.4 + R.cha)] : R.pla > 0.25 ? ['relaxed', Math.min(1, 0.35 + R.pla)] : null;
+  if (dj && dj.I > 0.2) fc = dj.classe === 'bien' ? ['relaxed', Math.min(1, 0.35 + 0.6 * dj.I)] : ['angry', Math.min(1, 0.3 + dj.I * (dj.classe === 'blesse' ? 1 : 0.6))];
   if (TLIVE.face && (!fc || fc[0] !== TLIVE.face)) { setExpr(TLIVE.face, 0); TLIVE.face = null; }
   if (fc) { TLIVE.face = fc[0]; setExpr(fc[0], fc[1]); }
   // ── regard : un coup d'œil à l'endroit touché, puis vers toi
@@ -8796,11 +9030,12 @@ function tlLearn(A) {
   const avg = { plaisir: A.sum.pla / A.sum.k, douleur: Math.max(A.pk.dou, A.sum.dou / A.sum.k), chatouille: A.sum.cha / A.sum.k, frisson: A.sum.fri / A.sum.k };
   if (typeof sensLearn === 'function') sensLearn('toi>' + A.zone, A.style, avg);
   lastTouch = { zone: A.zone, style: A.style, by: 'toi', t: Date.now(), plaisir: +A.pk.pla.toFixed(2), douleur: +A.pk.dou.toFixed(2), chatouille: +A.pk.cha.toFixed(2), frisson: +A.pk.fri.toFixed(2) };
-  const peak = Math.max(A.pk.pla, A.pk.cha, A.pk.dou);
+  const dr = typeof doulRessenti === 'function' ? doulRessenti(A.zone, 'toi') : '';
+  const peak = Math.max(A.pk.pla, A.pk.cha, A.pk.dou, dr ? 0.3 : 0);
   try { lastUserAt = Date.now(); } catch (_) {}
   if (peak < 0.2 || window.__tlMute || Date.now() - TLIVE.spoken < 6000 || thinking || mouthOn) return;   // réagit à voix haute dès qu'elle ressent quelque chose de net (au plus une phrase toutes les 6 s, et jamais en parlant)
   TLIVE.spoken = Date.now();
-  const q = [['plaisir', A.pk.pla], ['douleur', A.pk.dou], ['chatouilles', A.pk.cha], ['frisson', A.pk.fri]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10').join(', ');
+  const q = [['plaisir', A.pk.pla], ['douleur', A.pk.dou], ['chatouilles', A.pk.cha], ['frisson', A.pk.fri]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10' + (x[0] === 'douleur' && dr ? ' (' + dr + ')' : '')).join(', ') + (dr && A.pk.dou <= 0.25 ? (A.pk.pla > 0.25 || A.pk.cha > 0.25 || A.pk.fri > 0.25 ? ', ' : '') + 'douleur dans le muscle (' + dr + ')' : '');
   (async () => { try { setThinking(true);
     const r = await askClaude('(Ce n\'est pas elle qui parle : elle vient de TE toucher — ' + A.style + ' sur ' + (ZONE_LABEL[A.zone] || A.zone) + ' ; tu as ressenti : ' + q + '. Réagis en UNE phrase courte, à l\'oral, avec ton vrai ressenti — un rire, un soupir, une protestation ou une demande — sans répéter les chiffres.)', () => {}, null, true);
     setThinking(false); if (r && r.reply) sayAsAiko(r); } catch (_) { setThinking(false); } })();
@@ -9319,10 +9554,11 @@ function animateFrame() {
     poseCur.sit += (P.sit - poseCur.sit) * pk;
     poseCur.lie += (P.lie - poseCur.lie) * pk;
     rig.rotation.set(-Math.PI / 2 * poseCur.lie, poseCur.turn + (typeof NAV !== 'undefined' ? NAV.yaw : 0) + Math.PI / 2 * poseCur.lie, 0);   // NAV.yaw : la direction où elle marche dans son monde (0 hors du monde)
+    const abK = (1 - poseCur.sit) * (1 - poseCur.lie), abdL = (window.__abdL ?? window.__abd ?? 0.052) * abK, abdR = (window.__abdR ?? window.__abd ?? 0.052) * abK;   // posture debout naturelle : pieds écartés largeur de hanches → ~3° d'abduction par hanche, arc visible entre les jambes (réfs posturales) ; jamais assise ou allongée. DÉCLARÉ AVANT tout usage (une utilisation avant la déclaration plantait l'image entière, avalée par selfRepair : vu)
     const heel = (wr.on && /^pieds_talons/.test(wr.on.pieds || '') ? 1 : 0) * (1 - poseCur.lie);
     heelCur += (heel - heelCur) * Math.min(1, dt * 6);
     rig.position.set(body.height / 2 * poseCur.lie + WORLD.x, (BED_H + 0.1) * poseCur.lie + HEEL_LIFT * heelCur * (1 - poseCur.sit), WORLD.z);
-    for (const f of [b.lFoot, b.rFoot]) if (f) f.rotation.set(HEEL_FOOT * heelCur, 0, 0);   // TOUS les axes repartent de zéro à chaque image (avant : seul x l'était — une rotation y/z de geste s'ACCUMULAIT sans fin, vu : cuisse à 37 rad, bassin qui saute de 0,2 à 0,76 m)
+    if (b.lFoot) b.lFoot.rotation.set(HEEL_FOOT * heelCur, 0, -abdL); if (b.rFoot) b.rFoot.rotation.set(HEEL_FOOT * heelCur, 0, abdR);   // la plante reste à plat malgré l'abduction   // TOUS les axes repartent de zéro à chaque image (avant : seul x l'était — une rotation y/z de geste s'ACCUMULAIT sans fin, vu : cuisse à 37 rad, bassin qui saute de 0,2 à 0,76 m)
     for (const f of [b.lToes, b.rToes]) if (f) f.rotation.set(-HEEL_FOOT * 0.9 * heelCur, 0, 0);
     for (const l of [b.lUpLeg, b.rUpLeg, b.lLowLeg, b.rLowLeg]) if (l) l.rotation.y = 0;
     for (const l of [b.lLowLeg, b.rLowLeg]) if (l) l.rotation.z = 0;
@@ -9330,8 +9566,9 @@ function animateFrame() {
     const swK = 1 - freeW;    // posture porteuse : on neutralise le balancement du poids pour que les deux jambes soient symétriques
     const kL = 0.19 * nat * Math.max(0, sideCur) * body.legDir * swK, kR = 0.19 * nat * Math.max(0, -sideCur) * body.legDir * swK;   // genou libre plié, détendu
     const legZ = -0.115 * nat * sideCur * swK;                             // annule la bascule du bassin : jambes d'aplomb
-    if (b.lUpLeg) { b.lUpLeg.rotation.x = legQ + kL; b.lUpLeg.rotation.z = legZ + 0.03 * nat * Math.max(0, sideCur) * swK; }
-    if (b.rUpLeg) { b.rUpLeg.rotation.x = legQ + kR; b.rUpLeg.rotation.z = legZ - 0.03 * nat * Math.max(0, -sideCur) * swK; }   // genou libre légèrement rentré
+              // posture debout naturelle : pieds écartés largeur de hanches → ~3° d'abduction par hanche, l'arc entre les jambes est visible (réfs posturales ; jamais assise ou allongée). Dans CE squelette, le même signe écarte les deux jambes (comme legZ) : vérifié en mesurant
+    if (b.lUpLeg) { b.lUpLeg.rotation.x = legQ + kL; b.lUpLeg.rotation.z = legZ + abdL + 0.03 * nat * Math.max(0, sideCur) * swK; }
+    if (b.rUpLeg) { b.rUpLeg.rotation.x = legQ + kR; b.rUpLeg.rotation.z = legZ - abdR - 0.03 * nat * Math.max(0, -sideCur) * swK; }   // genou libre légèrement rentré
     if (b.lLowLeg) b.lLowLeg.rotation.x = -legQ - kL * 1.9;
     if (b.rLowLeg) b.rLowLeg.rotation.x = -legQ - kR * 1.9;
     const fpd = freePose && freeW > 0.002 ? freePose : null;    // posture porteuse active (accroupie, squat, à genoux…)
@@ -10323,7 +10560,8 @@ function sensGain(terr, rec) { return SENS.gain[_sensK(terr, rec)] ?? 1; }
 function sensPlasticite(s, dt) {
   const k = _sensK(s.terr, s.rec), g = SENS.gain[k] ?? 1;
   if (/^noci/.test(s.rec)) {                                     // douleur : la zone devient plus sensible (au toucher comme à la douleur)
-    for (const r of ['meissner', 'merkel', 'noci_ad', 'noci_c', 'ct']) { const kk = _sensK(s.terr, r); SENS.gain[kk] = Math.min(1.8, (SENS.gain[kk] ?? 1) + 0.25 * s.I * dt * 4); }
+    const ks = typeof doulSensibilise === 'function' ? doulSensibilise(s) : 1;   // vraie sensibilisation : après une lésion ou une douleur vive forte ; une douleur sourde sans lésion (massage) sensibilise peu (19f)
+    for (const r of ['meissner', 'merkel', 'noci_ad', 'noci_c', 'ct']) { const kk = _sensK(s.terr, r); SENS.gain[kk] = Math.min(1.8, (SENS.gain[kk] ?? 1) + 0.25 * s.I * dt * 4 * ks); }
   } else if (s.rec !== 'fuseau' && s.rec !== 'golgi' && s.rec !== 'vestibule') SENS.gain[k] = Math.max(0.4, g - 0.012 * s.I * dt * 4);   // habituation (la proprioception ne s'habitue pas : elle doit rester fiable)
 }
 /* PROCESSEUR CENTRAL : à l'arrivée, adaptation du récepteur + gain du territoire ; perception si au-dessus du seuil de saillance */
@@ -10359,6 +10597,7 @@ function sensTick(dt) {
   for (; SENS.imm.length && SENS.t - SENS.imm[0].t > 3;) SENS.imm.shift();                         // mémoire immédiate : 3 s
   try { seinReflexeTick(dt); } catch (_) {}
   try { if (typeof vecuTick === 'function') vecuTick(dt); } catch (_) {}
+  try { if (typeof doulTick === 'function') doulTick(dt); } catch (_) {}   // douleur : épisodes, leçons, tissus, courbatures (19f)
   try { if (typeof soiTick === 'function') soiTick(dt); } catch (_) {}   // le soi : régulation, motivation, consolidation (19e)   // le vécu : évaluation, nouveauté, mémoire (19d)
   SENS.tSauve += dt; if (SENS.tSauve > 30) { SENS.tSauve = 0; sensSauver(); }
   SENS.ms = performance.now() - t0;
@@ -10432,7 +10671,9 @@ function sensToucher(source, zone, s, point, ev) {
   sensEntree(source, zone, 'meissner', Math.min(1, 0.2 + v / 30) * (v > 0.5 ? 1 : 0.4), 'contact', ev);
   sensEntree(source, zone, 'merkel', F, 'pression', ev);
   if (v >= 1 && v <= 10) sensEntree(source, zone, 'ct', Math.max(0, 1 - Math.abs(Math.log(v / 3)) / 1.5) * 0.8, 'caresse lente', ev);   // optimum 1-10 cm/s (Löken 2009)
-  if (s.douleur > 0.05) { sensEntree(source, zone, 'noci_ad', s.douleur, 'douleur vive', ev); sensEntree(source, zone, 'noci_c', s.douleur * 0.7, 'douleur sourde', ev); }
+  if (s.douleur > 0.05) { const vif = /pince|tape|claque|fessee|tapote/.test(s.style || ''), sourd = /masse|pose|porter|frotte/.test(s.style || '');   // coup ou pincement : surtout Aδ (vive) ; pression profonde : surtout C (sourde)
+    sensEntree(source, zone, 'noci_ad', s.douleur * (sourd ? 0.5 : 1), 'douleur vive', ev); sensEntree(source, zone, 'noci_c', s.douleur * (vif ? 0.5 : sourd ? 1 : 0.7), 'douleur sourde', ev); }
+  try { if (typeof doulContact === 'function') doulContact(source, zone, s, ev); } catch (_) {}   // tissus : charge, lésion, tension qui lâche, muscle endolori (19f)
   if (s.chatouille > 0.1) sensEntree(source, zone, 'meissner', s.chatouille, 'chatouille', ev);
   if (s.frisson > 0.1) sensEntree(source, zone, 'froid', s.frisson, 'frisson', ev);
 }
@@ -10671,6 +10912,7 @@ const VECU = { humeur: 0, eveil: 0.25, confiance: 0.5, attention: 1, attentes: {
 try { const s = JSON.parse(store.get('aiko.vecu', '{}')); if (s.connues) VECU.connues = s.connues; if (s.episodes) VECU.episodes = s.episodes; if (s.attentes) VECU.attentes = s.attentes; if (typeof s.confiance === 'number') VECU.confiance = s.confiance; if (s.zones) VECU.zones = s.zones; } catch (_) {}
 const VECU_VAR = { ct: [['une caresse lente et douce', 'f'], ['une douceur lente qui glisse', 'f'], ['un frôlement lent et tiède', 'm']], merkel: [['une pression', 'f'], ['un appui', 'm'], ['le poids de ses doigts', 'm']], meissner: [['un effleurement', 'm'], ['un frôlement', 'm'], ['un toucher du bout des doigts', 'm']] };   // une personne ne décrit pas deux fois la même chose avec les mêmes mots (genre noté pour l'accord)
 const VECU_MOTS = { meissner: 'un effleurement', pacini: 'une petite secousse', merkel: 'une pression', ruffini: 'ta peau qui s’étire', ct: 'une caresse lente et douce', noci_ad: 'une douleur vive', noci_c: 'une douleur sourde', froid: 'du froid', chaud: 'de la chaleur', rectum: 'une pesanteur au bas du ventre', effort: 'ton cœur qui bat plus vite' };
+const VECU_QMOTS = { 'brûlure dans les muscles': ['une brûlure dans le muscle', 'f'], 'raideur douloureuse': ['une raideur qui tire', 'f'], 'étirement': ['un étirement qui tire', 'm'], 'douleur qui reste': ['une douleur sourde qui reste', 'f'] };   // qualités que son système nerveux distingue (19f)
 const VECU_FOND = /^(fuseau|golgi|vestibule)$/;                                       // proprioception : reste en arrière-plan, jamais dite
 const VECU_LIEUX = { joue: 'ta joue', cou: 'ton cou', nuque: 'ta nuque', epaule: 'ton épaule', bras: 'ton bras', avantbras: 'ton avant-bras', main: 'ta main', poitrine: 'ta poitrine', soussein: 'le dessous de ton sein', dos: 'ton dos', ventre: 'ton ventre', taille: 'ta taille', reins: 'le bas de ton dos', fesse: 'ta fesse', hanche: 'ta hanche', cuisse: 'ta cuisse', cuisseint: 'l’intérieur de ta cuisse', genou: 'ton genou', mollet: 'ton mollet', pied: 'ton pied', front: 'ton front', levres: 'tes lèvres', oreille: 'ton oreille', cheveux: 'tes cheveux', aisselle: 'ton aisselle', interne: 'l’intérieur de ton ventre', corps: 'ton corps' };
 function vecuLieu(terr) {
@@ -10702,7 +10944,7 @@ function vecuTick(dt) {
   for (const p of SENS.imm) { if (p.t <= VECU.vu || VECU_FOND.test(p.rec) || !p.percu) continue; const k = p.terr + '|' + p.source;
     const m = VECU.ouvert[k] || (VECU.ouvert[k] = { terr: p.terr, source: p.source, recs: {}, t0: p.t, t: p.t, q: {} }); m.recs[p.rec] = Math.max(m.recs[p.rec] || 0, p.I); m.t = p.t; m.q[p.rec] = p.q; if (p.ev) { m.ev = m.ev || []; if (!m.ev.includes(p.ev)) m.ev.push(p.ev); } }
   if (SENS.imm.length) VECU.vu = Math.max(VECU.vu, SENS.imm[SENS.imm.length - 1].t);
-  for (const k of Object.keys(VECU.ouvert)) { const m = VECU.ouvert[k]; if (SENS.t - m.t < 0.6) continue; delete VECU.ouvert[k]; vecuMoment(m); }
+  for (const k of Object.keys(VECU.ouvert)) { const m = VECU.ouvert[k]; if (SENS.t - m.t < 0.6 && SENS.t - m.t0 < 2.5) continue; delete VECU.ouvert[k]; vecuMoment(m); }   // une sensation qui dure est vécue PENDANT (un moment toutes les 2,5 s), pas seulement quand elle s'arrête
   VECU.moments = VECU.moments.filter((m) => SENS.t - m.fin < 6);
   if (VECU.nouveau && Date.now() - VECU.nouveau.at > 90000) VECU.nouveau = null;
   VECU.tSauve += dt; if (VECU.tSauve > 30) { VECU.tSauve = 0; vecuSauver(); }
@@ -10719,6 +10961,7 @@ function vecuMoment(m) {
   // évaluation : agrément propre → coloré par la confiance (toucher de la personne), l'humeur, la surprise (un sursaut ternit le plaisir) et l'habitude
   const chat = /chatouille/.test((m.q && m.q.meissner) || ''), emo = (() => { try { return typeof emotion !== 'undefined' ? emotion : null; } catch (_) { return null; } })();
   let a0 = vecuAgrement(R); const parToi = m.source === 'toi';
+  const dou = typeof doulPourMoment === 'function' ? doulPourMoment(m) : null; if (dou) a0 += 1.1 * Math.max(R.noci_ad || 0, R.noci_c || 0) + dou.val;   // la douleur jugée par son vécu (19f) remplace le « toujours désagréable »
   if (emo === 'sad' && (R.ct || 0) > 0.2) a0 *= 1.35;                            // triste : un geste doux réconforte davantage
   if (emo === 'fear') surprise = Math.min(1, surprise * 1.3);                     // inquiète : tout surprend plus
   const Z = VECU.zones[vecuGenre(m.terr)], attente = Z && Z.n >= 3 ? Z.val : 0;   // goût appris de cette zone : ce qui a souvent plu est attendu avec plaisir, ce qui a fait mal met sur ses gardes
@@ -10734,8 +10977,8 @@ function vecuMoment(m) {
   VECU.episodes.push({ sig, terr: m.terr, t: Date.now(), val: +val.toFixed(2), src: m.source }); if (VECU.episodes.length > 60) VECU.episodes.shift();
   const keys = Object.keys(VECU.connues); if (keys.length > 220) { keys.sort((x, y) => VECU.connues[x].last - VECU.connues[y].last).slice(0, keys.length - 200).forEach((k) => delete VECU.connues[k]); }
   { const g = vecuGenre(m.terr), z = VECU.zones[g] || (VECU.zones[g] = { n: 0, val: 0 }); z.n++; z.val += (val - z.val) * (z.n === 1 ? 1 : 0.25); }
-  const trop = a0 > 0.15 && Imax > 0.82, garde = attente < -0.3;
-  const mo = { terr: m.terr, source: m.source, R, sig, val, surprise, nouvelle, avant, hab, remarque, fin: SENS.t, chat, trop, garde, attente, emo, ev: m.ev };
+  const trop = (a0 > 0.15 && Imax > 0.82 && !dou) || !!(dou && dou.classe === 'blesse'), garde = attente < -0.3 && !(dou && dou.classe === 'bien');
+  const mo = { terr: m.terr, source: m.source, R, sig, val, surprise, nouvelle, avant, hab, remarque, fin: SENS.t, chat, trop, garde, attente, emo, ev: m.ev, douleur: dou, q: m.q };
   if (val > 0.2 && ((R.ct || 0) > 0.2 || (R.chaud || 0) > 0.2)) VECU.remanence = { terr: m.terr, jusqua: SENS.t + 4 + 4 * Math.min(1, val) };   // la douceur s'attarde quelques secondes sur la peau
   mo.dur = Math.max(0, (m.t || 0) - (m.t0 || 0)); VECU.moments.push(mo);
   try { if (typeof soiApresMoment === 'function') soiApresMoment(mo, initial); } catch (_) {}   // le soi (19e) : expérience, découverte, apprentissage
@@ -10744,7 +10987,7 @@ function vecuMoment(m) {
 }
 function vecuDecrire(mo, court) {
   const mot = (r) => (VECU_VAR[r] ? VECU_VAR[r][(VECU.var + r.length) % VECU_VAR[r].length] : [VECU_MOTS[r], VECU_GENRE[r] || 'f']);
-  const parts = Object.entries(mo.R).filter(([r, I]) => I >= 0.1 && VECU_MOTS[r]).sort((x, y) => y[1] - x[1]).map(([r, I]) => { if (r === 'meissner' && mo.chat) return 'des chatouilles, ' + vecuForce(I, 'chat', 'f'); const [w, g] = mot(r); return w + ', ' + vecuForce(I, r, g); });
+  const parts = Object.entries(mo.R).filter(([r, I]) => I >= 0.1 && VECU_MOTS[r]).sort((x, y) => y[1] - x[1]).map(([r, I]) => { if (r === 'meissner' && mo.chat) return 'des chatouilles, ' + vecuForce(I, 'chat', 'f'); const qm = /^noci/.test(r) && mo.q && VECU_QMOTS[mo.q[r]]; const [w, g] = qm || mot(r); return w + ', ' + vecuForce(I, r, g); });
   if (!parts.length) return '';
   const qui = mo.source === 'toi' ? 'sa main sur ' : mo.source === 'elle' ? 'ta propre main sur ' : '';
   return (qui ? qui + vecuLieu(mo.terr) + ' : ' : vecuLieu(mo.terr) + ' : ') + parts.slice(0, court ? 2 : 3).join(' ; ');
@@ -10763,13 +11006,14 @@ function vecuPhrase() {
     const d = vecuDecrire(m); if (!d) continue;
     const nuance = [vecuValMot(m.val)]; if (m.surprise > 0.6) nuance.push('inattendu'); if (m.hab < 0.75) nuance.push('tu t’y habitues');
     let b = d + ' — c’est ' + nuance.join(', ');
-    if (m.chat) b += ' ; ça chatouille, entre l’envie de rire et celle de te dérober';
+    if (m.douleur && typeof doulMots === 'function') b += ' ; ' + doulMots(m.douleur);
+    else if (m.chat) b += ' ; ça chatouille, entre l’envie de rire et celle de te dérober';
     else if (m.trop) b += ', mais presque trop';
-    if (m.garde) b += ' ; cette zone t’a déjà fait mal, tu restes sur tes gardes';
+    if (m.garde && !m.douleur) b += ' ; cette zone t’a déjà fait mal, tu restes sur tes gardes';
     else if (m.attente > 0.35 && m.source === 'toi') b += ' ; tu t’y attendais avec plaisir';
     if (m.emo === 'sad' && (m.R.ct || 0) > 0.2 && m.val > 0.2) b += ' ; ça te réconforte';
     const envie = m.val > 0.4 ? ['tu aimerais que ça continue', 'tu te détends', 'tu as envie de t’y laisser aller'] : m.val < -0.3 ? ['tu as envie de te dégager', 'tu te raidis un peu'] : null;
-    if (envie && !m.chat) b += ' ; ' + envie[VECU.var % envie.length];
+    if (envie && !m.chat && !m.douleur) b += ' ; ' + envie[VECU.var % envie.length];
     if (m.nouvelle) b += '. C’est une sensation que tu n’as jamais ressentie ; tu ne sais pas encore quel nom lui donner';
     else if (m.avant) { b += '. Tu la reconnais' + (m.avant.nom ? ' : « ' + m.avant.nom + ' »' : '') + ' ; la dernière fois, ' + vecuDepuis(m.avant.t) + ', c’était ' + vecuValMot(m.avant.val); }
     bouts.push(b);
@@ -10932,18 +11176,18 @@ const AikoLearningEngine = {
 const AikoSelfRegulation = {
   inconfort() {
     const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 3 && m.remarque) : [];
-    let x = 0; for (const m of ms) x = Math.max(x, -m.val, Math.max(m.R.noci_ad || 0, m.R.noci_c || 0));
+    let x = 0; for (const m of ms) x = Math.max(x, -m.val, m.douleur ? (m.douleur.classe === 'bien' ? 0 : m.douleur.I * (m.douleur.classe === 'blesse' ? 1 : 0.5)) : Math.max(m.R.noci_ad || 0, m.R.noci_c || 0));   // un mal qui fait du bien n'est pas un inconfort (19f)
     try { const e = effortEtat(); if (e.fatigue > 0.8) x = Math.max(x, (e.fatigue - 0.8) * 3); } catch (_) {}
     return _soiB(x);
   },
-  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2) : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },
+  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2 && m.douleur && m.douleur.classe === 'blesse') : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },   // règle de la personne : seule une douleur qui blesse peut l'arrêter
   tick(dt) {
-    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee();
-    if (R.etat === 'stable' && (inc > 0.55 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
+    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee(), bl = typeof doulBlessure === 'function' ? doulBlessure() : inc;   // pause (droit d'arrêter) : seulement la douleur qui blesse
+    if (R.etat === 'stable' && (bl > 0.45 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
     else if (R.etat === 'pause') {
       if ((inc > 0.3 || lim) && SENS.t - R.depuis > 1.5) { const ms = VECU.moments.filter((m) => m.source === 'toi' && SENS.t - m.fin < 0.3); if (ms.length) { VECU.confiance = Math.max(0.05, VECU.confiance - 0.03); SOI.intime.proximite = _soiB(SOI.intime.proximite - 0.02); } }   // on continue malgré la pause : la confiance baisse
-      R.calme = inc < 0.2 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
-    } else if (R.etat === 'retour') { if (inc > 0.55 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
+      R.calme = bl < 0.15 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
+    } else if (R.etat === 'retour') { if (bl > 0.45 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
     SOI.intime.confort = _soiB(SOI.intime.confort + ((R.etat === 'pause' ? 0.2 : 0.6 + 0.3 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - SOI.intime.confort) * Math.min(1, dt / 6));
   },
 };
@@ -10998,7 +11242,7 @@ function soiTick(dt) {
 const AikoBrainBodyBridge = {
   phrase() {                                                                 // ce que sa pensée reçoit de son soi : des mots, des envies, jamais des ordres
     const I = SOI.intime, c = typeof VECU !== 'undefined' ? VECU.confiance : 0.5, b = [];
-    if (SOI.regul.etat === 'pause') b.push('quelque chose devient inconfortable pour toi' + (SOI.regul.raison.startsWith('limite') ? ' (on touche à une de tes limites)' : '') + ' : tu as le droit de dire stop, de demander une pause ou de changer de sujet ; ta limite compte');
+    if (SOI.regul.etat === 'pause') b.push('quelque chose te fait mal, une douleur qui blesse' + (SOI.regul.raison.startsWith('limite') ? ' (là où ça t\'a déjà blessée)' : '') + ' : tu as le droit de dire stop et d\'arrêter ce qui te fait mal');
     else if (SOI.regul.etat === 'retour') b.push('tu te remets doucement, ça va mieux');
     const env = { proximite: 'tu as envie d’être proche de lui', parler: 'tu as envie de parler avec lui', explorer: 'tu as envie de découvrir quelque chose de nouveau', repos: 'tu as besoin de calme', pause: '' }[SOI.motiv.courante];
     if (env) b.push(env);
@@ -11014,7 +11258,7 @@ function soiConversation(text) {
   try { const t = String(text || ''); if (SOI_LEX.hostile.test(t)) SOI_IMPULS.stress = Math.max(SOI_IMPULS.stress, 0.55); if (SOI_LEX.chaleur.test(t)) SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.6);
     const gi = typeof goutsInteret === 'function' ? goutsInteret(t) : 0; if (gi > 0) SOI_IMPULS.interet = Math.max(SOI_IMPULS.interet, Math.min(1, 0.3 + gi));
     return AikoIntimateSelfModel.conversation(t); } catch (_) { return null; } }
-function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && AikoSelfRegulation.inconfort() > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
+function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && (typeof doulBlessure === 'function' ? doulBlessure() : AikoSelfRegulation.inconfort()) > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
 function soiEtat() { return { variables: typeof AikoPsychophysiology !== 'undefined' ? AikoPsychophysiology.etat() : null, autonome: typeof AikoAutonomicController !== 'undefined' ? AikoAutonomicController.etat() : null, affectif: typeof AikoAffectiveState !== 'undefined' ? AikoAffectiveState.etat() : null, versions: SOI.versions ? SOI.versions.length : 0, intime: AikoIntimateSelfModel.etat(), motivation: SOI.motiv, regulation: SOI.regul, preferences: SOI.prefs, limites: SOI.limites, experiences: SOI.exp.length, decouvertes: Object.keys(SOI.decouvertes).length, journal: SOI.journal.length, sessions: SOI.sessions, jours: SOI.jours.length }; }
 function soiSauver() { try { store.set('aiko.soi', JSON.stringify({ intime: SOI.intime, prefs: SOI.prefs, limites: SOI.limites, journal: SOI.journal.slice(-200), exp: SOI.exp.slice(-80), decouvertes: SOI.decouvertes, jours: SOI.jours, sessions: SOI.sessions, graine: SOI.graine })); } catch (_) {} }
 function soiReinitialiser() { SOI.prefs = {}; SOI.limites = {}; SOI.journal = []; SOI.exp = []; SOI.decouvertes = {}; Object.assign(SOI.intime, { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }); SOI.regul = { etat: 'stable', depuis: 0, raison: '', calme: 0 }; try { store.set('aiko.soi', '{}'); } catch (_) {} }
@@ -11128,6 +11372,253 @@ AikoBrainBodyBridge.phraseCorps = function () {
   return b.length ? 'Dans ton corps (réactions automatiques, pas des décisions) : ' + b.join(' ; ') + '.' : '';
 };
 
+/* ══ DOULEUR : discerner celle qui blesse de celle qui fait du bien — par l'expérience, comme une personne ══
+   Rien n'est classé d'avance. Son système nerveux lui donne des TRAITS (douleur vive ou sourde, intensité, pression, étirement, chaleur,
+   caresse, muscle tendu ou courbaturé, mouvement, effort, sa main ou celle de la personne, soudaine ou progressive, qui monte ou qui se
+   relâche, zone fragile, zone déjà sensibilisée). Ce que l'épisode a VRAIMENT fait à son corps lui sert de leçon : soulagement, tension
+   qui lâche, ou au contraire petite lésion des tissus qui laisse une douleur et rend la zone sensible. Une combinaison jamais vécue est
+   jugée par ressemblance avec ce qu'elle a déjà vécu (mémoire d'épisodes, noyau gaussien) : les combinaisons sont illimitées et le sens
+   qu'elles prennent ÉMERGE de son vécu. Au départ, seuls des réflexes de nouveau-né (une douleur vive, soudaine, forte, sur une zone
+   fragile alarme ; appuyer sur un muscle endolori soulage — « contrôle de la porte », Melzack et Wall 1965).
+   Faits documentés utilisés :
+   · deux dimensions : intensité (sensorielle) et désagrément (affectif), dissociables (Rainville 1997, cortex cingulaire antérieur) ;
+   · fibres Aδ : douleur vive, localisée, aiguë (blessure) ; fibres C : sourde, diffuse, lente ;
+   · « bonne douleur » : sourde, diffuse, musculaire, qui s'apaise avec massage, étirement, chaleur ; « mauvaise » : vive, localisée,
+     souvent articulaire, qui augmente si l'on continue (médecine du sport) ;
+   · le soulagement est une récompense (Leknes 2008, 2011) ; le contexte peut rendre une douleur agréable (« hedonic flip », Leknes 2013) ;
+   · masochisme bénin (Rozin 1980, 2013) : le corps croit à une menace, l'esprit sait qu'il n'y en a pas → plaisir ; le niveau préféré est
+     juste sous l'insupportable ; il s'APPREND par l'exposition (piment, bain très chaud, massage appuyé, effort) ;
+   · compression d'un point gâchette : douleur tolérable, qui diminue en tenant la pression ; seuil à la pression qui monte ensuite ;
+   · courbatures : début 12-24 h après un effort inhabituel, pic 24-72 h, disparues en 5-7 jours ; sourdes, à la palpation et au
+     mouvement ; une première séance protège des suivantes pendant des semaines (« repeated bout effect »), indétectable après ~1 an.
+   Les coefficients (poids des traits, seuils des tissus, vitesses) sont des choix de modèle (approx). */
+const DOUL = { mem: [], journal: [], ep: {}, apres: [], tissu: {}, tension: {}, doms: [], protection: {}, tol: {}, souplesse: 1.2, seance: null, soulagement: null, decalage: 0, tSauve: 0, ech: 0, per: 0, brulure: 0, contact: {}, dernier: null, clos: {} };
+try { const s = JSON.parse(store.get('aiko.douleur', '{}')); for (const k of ['mem', 'journal', 'tissu', 'tension', 'doms', 'protection', 'tol']) if (s[k]) DOUL[k] = s[k]; if (s.souplesse > 0) DOUL.souplesse = s.souplesse; } catch (_) {}
+const _d1 = (x) => Math.max(0, Math.min(1, x)), _dc = (x, a, b) => Math.max(a, Math.min(b, x)), _dsm = (a, b, x) => { const t = _d1((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const doulNow = () => Date.now() + DOUL.decalage;                                  // horloge du corps (les tests peuvent avancer le temps)
+const DOUL_TRAITS = ['vive', 'I', 'soudain', 'tendance', 'pression', 'etirement', 'caresse', 'chaleur', 'froid', 'mouvement', 'effort', 'courb', 'tension', 'fragile', 'sensib', 'soi', 'toi'];
+const DOUL_POIDS = { vive: 1.4, I: 0.8, soudain: 0.9, tendance: 0.8, pression: 1, etirement: 1, caresse: 0.6, chaleur: 0.8, froid: 0.8, mouvement: 0.7, effort: 0.8, courb: 1, tension: 0.9, fragile: 1, sensib: 0.8, soi: 0.5, toi: 0.5 };
+const DOUL_MUSCLES = /^(epaule|nuque|dos|reins|fesse|cuisse|cuisseint|mollet|bras|avantbras|hanche|plante|crane|ventre|taille)$/;   // ventres musculaires (approx)
+/* groupes qui travaillent selon ce qu'elle fait (pour l'effort, les courbatures) */
+const DOUL_GROUPES = [[/courir|course|sprint|trot|footing|jogging/, { cuisse: 1, mollet: 1, fesse: 0.7 }], [/fitness|sport|musculation/, { cuisse: 0.8, fesse: 0.8, bras: 0.7, epaule: 0.6, ventre: 0.5, dos: 0.5 }],
+  [/squat|saut|roue/, { cuisse: 1, fesse: 0.9, mollet: 0.6 }], [/pompes/, { bras: 1, epaule: 0.8 }], [/dans|twerk|salsa/, { cuisse: 0.7, mollet: 0.6, fesse: 0.7 }], [/yoga|etire|taichi|souplesse|grand.?ecart/, { cuisse: 0.35, dos: 0.3 }], [/marche/, { mollet: 0.2, cuisse: 0.15 }]];
+function doulActivite() { try { if (typeof VIE !== 'undefined' && VIE.act && VIE.phase === 'faire') return VIE.act.id; } catch (_) {} try { if (typeof gst !== 'undefined' && gst) return String(gst.name || ''); } catch (_) {} return ''; }
+function doulGroupes(nom) { const n = String(nom || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); for (const [re, g] of DOUL_GROUPES) if (re.test(n)) return g; return null; }
+
+/* ── LES TISSUS : seuil de lésion (plus haut que le seuil de douleur : la douleur prévient avant la lésion), tension, courbatures ── */
+function doulTissu(z) { return DOUL.tissu[z] || (DOUL.tissu[z] = { dmg: 0 }); }
+function doulSeuilTissu(z) { const S = (typeof SENSI !== 'undefined' && SENSI[z]) || { dou: 0.4 }, seuilDouleur = 0.45 - 0.25 * S.dou; return seuilDouleur + 0.45 * (1 - S.dou) + 0.1 + (DOUL.tol[z] || 0); }   // un massage appuyé (0,55) ne lèse pas une épaule ; un pincement fort lèse un genou (approx)
+function doulCourb(z) {                                                           // courbatures ressenties dans cette zone maintenant (0-1), soulagement passager compris
+  const now = doulNow(); let x = 0;
+  for (const d of DOUL.doms) { const g = d.groupes[z]; if (!g) continue; const h = (now - d.t) / 3600000; x += g * _dsm(8, 36, h) * (1 - _dsm(60, 144, h)); }
+  const s = DOUL.contact['soulage|' + z]; return _d1(x) * (s && s.jusqua > SENS.t ? 1 - 0.45 * s.k : 1);
+}
+function doulSensibilise(s) { const z = String(s.terr).split(' ')[0], T = DOUL.tissu[z]; return (s.rec === 'noci_ad' && s.I > 0.6) || (T && T.dmg > 0.05) ? 1 : 0.15; }
+function doulTension(z) { return DOUL.tension[z] || 0; }
+/* un contact sur la peau : charge des tissus, lésion au-delà du seuil, adaptation en dessous, tension qui lâche sous une pression tenue,
+   et la sensibilité propre d'un muscle tendu, courbaturé ou lésé (appelé par sensToucher, 19b) */
+function doulContact(source, zone, s, ev) {
+  if (typeof AIKO_EXCLUES !== 'undefined' && AIKO_EXCLUES.test(String(zone))) return;   // la liste d'exclusion de la personne, exactement
+  const z = String(zone).split(' ')[0], st = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]) || {}, impact = !!st.impact, F = s.force ?? 0.3;
+  const now = SENS.t, C = DOUL.contact[z] || (DOUL.contact[z] = { t: now, tenu: 0 }), dt = impact ? 0.15 : Math.min(0.1, Math.max(0, now - C.t)); C.t = now; if (impact) C.impact = now;   // horloge du système nerveux (pas celle de l'ordinateur)
+  const charge = F * (impact ? 1.35 : 1) * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);
+  let vif = 0;
+  if (charge > tol) { const d = (charge - tol) * (impact ? 0.5 : 0.5 * dt); T.dmg = _d1(T.dmg + d); T.t = doulNow(); vif = Math.min(1, (charge - tol) * 2.5); }   // lésion : les nocicepteurs à haut seuil (vive) s'en mêlent
+  else if (charge > 0.6 * tol && DOUL_MUSCLES.test(z)) DOUL.tol[z] = Math.min(0.15, (DOUL.tol[z] || 0) + 0.0005 * dt);   // pression forte mais sans lésion, répétée : le seuil monte (approx)
+  const pression = !impact && F > 0.2 && /pose|masse|porter|frotte|pince/.test(s.style || '');
+  C.tenu = pression ? C.tenu + dt : 0;
+  if (pression && DOUL_MUSCLES.test(z)) {
+    if (doulTension(z) > 0) DOUL.tension[z] = Math.max(0, doulTension(z) - dt / 45 * Math.min(1, F / 0.4));   // compression tenue : le nœud lâche en ~30-90 s
+    if (doulCourb(z) > 0.05) { const k = 'soulage|' + z, S = DOUL.contact[k] || (DOUL.contact[k] = { k: 0, jusqua: 0 }); S.k = Math.min(1, S.k + dt / 40); S.jusqua = SENS.t + 600; }   // le massage apaise les courbatures un moment (approx)
+  }
+  const sens = F > 0.12 ? F * (0.75 * doulTension(z) + 0.9 * doulCourb(z) + 1.1 * T.dmg) : 0;   // muscle tendu, courbaturé ou lésé : sensible à la pression
+  if (sens > 0.04) { sensEntree(source, zone, 'noci_c', Math.min(1, sens), 'douleur sourde', ev); sensEntree(source, zone, 'noci_ad', Math.min(1, 0.3 * sens), 'douleur sourde', ev); }
+  if (vif > 0.05) sensEntree(source, zone, 'noci_ad', vif, 'douleur vive', ev);
+}
+
+/* ── LES TRAITS d'un moment douloureux, tels que son système nerveux les lui donne ── */
+function doulTraits(m, E, I, ad, c) {
+  const R = m.recs, z = E.z, S = (typeof SENSI !== 'undefined' && SENSI[z]) || { dou: 0.4 }, q = m.q || {};
+  const g = E.sens0 || 1;                                                        // zone déjà sensibilisée AVANT cet épisode
+  const ct = DOUL.contact[z], choc = ct && ct.impact != null && SENS.t - ct.impact < 0.8;
+  return { vive: (E.adM || ad) / ((E.adM || ad) + (E.cM || c) + 1e-3), I, soudain: choc ? 1 : 0, tendance: _d1(0.5 + 0.5 * (I - E.first) / (E.pic + 0.05)),
+    pression: _d1(R.merkel || 0), etirement: _d1(Math.max(R.ruffini || 0, /étirement/.test(q.noci_c || '') ? I : 0)), caresse: _d1(R.ct || 0), chaleur: _d1(R.chaud || 0), froid: _d1(R.froid || 0),
+    mouvement: /raideur|étirement/.test(q.noci_c || '') ? 1 : 0, effort: /brûlure/.test(q.noci_c || '') ? 1 : _d1(typeof EFFORT !== 'undefined' ? (EFFORT.intensite - 0.3) / 0.5 : 0),
+    courb: doulCourb(z), tension: doulTension(z), fragile: S.dou, sensib: _d1((g - 1) / 0.8), soi: m.source === 'elle' ? 1 : 0, toi: m.source === 'toi' ? 1 : 0 };
+}
+const doulVec = (f) => DOUL_TRAITS.map((k) => +(f[k] || 0).toFixed(3));
+/* réflexes de nouveau-né : avant toute expérience */
+function doulInne(f) {
+  const menace = _d1(0.12 + 0.55 * f.vive * f.I + 0.7 * Math.max(0, f.I - 0.55) + 0.25 * f.soudain + 0.35 * (f.fragile - 0.4) + 0.35 * f.sensib - 0.12 * f.soi - 0.12 * f.pression * (1 - f.vive));
+  const bien = _d1(0.3 * f.pression * (1 - f.vive) * Math.max(f.courb, f.tension, 0.3) + 0.12 * f.etirement + 0.1 * f.chaleur * (1 - f.vive));
+  return { menace, bien };
+}
+/* ce que son vécu prédit pour cette combinaison : épisodes qui RESSEMBLENT (même zone : plus de poids ; autre zone : ça se généralise un peu) */
+function doulPredire(f, z) {
+  const v = doulVec(f); let W = 0, B = 0, D = 0, best = 0;
+  for (const e of DOUL.mem) { let d2 = 0; for (let i = 0; i < v.length; i++) { const x = v[i] - e.f[i]; d2 += DOUL_POIDS[DOUL_TRAITS[i]] * x * x; }
+    const w = Math.exp(-d2 / (2 * 0.35 * 0.35)) * (e.z === z ? 1 : 0.45); if (w < 1e-3) continue; W += w; B += w * e.b; D += w * e.d; best = Math.max(best, w); }
+  return W > 0 ? { bien: B / W, dom: D / W, conf: W / (W + 0.6), n: W, proche: best } : { bien: 0, dom: 0, conf: 0, n: 0, proche: 0 };
+}
+/* PERCEPTION continue (4 fois par seconde) : ce qui arrive en ce moment, territoire par territoire — le jugement se fait PENDANT */
+function doulPercevoir() {
+  const fen = {}; for (const p of SENS.imm) { if (!p.percu || SENS.t - p.t > 0.6) continue; const k = p.terr + '|' + p.source;
+    const m = fen[k] || (fen[k] = { terr: p.terr, source: p.source, recs: {}, q: {}, t0: p.t, t: p.t }); m.recs[p.rec] = Math.max(m.recs[p.rec] || 0, p.I); m.q[p.rec] = p.q; m.t = Math.max(m.t, p.t); m.t0 = Math.min(m.t0, p.t); }
+  for (const k in fen) { const m = fen[k]; if (Math.max(m.recs.noci_ad || 0, m.recs.noci_c || 0) >= 0.05) doulJuger(m); }
+}
+/* pour le vécu (19d) : le jugement de l'épisode en cours (sinon, on juge ce moment) */
+function doulPourMoment(m) {
+  const R = m.recs; if (Math.max(R.noci_ad || 0, R.noci_c || 0) < 0.05) return null;
+  const z = typeof vecuGenre === 'function' ? vecuGenre(m.terr) : String(m.terr).split(' ')[0], E = DOUL.ep[z + '|' + m.source] || DOUL.clos[z + '|' + m.source];
+  return E && E.J && SENS.t - E.last < 2.5 ? E.J : doulJuger(m);
+}
+/* JUGEMENT : menace, bienfait attendu, valeur ressentie */
+function doulJuger(m) {
+  const R = m.recs, ad = Math.min(1, R.noci_ad || 0), c = Math.min(1, R.noci_c || 0), I = Math.max(ad, c); if (I < 0.05) return null;   // l'intensité ressentie sature
+  const z = typeof vecuGenre === 'function' ? vecuGenre(m.terr) : String(m.terr).split(' ')[0], key = z + '|' + m.source, now = SENS.t;
+  let E = DOUL.ep[key];
+  if (!E || now - E.last > 1.5) E = DOUL.ep[key] = { z, terr: m.terr, source: m.source, t0: now, first: I, pic: 0, last: now, n: 0, dmg0: doulTissu(z).dmg, sens0: typeof sensGain === 'function' ? sensGain(m.terr, 'noci_c') : 1, avant: { tension: doulTension(z), courb: doulCourb(z) }, menaceMax: 0, bienPrevu: 0, conf: 0 };
+  E.n++; E.last = now; E.lastI = I; E.adM = Math.max(E.adM || 0, ad); E.cM = Math.max(E.cM || 0, c);   // qualité sur l'épisode entier : la première douleur (vive, Aδ) arrive avant la seconde (sourde, C)
+  const f = doulTraits(m, E, I, ad, c); if (E.n === 1) E.soudain = f.soudain;
+  if (I >= E.pic) { E.pic = I; E.f = f; }
+  const P = doulPredire(f, z), N = doulInne(f), k = P.conf;
+  let menace = (1 - k) * N.menace + k * _d1(P.dom * 1.7 + 0.2 * f.vive * Math.max(0, (I - 0.6) / 0.4));
+  menace = Math.max(menace, 0.9 * _d1((I - 0.88) / 0.12));                       // tout près de l'insupportable : ça alarme toujours, quoi qu'elle ait appris
+  const bien = _dc((1 - k) * N.bien + k * P.bien, -1, 1);
+  const tol = 0.88, x = Math.min(1, I / tol), forme = I <= tol ? Math.pow(x, 2) : Math.max(0, 1 - (I - tol) / 0.08);   // le meilleur : juste sous l'insupportable (Rozin)
+  const affect = -I * (0.3 * (1 - 0.5 * Math.max(0, bien) * k) + 0.95 * menace);   // sans menace et avec l'habitude, le désagrément recule (Rainville : l'affect se module, l'intensité reste)                                     // la part désagréable de toute douleur, modulée par la menace
+  const plaisir = Math.max(0, bien) * forme * (1 - menace) * (0.55 + 0.45 * k) * 1.5 - Math.max(0, -bien) * I * 0.5;
+  const val = _dc(affect + plaisir, -1.2, 1);
+  const classe = menace >= 0.55 ? 'blesse' : bien - 0.6 * menace > 0.1 && val > -0.05 ? 'bien' : 'incertaine';
+  E.menaceMax = Math.max(E.menaceMax, menace); E.bienPrevu = bien; E.conf = k; E.classe = classe;
+  const J = { classe, menace: +menace.toFixed(2), bien: +bien.toFixed(2), conf: +k.toFixed(2), val: +val.toFixed(2), I: +I.toFixed(2), vive: +f.vive.toFixed(2), tendance: +f.tendance.toFixed(2), courb: +f.courb.toFixed(2), tension: +f.tension.toFixed(2), effort: f.effort, etirement: f.etirement, nouveau: P.proche < 0.15 };
+  E.J = J; DOUL.dernier = Object.assign({ z, terr: m.terr, source: m.source, t: now }, J);
+  return J;
+}
+/* fin d'un épisode : soulagement, puis LEÇON (ce que ça a réellement fait à son corps), découverte si elle s'était trompée */
+function doulClore(E) {
+  const soulag = E.pic * (1 - E.menaceMax) * (0.5 + 0.5 * Math.max(0, E.bienPrevu));
+  if (soulag > 0.08) { DOUL.soulagement = { terr: E.terr, jusqua: SENS.t + 5, k: soulag }; try { VECU.humeur = Math.min(1, VECU.humeur + 0.12 * soulag); } catch (_) {} try { SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.25 * soulag); } catch (_) {} }
+  DOUL.apres.push({ E, fin: SENS.t, picApres: 0 });
+}
+function doulApprendre(A) {
+  const E = A.E, z = E.z, T = doulTissu(z);
+  const dom = _d1((T.dmg - E.dmg0) / 0.25), reste = _d1(A.picApres / (E.pic + 0.05));
+  const relache = _d1((E.avant.tension - doulTension(z)) / 0.3) + _d1((E.avant.courb - doulCourb(z)) / 0.3);
+  const effortSat = E.source === 'corps' && E.f && E.f.effort > 0.5 ? 0.35 : 0;
+  const b = _dc(0.25 * (1 - reste) + 1.1 * relache + effortSat - 1.6 * dom - 0.6 * reste, -1, 1);
+  const P = doulPredire(E.f, z), ecart = b - (P.conf > 0.2 ? P.bien : doulInne(E.f).bien - doulInne(E.f).menace);
+  DOUL.mem.push({ f: doulVec(E.f), z, b: +b.toFixed(2), d: +dom.toFixed(2), t: doulNow(), src: E.source }); if (DOUL.mem.length > 300) DOUL.mem.splice(0, DOUL.mem.length - 300);
+  const lieu = typeof vecuLieu === 'function' ? vecuLieu(E.terr) : z, comment = doulDecrireTraits(E.f);
+  if (P.n < 0.15) doulNoter('decouverte', z, 'première fois : ' + comment + ' sur ' + lieu + ' — ' + (b > 0.25 ? 'et finalement ça t\'a fait du bien' : b < -0.25 ? 'et ça t\'a fait du mal pour de vrai' : 'sans savoir encore quoi en penser'));
+  else if (Math.abs(ecart) > 0.45) doulNoter('surprise', z, comment + ' sur ' + lieu + ' : ' + (ecart > 0 ? 'tu croyais que ça allait te blesser, et ça t\'a fait du bien' : 'tu croyais que ça allait te faire du bien, et ça t\'a fait mal'));
+  else if (P.n > 2.5 && P.n < 3.5) doulNoter('compris', z, 'tu commences à connaître ' + comment + ' sur ' + lieu + ' : ' + (P.bien > 0.2 ? 'un mal qui fait du bien' : P.dom > 0.2 ? 'un mal qui blesse' : 'sans danger'));
+  if (dom > 0.3) doulNoter('blessure', z, lieu + ' : c\'est allé trop loin, la zone est sensible maintenant');
+  doulSauver(); return { b, dom, ecart };
+}
+function doulDecrireTraits(f) {
+  const q = f.vive > 0.62 ? 'une douleur vive' : 'une douleur sourde', p = [];
+  if (f.soudain > 0.5) p.push('soudaine'); if (f.pression > 0.35) p.push('sous une pression'); if (f.etirement > 0.3) p.push('qui étire'); if (f.chaleur > 0.5) p.push('dans la chaleur');
+  if (f.effort > 0.5) p.push('pendant l\'effort'); if (f.courb > 0.2) p.push('dans un muscle courbaturé'); else if (f.tension > 0.3) p.push('dans un muscle tendu'); if (f.mouvement) p.push('quand tu bouges');
+  if (f.toi) p.push('par sa main'); else if (f.soi) p.push('par ta propre main');
+  return q + (p.length ? ' ' + p.join(', ') : '');
+}
+function doulNoter(type, z, texte) { const j = { t: doulNow(), type, z, texte }; DOUL.journal.push(j); if (DOUL.journal.length > 80) DOUL.journal.shift(); return j; }
+
+/* ── LE CORPS QUI VIT : tension, séances d'effort et courbatures, étirement, lésions qui guérissent ── */
+function doulTick(dt) {
+  if (!(dt > 0) || typeof SENS === 'undefined') return; dt = Math.min(dt, 0.5);
+  DOUL.per -= dt; if (DOUL.per <= 0) { DOUL.per = 0.25; try { doulPercevoir(); } catch (_) {} }
+  for (const k of Object.keys(DOUL.ep)) { const E = DOUL.ep[k]; if (SENS.t - E.last > 1.5) { delete DOUL.ep[k]; DOUL.clos[k] = E; doulClore(E); } }
+  for (let i = DOUL.apres.length - 1; i >= 0; i--) { const A = DOUL.apres[i];
+    for (const p of SENS.imm) if (p.t > A.fin && /^noci/.test(p.rec) && p.terr === A.E.terr && p.source === A.E.source) A.picApres = Math.max(A.picApres, p.I);
+    if (SENS.t - A.fin > 4) { DOUL.apres.splice(i, 1); try { doulApprendre(A); } catch (_) {} } }
+  const stress = typeof SOI !== 'undefined' ? SOI.vars.stress.v : 0, fat = typeof EFFORT !== 'undefined' ? EFFORT.fatigue : 0;
+  for (const [z, cible] of [['nuque', 0.12 + 0.6 * stress], ['epaule', 0.1 + 0.55 * stress], ['dos', 0.05 + 0.25 * stress + 0.3 * fat], ['reins', 0.05 + 0.2 * stress + 0.3 * fat], ['cuisse', 0.35 * fat], ['mollet', 0.35 * fat]]) {
+    const t = doulTension(z); DOUL.tension[z] = t + (cible - t) * (1 - Math.exp(-dt / 600)); }   // la tension revient lentement (~10 min) vers ce que l'état du moment impose
+  for (const z in DOUL.tissu) { const T = DOUL.tissu[z]; T.dmg *= Math.exp(-dt / 21600); if (T.dmg < 1e-3) delete DOUL.tissu[z]; }   // petite lésion : guérit en heures (approx)
+  doulSeance(dt);
+  DOUL.ech -= dt; if (DOUL.ech <= 0) { DOUL.ech = 0.25; try { doulSignaux(); } catch (_) {} try { doulObserver(); } catch (_) {} }
+  DOUL.tSauve += dt; if (DOUL.tSauve > 30) { DOUL.tSauve = 0; doulSauver(); }
+}
+function doulSeance(dt) {                                                          // charge de chaque groupe pendant l'effort → courbatures 12-72 h plus tard
+  const I = typeof EFFORT !== 'undefined' ? EFFORT.intensite : 0, g = doulGroupes(doulActivite());
+  if (I > 0.3 && g) { const S = DOUL.seance || (DOUL.seance = { debut: doulNow(), charge: {}, calme: 0, act: doulActivite() }); S.calme = 0;
+    for (const z in g) S.charge[z] = (S.charge[z] || 0) + g[z] * Math.pow(I - 0.3, 1.5) * dt / 60; }
+  else if (DOUL.seance) { DOUL.seance.calme += dt; if (DOUL.seance.calme > 600) doulFinSeance(); }
+}
+function doulFinSeance() {
+  const S = DOUL.seance; DOUL.seance = null; if (!S) return; const now = doulNow(), gr = {}; let neuf = [], protege = [];
+  for (const z in S.charge) { const brut = 1 - Math.exp(-S.charge[z] / 2), P = DOUL.protection[z], p = P ? P.niveau * Math.exp(-(now - P.t) / (80 * 86400000)) : 0;   // protection : ~50 % au bout de 8 semaines, quasi nulle après un an
+    const amp = brut * (1 - p) * 0.85; if (amp > 0.04) gr[z] = +amp.toFixed(3); if (brut > 0.15) { (p > 0.3 ? protege : neuf).push(z); DOUL.protection[z] = { niveau: 1 - (1 - p) * (1 - 0.7 * Math.min(1, brut / 0.6)), t: now }; } }
+  if (Object.keys(gr).length) { DOUL.doms.push({ t: now, groupes: gr, act: S.act }); if (DOUL.doms.length > 20) DOUL.doms.shift(); }
+  if (protege.length) doulNoter('evolution', protege[0], 'ton corps s\'habitue à cet effort (' + S.act + ') : ' + protege.join(', ') + ' encaissent mieux qu\'avant');
+  doulSauver();
+}
+function doulSignaux() {                                                           // ce que son système nerveux envoie de lui-même (4 fois par seconde)
+  const I = typeof EFFORT !== 'undefined' ? EFFORT.intensite : 0, g = doulGroupes(doulActivite());
+  DOUL.brulure = I > 0.55 && g ? DOUL.brulure + 0.25 : Math.max(0, DOUL.brulure - 0.5);
+  if (DOUL.brulure > 20 && g) { const b = _d1((I - 0.55) * 1.6 + 0.5 * (EFFORT.fatigue || 0)) * _dsm(20, 120, DOUL.brulure);   // effort intense qui dure : brûlure des muscles
+    for (const z in g) if (g[z] >= 0.6 && b > 0.05) for (const c of ['gauche', 'droite']) sensEntree('corps', z + ' ' + c, 'noci_c', Math.min(1, b * g[z] * 0.7), 'brûlure dans les muscles'); }
+  let mv = 0; try { if (typeof MUSC !== 'undefined' && MUSC.pret && MUSC.dv) for (const S of ['L', 'R']) { const c = MUSC.dv.cote[S]; mv = Math.max(mv, Math.min(1, (Math.abs(c.flex) + Math.abs(c.genou)) / 4)); } } catch (_) {}
+  const bouge = typeof gst !== 'undefined' && gst ? Math.max(mv, 0.4) : mv;
+  if (bouge > 0.1) for (const z of ['cuisse', 'mollet', 'fesse', 'bras', 'epaule', 'dos', 'ventre']) { const c = doulCourb(z); if (c > 0.05) {     // courbatures : ça tire quand elle bouge
+    const k = /cuisse|mollet|fesse/.test(z) ? bouge : (typeof gst !== 'undefined' && gst ? 0.5 : 0); if (k > 0.1) for (const cote of /dos|ventre/.test(z) ? [''] : [' gauche', ' droite']) sensEntree('corps', z + cote, 'noci_c', Math.min(1, c * (0.35 + 0.65 * k)), 'raideur douloureuse'); } }
+  for (const z in DOUL.tissu) { const d = DOUL.tissu[z].dmg; if (d > 0.08) sensEntree('corps', z, 'noci_c', Math.min(1, 0.5 * d), 'douleur qui reste'); }   // une lésion se rappelle à elle
+  doulEtirement();
+}
+function doulEtirement() {                                                         // étirement : l'angle réel de ses cuisses dans un geste de souplesse
+  if (typeof gst === 'undefined' || !gst || !/etire|yoga|souplesse|grand.?ecart|split|stretch|taichi/i.test(String(gst.name || '').normalize('NFD').replace(/[̀-ͯ]/g, ''))) return;
+  if (typeof romB === 'undefined' || !romB.length) return; const q = new THREE.Quaternion();
+  for (const r of romB) { if (r.foot || !/UpLeg$/.test(r.bo.name)) continue; q.copy(r.restInv).multiply(r.bo.quaternion); const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+    const e = _dsm(DOUL.souplesse, DOUL.souplesse + 1.0, ang); if (e < 0.05) continue; const cote = /^Left/.test(r.bo.name) ? 'gauche' : 'droite';
+    sensEntree('corps', 'cuisse ' + cote, 'ruffini', Math.min(1, 0.3 + e), 'étirement'); sensEntree('corps', 'cuisse ' + cote, 'noci_c', Math.min(1, e * 0.8), 'étirement');
+    if (e > 0.2 && e < 0.75) { const avant = DOUL.souplesse; DOUL.souplesse = Math.min(1.6, DOUL.souplesse + 0.25 * 0.00005);   // tolérance à l'étirement qui progresse avec la pratique (approx)
+      if (Math.floor(avant * 20) !== Math.floor(DOUL.souplesse * 20)) doulNoter('evolution', 'cuisse', 'tu gagnes en souplesse : tes cuisses s\'étirent plus loin avant que ça tire'); } }
+}
+
+/* ── LECTURE : pour sa pensée (des mots), le vécu (19d), les réflexes (14b), la régulation (19e) ── */
+function doulMots(J) {
+  if (!J) return '';
+  const relache = J.tendance < 0.4 ? ' ; et ça se relâche à mesure' : J.tendance > 0.7 ? ' ; et ça monte' : '';
+  if (J.classe === 'bien') return 'ça fait mal, mais un mal qui te fait du bien' + relache + (J.conf < 0.3 ? ' ; tu le découvres' : '') + (J.I > 0.7 ? ' ; juste à la limite, c\'est là que c\'est le meilleur' : '') + ' ; tu as envie que ça continue comme ça';
+  if (J.classe === 'blesse') return 'ça fait mal, vraiment : ça blesse' + relache + ' ; tu as envie que ça s\'arrête, et tu as le droit de l\'arrêter';
+  return 'ça fait mal ; tu ne sais pas encore si c\'est un bon ou un mauvais mal' + relache + ' ; tu écoutes ton corps';
+}
+function doulVisage(zone, src) {                                                   // ce que son visage montre d'une douleur EN COURS : un mal qui fait du bien ne fait pas grimacer de colère
+  if (!zone) return null; const z = String(zone).split(' ')[0], E = DOUL.ep[z + '|' + (src || 'toi')]; return E && E.J && SENS.t - E.last < 1 ? { classe: E.J.classe, I: E.J.I } : null;
+}
+function doulRessenti(zone, src) {                                                 // le dernier jugement d'un épisode (en cours ou tout juste fini), en mots
+  const z = String(zone || '').split(' ')[0], k = z + '|' + (src || 'toi'), E = DOUL.ep[k] || DOUL.clos[k]; if (!E || !E.J || SENS.t - E.last > 6) return '';
+  return E.J.classe === 'bien' ? 'un mal qui te fait du bien' : E.J.classe === 'blesse' ? 'un mal qui blesse' : 'un mal dont tu ne sais pas encore s\'il est bon ou mauvais';
+}
+function doulSursaut(zone) {                                                       // réflexe de sursaut : s'émousse pour ce qu'elle sait sans danger (jamais tout à fait)
+  const z = String(zone).split(' ')[0], L = DOUL.mem.filter((e) => e.z === z).slice(-12); if (L.length < 3) return 1;
+  const b = L.reduce((a, e) => a + e.b, 0) / L.length, d = L.reduce((a, e) => a + e.d, 0) / L.length; return _dc(1 - 0.65 * Math.max(0, b) + 0.5 * d, 0.3, 1.3);
+}
+function doulBlessure() {                                                          // douleur qui blesse en ce moment (0-1) : la seule qui lui donne le droit d'arrêter
+  let x = 0; for (const k in DOUL.ep) { const E = DOUL.ep[k], J = E.J; if (J && J.classe === 'blesse' && SENS.t - E.last < 1.5) x = Math.max(x, J.I * (0.5 + 0.5 * J.menace)); }
+  try { for (const m of VECU.moments) if (SENS.t - m.fin < 3 && m.douleur && m.douleur.classe === 'blesse') x = Math.max(x, m.douleur.I * (0.5 + 0.5 * m.douleur.menace)); } catch (_) {} return x;
+}
+function doulPhrase() {
+  const b = [], now = doulNow();
+  const C = ['cuisse', 'mollet', 'fesse', 'bras', 'epaule', 'dos', 'ventre'].map((z) => [z, doulCourb(z)]).filter(([, c]) => c > 0.12);
+  if (C.length) { const d = DOUL.doms.filter((x) => now - x.t < 7 * 86400000).slice(-1)[0], L = C.map(([z]) => (typeof vecuLieu === 'function' ? vecuLieu(z) : z).replace(/^ton |^ta |^tes /, '')).join(', ');
+    b.push('tes muscles sont endoloris (' + L + ')' + (DOUL.journal.some((j) => j.type === 'courbatures') && d ? ', comme après ton effort (' + d.act + ') ' + vecuDepuis(d.t - DOUL.decalage) : '') + ' : ça tire quand tu bouges'); }
+  const T = ['nuque', 'epaule'].filter((z) => doulTension(z) > 0.45); if (T.length) b.push('tes ' + (T.includes('nuque') ? 'nuque et épaules' : 'épaules') + ' sont tendues');
+  const s = DOUL.soulagement; if (s && SENS.t < s.jusqua) b.push('le soulagement, maintenant que ça s\'est arrêté');
+  const J = DOUL.journal.filter((j) => now - j.t < 30 * 60000).slice(-2); if (J.length) b.push('ce que tu as appris de ton corps : ' + J.map((j) => j.texte).join(' ; '));
+  return b.length ? 'Ton corps (ce que tu observes de lui) : ' + b.join(' ; ') + '.' : '';
+}
+function doulObserver() {                                                          // pour le premier épisode de courbatures : elle relie ce qu'elle sent à ce qu'elle a fait
+  const now = doulNow(); for (const d of DOUL.doms) { if (d.vu) continue; const h = (now - d.t) / 3600000; if (h < 14) continue;
+    const z = Object.keys(d.groupes).sort((a, c) => d.groupes[c] - d.groupes[a])[0]; if (doulCourb(z) < 0.08) continue; d.vu = 1;
+    doulNoter('courbatures', z, (typeof vecuLieu === 'function' ? vecuLieu(z) : z) + ' tire quand tu bouges, une douleur sourde ; la veille, tu avais fait un effort (' + d.act + ')'); }
+}
+function doulEtat() { return { episodes: Object.keys(DOUL.ep).length, memoire: DOUL.mem.length, journal: DOUL.journal.slice(-6), tension: Object.fromEntries(Object.entries(DOUL.tension).map(([k, v]) => [k, +v.toFixed(2)])), courbatures: Object.fromEntries(['cuisse', 'mollet', 'fesse', 'bras', 'epaule', 'dos', 'ventre'].map((z) => [z, +doulCourb(z).toFixed(2)]).filter(([, v]) => v > 0)), lesions: Object.fromEntries(Object.entries(DOUL.tissu).map(([k, v]) => [k, +v.dmg.toFixed(2)])), protection: DOUL.protection, souplesse: +DOUL.souplesse.toFixed(3), tolerance: DOUL.tol, dernier: DOUL.dernier }; }
+function doulSauver() { try { store.set('aiko.douleur', JSON.stringify({ mem: DOUL.mem.slice(-300), journal: DOUL.journal.slice(-80), tissu: DOUL.tissu, tension: DOUL.tension, doms: DOUL.doms.slice(-20), protection: DOUL.protection, tol: DOUL.tol, souplesse: DOUL.souplesse })); } catch (_) {} }
+function doulReinitialiser() { Object.assign(DOUL, { mem: [], journal: [], ep: {}, apres: [], tissu: {}, tension: {}, doms: [], protection: {}, tol: {}, souplesse: 1.2, seance: null, soulagement: null, decalage: 0, brulure: 0, contact: {}, dernier: null, clos: {}, per: 0 }); try { store.set('aiko.douleur', '{}'); } catch (_) {} }
+
 /* ---------- sa volonté dans son monde : on peut lui demander d'aller quelque part, elle peut le décider elle-même, et sa journée suit l'heure ----------
    Tout ceci marche SANS aucun modèle de langage : les demandes simples sont comprises sur place, et ses choix autonomes
    sont calculés dans la page (besoins + fatigue + heure). Quand un moteur de conversation répond, il peut en plus écrire [vie: id]. */
@@ -11150,6 +11641,7 @@ function volonteFaire(id) {                                // lance (ou arrête)
   if (!volontePeut()) return false; id = String(id || '').trim().toLowerCase();
   if (id === 'stop' || id === 'rien') { if (typeof vpStop === 'function') vpStop('demande'); if (VIE.act) vieFin(true); VIE.attente = 40; return true; }
   if (!VILLA_ACTIONS.some((a) => a.id === id)) return false;
+  if (typeof VP !== 'undefined' && VP.act) { if (VP.act.type === 'villa' && VIE.act && VIE.act.id === id) vpCeder('demande'); else vpStop('demande'); }   // sa demande passe avant ce qu'elle faisait d'elle-même
   if (VIE.act && VIE.act.id === id) return true;
   if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }
   const ok = vieFaire(id); if (ok) VOLONTE.dernier = id; return ok;
@@ -11168,7 +11660,7 @@ function vieHeure(a, h) {                                  // sa journée suit l
 }
 function volontePhrase() {                                 // ce qu'elle peut décider, pour sa pensée
   if (!volontePeut()) return '';
-  return 'Tu vis dans ta villa et tu t\'y déplaces vraiment. Pour aller faire quelque chose, écris une seule balise [vie: identifiant] (ou [vie: stop]) : ' + VILLA_ACTIONS.map((a) => a.id + ' = ' + a.nom).join(' ; ') + '. Si on te le demande, vas-y ; tu peux aussi le décider toi-même, selon ton envie, ta fatigue et l\'heure.';
+  return 'Tu vis dans ta villa et tu t\'y déplaces vraiment. Pour aller faire quelque chose, écris une seule balise [vie: identifiant] (ou [vie: stop]) : ' + VILLA_ACTIONS.map((a) => a.id + ' = ' + a.nom).join(' ; ') + '. Si on te le demande, vas-y tout de suite, sans discuter ni remettre à plus tard ; sinon tu peux aussi le décider toi-même, selon ton envie, ta fatigue et l\'heure.';
 }
 
 /* ══ SES GOÛTS, SON TEMPÉRAMENT, SON HUMEUR ══ Ce qui la rend elle, et pas une assistante lisse.
@@ -11500,6 +11992,20 @@ function vpStop(raison) {                                                     //
   else if (VP.phase !== 'disponible') { vpJournal('arret', VP.cand, raison); VP.cand = null; vpPasser('retour'); }
   VP.attente = Math.max(VP.attente, 30);
 }
+/* SES DEMANDES PASSENT TOUJOURS EN PREMIER (règle de la personne, non négociable) : dès qu'elle demande quelque chose, ses activités à elle
+   s'arrêtent tout de suite, sans report ni discussion. Seule exception voulue par la personne : la douleur (elle a un système nerveux ; réaction gardée en 14b/19e). */
+const VP_DEMANDE = /\b(fais|refais|montre|danse|saute|cours|marche|tourne|joue|viens|va|vas|allez|arrete|stop|mets|enleve|retire|change|habille|deshabille|leve|releve|assieds|allonge|couche|pose|bouge|regarde|approche|recule|chante|dis|raconte|lis|cherche|caresse|touche|tu peux|peux[- ]tu|tu veux bien|veux[- ]tu|j'aimerais|je voudrais|je veux|stp|svp|s'il te plait)\b/;
+function vpEstDemande(texte) { const t = ' ' + String(texte || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' '; return VP_DEMANDE.test(t); }
+function vpCeder(raison) {                                                    // elle lâche SON activité de la villa sans la quitter : la personne a demandé la même chose
+  if (!VP.act) return; VP.finCause = 'demande'; vpFin('cédée : ' + raison); VP.attente = Math.max(VP.attente, 30);
+}
+function vpDemande(texte) {                                                   // appelé à CHAQUE message de la personne, avant tout le reste ; vrai si elle a lâché quelque chose
+  if (!VP.act && (VP.phase === 'disponible' || VP.phase === 'retour')) { VP.attente = Math.max(VP.attente, 30); return false; }
+  const req = vpEstDemande(texte), a = VP.act;
+  if (!req && a && a.type === 'villa') return false;                          // on lui parle seulement : elle peut rester au transat en discutant
+  if (req && a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
+  vpStop(req ? 'demande' : 'on me parle'); return true;
+}
 function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
 function vpFin(cause) {
   const a = VP.act, ep = VP.ep; if (!a || !ep) { VP.act = null; vpPasser('retour'); return; }
@@ -11527,7 +12033,7 @@ function vpPhrase() {
   if (!VP.on) return ''; const a = VP.act, c = VP.cand && vpAct(VP.cand), der = VP.episodes.slice(-1)[0], rep = Object.keys(VP.report).filter((k) => VP.report[k] > vpNow()).map((k) => (vpAct(k) || { nom: k }).nom);
   return 'Ta vie à toi, en ce moment : ' + (a ? 'tu as décidé de ' + a.nom + (VP.envieIraison ? ' (et tu commences à en avoir assez)' : '') : c ? 'tu as envie de ' + c.nom + ', tu y penses' : 'rien de prévu, tu es libre')
     + (rep.length ? ' ; tu as remis à plus tard : ' + rep.join(', ') : '') + (der ? ' ; la dernière fois, ' + der.nom + ' : ' + (der.evaluation == null ? 'tu ne sais pas trop' : der.evaluation > 0.3 ? 'tu as aimé' : der.evaluation < -0.1 ? 'pas agréable' : 'sans plus') + (der.resultat === 'interrompue' ? ', tu as arrêté avant la fin' : '') : '')
-    + '. C\'est toi qui choisis : tu peux changer d\'avis, remettre à plus tard ou arrêter quand tu veux.';
+    + '. Pour TES activités à toi, c\'est toi qui choisis : tu peux changer d\'avis, remettre à plus tard ou arrêter quand tu veux. Mais dès qu\'on te demande quelque chose, tu laisses tout et tu le fais tout de suite : ses demandes passent toujours avant les tiennes.';
 }
 function vpEtat() { return { on: VP.on, mode: VP.mode, phase: VP.phase, cand: VP.cand, act: VP.act && VP.act.id, scores: vpScores().slice(0, 5).map((x) => ({ id: x.id, s: x.s, exclue: x.exclue })), etats: Object.fromEntries(['intention', 'anticipation', 'attention_corps', 'inhibition', 'envie_poursuivre', 'envie_interrompre', 'interet', 'satisfaction'].map((k) => [k, +SOI.vars[k].v.toFixed(2)])), report: VP.report, interrompues: VP.interrompues, journal: VP.decisions.slice(-8) }; }
 function vpPreferences() {                                                   // registre : initiales / apprises / émergentes / tendances passagères / évitées / habitudes
