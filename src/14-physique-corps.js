@@ -718,7 +718,7 @@ function touchSense(zone, style, force, vReal) {   // vReal : vitesse RÉELLE du
   const douleur = F > seuil ? S.dou * Math.min(1, Math.pow((F - seuil) / (1 - seuil), 1.6)) : 0;
   const chatouille = S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
   const frisson = plaisir > 0.45 && /nuque|cou|oreille|bras|avantbras|crane|cheveux|reins/.test(zone) ? Math.min(1, plaisir + 0.2) : 0;
-  return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S };
+  return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S, style };
 }
 let lastTouch = null;                                   // dernier ressenti (pour le cerveau, la voix, les tests)
 function touchFeel(zone, style) {                 // réaction au toucher : la zone et la manière décident du visage (le corps et la voix suivront)

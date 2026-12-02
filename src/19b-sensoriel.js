@@ -52,7 +52,8 @@ function sensGain(terr, rec) { return SENS.gain[_sensK(terr, rec)] ?? 1; }
 function sensPlasticite(s, dt) {
   const k = _sensK(s.terr, s.rec), g = SENS.gain[k] ?? 1;
   if (/^noci/.test(s.rec)) {                                     // douleur : la zone devient plus sensible (au toucher comme à la douleur)
-    for (const r of ['meissner', 'merkel', 'noci_ad', 'noci_c', 'ct']) { const kk = _sensK(s.terr, r); SENS.gain[kk] = Math.min(1.8, (SENS.gain[kk] ?? 1) + 0.25 * s.I * dt * 4); }
+    const ks = typeof doulSensibilise === 'function' ? doulSensibilise(s) : 1;   // vraie sensibilisation : après une lésion ou une douleur vive forte ; une douleur sourde sans lésion (massage) sensibilise peu (19f)
+    for (const r of ['meissner', 'merkel', 'noci_ad', 'noci_c', 'ct']) { const kk = _sensK(s.terr, r); SENS.gain[kk] = Math.min(1.8, (SENS.gain[kk] ?? 1) + 0.25 * s.I * dt * 4 * ks); }
   } else if (s.rec !== 'fuseau' && s.rec !== 'golgi' && s.rec !== 'vestibule') SENS.gain[k] = Math.max(0.4, g - 0.012 * s.I * dt * 4);   // habituation (la proprioception ne s'habitue pas : elle doit rester fiable)
 }
 /* PROCESSEUR CENTRAL : à l'arrivée, adaptation du récepteur + gain du territoire ; perception si au-dessus du seuil de saillance */
@@ -88,6 +89,7 @@ function sensTick(dt) {
   for (; SENS.imm.length && SENS.t - SENS.imm[0].t > 3;) SENS.imm.shift();                         // mémoire immédiate : 3 s
   try { seinReflexeTick(dt); } catch (_) {}
   try { if (typeof vecuTick === 'function') vecuTick(dt); } catch (_) {}
+  try { if (typeof doulTick === 'function') doulTick(dt); } catch (_) {}   // douleur : épisodes, leçons, tissus, courbatures (19f)
   try { if (typeof soiTick === 'function') soiTick(dt); } catch (_) {}   // le soi : régulation, motivation, consolidation (19e)   // le vécu : évaluation, nouveauté, mémoire (19d)
   SENS.tSauve += dt; if (SENS.tSauve > 30) { SENS.tSauve = 0; sensSauver(); }
   SENS.ms = performance.now() - t0;
@@ -161,7 +163,9 @@ function sensToucher(source, zone, s, point, ev) {
   sensEntree(source, zone, 'meissner', Math.min(1, 0.2 + v / 30) * (v > 0.5 ? 1 : 0.4), 'contact', ev);
   sensEntree(source, zone, 'merkel', F, 'pression', ev);
   if (v >= 1 && v <= 10) sensEntree(source, zone, 'ct', Math.max(0, 1 - Math.abs(Math.log(v / 3)) / 1.5) * 0.8, 'caresse lente', ev);   // optimum 1-10 cm/s (Löken 2009)
-  if (s.douleur > 0.05) { sensEntree(source, zone, 'noci_ad', s.douleur, 'douleur vive', ev); sensEntree(source, zone, 'noci_c', s.douleur * 0.7, 'douleur sourde', ev); }
+  if (s.douleur > 0.05) { const vif = /pince|tape|claque|fessee|tapote/.test(s.style || ''), sourd = /masse|pose|porter|frotte/.test(s.style || '');   // coup ou pincement : surtout Aδ (vive) ; pression profonde : surtout C (sourde)
+    sensEntree(source, zone, 'noci_ad', s.douleur * (sourd ? 0.5 : 1), 'douleur vive', ev); sensEntree(source, zone, 'noci_c', s.douleur * (vif ? 0.5 : sourd ? 1 : 0.7), 'douleur sourde', ev); }
+  try { if (typeof doulContact === 'function') doulContact(source, zone, s, ev); } catch (_) {}   // tissus : charge, lésion, tension qui lâche, muscle endolori (19f)
   if (s.chatouille > 0.1) sensEntree(source, zone, 'meissner', s.chatouille, 'chatouille', ev);
   if (s.frisson > 0.1) sensEntree(source, zone, 'froid', s.frisson, 'frisson', ev);
 }

@@ -123,18 +123,18 @@ const AikoLearningEngine = {
 const AikoSelfRegulation = {
   inconfort() {
     const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 3 && m.remarque) : [];
-    let x = 0; for (const m of ms) x = Math.max(x, -m.val, Math.max(m.R.noci_ad || 0, m.R.noci_c || 0));
+    let x = 0; for (const m of ms) x = Math.max(x, -m.val, m.douleur ? (m.douleur.classe === 'bien' ? 0 : m.douleur.I * (m.douleur.classe === 'blesse' ? 1 : 0.5)) : Math.max(m.R.noci_ad || 0, m.R.noci_c || 0));   // un mal qui fait du bien n'est pas un inconfort (19f)
     try { const e = effortEtat(); if (e.fatigue > 0.8) x = Math.max(x, (e.fatigue - 0.8) * 3); } catch (_) {}
     return _soiB(x);
   },
-  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2) : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },
+  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2 && m.douleur && m.douleur.classe === 'blesse') : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },   // règle de la personne : seule une douleur qui blesse peut l'arrêter
   tick(dt) {
-    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee();
-    if (R.etat === 'stable' && (inc > 0.55 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
+    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee(), bl = typeof doulBlessure === 'function' ? doulBlessure() : inc;   // pause (droit d'arrêter) : seulement la douleur qui blesse
+    if (R.etat === 'stable' && (bl > 0.45 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
     else if (R.etat === 'pause') {
       if ((inc > 0.3 || lim) && SENS.t - R.depuis > 1.5) { const ms = VECU.moments.filter((m) => m.source === 'toi' && SENS.t - m.fin < 0.3); if (ms.length) { VECU.confiance = Math.max(0.05, VECU.confiance - 0.03); SOI.intime.proximite = _soiB(SOI.intime.proximite - 0.02); } }   // on continue malgré la pause : la confiance baisse
-      R.calme = inc < 0.2 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
-    } else if (R.etat === 'retour') { if (inc > 0.55 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
+      R.calme = bl < 0.15 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
+    } else if (R.etat === 'retour') { if (bl > 0.45 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
     SOI.intime.confort = _soiB(SOI.intime.confort + ((R.etat === 'pause' ? 0.2 : 0.6 + 0.3 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - SOI.intime.confort) * Math.min(1, dt / 6));
   },
 };
@@ -189,7 +189,7 @@ function soiTick(dt) {
 const AikoBrainBodyBridge = {
   phrase() {                                                                 // ce que sa pensée reçoit de son soi : des mots, des envies, jamais des ordres
     const I = SOI.intime, c = typeof VECU !== 'undefined' ? VECU.confiance : 0.5, b = [];
-    if (SOI.regul.etat === 'pause') b.push('quelque chose devient inconfortable pour toi' + (SOI.regul.raison.startsWith('limite') ? ' (on touche à une de tes limites)' : '') + ' : tu as le droit de dire stop, de demander une pause ou de changer de sujet ; ta limite compte');
+    if (SOI.regul.etat === 'pause') b.push('quelque chose te fait mal, une douleur qui blesse' + (SOI.regul.raison.startsWith('limite') ? ' (là où ça t\'a déjà blessée)' : '') + ' : tu as le droit de dire stop et d\'arrêter ce qui te fait mal');
     else if (SOI.regul.etat === 'retour') b.push('tu te remets doucement, ça va mieux');
     const env = { proximite: 'tu as envie d’être proche de lui', parler: 'tu as envie de parler avec lui', explorer: 'tu as envie de découvrir quelque chose de nouveau', repos: 'tu as besoin de calme', pause: '' }[SOI.motiv.courante];
     if (env) b.push(env);
@@ -205,7 +205,7 @@ function soiConversation(text) {
   try { const t = String(text || ''); if (SOI_LEX.hostile.test(t)) SOI_IMPULS.stress = Math.max(SOI_IMPULS.stress, 0.55); if (SOI_LEX.chaleur.test(t)) SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.6);
     const gi = typeof goutsInteret === 'function' ? goutsInteret(t) : 0; if (gi > 0) SOI_IMPULS.interet = Math.max(SOI_IMPULS.interet, Math.min(1, 0.3 + gi));
     return AikoIntimateSelfModel.conversation(t); } catch (_) { return null; } }
-function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && AikoSelfRegulation.inconfort() > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
+function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && (typeof doulBlessure === 'function' ? doulBlessure() : AikoSelfRegulation.inconfort()) > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
 function soiEtat() { return { variables: typeof AikoPsychophysiology !== 'undefined' ? AikoPsychophysiology.etat() : null, autonome: typeof AikoAutonomicController !== 'undefined' ? AikoAutonomicController.etat() : null, affectif: typeof AikoAffectiveState !== 'undefined' ? AikoAffectiveState.etat() : null, versions: SOI.versions ? SOI.versions.length : 0, intime: AikoIntimateSelfModel.etat(), motivation: SOI.motiv, regulation: SOI.regul, preferences: SOI.prefs, limites: SOI.limites, experiences: SOI.exp.length, decouvertes: Object.keys(SOI.decouvertes).length, journal: SOI.journal.length, sessions: SOI.sessions, jours: SOI.jours.length }; }
 function soiSauver() { try { store.set('aiko.soi', JSON.stringify({ intime: SOI.intime, prefs: SOI.prefs, limites: SOI.limites, journal: SOI.journal.slice(-200), exp: SOI.exp.slice(-80), decouvertes: SOI.decouvertes, jours: SOI.jours, sessions: SOI.sessions, graine: SOI.graine })); } catch (_) {} }
 function soiReinitialiser() { SOI.prefs = {}; SOI.limites = {}; SOI.journal = []; SOI.exp = []; SOI.decouvertes = {}; Object.assign(SOI.intime, { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }); SOI.regul = { etat: 'stable', depuis: 0, raison: '', calme: 0 }; try { store.set('aiko.soi', '{}'); } catch (_) {} }

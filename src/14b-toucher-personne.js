@@ -124,7 +124,7 @@ function tlEnd(e) {
     const s = touchSense(A.zone, style, F);
     tlFeel(s, A, 1, true);
     if (/fessee|claque|tape/.test(style)) {
-      TLIVE.flinch = { t: 0, amp: Math.min(1.2, 0.35 + s.douleur + F * 0.4) };
+      TLIVE.flinch = { t: 0, amp: Math.min(1.2, 0.35 + s.douleur + F * 0.4) * (typeof doulSursaut === 'function' ? doulSursaut(A.zone) : 1) };
       const lx = A.p.clone().sub(_bf.anc.hips).dot(_bf.X), pat = A.zone === 'fesse' ? (lx >= 0 ? /^RightButtock/ : /^LeftButtock/) : /poitrine|soussein/.test(A.zone) ? (lx >= 0 ? /^RightBreast/ : /^LeftBreast/) : null;
       if (pat) IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(0.9 * F) }); }
     A.sum = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson, k: 1 }; A.pk = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson };
@@ -188,7 +188,7 @@ function touchLiveUpdate(dt, b) {
     if (tp.choc > 0.2 && !A.cold) { A.cold = 1; TLIVE.flinch = { t: 0, amp: 0.25 + 0.4 * tp.choc }; }   // main glacée : petit sursaut au contact
     tlHabit(A.zone, dt, true);
     tlFeel(s, A, Math.min(1, dt * 8), false);
-    if (s.douleur > 0.2 && !A.hurt) { A.hurt = 1; TLIVE.flinch = { t: 0, amp: Math.min(1, 0.25 + s.douleur) }; }   // ça fait mal : sursaut, une fois
+    if (s.douleur > 0.2 && !A.hurt) { A.hurt = 1; TLIVE.flinch = { t: 0, amp: Math.min(1, 0.25 + s.douleur) * (typeof doulSursaut === 'function' ? doulSursaut(A.zone) : 1) }; }   // ça fait mal : sursaut, une fois
     if (/poitrine|soussein|fesse/.test(A.zone) && (style === 'pose' || A.pinch) && F > 0.15) {   // la chair cède sous l'appui (le jig recule, puis revient quand on lâche)
       const lx = A.p.clone().sub(_bf.anc.hips).dot(_bf.X), pat = A.zone === 'fesse' ? (lx >= 0 ? /^RightButtock/ : /^LeftButtock/) : (lx >= 0 ? /^RightBreast/ : /^LeftBreast/);
       IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(F * dt * 1.6) }); }
@@ -206,7 +206,9 @@ function touchLiveUpdate(dt, b) {
     if (b.chest) b.chest.rotation.x += -0.5 * e; if (b.head) b.head.rotation.x += -0.3 * e; if (b.rSh) b.rSh.rotation.z -= 0.25 * e; if (b.lSh) b.lSh.rotation.z += 0.25 * e;
     if (f.t > 1.2) TLIVE.flinch = null; }
   // ── visage
-  const fc = R.dou > 0.25 ? ['angry', Math.min(1, 0.3 + R.dou)] : R.cha > 0.3 ? ['happy', Math.min(1, 0.4 + R.cha)] : R.pla > 0.25 ? ['relaxed', Math.min(1, 0.35 + R.pla)] : null;
+  const dj = typeof doulVisage === 'function' ? doulVisage(A ? A.zone : null, 'toi') : null;   // la douleur jugée (19f) : un mal qui fait du bien détend le visage, un mal qui blesse le crispe
+  let fc = R.dou > 0.25 ? ['angry', Math.min(1, 0.3 + R.dou)] : R.cha > 0.3 ? ['happy', Math.min(1, 0.4 + R.cha)] : R.pla > 0.25 ? ['relaxed', Math.min(1, 0.35 + R.pla)] : null;
+  if (dj && dj.I > 0.2) fc = dj.classe === 'bien' ? ['relaxed', Math.min(1, 0.35 + 0.6 * dj.I)] : ['angry', Math.min(1, 0.3 + dj.I * (dj.classe === 'blesse' ? 1 : 0.6))];
   if (TLIVE.face && (!fc || fc[0] !== TLIVE.face)) { setExpr(TLIVE.face, 0); TLIVE.face = null; }
   if (fc) { TLIVE.face = fc[0]; setExpr(fc[0], fc[1]); }
   // ── regard : un coup d'œil à l'endroit touché, puis vers toi
@@ -218,11 +220,12 @@ function tlLearn(A) {
   const avg = { plaisir: A.sum.pla / A.sum.k, douleur: Math.max(A.pk.dou, A.sum.dou / A.sum.k), chatouille: A.sum.cha / A.sum.k, frisson: A.sum.fri / A.sum.k };
   if (typeof sensLearn === 'function') sensLearn('toi>' + A.zone, A.style, avg);
   lastTouch = { zone: A.zone, style: A.style, by: 'toi', t: Date.now(), plaisir: +A.pk.pla.toFixed(2), douleur: +A.pk.dou.toFixed(2), chatouille: +A.pk.cha.toFixed(2), frisson: +A.pk.fri.toFixed(2) };
-  const peak = Math.max(A.pk.pla, A.pk.cha, A.pk.dou);
+  const dr = typeof doulRessenti === 'function' ? doulRessenti(A.zone, 'toi') : '';
+  const peak = Math.max(A.pk.pla, A.pk.cha, A.pk.dou, dr ? 0.3 : 0);
   try { lastUserAt = Date.now(); } catch (_) {}
   if (peak < 0.2 || window.__tlMute || Date.now() - TLIVE.spoken < 6000 || thinking || mouthOn) return;   // réagit à voix haute dès qu'elle ressent quelque chose de net (au plus une phrase toutes les 6 s, et jamais en parlant)
   TLIVE.spoken = Date.now();
-  const q = [['plaisir', A.pk.pla], ['douleur', A.pk.dou], ['chatouilles', A.pk.cha], ['frisson', A.pk.fri]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10').join(', ');
+  const q = [['plaisir', A.pk.pla], ['douleur', A.pk.dou], ['chatouilles', A.pk.cha], ['frisson', A.pk.fri]].filter((x) => x[1] > 0.25).map((x) => x[0] + ' ' + Math.round(x[1] * 10) + '/10' + (x[0] === 'douleur' && dr ? ' (' + dr + ')' : '')).join(', ') + (dr && A.pk.dou <= 0.25 ? (A.pk.pla > 0.25 || A.pk.cha > 0.25 || A.pk.fri > 0.25 ? ', ' : '') + 'douleur dans le muscle (' + dr + ')' : '');
   (async () => { try { setThinking(true);
     const r = await askClaude('(Ce n\'est pas elle qui parle : elle vient de TE toucher — ' + A.style + ' sur ' + (ZONE_LABEL[A.zone] || A.zone) + ' ; tu as ressenti : ' + q + '. Réagis en UNE phrase courte, à l\'oral, avec ton vrai ressenti — un rire, un soupir, une protestation ou une demande — sans répéter les chiffres.)', () => {}, null, true);
     setThinking(false); if (r && r.reply) sayAsAiko(r); } catch (_) { setThinking(false); } })();

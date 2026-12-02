@@ -13,6 +13,7 @@ const VECU = { humeur: 0, eveil: 0.25, confiance: 0.5, attention: 1, attentes: {
 try { const s = JSON.parse(store.get('aiko.vecu', '{}')); if (s.connues) VECU.connues = s.connues; if (s.episodes) VECU.episodes = s.episodes; if (s.attentes) VECU.attentes = s.attentes; if (typeof s.confiance === 'number') VECU.confiance = s.confiance; if (s.zones) VECU.zones = s.zones; } catch (_) {}
 const VECU_VAR = { ct: [['une caresse lente et douce', 'f'], ['une douceur lente qui glisse', 'f'], ['un frôlement lent et tiède', 'm']], merkel: [['une pression', 'f'], ['un appui', 'm'], ['le poids de ses doigts', 'm']], meissner: [['un effleurement', 'm'], ['un frôlement', 'm'], ['un toucher du bout des doigts', 'm']] };   // une personne ne décrit pas deux fois la même chose avec les mêmes mots (genre noté pour l'accord)
 const VECU_MOTS = { meissner: 'un effleurement', pacini: 'une petite secousse', merkel: 'une pression', ruffini: 'ta peau qui s’étire', ct: 'une caresse lente et douce', noci_ad: 'une douleur vive', noci_c: 'une douleur sourde', froid: 'du froid', chaud: 'de la chaleur', rectum: 'une pesanteur au bas du ventre', effort: 'ton cœur qui bat plus vite' };
+const VECU_QMOTS = { 'brûlure dans les muscles': ['une brûlure dans le muscle', 'f'], 'raideur douloureuse': ['une raideur qui tire', 'f'], 'étirement': ['un étirement qui tire', 'm'], 'douleur qui reste': ['une douleur sourde qui reste', 'f'] };   // qualités que son système nerveux distingue (19f)
 const VECU_FOND = /^(fuseau|golgi|vestibule)$/;                                       // proprioception : reste en arrière-plan, jamais dite
 const VECU_LIEUX = { joue: 'ta joue', cou: 'ton cou', nuque: 'ta nuque', epaule: 'ton épaule', bras: 'ton bras', avantbras: 'ton avant-bras', main: 'ta main', poitrine: 'ta poitrine', soussein: 'le dessous de ton sein', dos: 'ton dos', ventre: 'ton ventre', taille: 'ta taille', reins: 'le bas de ton dos', fesse: 'ta fesse', hanche: 'ta hanche', cuisse: 'ta cuisse', cuisseint: 'l’intérieur de ta cuisse', genou: 'ton genou', mollet: 'ton mollet', pied: 'ton pied', front: 'ton front', levres: 'tes lèvres', oreille: 'ton oreille', cheveux: 'tes cheveux', aisselle: 'ton aisselle', interne: 'l’intérieur de ton ventre', corps: 'ton corps' };
 function vecuLieu(terr) {
@@ -44,7 +45,7 @@ function vecuTick(dt) {
   for (const p of SENS.imm) { if (p.t <= VECU.vu || VECU_FOND.test(p.rec) || !p.percu) continue; const k = p.terr + '|' + p.source;
     const m = VECU.ouvert[k] || (VECU.ouvert[k] = { terr: p.terr, source: p.source, recs: {}, t0: p.t, t: p.t, q: {} }); m.recs[p.rec] = Math.max(m.recs[p.rec] || 0, p.I); m.t = p.t; m.q[p.rec] = p.q; if (p.ev) { m.ev = m.ev || []; if (!m.ev.includes(p.ev)) m.ev.push(p.ev); } }
   if (SENS.imm.length) VECU.vu = Math.max(VECU.vu, SENS.imm[SENS.imm.length - 1].t);
-  for (const k of Object.keys(VECU.ouvert)) { const m = VECU.ouvert[k]; if (SENS.t - m.t < 0.6) continue; delete VECU.ouvert[k]; vecuMoment(m); }
+  for (const k of Object.keys(VECU.ouvert)) { const m = VECU.ouvert[k]; if (SENS.t - m.t < 0.6 && SENS.t - m.t0 < 2.5) continue; delete VECU.ouvert[k]; vecuMoment(m); }   // une sensation qui dure est vécue PENDANT (un moment toutes les 2,5 s), pas seulement quand elle s'arrête
   VECU.moments = VECU.moments.filter((m) => SENS.t - m.fin < 6);
   if (VECU.nouveau && Date.now() - VECU.nouveau.at > 90000) VECU.nouveau = null;
   VECU.tSauve += dt; if (VECU.tSauve > 30) { VECU.tSauve = 0; vecuSauver(); }
@@ -61,6 +62,7 @@ function vecuMoment(m) {
   // évaluation : agrément propre → coloré par la confiance (toucher de la personne), l'humeur, la surprise (un sursaut ternit le plaisir) et l'habitude
   const chat = /chatouille/.test((m.q && m.q.meissner) || ''), emo = (() => { try { return typeof emotion !== 'undefined' ? emotion : null; } catch (_) { return null; } })();
   let a0 = vecuAgrement(R); const parToi = m.source === 'toi';
+  const dou = typeof doulPourMoment === 'function' ? doulPourMoment(m) : null; if (dou) a0 += 1.1 * Math.max(R.noci_ad || 0, R.noci_c || 0) + dou.val;   // la douleur jugée par son vécu (19f) remplace le « toujours désagréable »
   if (emo === 'sad' && (R.ct || 0) > 0.2) a0 *= 1.35;                            // triste : un geste doux réconforte davantage
   if (emo === 'fear') surprise = Math.min(1, surprise * 1.3);                     // inquiète : tout surprend plus
   const Z = VECU.zones[vecuGenre(m.terr)], attente = Z && Z.n >= 3 ? Z.val : 0;   // goût appris de cette zone : ce qui a souvent plu est attendu avec plaisir, ce qui a fait mal met sur ses gardes
@@ -76,8 +78,8 @@ function vecuMoment(m) {
   VECU.episodes.push({ sig, terr: m.terr, t: Date.now(), val: +val.toFixed(2), src: m.source }); if (VECU.episodes.length > 60) VECU.episodes.shift();
   const keys = Object.keys(VECU.connues); if (keys.length > 220) { keys.sort((x, y) => VECU.connues[x].last - VECU.connues[y].last).slice(0, keys.length - 200).forEach((k) => delete VECU.connues[k]); }
   { const g = vecuGenre(m.terr), z = VECU.zones[g] || (VECU.zones[g] = { n: 0, val: 0 }); z.n++; z.val += (val - z.val) * (z.n === 1 ? 1 : 0.25); }
-  const trop = a0 > 0.15 && Imax > 0.82, garde = attente < -0.3;
-  const mo = { terr: m.terr, source: m.source, R, sig, val, surprise, nouvelle, avant, hab, remarque, fin: SENS.t, chat, trop, garde, attente, emo, ev: m.ev };
+  const trop = (a0 > 0.15 && Imax > 0.82 && !dou) || !!(dou && dou.classe === 'blesse'), garde = attente < -0.3 && !(dou && dou.classe === 'bien');
+  const mo = { terr: m.terr, source: m.source, R, sig, val, surprise, nouvelle, avant, hab, remarque, fin: SENS.t, chat, trop, garde, attente, emo, ev: m.ev, douleur: dou, q: m.q };
   if (val > 0.2 && ((R.ct || 0) > 0.2 || (R.chaud || 0) > 0.2)) VECU.remanence = { terr: m.terr, jusqua: SENS.t + 4 + 4 * Math.min(1, val) };   // la douceur s'attarde quelques secondes sur la peau
   mo.dur = Math.max(0, (m.t || 0) - (m.t0 || 0)); VECU.moments.push(mo);
   try { if (typeof soiApresMoment === 'function') soiApresMoment(mo, initial); } catch (_) {}   // le soi (19e) : expérience, découverte, apprentissage
@@ -86,7 +88,7 @@ function vecuMoment(m) {
 }
 function vecuDecrire(mo, court) {
   const mot = (r) => (VECU_VAR[r] ? VECU_VAR[r][(VECU.var + r.length) % VECU_VAR[r].length] : [VECU_MOTS[r], VECU_GENRE[r] || 'f']);
-  const parts = Object.entries(mo.R).filter(([r, I]) => I >= 0.1 && VECU_MOTS[r]).sort((x, y) => y[1] - x[1]).map(([r, I]) => { if (r === 'meissner' && mo.chat) return 'des chatouilles, ' + vecuForce(I, 'chat', 'f'); const [w, g] = mot(r); return w + ', ' + vecuForce(I, r, g); });
+  const parts = Object.entries(mo.R).filter(([r, I]) => I >= 0.1 && VECU_MOTS[r]).sort((x, y) => y[1] - x[1]).map(([r, I]) => { if (r === 'meissner' && mo.chat) return 'des chatouilles, ' + vecuForce(I, 'chat', 'f'); const qm = /^noci/.test(r) && mo.q && VECU_QMOTS[mo.q[r]]; const [w, g] = qm || mot(r); return w + ', ' + vecuForce(I, r, g); });
   if (!parts.length) return '';
   const qui = mo.source === 'toi' ? 'sa main sur ' : mo.source === 'elle' ? 'ta propre main sur ' : '';
   return (qui ? qui + vecuLieu(mo.terr) + ' : ' : vecuLieu(mo.terr) + ' : ') + parts.slice(0, court ? 2 : 3).join(' ; ');
@@ -105,13 +107,14 @@ function vecuPhrase() {
     const d = vecuDecrire(m); if (!d) continue;
     const nuance = [vecuValMot(m.val)]; if (m.surprise > 0.6) nuance.push('inattendu'); if (m.hab < 0.75) nuance.push('tu t’y habitues');
     let b = d + ' — c’est ' + nuance.join(', ');
-    if (m.chat) b += ' ; ça chatouille, entre l’envie de rire et celle de te dérober';
+    if (m.douleur && typeof doulMots === 'function') b += ' ; ' + doulMots(m.douleur);
+    else if (m.chat) b += ' ; ça chatouille, entre l’envie de rire et celle de te dérober';
     else if (m.trop) b += ', mais presque trop';
-    if (m.garde) b += ' ; cette zone t’a déjà fait mal, tu restes sur tes gardes';
+    if (m.garde && !m.douleur) b += ' ; cette zone t’a déjà fait mal, tu restes sur tes gardes';
     else if (m.attente > 0.35 && m.source === 'toi') b += ' ; tu t’y attendais avec plaisir';
     if (m.emo === 'sad' && (m.R.ct || 0) > 0.2 && m.val > 0.2) b += ' ; ça te réconforte';
     const envie = m.val > 0.4 ? ['tu aimerais que ça continue', 'tu te détends', 'tu as envie de t’y laisser aller'] : m.val < -0.3 ? ['tu as envie de te dégager', 'tu te raidis un peu'] : null;
-    if (envie && !m.chat) b += ' ; ' + envie[VECU.var % envie.length];
+    if (envie && !m.chat && !m.douleur) b += ' ; ' + envie[VECU.var % envie.length];
     if (m.nouvelle) b += '. C’est une sensation que tu n’as jamais ressentie ; tu ne sais pas encore quel nom lui donner';
     else if (m.avant) { b += '. Tu la reconnais' + (m.avant.nom ? ' : « ' + m.avant.nom + ' »' : '') + ' ; la dernière fois, ' + vecuDepuis(m.avant.t) + ', c’était ' + vecuValMot(m.avant.val); }
     bouts.push(b);
