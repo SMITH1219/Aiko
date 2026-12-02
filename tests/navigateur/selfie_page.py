@@ -32,6 +32,9 @@ async def main():
         url = await pg.evaluate("()=>__T.SELFIE.dernier.url")
         open(OUT, 'wb').write(base64.b64decode(url.split(',', 1)[1]))
 
+        h = await pg.evaluate("""async()=>{ const saves=[]; window.claude={ use: async(n)=> n==='downloads' ? { save: async(o)=>{ saves.push({f:o.filename, n:o.data.length, jpeg:o.data[0]===0xFF&&o.data[1]===0xD8}); return {status:'saved'}; } } : null };
+          const a=document.querySelector('#log img[alt="Selfie d\\'Aiko"]').parentElement; a.click(); await new Promise(r=>setTimeout(r,300)); delete window.claude; return saves }""")
+        ok('dans claude.ai : clic sur la photo → enregistrement par la capacité « downloads » (vrai JPEG)', len(h) == 1 and h[0]['jpeg'] and h[0]['f'].endswith('.jpg') and h[0]['n'] > 5000, json.dumps(h))
         # 2 cadrage : objectif devant elle, à distance de bras, visage au centre de l'image
         c = await pg.evaluate("""()=>{ const T=__T, C=T.selfieCadrage(); const tete=null;
           const cw=T.rendererRef?T.rendererRef().domElement.width:400, ch=T.rendererRef?T.rendererRef().domElement.height:700;

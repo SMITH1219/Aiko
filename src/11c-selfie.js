@@ -88,10 +88,22 @@ async function aikoSelfie(o) {
       const ligne = addLog('ai', legende);
       const im = document.createElement('img'); im.className = 'shot'; im.alt = 'Selfie d\'Aiko'; im.src = url; im.style.cssText = 'display:block;max-width:220px;border-radius:12px;margin-top:6px';
       const a = document.createElement('a'); a.href = url; a.download = 'aiko-selfie-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.jpg'; a.appendChild(im);
+      a.addEventListener('click', (ev) => selfieEnregistrer(ev, url, a.download));   // dans claude.ai : un lien simple ne télécharge rien
       if (ligne) ligne.appendChild(a);
     }
     return SELFIE.dernier;
   } catch (e) { console.warn('selfie', e); return null; } finally { SELFIE.enCours = false; }
+}
+/* Enregistrer la photo : lien classique hors de claude.ai ; dans claude.ai, la capacité « downloads » (confirmation de la personne). */
+async function selfieEnregistrer(ev, url, nom) {
+  if (!(window.claude && typeof window.claude.use === 'function')) return;           // GitHub Pages, appli : le lien suffit
+  ev.preventDefault();
+  try {
+    const dl = await window.claude.use('downloads');
+    if (!dl) { try { showToast('Enregistrement impossible ici : appui long sur la photo pour la garder'); } catch (_) {} return; }
+    const bin = atob(url.split(',', 2)[1]), oct = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
+    await dl.save({ filename: nom, data: oct });
+  } catch (e) { if (!e || e.code !== 'declined') { try { showToast('Selfie non enregistré'); } catch (_) {} } }
 }
 const SELFIE_RE = /(selfie|une photo de toi|photo de toi|prends.toi en photo|montre.moi (a quoi tu ressembles|comment tu es|ta tenue))/;
 function selfieCommande(t0) {
