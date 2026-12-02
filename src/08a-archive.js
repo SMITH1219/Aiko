@@ -70,7 +70,8 @@ function archiver(k, items) {
   const neufs = [];
   for (const x of items || []) {
     const t = archTexte(k, x).trim(); if (!t || ARCH.cles.has(k + '|' + t)) continue;
-    const it = { k, t, at: (x && (x.at || x.maj || x.quand)) || Date.now(), d: (x && typeof x === 'object') ? x : undefined };
+    const o = x && typeof x === 'object' ? x : null, at0 = o && (o.at || o.maj || o.quand);   // une chaîne a une MÉTHODE .at (String.prototype.at) : elle devenait la « date » du souvenir (récence NaN, « Invalid Date », écriture IndexedDB impossible — vu)
+    const it = { k, t, at: typeof at0 === 'number' && isFinite(at0) ? at0 : Date.now(), d: o || undefined };
     _archIndexer(it); ARCH.items.push(it); neufs.push(it);
   }
   if (neufs.length) archEcrire(neufs);
