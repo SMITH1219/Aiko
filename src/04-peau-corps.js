@@ -432,8 +432,10 @@ function seinDefroisser(m, centres, axes) {
   res.apres = L.length; if (res.passes) resculptNormals(m, wAll);
   return res;
 }
+const SEIN_LOD = { n0: 0, index0: null, fin: null, gros: null, actif: 'fin', t: 0 };   // niveau de détail : maillage fin de près, normal de loin
 function seinRaffiner(m, centres) {
   const g = m.geometry, n0 = g.attributes.position.count;
+  SEIN_LOD.n0 = n0; SEIN_LOD.index0 = g.index.array.slice();                   // l'affinage garde leurs numéros aux sommets d'origine : l'index d'avant reste valable sur les n0 premiers
   const niveaux = window.__seinNiv ?? [0.032, 0.022, 0.013];                    // rayons (unités du maillage) : 4 cm de peau, puis l'aréole centrale, puis le mamelon
   const noms = Object.keys(g.attributes), morph = Object.keys(g.morphAttributes);
   // décodage : le modèle est compressé (entiers normalisés) ; on travaille et on réécrit en flottants (mêmes valeurs vues par le GPU), sauf les numéros d'os
@@ -848,6 +850,36 @@ function ventreSetup() {
     B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + (hors ? ', Float32' : '') + ')'); });
   window.__ventre = { deplacement_max_mm: +(maxDep * U).toFixed(1), sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), triangles_retournes: inv, vetements };
   VENTRE.fait = true;
+}
+
+
+/* ══ NIVEAU DE DÉTAIL DES SEINS (vitesse) ══
+   L'affinage ajoute ~15 300 sommets Float32 : nécessaire de près (mamelon, aréole), coûteux de loin (mesuré : le rendu
+   processeur ralentit au point de faire rater les tests de latence). Les sommets d'origine gardent leurs numéros à
+   l'affinage, et toutes les sculptures (fesses, cuisses, ventre…) les déplacent aussi : le niveau « normal » = les n0
+   premiers sommets du maillage fin + l'index d'avant l'affinage. Échange avec hystérésis selon la distance caméra-buste ;
+   l'inspection rapproche la caméra, donc le fin revient tout seul pour les gros plans. __noSeinLod le désactive. */
+function seinLodConstruire() {
+  if (SEIN_LOD.gros || !SEIN_LOD.index0) return;
+  let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const g = m.geometry, n0 = SEIN_LOD.n0, G = new THREE.BufferGeometry();
+  for (const k of Object.keys(g.attributes)) { const a = g.attributes[k]; G.setAttribute(k, new THREE.BufferAttribute(a.array.slice(0, n0 * a.itemSize), a.itemSize, a.normalized)); }
+  for (const k of Object.keys(g.morphAttributes)) G.morphAttributes[k] = g.morphAttributes[k].map((a) => { const b = new THREE.BufferAttribute(a.array.slice(0, n0 * a.itemSize), a.itemSize, a.normalized); return b; });
+  G.morphTargetsRelative = g.morphTargetsRelative;
+  G.setIndex(new THREE.BufferAttribute(SEIN_LOD.index0, 1));
+  G.boundingBox = g.boundingBox ? g.boundingBox.clone() : null; G.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
+  SEIN_LOD.fin = g; SEIN_LOD.gros = G; SEIN_LOD.mesh = m;
+}
+const _lodV = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+function seinLodTick(dt) {
+  SEIN_LOD.t -= dt; if (SEIN_LOD.t > 0) return; SEIN_LOD.t = 0.25;
+  if (window.__noSeinLod) { if (SEIN_LOD.mesh && SEIN_LOD.actif !== 'fin') { SEIN_LOD.mesh.geometry = SEIN_LOD.fin; SEIN_LOD.actif = 'fin'; } return; }
+  if (!SEIN_LOD.gros) { try { seinLodConstruire(); } catch (e) { window.__noSeinLod = 1; console.warn('lod seins', e); } if (!SEIN_LOD.gros) return; }
+  const m = SEIN_LOD.mesh; if (!m || !bones.chest) return;
+  bones.chest.getWorldPosition(_lodV); const d = camera.position.distanceTo(_lodV) / (body.k || 1);
+  const visee = window.__seinLodForce || (d > 2.3 ? 'gros' : d < 1.9 ? 'fin' : SEIN_LOD.actif);   // hystérésis : pas de clignotement à la frontière
+  if (visee !== SEIN_LOD.actif) { m.geometry = visee === 'gros' ? SEIN_LOD.gros : SEIN_LOD.fin; SEIN_LOD.actif = visee; }
+  window.__seinLodEtat = { actif: SEIN_LOD.actif, distance: +d.toFixed(2), sommets: m.geometry.attributes.position.count };
 }
 
 const CUISSES = { fait: false, mm: 1650 / 1.9788 };

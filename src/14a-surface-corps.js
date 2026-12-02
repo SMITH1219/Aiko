@@ -104,7 +104,7 @@ function surfUpdate() {
   if (!SURF.pre) SURF.pre = new THREE.Matrix4(); SURF.pre.multiplyMatrices(SKIN.mesh.matrixWorld, SKIN.mesh.bindMatrixInverse);
   for (let k = 0; k < nb; k++) { _sf.m.multiplyMatrices(sk.bones[SURF.bones[k]].matrixWorld, sk.boneInverses[SURF.bones[k]]); _sf.m.premultiply(SURF.pre).multiply(SKIN.mesh.bindMatrix); _sf.m.toArray(M, k * 16); }
   { const hp = SKIN.mesh.geometry.attributes.position;                       // la peau a été retouchée depuis (aréoles, sculpture au chargement…) : on reprend ses positions
-    if (hp.version !== SURF.ver) { SURF.ver = hp.version; for (let v = 0; v < SURF.nv; v++) { const i = SURF.src[v]; if (i >= 0) { SURF.rest[v * 3] = hp.getX(i); SURF.rest[v * 3 + 1] = hp.getY(i); SURF.rest[v * 3 + 2] = hp.getZ(i); } } } }
+    if (hp.version !== SURF.ver) { SURF.ver = hp.version; for (let v = 0; v < SURF.nv; v++) { const i = SURF.src[v]; if (i >= 0 && i < hp.count) { SURF.rest[v * 3] = hp.getX(i); SURF.rest[v * 3 + 1] = hp.getY(i); SURF.rest[v * 3 + 2] = hp.getZ(i); } } } }
   const R = SURF.rest, P = SURF.pos, ji = SURF.ji, jw = SURF.jw, nv = SURF.nv, src = SURF.src, MT = SURF.morph, inf = SKIN.mesh.morphTargetInfluences, act = [];
   if (MT && inf && SURF.morphRel) for (let k = 0; k < MT.length; k++) if (Math.abs(inf[k]) > 1e-4) act.push([_morphF32(MT[k]), inf[k], 3]);   // décodée UNE fois (formes entrelacées et compressées : l'accès brut serait faux), puis tableau simple — l'accesseur getX par sommet coûtait l'essentiel du temps
   const H = SURF.h, n0 = H ? H.n0 : nv;
