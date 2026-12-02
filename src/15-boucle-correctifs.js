@@ -95,7 +95,8 @@ function adaptRes() {
 window.__aq = AQ;
 function animate() {
   requestAnimationFrame(animate);
-  if (window.__freeze) return;                                               // épreuves : la boucle vit au pas manuel SEULEMENT (sinon le temps file entre une mesure et sa photo — vu : toutes les photos montraient ~1 s plus tard que leurs chiffres)
+  if (window.__freeze) return;
+  if (CORPS.prep) return;                                                    // corps en préparation (découpée) : rien ne tourne ni ne s'affiche dessus                                               // épreuves : la boucle vit au pas manuel SEULEMENT (sinon le temps file entre une mesure et sa photo — vu : toutes les photos montraient ~1 s plus tard que leurs chiffres)
   try { adaptRes(); } catch (_) {}
   try { animateFrame(); } catch (e) { selfRepair('animation', e); }
   if (tNow - HEAL.check > 1) { HEAL.check = tNow; try { healthCheck(); } catch (_) {} }

@@ -489,7 +489,7 @@ function seinRaffiner(m, centres) {
   window.__seinRaff = { avant: n0, apres: nv, triangles: I.length / 3 };
   return nv - n0;
 }
-function areolaSetup() {
+async function areolaSetup() {   // async : pauses entre ses calculs lourds (aplanir, défroisser, affiner, sculpter)
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
     if (!m || m.geometry.attributes.aAreo || !bones.hips || !bones.lToes) return;
@@ -514,9 +514,12 @@ function areolaSetup() {
         // ordre : (1) ancien petit téton du maillage aplani SUR LE MAILLAGE D'ORIGINE (positions des sommets d'origine identiques à avant — mesuré :
         // lissé après l'affinage, il convergeait autrement, jusqu'à 1,6 mm d'écart) ; (2) affinage ; (3) mamelon sculpté sur le maillage fin
         try { tetonsV2(m, P, []); } catch (e) { console.warn('tétons (aplanir)', e); }
+        await _corpsPause();
         const axes = [best[0][1], best[1][1]].map((ti) => { const N0 = m.geometry.attributes.normal, P0 = m.geometry.attributes.position, c = L(ti), A = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < P0.count; i++) { q.set(P0.getX(i), P0.getY(i), P0.getZ(i)); if (q.distanceTo(c) < 0.012) A.x += N0.getX(i), A.y += N0.getY(i), A.z += N0.getZ(i); } return A.normalize(); });
         try { window.__defroisse = seinDefroisser(m, [L(best[0][1]), L(best[1][1])], axes); } catch (e) { console.warn('défroissage', e); }
+        await _corpsPause();
         try { seinRaffiner(m, [L(best[0][1]), L(best[1][1])]); P = m.geometry.attributes.position; } catch (e) { console.warn('affinage', e); }   // les sommets d'origine gardent leur numéro
+        await _corpsPause();
         try { const N2 = m.geometry.attributes.normal; v2 = tetonsV3(P, N2, [best[0][1], best[1][1]], (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), axes);
           // éclairage recalculé sur la VRAIE géométrie sculptée (maillage fin : normales lisses et justes ; les normales « de profil » supposaient
           // une peau perpendiculaire à l'axe, fausse à 25-30° au pied du mamelon — vu : halo pâle autour du pied)
@@ -1377,7 +1380,21 @@ function disposeCurrent() {
   bones = {};
 }
 
+/* Préparation du corps découpée en étapes (mesuré : ~3 s de calcul d'un seul bloc sur ordinateur, ~10-13 s de page figée sur téléphone).
+   Entre deux étapes, le navigateur reprend la main : on peut écrire, lire, l'entendre. La boucle d'animation attend que le corps soit
+   prêt (CORPS.prep) : rien ne bouge ni ne s'affiche sur un corps à moitié préparé, comme avant. Même ordre, mêmes calculs. */
+const CORPS = { prep: false, etapes: [], t: 0, total: 0 };
+const _corpsPause = () => new Promise((r) => { if (window.scheduler && typeof window.scheduler.yield === 'function') window.scheduler.yield().then(r, r); else setTimeout(r, 0); });
+async function corpsEtape(nom, f) {
+  const t = performance.now();
+  try { return f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
+}
 function onLoaded(gltf, label, isDemo) {
+  CORPS.prep = true; CORPS.etapes = []; CORPS.t = performance.now();
+  onLoadedCorps(gltf, label, isDemo).catch((e) => { console.error(e); loaderFail('La préparation de son corps a échoué. Réessaie.'); })
+    .finally(() => { CORPS.prep = false; CORPS.total = Math.round(performance.now() - CORPS.t); });
+}
+async function onLoadedCorps(gltf, label, isDemo) {
   let next = gltf.userData && gltf.userData.vrm;
   if (!next) { try { next = makeGlbAvatar(gltf); } catch (e) { console.error(e); next = null; } }
   if (!next) { loaderFail('Ce fichier n\'est ni un VRM ni un avatar GLB compatible (squelette Mixamo / Avaturn).'); return; }
@@ -1424,6 +1441,7 @@ function onLoaded(gltf, label, isDemo) {
   }
   jigSetup(vrm.scene);
   try { skinSetup(vrm.scene); surfSetup(); } catch (e) { console.warn('contact', e); }
+  await _corpsPause();
   // Doigts individuels (pour les formes de main : index pointé, pouce levé, V, poing…)
   bones.hand = { r: {}, l: {} };
   for (const [side, k] of [['right', 'r'], ['left', 'l']]) {
@@ -1443,7 +1461,9 @@ function onLoaded(gltf, label, isDemo) {
   body.anchL = wp('leftFoot'); body.anchR = wp('rightFoot');   // position des pieds au sol, au repos : cibles pour l'IK jambes (postures porteuses)
   try { body.footPts = footPoints(); } catch (e) { body.footPts = null; console.warn('pieds', e); }
   try { body.handPts = handPoints(); } catch (e) { body.handPts = null; console.warn('paumes', e); }
+  await _corpsPause();
   try { body.bodyPts = bodyPoints(); } catch (e) { body.bodyPts = null; console.warn('corps', e); }
+  await _corpsPause();
   try { body.fingerPts = fingerSkinPoints(); } catch (e) { body.fingerPts = null; console.warn('doigts', e); }
   try { body.handRig = rigidHandProxy(); } catch (e) { body.handRig = null; console.warn('main rigide', e); }
   body.legDir = (vrm.meta && vrm.meta.metaVersion === '0') ? 1 : -1;   // VRM 0.x regarde dans l'autre sens
@@ -1457,13 +1477,17 @@ function onLoaded(gltf, label, isDemo) {
   body.cam = vrm.isGlb ? 2.55 : 2.4;                       // avatar réaliste : cadrage plus proche, comme une conversation
   CAM.dist = currentPose === 'bed' ? bedDist() : 3.9 * body.k; CAM.py = currentPose === 'bed' ? 0 : -0.38 * body.k; CAM.frame = 0;   // corps entier au démarrage
 
-  applyShape();
-  setRealistic(!!vrm.isGlb);
-  applyTint();
-  if (wrSetup(vrm.scene)) $('#row-tint').hidden = true;
-  try { correctivesSetup(); } catch (_) {}
-  try { romSetup(vrm.scene); } catch (_) {}
-  monsSetup(); areolaSetup(); try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } try { ventreSetup(); } catch (e) { console.warn('ventre', e); } cleftSetup(); scalpSetup(); browSetup();
+  CORPS.etapes.push(['modèle, squelette et repères', Math.round(performance.now() - CORPS.t)]); await _corpsPause();
+  await corpsEtape('peau', () => { applyShape(); setRealistic(!!vrm.isGlb); applyTint(); });
+  await corpsEtape('vêtements', () => { if (wrSetup(vrm.scene)) $('#row-tint').hidden = true; });
+  await corpsEtape('correctifs', () => { try { correctivesSetup(); } catch (_) {} try { romSetup(vrm.scene); } catch (_) {} });
+  await corpsEtape('pubis', () => monsSetup());
+  { const t = performance.now(); await areolaSetup(); CORPS.etapes.push(['poitrine', Math.round(performance.now() - t)]); await _corpsPause(); }
+  await corpsEtape('fesses', () => { try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } });
+  await corpsEtape('cuisses', () => { try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } });
+  await corpsEtape('ventre', () => { try { ventreSetup(); } catch (e) { console.warn('ventre', e); } });
+  await corpsEtape('sillon', () => cleftSetup());
+  await corpsEtape('cuir chevelu et sourcils', () => { scalpSetup(); browSetup(); });
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;
@@ -1477,6 +1501,9 @@ function onLoaded(gltf, label, isDemo) {
   $('#btn-lunettes').classList.toggle('off', !groups.glasses.length);
   $('#btn-cheveux').classList.toggle('off', !groups.hair.length);
   $('#credit').textContent = isDemo ? 'Avatar construit avec MakeHuman/MPFB (CC0) · « ＋ VRM perso » pour charger le tien (.vrm ou .glb)' : '';
+  { const t = performance.now();   // shaders compilés en parallèle AVANT la première image (KHR_parallel_shader_compile) : plus de gel quand elle apparaît
+    try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { console.warn('shaders', e); }
+    CORPS.etapes.push(['shaders', Math.round(performance.now() - t)]); }
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
@@ -1484,6 +1511,7 @@ function onLoaded(gltf, label, isDemo) {
     if (!cap.sample) addLog('ai', 'Je suis là.');
   }
   if (modelLoaded) modelLoaded();
+  try { if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage({ aiko: 'precache' }); }); } catch (_) {}   // le corps est chargé : le service worker le garde (sans le retélécharger)
   const noClothes = !(groups.top.length + groups.bottom.length + groups.full.length);
   if (noClothes) showToast('Aucun vêtement séparé détecté : les tenues seront sans effet');
   else showToast(label || 'Glisse pour tourner · pince ou molette pour zoomer');
@@ -1514,9 +1542,9 @@ function loadDefault() {
       const res = await fetch(new URLSearchParams(location.search).get('model') === 'preview' ? './model.preview.json' : './model.json');   // ?model=preview : aperçu d'un corps reconstruit sur son serveur
       if (!res.ok) throw new Error('HTTP ' + res.status);
       loaderMsg.textContent = 'Préparation du modèle 3D…';
-      const bin = atob((await res.json()).b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const b64 = (await res.json()).b64; let bytes;
+      if (typeof Uint8Array.fromBase64 === 'function') bytes = Uint8Array.fromBase64(b64);   // décodeur natif du navigateur : bien plus rapide que la boucle
+      else { const bin = atob(b64); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); }
       gltfLoader.parse(bytes.buffer, '', (g) => onLoaded(g, null, true),
         (err) => { console.error(err); loaderFail('Impossible de lire le modèle.'); });
     } catch (e) { console.error(e); loaderFail('Échec du chargement du modèle. Réessaie.'); }
