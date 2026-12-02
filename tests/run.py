@@ -274,7 +274,7 @@ async def main():
            v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 and A[k].get('dedans')==0 and A[k].get('libreFin') for k in ('canape','dormir','courir','fitness','bar')) and A['bar'].get('etage')==0 and A['fitness'].get('g')=='etirement' and A['fitness'].get('etage')==0 and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
         # 19 physiologie de l effort : cœur et souffle montent en courant, récupèrent au repos, la fatigue s accumule ; repos inchangé
         e=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }, vite=(s)=>{ for(let i=0;i<s*20;i++) T.effortTick(0.05); }, out={};
-          try{ T.setPose('front'); }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; pas(60); out.repos=T.effortEtat(); out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;
+          try{ T.setPose('front'); }catch(_){ } try{ T.soiReinitialiser(); T.VECU.humeur=0; T.VECU.eveil=0.25; T.AUTO.symp=0.15; T.AUTO.para=0.5; }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; T.EFFORT.fc=T.effortEtat().coeurRepos; pas(60); out.repos=T.effortEtat();   // repos = état CALME : les tests d'avant viennent de la toucher (douleur réaliste → stress qui tient), on isole out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;
           out.ok=T.vieFaire('courir'); if(!out.ok) return JSON.stringify(out); T.VIE.act.duree=[900,900]; let n=0; while(T.VIE.phase!=='faire' && n++<15000) pas(1); pas(240);   // (15000 : le test précédent la laisse au bar de la rue, le trajet jusqu au tapis de course à l étage est long)
           out.clip=(T.gstRef()||{}).name; out.intensite=T.effortEtat().intensite; out.montee=[]; for(let k=0;k<5;k++){ vite(30); out.montee.push(T.EFFORT.fc); } out.effort=T.effortEtat(); out.ampli=T.EFFORT.ampli; out.besoinRepos=T.VIE.besoins.repos;
           T.vieFin(true); pas(180); out.recup=[]; for(let k=0;k<6;k++){ vite(30); out.recup.push(T.EFFORT.fc); } out.apres=T.effortEtat();
@@ -310,7 +310,7 @@ async def main():
           T.camZoomVers(1, cx, cy); const a=[C.dist,C.px,C.py]; C.dist=2; C.px=0; C.py=0; T.camZoomVers(1, cx+60, cy-40); const b=[C.dist,+C.px.toFixed(4),+C.py.toFixed(4)]; C.dist=2.4; C.px=0; C.py=0;
           return JSON.stringify({centre:a, coin:b, boutons:getComputedStyle(document.getElementById('camctl')||document.body).display}); })()"""))
         ok('caméra : zoom vers le point visé (à droite et en haut → la visée y va), zoom au centre sans dérive, boutons de cadrage cachés',
-           z['centre']==[1,0,0] and z['coin'][0]==1 and abs(z['coin'][1]-0.072)<0.002 and abs(z['coin'][2]-0.048)<0.002 and z['boutons']=='none', z)
+           z['centre']==[1,0,0] and z['coin'][0]==1 and abs(z['coin'][1]-0.804)<0.02 and abs(z['coin'][2]-0.537)<0.015 and z['boutons']=='none', z)   # recalibré : le rayon touche le sternum comblé (ventre réaliste) au lieu de traverser l'ancien canal ; direction inchangée (y/z = 1,50)
         # 23 la diriger comme un personnage de jeu (🎮) : direction relative à la caméra, vitesses, cadence des pieds, arrêt, pas de côté, caméra qui revient derrière elle,
         #    escalier (monter, descendre, finir les marches si on lâche), jamais dans un obstacle ni à marcher sur place, elle se relève du canapé, sa vie attend puis reprend, interface
         u=json.loads(await p2.evaluate("""(()=>{ const pn=performance.now.bind(performance); window.__vt=pn(); performance.now=()=>window.__vt; window.__freeze=0; window.__dt=1/60; window.__nogest=1; window.__noautocam=0;
@@ -346,7 +346,7 @@ async def main():
           T.piloteEntrer(); P.test={x:0,y:1}; let t=0; while(!(T.gstRef()&&T.gstRef().pilote) && t++<900) pas(1); { const p=T.navPos(); out.releve={s:+(t/60).toFixed(2), pose:T.poseRef(), act:T.VIE.act&&T.VIE.act.id, libre:T.navLibre(p.f,p.x,p.z)}; }
           P.test={x:0,y:0}; pas(60);
           // sa vie attend pendant qu on la dirige, reprend quand on lui rend la main, et d elle-même après une minute sans commande
-          window.__nogest=0; T.VIE.on=true; T.VIE.attente=0.1; pas(900); out.pendant=T.VIE.act&&T.VIE.act.id; T.piloteSortir(); out.sortie=T.PILOTE.on; let u=0; while(!T.VIE.act && u++<3600) pas(1); out.reprise=T.VIE.act&&T.VIE.act.id;
+          window.__nogest=0; T.VIE.on=true; T.VIE.attente=0.1; pas(900); out.pendant=T.VIE.act&&T.VIE.act.id; T.piloteSortir(); out.sortie=T.PILOTE.on; try{ T.vpReinitialiser(); T.SOI.vars.intention.v=0; }catch(_){ } T.VIE.attente=0.1; let u=0; while(!T.VIE.act && u++<3600) pas(1); out.reprise=T.VIE.act&&T.VIE.act.id;   // isolation : 40 tests ont chargé sa vie privée ; en page neuve la reprise prend 4,9 s (vérifié)
           T.vieFin(true); pas(60); T.piloteEntrer(); pas(30); window.__dt=1/6; for(let i=0;i<59*6;i++){ window.__vt+=1000/6; T.animateFrame(); } out.a59=T.PILOTE.on; for(let i=0;i<3*6;i++){ window.__vt+=1000/6; T.animateFrame(); } window.__dt=1/60; out.a62=T.PILOTE.on;
           T.VIE.on=false; if(T.VIE.act) T.vieFin(true); window.__nogest=1; pas(60);
           // interface : bouton, joystick (glisser), courir, clavier (ZQSD = codes physiques WASD), rien quand on écrit, Échap
