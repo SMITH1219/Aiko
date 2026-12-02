@@ -115,6 +115,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
   { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
+  { const rc = typeof routCommande === 'function' ? routCommande(text) : ''; if (rc) { meLine.dataset.local = '1'; addLog('ai', rc); speak(rc); return; } }   // routines : « briefing chaque matin à 8h », « préviens-moi 15 min avant mes rendez-vous »
+  if (BRIEF_RE.test(text) && typeof routPense === 'function' && !routPense()) { meLine.dataset.local = '1'; routLancer('brief', 'demande'); return; }   // sans cerveau joignable : le briefing est composé sur place
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
@@ -363,7 +365,7 @@ async function _tool(server, name, input) {
 async function gatherBrief() {
   const now = new Date(), d0 = new Date(now); d0.setHours(0, 0, 0, 0); const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
   const [cal, mail] = await Promise.all([
-    _tool('Google Calendar', 'list_events', { startTime: _isoLocal(d0), endTime: _isoLocal(d1), orderBy: 'startTime', pageSize: 15 }),
+    _tool('Google Calendar', 'list_events', { startTime: _isoLocal(d0), endTime: _isoLocal(d1), orderBy: 'startTime', pageSize: 15, timeZone: typeof routTz === 'function' ? routTz() : undefined }),   // heures locales de l'appareil : on donne son fuseau, sinon l'agenda les lit dans le sien
     _tool('Gmail', 'search_threads', { query: 'is:unread in:inbox category:primary newer_than:3d', pageSize: 8, view: 'THREAD_VIEW_SUMMARY' }),
   ]);
   const open = life.tasks.filter((t) => !t.done).slice(0, 12).map((t, i) => (i + 1) + '. ' + t.text);
@@ -373,7 +375,8 @@ async function gatherBrief() {
   parts.push('Mails non lus importants (3 derniers jours) : ' + (mail === null ? '(Gmail non connecté)' : _short(mail, 3000)));
   parts.push('Tâches ouvertes : ' + (open.length ? open.join(' ; ') : 'aucune'));
   parts.push('Rappels du jour : ' + (rem.length ? rem.join(' ; ') : 'aucun'));
-  return { text: parts.join('\n'), cal: cal !== null, mail: mail !== null };
+  const ok = (x) => x !== null && !(x && x.erreur);
+  return { text: parts.join('\n'), cal: ok(cal), mail: ok(mail), ev: ok(cal) && typeof routEvenements === 'function' ? routEvenements(cal) : [], mails: ok(mail) && typeof routMails === 'function' ? routMails(mail) : [] };
 }
 function briefPrompt(data, opening) {
   return (opening ? '(Cette personne vient d\'ouvrir la page pour la première fois aujourd\'hui — ce n\'est pas elle qui parle.) ' : '')
@@ -384,10 +387,11 @@ async function greet() {
   await Promise.all([memLoaded, modelReady]);
   const pense = () => !!(cap.sample || DIRECT || ownOk || brainNet);   // Claude ou ses propres moteurs
   for (let i = 0; i < 40 && !pense(); i++) await new Promise((r) => setTimeout(r, 250));
-  if (!pense() || thinking) return;
+  if (thinking) return;
+  if (!pense()) { if (typeof routAccueilLocal === 'function') routAccueilLocal().catch(() => {}); return; }   // sans cerveau : le point du jour reste dû, composé sur place
   const now = Date.now();
   const missed = life.reminders.filter((x) => !x.done && x.at < now - 60000);
-  missed.forEach((x) => { x.done = true; });
+  missed.forEach((x) => { if (!(typeof routRappelSuivant === 'function' && routRappelSuivant(x))) x.done = true; });   // un rappel récurrent passe à sa prochaine fois
   const gap = life.lastSeen ? now - life.lastSeen : null;
   const today = new Date().toDateString(), firstToday = life.lastDay !== today && gap !== null;
   if (gap !== null && gap < 20 * 60000 && !missed.length && !firstToday) return;      // elle vient de lui parler : pas de nouvel accueil
@@ -404,9 +408,12 @@ async function greet() {
       : 'et rebondis sur un élément de votre dernier échange, une tâche, un rappel ou un événement à suivre ; sinon une question qui l\'intéresse.') + ')';
   setThinking(true);
   let p2 = prompt;
-  if (firstToday) { try { p2 = briefPrompt(await gatherBrief(), true); } catch (_) {} }
-  const r = await askClaude(p2, () => {}, null, true);
+  let bd = null;
+  if (firstToday) { try { bd = await gatherBrief(); p2 = briefPrompt(bd, true); } catch (_) {} }
+  let r = null; try { r = await askClaude(p2, () => {}, null, true); } catch (_) { r = null; }
   setThinking(false);
+  if (!(r && r.reply) && bd && typeof briefLocal === 'function') r = { reply: briefLocal(bd), data: { expression: 'happy', gesture: 'hello' } };   // cerveau muet : le briefing est quand même fait
+  if (firstToday && r && r.reply) life.dernierBrief = Date.now();
   if (r && r.reply) sayAsAiko(r);
   saveLife(); persist();
 }
@@ -415,8 +422,10 @@ setInterval(() => {                      // rappels à l'heure dite (page ouvert
   const now = Date.now();
   const due = life.reminders.find((x) => !x.done && x.at <= now);
   if (!due) return;
-  due.done = true; saveLife(); persist();
-  if (now - due.at > 10 * 60000) return;            // trop ancien : il sera évoqué à l'accueil
+  const at0 = due.at;
+  if (!(typeof routRappelSuivant === 'function' && routRappelSuivant(due))) due.done = true;   // récurrent : reprogrammé à la prochaine fois
+  saveLife(); persist();
+  if (now - at0 > 10 * 60000) return;            // trop ancien : il sera évoqué à l'accueil
   sayAsAiko({ reply: 'Petit rappel : ' + due.text, data: { expression: 'happy', gesture: 'hello' } });
 }, 4000);
 let reflecting = false;
