@@ -214,7 +214,7 @@ async function askClaude(text, onText, photo, hidden) {
     for (const m of r.mem) if (m && !memories.some((x) => x.toLowerCase() === m.toLowerCase())) memories.push(m);
     memories = garder(memories, 150, 'souvenir');
     persist();
-    return { reply: r.vis, data: { expression: r.expr, memories, gesture: r.gesture, pose: r.pose || undefined, outfit: r.outfit, choices: r.choices } };
+    return { reply: r.vis, data: { expression: r.expr, memories, gesture: r.gesture, pose: r.pose || undefined, outfit: r.outfit, choices: r.choices, selfie: r.selfie || undefined } };
   } catch (e) {
     const code = e && e.code;
     if (code === 'not_granted') { cap.sample = null; setStatus(); }

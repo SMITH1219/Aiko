@@ -174,7 +174,7 @@ function humaniser(t) {
 }
 function parseBrain(raw) {
   const mem = [], notes = [], tasks = [], done = [], reminders = [], lessons = [], forget = [], savoirs = [], follow = [], followDone = [];
-  let expr = null, gesture = null, pose = null, outfit = null, mode = null, name = null, choices = null, guide;
+  let expr = null, gesture = null, pose = null, outfit = null, mode = null, name = null, choices = null, guide, selfie = false;
   const POSE_FR = { debout: 'front', assise: 'sit', cote: 'side', 'côté': 'side', allongee: 'bed', 'allongée': 'bed' };
   let src = String(raw || '');
   const ti = src.indexOf('[outil:'); if (ti >= 0) src = src.slice(0, ti);
@@ -185,6 +185,7 @@ function parseBrain(raw) {
     .replace(/\[vie\s*:\s*([^\]]+)\]/gi, (_, x) => { if (typeof volonteTag === 'function') volonteTag(x); return ''; })   // elle décide d'aller faire quelque chose dans son monde
     .replace(/\[go[ûu]t\s*:\s*([^\]]+)\]/gi, (_, x) => { try { goutsTag(x); } catch (_) {} return ''; })   // un goût ou un avis qu elle se forge
     .replace(/\[expr\s*:\s*(\w+)\]/gi, (_, e) => { expr = e.toLowerCase(); return ''; })
+    .replace(/\[selfie\]/gi, () => { selfie = true; return ''; })   // elle t'envoie une vraie photo d'elle (11c)
     .replace(/\[suivi_fait\s*:\s*([^\]]+)\]/gi, (_, x) => { followDone.push(x.trim()); return ''; })
     .replace(/\[suivi\s*:\s*([^\]]+)\]/gi, (_, x) => { const p = x.split('|').map((c) => c.trim()); if (p[0]) follow.push([p[0].slice(0, 160), p[1] || '']); return ''; })
     .replace(/\[note\s*:\s*([^\]]+)\]/gi, (_, x) => { notes.push(x.trim()); return ''; })
@@ -202,7 +203,7 @@ function parseBrain(raw) {
   const cut = vis.lastIndexOf('[');                 // balise encore en cours d'écriture : on ne l'affiche pas
   if (cut !== -1 && vis.indexOf(']', cut) === -1) vis = vis.slice(0, cut);
   try { if (typeof soiReponse === 'function') soiReponse(vis); } catch (_) {}
-  return { vis: humaniser(vis.replace(/\s+\n/g, '\n').trim()).trim(), expr, mem: guardMem(mem), gesture, pose, outfit, notes, tasks, done, reminders, lessons, mode, name, choices, guide, forget, savoirs, follow, followDone };
+  return { selfie, vis: humaniser(vis.replace(/\s+\n/g, '\n').trim()).trim(), expr, mem: guardMem(mem), gesture, pose, outfit, notes, tasks, done, reminders, lessons, mode, name, choices, guide, forget, savoirs, follow, followDone };
 }
 let saving = false, saveAgain = false;
 addEventListener('pagehide', () => { try { if (_lifeT) { clearTimeout(_lifeT); persist(); } } catch (_) {} });

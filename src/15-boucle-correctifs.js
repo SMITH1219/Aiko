@@ -412,6 +412,7 @@ function animateFrame() {
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
+      if (typeof memsemTick === 'function') { try { memsemTick(dt); } catch (_) {} }   // mémoire profonde : démarrage autonome, synchronisation par lots
       if (typeof seinLodTick === 'function') { try { seinLodTick(dt); } catch (e) { window.__noSeinLod = 1; }; }   // niveau de détail des seins : fin de près, normal de loin (vitesse)
       if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }
       if (typeof sensTick === 'function') { try { sensTick(dt); } catch (e) { selfRepair('sens', e); } }   // récepteurs → fibres → perception → mémoire → adaptation   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair

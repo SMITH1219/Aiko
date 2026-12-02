@@ -27,10 +27,11 @@ function cxEtatVecu() {                                                        /
 }
 function cxGouts() { try { const G = goutsCharger().items, L = Object.values(G).filter((x) => Math.abs(x.val) > 0.5).sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
   return { aime: L.filter((x) => x.val > 0).slice(0, 2).map((x) => x.nom), aimePas: L.filter((x) => x.val < 0).slice(0, 1).map((x) => x.nom) }; } catch (_) { return { aime: [], aimePas: [] }; } }
-function cxSouvenir(t) {                                                       // recherche simple dans ce qu'elle sait de lui (mots > 3 lettres partagés)
+function cxSouvenir(t, brut) {                                                 // le SENS d'abord (mémoire profonde, si prête) ; sinon mots pleins partagés
+  try { const S = typeof memsemPour === 'function' ? memsemPour(brut) : null; if (S && S.length) return S[0].t; } catch (_) {}
   const OUTILS = /^(souviens|souvient|souvenir|avais|avait|parle|parler|chose|quand|comment|pourquoi|vraiment|peux|veux|dire|fait|faire|etait|cette|celui|celle|tout|tous|bien|avec|pour|dans|nous|vous|mais|donc|alors|aussi)$/;
   const mots = (t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || []).filter((w) => !OUTILS.test(w)); if (!mots.length) return null;
-  const bases = []; try { bases.push(...memories); } catch (_) {} try { bases.push(...life.notes.map((n) => n.text || n)); } catch (_) {} try { bases.push(...(life.savoirs || []).map((s) => s.sujet + ' : ' + s.fait)); } catch (_) {}
+  const bases = []; try { bases.push(...memories); } catch (_) {} try { bases.push(...life.notes.map((n) => n.text || n)); } catch (_) {} try { bases.push(...(life.savoirs || []).map((s) => (s.s || '') + ' : ' + (s.f || ''))); } catch (_) {}   // les savoirs sont stockés { s, f } (corrigé : { sujet, fait } ne les voyait jamais)
   let best = null, bs = 0; for (const m of bases) { const mn = String(m).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); let s = 0; for (const w of mots) if (mn.includes(w)) s++; if (s > bs) { bs = s; best = String(m); } }
   return bs >= Math.min(2, mots.length) ? best : null;
 }
@@ -51,7 +52,7 @@ function cerveauLocal(t, brut) {
     return R((a || cxPick(['Rien de spécial — je traînais en t\'attendant.', 'Je rêvassais, à moitié.'])) + (E.faits.length ? ' ' + E.faits[0] + '.' : '') + fin(1), E.expr, 0.9);
   }
   if (/(tu te souviens|souviens[- ]toi|on avait dit|je t'?avais (dit|parl[ée]))/.test(t)) {
-    const m = cxSouvenir(t);
+    const m = cxSouvenir(t, brut);
     return m ? R(cxPick(['Oui, je l\'ai gardé : ', 'Bien sûr : ', 'Évidemment — ']) + m + '.', 'happy', 0.85)
       : R('Là, comme ça, ça ne me revient pas — et je préfère te le dire que d\'inventer. Redis-moi, je le garde pour de bon.', 'surprised', 0.7);
   }
