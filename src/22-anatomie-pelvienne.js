@@ -831,10 +831,10 @@ function anatUpdate(dt) {
   if (!d || ANAT.sale || Math.abs(d.plancher - e.plancher) > 0.01 || Math.abs(d.eas - e.eas) > eps || Math.abs(d.ias - e.ias) > eps || Math.abs(d.vol - e.vol) > 0.5) { ANAT.sale = false; ANAT.tDef = 0; anatDeformer(e); }
 }
 // mode diagnostic : couleur = poids de mobilité (bleu fixe → rouge mobile) ; les repères osseux restent bleus
-function anatCouleurs(o) {
+function anatCouleurs(o) {                                                    // une structure sans donnée de mobilité (ajoutée par 22b) est montrée attachée (0)
   const m = o.userData.anat, n = o.geometry.attributes.position.count;
   let C = o.geometry.getAttribute('color'); if (!C) { C = new THREE.BufferAttribute(new Float32Array(n * 3), 3); o.geometry.setAttribute('color', C); }
-  for (let k = 0; k < n; k++) { const w = m.type === 'rectum' || m.type === 'sangle' ? m.cw[Math.min(m.nL, Math.floor(k / (m.nR + 1)))] : m.w[k]; C.setXYZ(k, w, 0.25 + 0.5 * (1 - Math.abs(2 * w - 1)), 1 - w); }
+  for (let k = 0; k < n; k++) { const w = m.type === 'rectum' || m.type === 'sangle' ? m.cw[Math.min(m.nL, Math.floor(k / (m.nR + 1)))] : m.w ? m.w[k] : 0; C.setXYZ(k, w, 0.25 + 0.5 * (1 - Math.abs(2 * w - 1)), 1 - w); }
   C.needsUpdate = true;
 }
 function anatMateriaux() {
@@ -979,6 +979,8 @@ function anatomie(mode) {
   mode = mode || '';
   if (mode === 'off') { if (ANAT.lumiere) ANAT.lumiere.intensity = 0; ANAT.actif = false; ANAT.coupe = false; ANAT.anim = false; ANAT.groupe.visible = false; anatCorpsTransparent(false); renderer.localClippingEnabled = false; anatSauver(); return 'Anatomie pelvienne cachée.'; }
   const ouvrir = () => { if (!ANAT.actif) { ANAT.actif = true; ANAT.groupe.visible = true; anatCorpsTransparent(true); ANAT.sale = true; } };
+  try { if (typeof atlasCompleter === 'function') atlasCompleter(); } catch (e) { console.warn('[Aiko] atlas', e); }   // 22c : médulla des ovaires, régions
+  if (typeof atlasCommande === 'function' && /^(fiche|[ée]clat|transparen|seule?\s|tout$|s[ée]lection)/i.test(mode)) { ouvrir(); const ax = atlasCommande(mode); if (ax) return ax; }   // 22c : fiches et vues
   const mp = /^(?:param(?:etre)?|réglage|reglage)\s+(\w+)(?:\s+(-?\d+(?:[.,]\d+)?))?$/.exec(mode); if (mp) return anatParametre(mp[1], mp[2] != null ? parseFloat(mp[2].replace(',', '.')) : null);
   if (mode === 'lumiere' || mode === 'lumière') { ouvrir(); ANAT_P.lumiere = ANAT_P.lumiere > 0 ? 0 : 0.9; anatLumiere(ANAT_P.lumiere); return ANAT_P.lumiere ? 'Éclairage d inspection allumé.' : 'Éclairage d inspection éteint.'; }
   if (mode === 'etat' || mode === 'état') { const s = anatEtat(); return 'État pelvien' + (s.actif ? '' : ' (dynamique à l arrêt : mode anatomie fermé)') + ' : commande ' + s.commande + ' ; plancher ' + s.plancher + ' (−1 relâché, 0 repos, 1 contracté) ; sphincter externe ' + Math.round(100 * s.sphincter_externe) + ' % ; sphincter interne ' + Math.round(100 * s.sphincter_interne_tonus) + ' % du tonus de repos ; pression anale ' + s.pression_anale_mmHg + ' mmHg, rectale ' + s.pression_rectale_mmHg + ' mmHg, gradient ' + (s.gradient_recto_anal_mmHg > 0 ? '+' : '') + s.gradient_recto_anal_mmHg + ' (' + (s.gradient_recto_anal_mmHg > 0 ? 'continent' : 'pression rectale supérieure') + ') ; parts de la pression anale : interne myogène ' + s.contributions_mmHg.interne_myogene + ', interne nerveux ' + s.contributions_mmHg.interne_nerveux + ', externe tonique ' + s.contributions_mmHg.externe_tonique + ', externe volontaire/réflexe ' + s.contributions_mmHg.externe_volontaire_reflexe + ', coussinets ' + s.contributions_mmHg.coussinets + ' ; ampoule +' + s.volume_ml + ' mL (' + s.sensation + ') ; angle anorectal ' + s.angle_anorectal + '° ; réflexes en cours : ' + (s.reflexes.join(', ') || 'aucun') + '.'; }

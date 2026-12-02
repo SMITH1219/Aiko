@@ -127,11 +127,20 @@ function cyclePhase() {
   if (C.tOvu > C.tRegles) return 'lutéale (sécrétoire)';
   return 'folliculaire (proliférative)';
 }
+/* GnRH : la sécrétion portale n'est pas mesurable chez la femme ; sa fréquence se déduit des pulses de LH (marqueur indirect).
+   Phase folliculaire : environ 1 pulse par heure (Marshall et al.) ; fréquence inchangée au pic de mi-cycle (Hall et al. 1994) ;
+   phase lutéale : ralentissement progressif de 15,2 pulses / 24 h (début) à 8,4 (fin) (Filicori, Butler et Crowley 1984), lié à la durée
+   d'exposition à la progestérone. Interpolation linéaire entre le 2e et le 12e jour après l'ovulation (approx). */
+function cycleGnRH() {
+  const C = CYCLE, lut = C.tOvu > C.tRegles && C.tOvu > 0 && C.t >= C.tOvu, dpo = lut ? C.t - C.tOvu : 0;
+  const f = lut ? 15.2 - 6.8 * Math.max(0, Math.min(1, (dpo - 2) / 10)) : 24;
+  return { pulses_24h: +f.toFixed(1), intervalle_min: Math.round(1440 / f), phase: lut ? 'lutéale (ralentie par la progestérone)' : 'folliculaire / ovulatoire', methode: 'déduite des pulses de LH (marqueur indirect)' };
+}
 function cycleEtat() {
   const C = CYCLE, H = cycleH(C.y), lng = C.histo.length ? C.histo.reduce((a, b) => a + b, 0) / C.histo.length : null;
   const cils = 5.3 * (1 + CYCLE_R.modCils.v * (0.15 * cycleSm(100, 300, H.E2) - 0.2 * cycleSm(10, 40, H.P4)));
   return { jour: cycleJour(), phase: cyclePhase(), t_jours: +C.t.toFixed(2), duree_moyenne_j: lng && +lng.toFixed(1),
-    hormones: { LH: +C.y[1].toFixed(1), FSH: +C.y[3].toFixed(1), E2: +H.E2.toFixed(1), P4: +H.P4.toFixed(2), Ih: +H.Ih.toFixed(0), unites: CYCLE_UNITES },
+    hormones: { GnRH: cycleGnRH(), LH: +C.y[1].toFixed(1), FSH: +C.y[3].toFixed(1), E2: +H.E2.toFixed(1), P4: +H.P4.toFixed(2), Ih: +H.Ih.toFixed(0), unites: CYCLE_UNITES },
     follicule_dominant_mm: C.domD ? +C.domD.toFixed(1) : 0, ovulation_cote: C.cote === 'G' ? 'gauche' : 'droit', dernier_follicule_ovule_mm: +C.domOvu.toFixed(1),
     corps_jaune_mm: +C.clD.toFixed(1), corps_blancs: C.albicans.length, endometre_mm: +C.endo.toFixed(1), glaire: cycleGlaire(H),
     uterus: { ondes_par_min: PERI.e ? +PERI.e.f.toFixed(2) : null, part_col_vers_fond: PERI.e ? +PERI.e.pCF.toFixed(2) : null, amplitude_rel: PERI.e ? +PERI.e.amp.toFixed(2) : null, ondes_en_cours: PERI.ondes.length },
