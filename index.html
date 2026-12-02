@@ -3093,10 +3093,11 @@ function cxEtatVecu() {                                                        /
 }
 function cxGouts() { try { const G = goutsCharger().items, L = Object.values(G).filter((x) => Math.abs(x.val) > 0.5).sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
   return { aime: L.filter((x) => x.val > 0).slice(0, 2).map((x) => x.nom), aimePas: L.filter((x) => x.val < 0).slice(0, 1).map((x) => x.nom) }; } catch (_) { return { aime: [], aimePas: [] }; } }
-function cxSouvenir(t) {                                                       // recherche simple dans ce qu'elle sait de lui (mots > 3 lettres partagés)
+function cxSouvenir(t, brut) {                                                 // le SENS d'abord (mémoire profonde, si prête) ; sinon mots pleins partagés
+  try { const S = typeof memsemPour === 'function' ? memsemPour(brut) : null; if (S && S.length) return S[0].t; } catch (_) {}
   const OUTILS = /^(souviens|souvient|souvenir|avais|avait|parle|parler|chose|quand|comment|pourquoi|vraiment|peux|veux|dire|fait|faire|etait|cette|celui|celle|tout|tous|bien|avec|pour|dans|nous|vous|mais|donc|alors|aussi)$/;
   const mots = (t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || []).filter((w) => !OUTILS.test(w)); if (!mots.length) return null;
-  const bases = []; try { bases.push(...memories); } catch (_) {} try { bases.push(...life.notes.map((n) => n.text || n)); } catch (_) {} try { bases.push(...(life.savoirs || []).map((s) => s.sujet + ' : ' + s.fait)); } catch (_) {}
+  const bases = []; try { bases.push(...memories); } catch (_) {} try { bases.push(...life.notes.map((n) => n.text || n)); } catch (_) {} try { bases.push(...(life.savoirs || []).map((s) => (s.s || '') + ' : ' + (s.f || ''))); } catch (_) {}   // les savoirs sont stockés { s, f } (corrigé : { sujet, fait } ne les voyait jamais)
   let best = null, bs = 0; for (const m of bases) { const mn = String(m).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); let s = 0; for (const w of mots) if (mn.includes(w)) s++; if (s > bs) { bs = s; best = String(m); } }
   return bs >= Math.min(2, mots.length) ? best : null;
 }
@@ -3117,7 +3118,7 @@ function cerveauLocal(t, brut) {
     return R((a || cxPick(['Rien de spécial — je traînais en t\'attendant.', 'Je rêvassais, à moitié.'])) + (E.faits.length ? ' ' + E.faits[0] + '.' : '') + fin(1), E.expr, 0.9);
   }
   if (/(tu te souviens|souviens[- ]toi|on avait dit|je t'?avais (dit|parl[ée]))/.test(t)) {
-    const m = cxSouvenir(t);
+    const m = cxSouvenir(t, brut);
     return m ? R(cxPick(['Oui, je l\'ai gardé : ', 'Bien sûr : ', 'Évidemment — ']) + m + '.', 'happy', 0.85)
       : R('Là, comme ça, ça ne me revient pas — et je préfère te le dire que d\'inventer. Redis-moi, je le garde pour de bon.', 'surprised', 0.7);
   }
@@ -3687,7 +3688,7 @@ function lifeContext() {
   if (life.exprs && Object.keys(life.exprs).length) out.push('Expressions du visage que tu as créées et qu\'elle a validées (joue-les avec [expr:nom]) : ' + Object.entries(life.exprs).map(([n, e]) => n + (e.desc ? ' (' + e.desc + ')' : '')).join(', ') + '.');
   if ((life.moves || []).length) out.push('Mouvements que tu as appris en regardant des images (joue-les avec [geste:nom]) : ' + life.moves.map((m) => m.name + (m.desc ? ' (' + m.desc + ')' : '')).join(', '));
   if (life.savoirs.length) out.push('Tes savoirs appris (sur internet ou avec elle), à réutiliser quand le sujet revient :\n- ' + savoirsFor(ctxQuery).map((k) => k.s + ' : ' + k.f + (k.src ? ' (source : ' + k.src + ')' : '')).join('\n- '));
-  try { const a = archPhrase(ctxQuery); if (a) out.push(a); } catch (_) {}   // mémoire sans plafond : ses souvenirs archivés pertinents
+  try { const a = typeof memsemPhrase === 'function' ? memsemPhrase(ctxQuery) : archPhrase(ctxQuery); if (a) out.push(a); } catch (_) {}   // mémoire sans plafond : ses souvenirs archivés pertinents
   const due = life.follow.filter((f) => !f.done && f.at <= Date.now() + 3600e3), later = life.follow.filter((f) => !f.done && f.at > Date.now() + 3600e3);
   if (due.length) out.push('SUJETS À RELANCER MAINTENANT (prends l\'initiative, un à la fois, naturellement) :\n- ' + due.slice(-5).map((f) => f.text).join('\n- '));
   if (later.length) out.push('Sujets à suivre plus tard (n\'en parle pas avant leur moment) :\n- ' + later.slice(-8).map((f) => f.text + ' (' + new Date(f.at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ')').join('\n- '));
@@ -3882,7 +3883,8 @@ function archiver(k, items) {
   const neufs = [];
   for (const x of items || []) {
     const t = archTexte(k, x).trim(); if (!t || ARCH.cles.has(k + '|' + t)) continue;
-    const it = { k, t, at: (x && (x.at || x.maj || x.quand)) || Date.now(), d: (x && typeof x === 'object') ? x : undefined };
+    const o = x && typeof x === 'object' ? x : null, at0 = o && (o.at || o.maj || o.quand);   // une chaîne a une MÉTHODE .at (String.prototype.at) : elle devenait la « date » du souvenir (récence NaN, « Invalid Date », écriture IndexedDB impossible — vu)
+    const it = { k, t, at: typeof at0 === 'number' && isFinite(at0) ? at0 : Date.now(), d: o || undefined };
     _archIndexer(it); ARCH.items.push(it); neufs.push(it);
   }
   if (neufs.length) archEcrire(neufs);
@@ -3925,6 +3927,136 @@ function archChercherTexte(q) {
   return 'Dans mon archive :\n' + r.map((it) => '• ' + archDate(it.at) + ' (' + (ARCH_NOM[it.k] || it.k) + ') — ' + it.t.slice(0, 220)).join('\n');
 }
 try { archCharger(); } catch (_) {}
+
+/* ══ MÉMOIRE PROFONDE : son moteur, étage B1 — se souvenir par le SENS ══
+   Le rappel de l'archive (08a) compare des MOTS : « quand est-ce que je pars au Portugal ? » ne retrouvait pas « voyage à
+   Lisbonne en mars ». Ici un petit réseau neuronal (multilingual-e5-small : 12 couches, vecteurs de 384 dimensions, conçu
+   pour la recherche multilingue, français compris) encode chaque souvenir en un vecteur de sens ; la question aussi ; on
+   compare par cosinus. Puis FUSION avec le rappel lexical (Reciprocal Rank Fusion, k = 60 — Cormack 2009) : les deux se
+   complètent (noms propres exacts d'un côté, sens de l'autre).
+   Architecture : calcul dans un Worker (l'avatar reste fluide), bibliothèque et moteur WASM hébergés avec elle (lib/ia,
+   aucun CDN), modèle officiel Xenova téléchargé UNE fois puis gardé par le navigateur → ensuite hors connexion.
+   Vecteurs gardés dans IndexedDB (jamais recalculés). Sûreté : au premier chargement, AUTO-DIAGNOSTIC sur des phrases de
+   contrôle ; si le sens n'est pas compris, la mémoire profonde reste éteinte (on ne remplace pas un rappel qui marche
+   par un rappel faux). Tout échec → retour silencieux au rappel lexical, sans erreur visible.
+   Réglages : localStorage aiko.memsem = '0' l'éteint ; « active / éteins ta mémoire profonde » en conversation. */
+const MEMSEM = { etat: 'eteint', w: null, n: 0, att: {}, vec: new Map(), meta: new Map(), db: null, derniers: null, encodeur: null, diag: null, plancher: 0.75, err: '', tSync: 0, enCours: false, appels: 0, annonce: false };
+const MEMSEM_MODELE = 'Xenova/multilingual-e5-small';
+const _msHash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'v' + (h >>> 0).toString(36) + s.length; };
+/* ── encodage : Worker réel, ou encodeur injecté (tests) ── */
+function _msReq(m) { return new Promise((ok, ko) => { const id = ++MEMSEM.n; MEMSEM.att[id] = (d) => (d.ok ? ok(d) : ko(new Error(d.err))); MEMSEM.w.postMessage(Object.assign({ id }, m)); }); }
+async function memsemEncoder(textes) {
+  MEMSEM.appels++;
+  if (MEMSEM.encodeur) return MEMSEM.encodeur(textes);
+  const r = await _msReq({ type: 'encoder', textes }), D = r.dims[1], out = [];
+  for (let i = 0; i < r.dims[0]; i++) out.push(r.data.slice(i * D, (i + 1) * D));
+  return out;
+}
+const _msDot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+/* ── persistance IndexedDB : vecteurs par empreinte du texte ── */
+function _msDb() {
+  if (MEMSEM.db) return Promise.resolve(MEMSEM.db);
+  return new Promise((ok) => { try { const r = indexedDB.open('aiko-memsem', 1); r.onupgradeneeded = () => r.result.createObjectStore('v');
+    r.onsuccess = () => { MEMSEM.db = r.result; ok(MEMSEM.db); }; r.onerror = () => ok(null); } catch (_) { ok(null); } });
+}
+async function _msCharger() { const db = await _msDb(); if (!db) return; await new Promise((ok) => { try { const st = db.transaction('v').objectStore('v'), rq = st.openCursor();
+  rq.onsuccess = () => { const c = rq.result; if (!c) return ok(); if (c.value && c.value.m === MEMSEM_MODELE) MEMSEM.vec.set(c.key, c.value.v); c.continue(); }; rq.onerror = () => ok(); } catch (_) { ok(); } }); }
+async function _msEcrire(paires) { const db = await _msDb(); if (!db) return; try { const tx = db.transaction('v', 'readwrite'), st = tx.objectStore('v'); for (const [k, v] of paires) st.put({ m: MEMSEM_MODELE, v }, k); } catch (_) {} }
+/* ── ce qu'elle peut se rappeler : toutes ses sources ── */
+function memsemSources() {
+  const L = [], add = (t, k, at) => { t = String(t || '').trim(); if (t.length < 6) return; L.push({ cle: _msHash(t), t: t.slice(0, 600), k, at: at || 0 }); };
+  try { for (const m of memories) add(m, 'souvenir'); } catch (_) {}
+  try { for (const n of life.notes) add(n.text || n, 'note', n.at); } catch (_) {}
+  try { for (const s of life.savoirs) add((s.s || '') + ' — ' + (s.f || ''), 'savoir', s.at); } catch (_) {}
+  try { for (const f of life.follow) add(f.text, 'suivi', f.at); } catch (_) {}
+  try { for (const it of ARCH.items) add(it.t, 'archive:' + it.k, it.at); } catch (_) {}
+  const vus = new Set(); return L.filter((x) => (vus.has(x.cle) ? false : vus.add(x.cle)));
+}
+/* ── auto-diagnostic : le modèle comprend-il le SENS ? (calibre aussi le plancher de pertinence) ── */
+const MEMSEM_CONTROLE = { q: 'query: quand est-ce que je pars au Portugal ?', bon: 'passage: Il prépare un voyage à Lisbonne en mars avec son frère',
+  autres: ['passage: Son plat préféré est le curry vert', 'passage: Rappeler le dentiste jeudi matin', 'passage: Il déteste se lever tôt le dimanche', 'passage: La batterie de son vélo électrique est faible'] };
+async function memsemDiagnostic() {
+  const C = MEMSEM_CONTROLE, V = await memsemEncoder([C.q, C.bon, ...C.autres]), bon = _msDot(V[0], V[1]), aut = V.slice(2).map((v) => _msDot(V[0], v)), pire = Math.max(...aut);
+  const marge = bon - pire, ok = bon > pire && marge >= 0.02 && V[0].length >= 64;
+  MEMSEM.diag = { bon: +bon.toFixed(3), pire_autre: +pire.toFixed(3), marge: +marge.toFixed(3), dims: V[0].length, ok };
+  MEMSEM.plancher = pire + 0.25 * marge;                                        // en dessous : du bruit (calibré sur CE modèle, sur CET appareil)
+  return ok;
+}
+/* ── démarrage : Worker + modèle, une fois ── */
+async function memsemDemarrer(force) {
+  if (MEMSEM.etat === 'chargement' || MEMSEM.etat === 'pret') return MEMSEM.etat;
+  let off = false; try { off = localStorage.getItem('aiko.memsem') === '0'; } catch (_) {}
+  if (off && !force) { MEMSEM.etat = 'eteint'; return MEMSEM.etat; }
+  MEMSEM.etat = 'chargement'; MEMSEM.err = '';
+  try {
+    if (!MEMSEM.encodeur) {
+      MEMSEM.w = new Worker(new URL('lib/ia/memoire-worker.js', location.href), { type: 'module' });
+      MEMSEM.w.onmessage = (e) => { const d = e.data || {}; if (d.type === 'progres') { MEMSEM.progres = d.p; if (!MEMSEM.annonce && d.p && d.p.status === 'download') { MEMSEM.annonce = true; try { showToast('Je télécharge ma mémoire profonde (≈ 135 Mo, une seule fois)…'); } catch (_) {} } return; }
+        const f = MEMSEM.att[d.id]; if (f) { delete MEMSEM.att[d.id]; f(d); } };
+      MEMSEM.w.onerror = (e) => { MEMSEM.err = String(e.message || 'worker'); for (const k of Object.keys(MEMSEM.att)) { MEMSEM.att[k]({ ok: false, err: MEMSEM.err }); delete MEMSEM.att[k]; } };
+      await _msReq({ type: 'init', cfg: window.__memsemCfg || { modele: MEMSEM_MODELE } });
+    }
+    if (!(await memsemDiagnostic())) { MEMSEM.etat = 'refuse'; MEMSEM.err = 'diagnostic : le sens n\'est pas compris'; return MEMSEM.etat; }
+    await _msCharger(); MEMSEM.etat = 'pret';
+    if (MEMSEM.annonce) { try { showToast('Ma mémoire profonde est prête : je me souviens par le sens, même hors connexion.'); } catch (_) {} }
+    memsemSync();
+  } catch (e) { MEMSEM.etat = 'echec'; MEMSEM.err = String((e && e.message) || e).slice(0, 200); try { if (MEMSEM.w) MEMSEM.w.terminate(); } catch (_) {} MEMSEM.w = null; }
+  return MEMSEM.etat;
+}
+/* ── synchronisation : encode ce qui manque, par lots, quand elle n'est pas occupée ── */
+function memsemSync(max) { if (MEMSEM.etat !== 'pret') return Promise.resolve(0); if (MEMSEM.syncP) return MEMSEM.syncP; MEMSEM.syncP = _msSync(max).finally(() => { MEMSEM.syncP = null; }); return MEMSEM.syncP; }   // un second appel attend la synchronisation en cours
+async function _msSync(max) {
+  MEMSEM.enCours = true; let n = 0;
+  try { const S = memsemSources(); for (const s of S) MEMSEM.meta.set(s.cle, s);
+    const manque = S.filter((s) => !MEMSEM.vec.has(s.cle)).slice(0, max || 64);
+    for (let i = 0; i < manque.length; i += 16) { const lot = manque.slice(i, i + 16), V = await memsemEncoder(lot.map((s) => 'passage: ' + s.t)), paires = [];
+      lot.forEach((s, j) => { MEMSEM.vec.set(s.cle, V[j]); paires.push([s.cle, V[j]]); }); await _msEcrire(paires); n += lot.length; }
+  } catch (e) { MEMSEM.err = String((e && e.message) || e).slice(0, 200); }
+  MEMSEM.enCours = false; return n;
+}
+function memsemTick(dt) {
+  MEMSEM.tSync -= dt; if (MEMSEM.tSync > 0) return; MEMSEM.tSync = 20;
+  if (MEMSEM.etat === 'eteint' && !MEMSEM.encodeur && performance.now() > 45000) {   // démarrage autonome, après l'installation de la page, sans gêner l'arrivée
+    let sd = false; try { sd = !!(navigator.connection && navigator.connection.saveData); } catch (_) {}
+    if (!sd) memsemDemarrer();
+  } else if (MEMSEM.etat === 'echec' && navigator.onLine !== false && (MEMSEM.essais = (MEMSEM.essais || 0) + 1) % 15 === 0 && MEMSEM.essais <= 90) { MEMSEM.etat = 'eteint'; }   // nouvel essai toutes les ~5 min, au plus 6 fois par session
+  let occupe = false; try { occupe = thinking || mouthOn; } catch (_) {}
+  if (MEMSEM.etat === 'pret' && !occupe) memsemSync(32);
+}
+/* ── recherche par le sens ── */
+async function memsemChercher(q, n) {
+  if (MEMSEM.etat !== 'pret' || !q) return [];
+  const [vq] = await memsemEncoder(['query: ' + String(q).slice(0, 400)]), res = [];
+  for (const [cle, v] of MEMSEM.vec) { const m = MEMSEM.meta.get(cle); if (!m) continue; const s = _msDot(vq, v); if (s >= MEMSEM.plancher) res.push({ t: m.t, k: m.k, at: m.at, s: +s.toFixed(3) }); }
+  return res.sort((a, b) => b.s - a.s).slice(0, n || 6);
+}
+/* préparé AVANT la réponse (la construction du contexte est synchrone) : au plus ~0,6 s, sinon on s'en passe */
+async function memsemPreparer(q) {
+  MEMSEM.derniers = null; if (MEMSEM.etat !== 'pret') return null;
+  if (!MEMSEM.meta.size) { for (const s of memsemSources()) MEMSEM.meta.set(s.cle, s); }
+  const r = await Promise.race([memsemChercher(q, 8).catch(() => null), new Promise((ok) => setTimeout(() => ok(null), 600))]);
+  if (r) MEMSEM.derniers = { q: String(q), res: r, t: Date.now() };
+  return r;
+}
+function memsemPour(q) { const D = MEMSEM.derniers; return D && D.q === String(q) && Date.now() - D.t < 60000 ? D.res : null; }
+/* fusion sens + mots (RRF) pour sa pensée ; repli exact sur l'ancien rappel si la mémoire profonde n'a rien */
+function memsemPhrase(q) {
+  const sem = (memsemPour(q) || []).filter((x) => /^archive:|^savoir$|^suivi$/.test(x.k));   // la mémoire de travail est déjà dans le contexte : on n'apporte que ce qui en est sorti
+  let lex = []; try { lex = archRappel(q, 8) || []; } catch (_) {}
+  if (!sem.length) { try { return archPhrase(q); } catch (_) { return ''; } }
+  const sc = new Map(), info = new Map(), K = 60;
+  sem.forEach((x, i) => { sc.set(x.t, (sc.get(x.t) || 0) + 1 / (K + i + 1)); info.set(x.t, { at: x.at, k: x.k.replace(/^archive:/, '') }); });
+  lex.forEach((it, i) => { sc.set(it.t, (sc.get(it.t) || 0) + 1 / (K + i + 1)); if (!info.has(it.t)) info.set(it.t, { at: it.at, k: it.k }); });
+  const top = [...sc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return 'Souvenirs qui te reviennent (par le sens et par les mots ; ton archive n\'oublie rien ; utilise-les seulement s\'ils servent ici, sans les réciter) :\n- '
+    + top.map(([t]) => { const m = info.get(t) || {}; return '[' + (m.at ? archDate(m.at) + ', ' : '') + (ARCH_NOM[m.k] || m.k || 'souvenir') + '] ' + t.slice(0, 320); }).join('\n- ');
+}
+function memsemCommande(t) {                                                    // pas de \b devant « é » en JavaScript : (?:^|\s) à la place
+  if (/(?:^|\s)(active|allume|lance)\s.*m[ée]moire profonde/.test(t)) { try { localStorage.removeItem('aiko.memsem'); } catch (_) {} if (MEMSEM.etat !== 'pret') { MEMSEM.etat = 'eteint'; memsemDemarrer(true); } return 'Ma mémoire profonde s\'active : je télécharge ce qu\'il faut une seule fois, puis je me souviens par le sens, même hors connexion.'; }
+  if (/(?:^|\s)([ée]teins|d[ée]sactive|coupe)\s.*m[ée]moire profonde/.test(t)) { try { localStorage.setItem('aiko.memsem', '0'); } catch (_) {} try { if (MEMSEM.w) MEMSEM.w.terminate(); } catch (_) {} MEMSEM.w = null; MEMSEM.etat = 'eteint'; return 'D\'accord, j\'éteins ma mémoire profonde. Je garde ma mémoire habituelle.'; }
+  return '';
+}
+function memsemEtat() { return { etat: MEMSEM.etat, vecteurs: MEMSEM.vec.size, sources: memsemSources().length, diag: MEMSEM.diag, plancher: +MEMSEM.plancher.toFixed(3), err: MEMSEM.err, progres: MEMSEM.progres || null }; }
 
 // ---- Système de compétences (méthodes cognitives) : 2 fondamentales toujours, jusqu'à 4 spécialisées choisies selon le message ----
 const COMP_CORE = [
@@ -5488,6 +5620,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
+  { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
@@ -5555,6 +5688,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   }
   setThinking(true);
   const started = Date.now();
+  if (typeof MEMSEM !== 'undefined' && MEMSEM.etat === 'pret') { try { await memsemPreparer(text); } catch (_) {} }   // mémoire profonde : souvenirs retrouvés par le sens (≤ 0,6 s), pour sa pensée comme pour son cortex local
   const viaClaude = !!cap.sample || ownOk || DIRECT || brainNet;
   const wasOk = backendOk || backendSeen || viaClaude;
   let line = null;                          // ligne du journal remplie au fil de l'eau
@@ -9873,6 +10007,7 @@ function animateFrame() {
       if (typeof effortTick === 'function') effortTick(dt);                 // cœur, souffle, fatigue selon ce que fait son corps
       if (typeof piloteTick === 'function') piloteTick(dt);                 // on la dirige comme un personnage de jeu (🎮) : avant sa vie autonome, qui attend
       if (typeof carteTick === 'function') carteTick(dt);                   // sa carte : mini-carte quand on la dirige, grande carte
+      if (typeof memsemTick === 'function') { try { memsemTick(dt); } catch (_) {} }   // mémoire profonde : démarrage autonome, synchronisation par lots
       if (typeof seinLodTick === 'function') { try { seinLodTick(dt); } catch (e) { window.__noSeinLod = 1; }; }   // niveau de détail des seins : fin de près, normal de loin (vitesse)
       if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }
       if (typeof sensTick === 'function') { try { sensTick(dt); } catch (e) { selfRepair('sens', e); } }   // récepteurs → fibres → perception → mémoire → adaptation   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
