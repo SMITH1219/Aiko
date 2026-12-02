@@ -406,6 +406,7 @@ function animateFrame() {
       if (typeof muscleTick === 'function') { try { muscleTick(dt); } catch (e) { selfRepair('muscles', e); } }
       if (typeof sensTick === 'function') { try { sensTick(dt); } catch (e) { selfRepair('sens', e); } }   // récepteurs → fibres → perception → mémoire → adaptation   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
       if (typeof morphoTick === 'function') { try { morphoTick(dt); } catch (e) { selfRepair('morpho', e); } }
+      if (window.__cyclePret && typeof cycleTick === 'function') { try { cycleTick(dt); } catch (e) { selfRepair('cycle', e); } }
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;
