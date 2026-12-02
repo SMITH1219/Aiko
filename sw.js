@@ -1,7 +1,7 @@
 // Cache d'Aiko (généré par build.py : la version change dès qu'un fichier change).
 // Gros fichiers (corps 3D, moteur, mouvements) : servis depuis le cache d'abord → réouverture instantanée, même hors ligne.
 // Page : réseau d'abord (toujours la dernière version), cache en secours.
-const V='aiko-164f44e3f935', P='aiko-planning', B=self.registration.scope, CORE=['','index.html','aiko-3d.js','clips.json','model.json','manifest.webmanifest','icon-192.png','icon-512.png','lib/index.json'].map(p=>B+p);
+const V='aiko-81ae86857e38', P='aiko-planning', B=self.registration.scope, CORE=['','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/index.json'].map(p=>B+p), LOURDS=['aiko-3d.js','clips.json','model.json'].map(p=>B+p);
 const HEAVY=/\/(aiko-3d\.js|clips\.json|model\.json|peau4k\.webp|business\.json|icon-\d+\.png|lib\/.+\.json|lib\/ia\/.+\.(?:js|mjs|wasm)|monde\/.+\.json)$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==P).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -30,3 +30,6 @@ async function rattraper(now0){
 }
 self.addEventListener('periodicsync',e=>{if(e.tag==='aiko-rappels')e.waitUntil(rattraper())});
 self.addEventListener('message',e=>{if(e.data&&e.data.aiko==='rattraper'&&e.ports&&e.ports[0])rattraper(e.data.now).then(o=>e.ports[0].postMessage(o),x=>e.ports[0].postMessage({erreur:String(x)}))});
+// Gros fichiers (corps 3D, moteur, mouvements) : mis en cache quand la PAGE a fini de les charger (message « precache »), repris dans le cache
+// HTTP du navigateur (force-cache) : jamais téléchargés deux fois (mesuré : 2 × 10 Mo à la première visite quand ils étaient préchargés à l'installation).
+self.addEventListener('message',e=>{if(e.data&&e.data.aiko==='precache')e.waitUntil(caches.open(V).then(c=>Promise.all(LOURDS.map(u=>c.match(u,{ignoreSearch:true}).then(r=>r||c.add(new Request(u,{cache:'force-cache'})).catch(()=>0))))))});
