@@ -6,27 +6,34 @@
    - elle marche avec SA marche existante (mouvement sur place) : c'est ici qu'on la déplace, à la vitesse exacte de sa foulée, pour que
      ses pieds ne glissent pas ; sa direction passe par NAV.yaw (ajouté à l'orientation de sa pose).
    Repère : celui de la page (x, z au sol ; y = hauteur). Sa position réelle = MONDE.base + WORLD. */
-const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -32.5, z0: -47.5, n: 650, grilles: [], lien: null, hEtage: 3.215, vitesse: 1.05, cible: null, etage: 0 };
+const NAV = { yaw: 0, pret: false, pas: 0.1, r: 0.27, x0: -53.5, z0: -47.5, n: 1070, grilles: [], lien: null, liens: [], hEtage: 3.215, vitesse: 1.3, cible: null, etage: 0 };   // 107 m de côté : le parc du palais, la rue et ses commerces
 const _navI = (x, z) => { const i = Math.floor((x - NAV.x0) / NAV.pas), j = Math.floor((z - NAV.z0) / NAV.pas); return (i < 0 || j < 0 || i >= NAV.n || j >= NAV.n) ? -1 : j * NAV.n + i; };
 const _navX = (k) => NAV.x0 + ((k % NAV.n) + 0.5) * NAV.pas, _navZ = (k) => NAV.z0 + (Math.floor(k / NAV.n) + 0.5) * NAV.pas;
 function navBuild(plan) {
-  const n = NAV.n, B = (plan.boites || []).map((b) => ({ n: b.n, x0: b.x0, x1: b.x1, z0: -b.y1, z1: -b.y0, y0: b.z0, y1: b.z1, eau: b.eau, rampe: b.rampe }));
-  for (const v of plan.vitres || []) B.push({ n: 'vitre', x0: v.x0, x1: v.x1, z0: -v.y - 0.03, z1: -v.y + 0.03, y0: v.z0, y1: v.z1 });
-  const esc = B.find((b) => b.rampe); NAV.boites = B;
+  const n = NAV.n, H = NAV.hEtage = plan.hEtage != null ? plan.hEtage : 3.215;
+  const B = (plan.boites || []).map((b) => ({ n: b.n, x0: b.x0, x1: b.x1, z0: -b.y1, z1: -b.y0, y0: b.z0, y1: b.z1, eau: b.eau, rampe: b.rampe, pied: b.pied, rond: b.rond ? { x: b.cx, z: -b.cy, r: b.r } : null }));
+  for (const v of plan.vitres || []) B.push(v.axe === 'x' ? { n: 'vitre', x0: v.x - 0.03, x1: v.x + 0.03, z0: -v.y1, z1: -v.y0, y0: v.z0, y1: v.z1 } : { n: 'vitre', x0: v.x0, x1: v.x1, z0: -v.y - 0.03, z1: -v.y + 0.03, y0: v.z0, y1: v.z1 });
+  const escs = B.filter((b) => b.rampe); NAV.boites = B;
   const fill = (g, b, v, r) => { const i0 = Math.max(0, Math.floor((b.x0 - r - NAV.x0) / NAV.pas)), i1 = Math.min(n - 1, Math.floor((b.x1 + r - NAV.x0) / NAV.pas)), j0 = Math.max(0, Math.floor((b.z0 - r - NAV.z0) / NAV.pas)), j1 = Math.min(n - 1, Math.floor((b.z1 + r - NAV.z0) / NAV.pas));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g[j * n + i] = v; };
-  // rez-de-chaussée et jardin : tout est libre sauf les obstacles qui montent au-dessus de 8 cm et commencent sous 1,8 m
+    const R = b.rond ? b.rond.r + r : 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (R && Math.hypot(NAV.x0 + (i + 0.5) * NAV.pas - b.rond.x, NAV.z0 + (j + 0.5) * NAV.pas - b.rond.z) > R) continue; g[j * n + i] = v; } };   // obstacles ronds (fontaines) : un disque, pas leur carré
+  // rez-de-chaussée et jardins : tout est libre sauf les obstacles qui montent au-dessus de 8 cm et commencent sous 1,8 m (et l'eau)
   const g0 = new Uint8Array(n * n).fill(1);
   for (const b of B) if (b.y1 > 0.08 && b.y0 < 1.8 || b.eau) fill(g0, b, 0, NAV.r);
-  // étage : seule la dalle est praticable (murs extérieurs épaissis), moins la trémie de l'escalier et les meubles
+  // étage : seuls les planchers sont praticables (lus dans le plan ; sinon l'ancienne villa), moins les trémies d'escalier et ce qui s'y dresse
   const g1 = new Uint8Array(n * n);
-  if (esc) { fill(g1, { x0: -6.8 + NAV.r, x1: 6.8 - NAV.r, z0: -4.3 + NAV.r, z1: 4.3 - NAV.r }, 1, 0);
-    fill(g1, { x0: esc.x0 - 0.1, x1: esc.x1, z0: esc.z0, z1: esc.z1 + 0.06 }, 0, NAV.r);
-    for (const b of B) if (b.y1 > NAV.hEtage + 0.08 && b.y0 < NAV.hEtage + 1.8 && b.y0 >= 3.0) fill(g1, b, 0, NAV.r);
-    // l'escalier : couloir libre du pied (côté sud, z grand) au sommet (côté nord) ; au rez-de-chaussée on n'y entre que par le pied
-    const xm = (esc.x0 + esc.x1) / 2, pied = { x: xm, z: esc.z1 + 0.45 }, haut = { x: xm, z: esc.z0 - 0.35 };
-    fill(g0, { x0: xm - 0.05, x1: xm + 0.05, z0: esc.z1, z1: pied.z }, 1, 0); fill(g1, { x0: xm - 0.05, x1: xm + 0.05, z0: haut.z, z1: esc.z0 }, 1, 0);
-    NAV.lien = { a: _navI(pied.x, pied.z), b: _navI(haut.x, haut.z), pied, haut, zBas: esc.z1, zHaut: esc.z0, xm, long: esc.z1 - esc.z0 }; }
+  if (plan.sols1) for (const [x0, x1, y0, y1] of plan.sols1) fill(g1, { x0: x0 - 0.32, x1: x1 + 0.32, z0: -y1 - 0.32, z1: -y0 + 0.32 }, 1, 0);   // planchers jointifs, élargis de l'épaisseur d'un mur (les seuils de porte deviennent praticables) (les portes entre deux planchers restent passantes) ; les murs, garde-corps et vides sont des obstacles épaissis
+  else if (escs.length) fill(g1, { x0: -6.8 + NAV.r, x1: 6.8 - NAV.r, z0: -4.3 + NAV.r, z1: 4.3 - NAV.r }, 1, 0);
+  for (const e of escs) fill(g1, { x0: e.x0 - 0.1, x1: e.x1, z0: e.z0 - (e.pied === 'n' ? 0.06 : 0), z1: e.z1 + (e.pied === 'n' ? 0 : 0.06) }, 0, NAV.r);
+  for (const b of B) if (b.y1 > H + 0.08 && b.y0 < H + 1.8 && b.y0 >= H - 0.4) fill(g1, b, 0, NAV.r);
+  // chaque escalier : couloir libre du pied (rez-de-chaussée) et du sommet (étage) ; au rez-de-chaussée on n'y entre que par le pied
+  NAV.liens = escs.map((e) => { const xm = (e.x0 + e.x1) / 2, nord = e.pied === 'n';   // 'n' : le pied est au nord (z petit dans la page) et l'escalier monte vers le sud
+    const pied = { x: xm, z: nord ? e.z0 - 0.45 : e.z1 + 0.45 }, haut = { x: xm, z: nord ? e.z1 + 0.35 : e.z0 - 0.35 }, zBas = nord ? e.z0 : e.z1, zHaut = nord ? e.z1 : e.z0;
+    fill(g0, { x0: xm - 0.05, x1: xm + 0.05, z0: Math.min(zBas, pied.z), z1: Math.max(zBas, pied.z) }, 1, 0); fill(g1, { x0: xm - 0.05, x1: xm + 0.05, z0: Math.min(zHaut, haut.z), z1: Math.max(zHaut, haut.z) }, 1, 0);
+    return { a: _navI(pied.x, pied.z), b: _navI(haut.x, haut.z), pied, haut, zBas, zHaut, xm, long: Math.abs(zHaut - zBas) }; });
+  NAV.lien = NAV.liens[0] || null;
+  // ses activités : positions lues dans le plan (le reste — pose, mouvement, durée — reste défini ici)
+  if (plan.actions) for (const a of VILLA_ACTIONS) { const p = plan.actions[a.id]; if (p) { a.x = p.x; a.z = p.z; a.f = p.f; a.yaw = p.yaw; if (p.dh != null) a.dh = p.dh; } }
   NAV.grilles = [g0, g1]; NAV.pret = true;
 }
 function navLibre(f, x, z) { const k = _navI(x, z); return k >= 0 && NAV.grilles[f] && NAV.grilles[f][k] === 1; }
@@ -40,7 +47,7 @@ function navVue(f, ax, az, bx, bz) {          // la ligne droite est-elle libre 
 }
 function navChemin(f0, x0, z0, f1, x1, z1) {   // A* sur les deux étages ; renvoie [{x, z, f, esc?}] ou null
   const n = NAV.n, N = n * n, s = _navI(x0, z0) + f0 * N, t = _navI(x1, z1) + f1 * N; if (s < 0 || t < 0) return null;
-  const L = NAV.lien, g = new Float32Array(2 * N).fill(1e9), from = new Int32Array(2 * N).fill(-1), clos = new Uint8Array(2 * N);
+  const g = new Float32Array(2 * N).fill(1e9), from = new Int32Array(2 * N).fill(-1), clos = new Uint8Array(2 * N);
   const hx = (k) => { const f = k >= N ? 1 : 0, q = k - f * N, dx = _navX(q) - x1, dz = _navZ(q) - z1; return Math.hypot(dx, dz) + (f !== f1 ? 6 : 0); };
   const heap = [], push = (k, p) => { heap.push([p, k]); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top[1]; };
@@ -51,27 +58,27 @@ function navChemin(f0, x0, z0, f1, x1, z1) {   // A* sur les deux étages ; renv
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= n || b >= n) continue; const q2 = b * n + a; if (!G[q2]) continue;
       if (di && dj && (!G[j * n + a] || !G[b * n + i])) continue;                    // pas de passage en diagonale entre deux coins
       const k2 = q2 + f * N, c = g[k] + (di && dj ? 1.4142 : 1) * NAV.pas; if (c < g[k2]) { g[k2] = c; from[k2] = k; push(k2, c + hx(k2)); } }
-    if (L) { const o = f === 0 && q === L.a ? L.b + N : f === 1 && q === L.b ? L.a : -1; if (o >= 0) { const c = g[k] + L.long + 0.8; if (c < g[o]) { g[o] = c; from[o] = k; push(o, c + hx(o)); } } }
+    for (const L of NAV.liens) { const o = f === 0 && q === L.a ? L.b + N : f === 1 && q === L.b ? L.a : -1; if (o >= 0) { const c = g[k] + L.long + 0.8; if (c < g[o]) { g[o] = c; from[o] = k; push(o, c + hx(o)); } } }
   }
   if (from[t] < 0 && t !== s) return null;
   const brut = []; for (let k = t; k >= 0; k = from[k]) { const f = k >= N ? 1 : 0, q = k - f * N; brut.push({ x: _navX(q), z: _navZ(q), f }); if (k === s) break; } brut.reverse();
   // chemin tendu, étage par étage (le passage par l'escalier reste un segment à part)
   const out = [brut[0]]; let a = 0;
   while (a < brut.length - 1) { let b = a + 1;
-    if (brut[b].f !== brut[a].f) { out.push(Object.assign({ esc: true }, brut[b])); a = b; continue; }
+    if (brut[b].f !== brut[a].f) { const q = brut[b]; let li = 0, bd = 1e9; NAV.liens.forEach((L, k) => { const P = q.f ? L.haut : L.pied, d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; li = k; } }); out.push(Object.assign({ esc: true, l: li }, q)); a = b; continue; }
     while (b + 1 < brut.length && brut[b + 1].f === brut[a].f && navVue(brut[a].f, brut[a].x, brut[a].z, brut[b + 1].x, brut[b + 1].z)) b++;
     out.push(brut[b]); a = b; }
   return out;
 }
 function navPos() { return { x: MONDE.base.x + WORLD.x, z: MONDE.base.z + WORLD.z, f: NAV.etage }; }
 // hauteur du sol sous elle : étage, ou pente de l'escalier quand elle est dedans
-function navHauteur(p, seg) { const L = NAV.lien; if (seg && seg.esc && L) { const t = clamp((L.zBas - p.z) / L.long, 0, 1); return t * NAV.hEtage; } return NAV.etage ? NAV.hEtage : 0; }
+function navHauteur(p, seg) { const L = seg && seg.esc ? NAV.liens[seg.l || 0] : null; if (L) { const t = clamp((p.z - L.zBas) / ((L.zHaut - L.zBas) || 1), 0, 1); return t * NAV.hEtage; } return NAV.etage ? NAV.hEtage : 0; }
 /* Va à un point du monde. Renvoie la longueur du chemin (m), ou null s'il n'y en a pas. */
 function navGo(x, z, f) {
   if (!NAV.pret || !CLIPS.marche) return null; f = f ? 1 : 0;
   const p = navPos(), dep = navProche(p.f, p.x, p.z, 1.5), arr = navProche(f, x, z, 3); if (!dep || !arr) return null;
   const ch = navChemin(p.f, dep.x, dep.z, f, arr.x, arr.z); if (!ch) return null;
-  let long = 0; for (let i = 1; i < ch.length; i++) long += ch[i].esc ? NAV.lien.long : Math.hypot(ch[i].x - ch[i - 1].x, ch[i].z - ch[i - 1].z);
+  let long = 0; for (let i = 1; i < ch.length; i++) long += ch[i].esc ? NAV.liens[ch[i].l || 0].long : Math.hypot(ch[i].x - ch[i - 1].x, ch[i].z - ch[i - 1].z);
   if (long < 0.12) return 0;
   if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }
   freePose = null; NAV.cible = { ch, i: 1, long, fin: false };
@@ -96,6 +103,9 @@ function navAvance(g, w) {
     NAV.yaw += clamp(e, -4.5 * dt, 4.5 * dt);                                                        // elle tourne à 260°/s au plus, comme une personne
     const al = Math.max(0, Math.cos(e)), v = NAV.vitesse * w * al * dt, k = Math.min(1, v / d);        // elle n'avance que dans la direction où elle regarde
     const mx = dx * k, mz = dz * k; WORLD.x += mx; WORLD.z += mz; rig.position.x += mx; rig.position.z += mz;
+    // cadence des pas = vitesse réelle / vitesse propre de la marche (1,6 m/s mesurée) : le pied d'appui reste où il est posé (avant : 0,6 m/s de glissement)
+    const nat = (typeof PILOTE !== 'undefined' && PILOTE.nat && PILOTE.nat[g.name]) || 1.6;
+    g.ph = (g.ph != null ? g.ph : 0) + dt * clamp(NAV.vitesse * w * al / nat, 0.3, 1.15);
   }
   const h = navHauteur(navPos(), seg); MONDE.base.y = h;
   if (g.t >= g.dur - 0.02) NAV.cible = null;

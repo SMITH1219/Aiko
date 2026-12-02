@@ -139,6 +139,10 @@ function directSample(msgs, opts) {
     const t = { msgs, opts: opts || {}, ok, ko, fond: !!(opts && opts.fond), relances: 0 };
     (t.fond ? _file.fond : _file.haute).push(t); if (!t.fond) _derConv = Date.now();
     const c = _file.cours; if (!t.fond && c && c.fond) { c.preempte = true; try { c.ctl.abort(); } catch (_) {} }   // la conversation préempte le fond
+    if (!t.fond && !t.opts.annulable) {   // la personne parle : son accueil encore en préparation est abandonné (sinon elle attend qu'il finisse)
+      for (const q of _file.haute.filter((x) => x.opts.annulable)) { _file.haute.splice(_file.haute.indexOf(q), 1); const e = new Error('annulée'); e.annulee = true; q.ko(e); }
+      if (c && c.opts.annulable) { c.annule = true; try { c.ctl.abort(); } catch (_) {} }
+    }
     _filePompe();
   });
 }
@@ -155,7 +159,7 @@ function _filePompe() {
   _file.cours = t; t.ctl = new AbortController(); t.preempte = false;
   directSampleRun(t.msgs, Object.assign({}, t.opts, { signal: t.ctl.signal })).then(
     (r) => { _file.cours = null; t.ok(r); },
-    (e) => { _file.cours = null; if (t.preempte && t.relances++ < 8) _file.fond.unshift(t); else t.ko(e); }   // préemptée : en tête des tâches de fond
+    (e) => { _file.cours = null; if (t.annule) { const x = new Error('annulée'); x.annulee = true; t.ko(x); } else if (t.preempte && t.relances++ < 8) _file.fond.unshift(t); else t.ko(e); }   // préemptée : en tête des tâches de fond
   ).finally(_filePompe);
 }
 const _attendre = (ms, sig) => new Promise((ok, ko) => { if (sig && sig.aborted) return ko(new Error('préemptée')); const h = setTimeout(ok, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(h); ko(new Error('préemptée')); }, { once: true }); });
@@ -274,7 +278,7 @@ async function brainSample(msgs, opts) {
   if (claude && modeCerveau() === 'internet') {   // ses moteurs internet pensent ; Claude n'est qu'un outil de secours s'ils échouent tous
     try { const out = await directSample(msgs, opts); out.via = 'internet'; return out; }
     catch (e) {
-      if (window.__noFallback) throw e;
+      if (window.__noFallback || (e && e.annulee)) throw e;   // annulée exprès (accueil devancé) : pas de secours
       try { showToast('Mes moteurs internet ne répondent pas : Claude m\'aide pour cette réponse'); } catch (_) {}
       try { const out = await claude(msgs, opts); out.via = 'claude'; return out; }
       catch (e2) {

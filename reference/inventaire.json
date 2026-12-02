@@ -1,0 +1,672 @@
+[
+ {
+  "chemin": ".nojekyll",
+  "octets": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "chemin": "README.md",
+  "octets": 51,
+  "sha256": "b0ab0a7e0a6e27da41a097c5062e336c524cfae32bafe92c82a84cf1578ecda2"
+ },
+ {
+  "chemin": "aiko-3d.js",
+  "octets": 925367,
+  "sha256": "f441e975d8776285cbb717394bf031b05cad74dc3e12a754fb659f5a1d6434e9"
+ },
+ {
+  "chemin": "build.py",
+  "octets": 5027,
+  "sha256": "97518c363858a0e6fbf0edd4ac3d88304f02965aaae756f279326a8965a8b6d4"
+ },
+ {
+  "chemin": "build_villa.py",
+  "octets": 39749,
+  "sha256": "25ca0eae7b5c673994fc6dbbeb7d10369e67829fc93956fbeca6f26db3ff2767"
+ },
+ {
+  "chemin": "business.json",
+  "octets": 17087,
+  "sha256": "ea35f0c8faa2392eb701568a223bbf352afa3a67ffa87e927c4492527d1fc82f"
+ },
+ {
+  "chemin": "clips.json",
+  "octets": 813975,
+  "sha256": "6bcbee2a8f3343763925f1eb952569b80c9f26b9f1e081dc8072839b97d60513"
+ },
+ {
+  "chemin": "icon-192.png",
+  "octets": 9481,
+  "sha256": "5c880146df76fd06a08a1b70c8bcc18ec548c93bd9599d86e7dc4cf22eea1233"
+ },
+ {
+  "chemin": "icon-512.png",
+  "octets": 49219,
+  "sha256": "ec8b7125520a3218a6efbfaea814def81eda58362f353e7501a1aa54b4ce4671"
+ },
+ {
+  "chemin": "index.html",
+  "octets": 1647446,
+  "sha256": "1ef0e3c3b1dc200c3ec055259a781dae810f8a92126a932fd350b299a7db9788"
+ },
+ {
+  "chemin": "lib/b/00.json",
+  "octets": 8162894,
+  "sha256": "68e415f8acce62af92fab511bca50b1874b9a5de85ada9c038ebd10594f94116"
+ },
+ {
+  "chemin": "lib/b/01.json",
+  "octets": 7073325,
+  "sha256": "7e9201cddbe5259ec1df3e548ca1bc2aadb5f443a13ca0756dee9b85b5d2ecac"
+ },
+ {
+  "chemin": "lib/b/02.json",
+  "octets": 7774670,
+  "sha256": "9d6521b8f2419769ce708bcb8b0e7132bf697cca486f56548f7f16bdd2b47344"
+ },
+ {
+  "chemin": "lib/b/03.json",
+  "octets": 2865267,
+  "sha256": "27ce7333d986a4c57851175ca4e10c9733725f7617ce3996c5ee24b30a2ad0e9"
+ },
+ {
+  "chemin": "lib/b/04.json",
+  "octets": 4589048,
+  "sha256": "75dcd3e94398e35fafb669ad63e41fad0b01b8dad8e3ed075d650d644f59d407"
+ },
+ {
+  "chemin": "lib/b/05.json",
+  "octets": 7945186,
+  "sha256": "f6169eeda03e14b5f2ee628830cecc37e43d07dd8542e5ea9747ed1f2e55764b"
+ },
+ {
+  "chemin": "lib/b/06.json",
+  "octets": 7268241,
+  "sha256": "3bf30ce4d335ccc04fa0397362a5ae7f76cdc8818ecfbb8bb6f4e4d9e61b4050"
+ },
+ {
+  "chemin": "lib/b/07.json",
+  "octets": 7027963,
+  "sha256": "74ba4f2f4112610848ecb327cac4c7645d95ace66e023ac07737a872af133f99"
+ },
+ {
+  "chemin": "lib/b/08.json",
+  "octets": 5862816,
+  "sha256": "cc921949aeeabeb54a8975a6514be9ebc12fc1cf645e70fde5d6568674d10bd7"
+ },
+ {
+  "chemin": "lib/b/09.json",
+  "octets": 5005440,
+  "sha256": "7a4a9d5d03fe83bf1e7cb18c7d9b869f37bf0795d0d8339bcc9706c880768366"
+ },
+ {
+  "chemin": "lib/index.json",
+  "octets": 65162,
+  "sha256": "ad4ae52bc2fdb235a904faeb4fbe6f54b8a84b485f269b9bbe9c668c94a7b958"
+ },
+ {
+  "chemin": "lumiere_courtyard.png",
+  "octets": 1136244,
+  "sha256": "a6a374cc4769470302a54e5b49261d9d3a7bf4f7a496996742565ce69664bd90"
+ },
+ {
+  "chemin": "lumiere_interior.png",
+  "octets": 770491,
+  "sha256": "216337770e0c566686538d2e9d4947e78703fa01de477606396232f691fdea4a"
+ },
+ {
+  "chemin": "lumiere_studio.png",
+  "octets": 761419,
+  "sha256": "c4dfa1b4f1dd36baa629725f4a23acd454bd57fc6763c99ccb70124ba8dd0e64"
+ },
+ {
+  "chemin": "manifest.webmanifest",
+  "octets": 322,
+  "sha256": "5e2de0f3b0d074dad1bc6466303c94ea599237075e2ee9716c0013390d1a37d5"
+ },
+ {
+  "chemin": "model.json",
+  "octets": 10371619,
+  "sha256": "e60c37e7969a9465120f93b8e5bdf35bd0ad3f25a177bc2bca22aa0c264a7a92"
+ },
+ {
+  "chemin": "monde/CarConcept.json",
+  "octets": 3439707,
+  "sha256": "b3a23bfc1c294fdf851353d35539c10c21a6652ecfe86f3e1d4fa16f9a13c529"
+ },
+ {
+  "chemin": "monde/ChairDamaskPurplegold.json",
+  "octets": 632167,
+  "sha256": "efa09b0b2e2dc3124a8bab5158d0782bcf8bbb8128f5e47af5bceac05fdb0d9a"
+ },
+ {
+  "chemin": "monde/DiffuseTransmissionPlant.json",
+  "octets": 2129194,
+  "sha256": "cdacdb023bd34ec925626a4ae88e86d047b5e4c6d9bf6c6e8b5871bea6d74a22"
+ },
+ {
+  "chemin": "monde/GlamVelvetSofa.json",
+  "octets": 626458,
+  "sha256": "dee9c18a9c5d5a8542165c1c1af8fa5e441ce5857b9d3fc65f15f77926c58644"
+ },
+ {
+  "chemin": "monde/GlassHurricaneCandleHolder.json",
+  "octets": 95515,
+  "sha256": "8f2c002842fecc443fd88cf8737a7f3bbe80154a12beb17b222efd717150e714"
+ },
+ {
+  "chemin": "monde/GlassVaseFlowers.json",
+  "octets": 279107,
+  "sha256": "88ff1a7b4eca39815b666a4655c07fdd18397a69ccad475081ea49110c34ec7f"
+ },
+ {
+  "chemin": "monde/IridescentDishWithOlives.json",
+  "octets": 701019,
+  "sha256": "054ad4e3c09ab964b852f440a32f086bf57f52924b928e057862730e10913ca7"
+ },
+ {
+  "chemin": "monde/ScatterPlant.json",
+  "octets": 3748291,
+  "sha256": "71f7b019507ca85ee71aafc4ad2afee13e46148f3817ed8a667d9f57a2e23938"
+ },
+ {
+  "chemin": "monde/SheenChair.json",
+  "octets": 1201306,
+  "sha256": "68cb8ffdda1002a86b7dbe296e8d77ac05baf3b52e68af4d333b0c7e23f6023b"
+ },
+ {
+  "chemin": "monde/SheenWoodLeatherSofa.json",
+  "octets": 3576059,
+  "sha256": "f321911ae8877217971b2d4bd5b6f3443cee5e459ae261a3bce26b2e49f7bedd"
+ },
+ {
+  "chemin": "monde/SpecularSilkPouf.json",
+  "octets": 704251,
+  "sha256": "3d98f455cdb0aa7dc9a65f52dfa5e569daaaa5e2c2d25d99446dbd72687b0c81"
+ },
+ {
+  "chemin": "monde/StainedGlassLamp.json",
+  "octets": 2350043,
+  "sha256": "be9cfd532b2978c9e3323ad232fa64385d119577aeddeeaa4170c2fe3168ec3a"
+ },
+ {
+  "chemin": "monde/biblio-12a.json",
+  "octets": 64391,
+  "sha256": "ae761dc7fefd06ed4e94febfd63ac9851ee908af163fa098abc30931cc1ec0f9"
+ },
+ {
+  "chemin": "monde/biblio-12b.json",
+  "octets": 61911,
+  "sha256": "bd9fc96dd20c5fa01d6e1542382fb1c924c8329dd22d014c7d2b77269379222b"
+ },
+ {
+  "chemin": "monde/biblio-16a.json",
+  "octets": 100071,
+  "sha256": "476a28556c25e3d5e76fae93094b7bd9ff400cc55956963adafd5bc0391dca02"
+ },
+ {
+  "chemin": "monde/biblio-16b.json",
+  "octets": 98491,
+  "sha256": "f317f6adb49e2187ad58e7788ae9c9fc0e97f82d8f452eb3ff4ebf4073039e20"
+ },
+ {
+  "chemin": "monde/chambre.json",
+  "octets": 3297019,
+  "sha256": "92db7ec91bd5ad2855fdac44a9f8df0663d4aeb63dc06c580daf505846c6dbb6"
+ },
+ {
+  "chemin": "monde/lit-amis.json",
+  "octets": 154567,
+  "sha256": "82d3a8808b8cfe15e88c3141888a728ba04e302d473257811f7e5c04cd50a240"
+ },
+ {
+  "chemin": "monde/lit-suite.json",
+  "octets": 166707,
+  "sha256": "1963cf145b1be333a50a2a688d64d20708e701e200847c935d4e195cb62a7cf0"
+ },
+ {
+  "chemin": "monde/piano-queue.json",
+  "octets": 98899,
+  "sha256": "a2a04e2358c5b8269b3b3f79b9bf85b3a0623260d38c56cb4612c38a665677bc"
+ },
+ {
+  "chemin": "monde/villa-plan.json",
+  "octets": 48241,
+  "sha256": "329f77ce4bb1ec755abca38b900e8cec4207c311b903da71998064dc24c82274"
+ },
+ {
+  "chemin": "monde/villa.json",
+  "octets": 18961819,
+  "sha256": "2780e0f25d8870cd0e45932fbf5e75371eff969eb74966317aeed0761a1bcf5e"
+ },
+ {
+  "chemin": "outils/palais/build_palais.py",
+  "octets": 5041,
+  "sha256": "17b0571ed66c8f7961185af053db4cdc963d79770c333d592f4efd4c561a7504"
+ },
+ {
+  "chemin": "outils/palais/installer.sh",
+  "octets": 865,
+  "sha256": "23204d386919841e5ed7b716f3ab8ff08130a73f03d4e46cc29bba06668be592"
+ },
+ {
+  "chemin": "outils/palais/meubles_hd.py",
+  "octets": 24892,
+  "sha256": "bba6cd414a60409900774cc8d3283be0dc2e332b27980071e9ffb2bbddbfc40e"
+ },
+ {
+  "chemin": "outils/palais/palais_aide.py",
+  "octets": 25698,
+  "sha256": "a68882a8c05742c3dd1f2f0ac8c382385a9c647427a63d7abd356f2e1ddf6b2c"
+ },
+ {
+  "chemin": "outils/palais/palais_corps.py",
+  "octets": 35523,
+  "sha256": "b93710d49603e8b7a4c1beafbaccbc2c296e7ceb9c0d9fc1260ef4c7373f009b"
+ },
+ {
+  "chemin": "outils/palais/palais_fin.py",
+  "octets": 9672,
+  "sha256": "a3ab3b8aeefc37f02fac6f66cec096c5aca14cbe34aff5a6a5469baae851cd0b"
+ },
+ {
+  "chemin": "outils/palais/texgen.py",
+  "octets": 9928,
+  "sha256": "d50a84be7003b1313e1ef9b18f65e575f8e75b6831946b4b2b5810eb0dc26c90"
+ },
+ {
+  "chemin": "outils/peau4k_v2.py",
+  "octets": 7846,
+  "sha256": "77c7aad82dea11533cf3fe744b6aa83c00603f630bb038fed6c89e580cf1525b"
+ },
+ {
+  "chemin": "outils/reference.py",
+  "octets": 2725,
+  "sha256": "53097afa0929c8d396744be62eda43901d0194cc055b001d676229014e81cb77"
+ },
+ {
+  "chemin": "peau4k.webp",
+  "octets": 1151188,
+  "sha256": "4c5a37a5537027d7884a555bd36774decaa9f8d5bd15d0d4b96923ef9d8da799"
+ },
+ {
+  "chemin": "proxy.json",
+  "octets": 623138,
+  "sha256": "a6f08222094629c5b61ff99a8e7b4e074db0c2e227eec81929d3d88b3119dfff"
+ },
+ {
+  "chemin": "serveur/Lancer-Aiko.bat",
+  "octets": 3678,
+  "sha256": "feb637765e56baf4afe5f1ab723fcf7953ce9fbee694c7744be48154f49cb2a7"
+ },
+ {
+  "chemin": "serveur/Lancer-Aiko.command",
+  "octets": 1805,
+  "sha256": "860c62663401f2af26742f7dd7e3f896417e725d8c3b9755eb37bf8db007ddab"
+ },
+ {
+  "chemin": "serveur/README_CERVEAU.md",
+  "octets": 796,
+  "sha256": "eb1f3401ede192d0a5aba40f85721b4e98e6c45bf7969b38838859771949079c"
+ },
+ {
+  "chemin": "serveur/main.py",
+  "octets": 47711,
+  "sha256": "5fcd528e680ceb711caceb59f4b08392ebdf041d380a1c358e35a307ff0d46ae"
+ },
+ {
+  "chemin": "serveur/requirements.txt",
+  "octets": 92,
+  "sha256": "d081a9427a2f9a52dfb2bdb14d7eddc6010aa19b38d68115b45fed45c10fe1b6"
+ },
+ {
+  "chemin": "src/00-entete.html",
+  "octets": 19746,
+  "sha256": "3ba864dc0b8a050a519f0b633108d27853545f55331ed0c3dbb1a9bdf026cd77"
+ },
+ {
+  "chemin": "src/01-noyau-moteurs.js",
+  "octets": 32806,
+  "sha256": "93b02c36a5a1e420f8441e93d9cb5803c43bfe84eb0e1381318776e0e760ad17"
+ },
+ {
+  "chemin": "src/02-rendu.js",
+  "octets": 19162,
+  "sha256": "068eb72eb7e55b80a584504f818d9c2c0a065b311a04526d2085d5612e097acb"
+ },
+ {
+  "chemin": "src/03-avatar.js",
+  "octets": 21370,
+  "sha256": "c53dba30111d2b2a9cab6805a4cc93729d06a29b80505fb788e98417349c10c2"
+ },
+ {
+  "chemin": "src/04-peau-corps.js",
+  "octets": 185156,
+  "sha256": "981a1442397b24c058cdb32af6a51f1db3fbc540ba1d99a11d154f2d52e2e73b"
+ },
+ {
+  "chemin": "src/05-silhouette-garderobe.js",
+  "octets": 18207,
+  "sha256": "df9c1d096b2951bdf584a0f8c08ac07d02e6e137f1338fb493b5c4f5fc2ea432"
+ },
+ {
+  "chemin": "src/06-reseau-personnalite.js",
+  "octets": 6703,
+  "sha256": "e628f2b6df34e069659b8ed835531084896e1a3ef96a2628b2e63fd2afd5c393"
+ },
+ {
+  "chemin": "src/06a-cortex-local.js",
+  "octets": 8218,
+  "sha256": "ab6b03321c31a34ecd23bf1b79e0ff64234e64eeb2007f2e839133730c42e14d"
+ },
+ {
+  "chemin": "src/07-voix.js",
+  "octets": 16583,
+  "sha256": "c9a41e05fffc07a25b8db152f5eaa1e838891c0316d9d9af6cb7063d9bb9b6e6"
+ },
+ {
+  "chemin": "src/08-memoire-vie.js",
+  "octets": 47138,
+  "sha256": "4fafcd71907ddbeb065d694907ce98f405aaba0883d73df95bed47f7caa86eca"
+ },
+ {
+  "chemin": "src/08a-archive.js",
+  "octets": 10693,
+  "sha256": "93e98e68b7d2c1c506499df6e2b7392ab40a3bb7bf869299ce31e7dc4a472dfe"
+ },
+ {
+  "chemin": "src/09-cerveau-cognitif.js",
+  "octets": 31562,
+  "sha256": "828481d61756825c863b60b9afe79ac65d20555fccf35f6ac4e466a41ff518ea"
+ },
+ {
+  "chemin": "src/09a-reseau-preferences.js",
+  "octets": 16045,
+  "sha256": "19f5cc4b634eb39745f962197d02cf21a04378124db6d6369b2ba6f39625a0f4"
+ },
+ {
+  "chemin": "src/09b-curiosite.js",
+  "octets": 17834,
+  "sha256": "0b3a9e78fd9e11a1c5680b0bbe8ad4a71e4ea8decbf3da9572e38e43fa683d4f"
+ },
+ {
+  "chemin": "src/09c-registre.js",
+  "octets": 2541,
+  "sha256": "0723226832d5190d661de17e7b2485c1659cb48270694a08a12f7ec8a702ed1a"
+ },
+ {
+  "chemin": "src/10-outils-internet.js",
+  "octets": 32502,
+  "sha256": "4101930ba85824986f00bd7a038b6d5bae04d8d3c7e71365d0c9cecb282d78fb"
+ },
+ {
+  "chemin": "src/10a-bac-a-essai.js",
+  "octets": 44393,
+  "sha256": "b5c5e2893d09847b46f8b67afe879e3ba8fa86451ae13c3896b0323ea5bbf2e9"
+ },
+ {
+  "chemin": "src/10b-ameliorations.js",
+  "octets": 13851,
+  "sha256": "885c47e91354ea1ff6983a0cdcff802fb3f872f8189bb6507b40192376967069"
+ },
+ {
+  "chemin": "src/11-conversation.js",
+  "octets": 36287,
+  "sha256": "9711f15d55039c5b51c8283c47a1dac1bb47192acfff2704cf0abc5df98b380d"
+ },
+ {
+  "chemin": "src/12-animation-gestes.js",
+  "octets": 61189,
+  "sha256": "fefe8585e4176e70df9da5ec06379f36e5e90a9e81c461c83115704b602f4f0c"
+ },
+ {
+  "chemin": "src/13-mains-mouvements.js",
+  "octets": 55553,
+  "sha256": "bb398e2d081c1994c3b3d472dea927f7bc9f3bb9f636e49430fcf362df2c0539"
+ },
+ {
+  "chemin": "src/13a-preparation-mouvements.js",
+  "octets": 23025,
+  "sha256": "5b1ef36cebe9660091fcf3efd502b96d0712049067eb790f10acad6a55a104d0"
+ },
+ {
+  "chemin": "src/14-physique-corps.js",
+  "octets": 141587,
+  "sha256": "76c3078e07939af1d76654bfb86f97725053ef8499d6bc0a9228577c98150253"
+ },
+ {
+  "chemin": "src/14a-surface-corps.js",
+  "octets": 72089,
+  "sha256": "19eed2ba15ac139026001885276431ed380b5f1e52978e7a910c164e2c2cd61e"
+ },
+ {
+  "chemin": "src/14b-toucher-personne.js",
+  "octets": 22834,
+  "sha256": "37ce5d5d537455167043d1ef48a273a4a22e90fcfd447ded7b34a6efab1f2e14"
+ },
+ {
+  "chemin": "src/14c-bouche-manger.js",
+  "octets": 14505,
+  "sha256": "9b1319026da1861d4f833e1edf57fd1c3b69cba1eda8e01e99b905f2dfbe8af8"
+ },
+ {
+  "chemin": "src/14d-inspection.js",
+  "octets": 12689,
+  "sha256": "5ce75a2b36d1d6fad6e303305a47e12c5b0675e402e969f815655b1deadae59d"
+ },
+ {
+  "chemin": "src/14e-assise.js",
+  "octets": 2699,
+  "sha256": "a984bdb534c3abe7b656380a6f1ec5e4d4b7bbcc418439fb6e5d19146e17d9a5"
+ },
+ {
+  "chemin": "src/15-boucle-correctifs.js",
+  "octets": 49284,
+  "sha256": "a2f009ac5e07fae974c06377c3a0c0529ef76bc69ca0314d203b9620b4b062fc"
+ },
+ {
+  "chemin": "src/16-panneaux.js",
+  "octets": 14790,
+  "sha256": "c8799625a52e4f0c5e192a9c3520cbd212a6af582314f243c94bb4ac4e6bf216"
+ },
+ {
+  "chemin": "src/17-monde.js",
+  "octets": 27678,
+  "sha256": "49d04602214d8e29a562f560dfb0d384af7abf1659fe6f665d21b70cbacd4312"
+ },
+ {
+  "chemin": "src/18-navigation.js",
+  "octets": 23365,
+  "sha256": "597b008e61cbcbc99a40b987084e1fc62471158789da8a24342752499a7ac900"
+ },
+ {
+  "chemin": "src/19-effort.js",
+  "octets": 6908,
+  "sha256": "889e78bc0fe1bc69c0d13477fdea0faeccebfa89f80fbb01f8ab06dbd9330100"
+ },
+ {
+  "chemin": "src/19a-muscles.js",
+  "octets": 17450,
+  "sha256": "8833d7167807cbdf72739db52bb89c68ef118eb839f47bb615c8214fa7dbfe99"
+ },
+ {
+  "chemin": "src/19b-sensoriel.js",
+  "octets": 29079,
+  "sha256": "b3c6e22e32d9a6b609431e6481639f810805e9e4fcc41194c69370f7bc3159f3"
+ },
+ {
+  "chemin": "src/19c-morphodynamique.js",
+  "octets": 24246,
+  "sha256": "dfc4474a9d2e4c3f8a583cead455ef5528f00872d290838eea0b38e14eb4d552"
+ },
+ {
+  "chemin": "src/19d-vecu.js",
+  "octets": 20280,
+  "sha256": "98df90647784394d4cfa80be36a8493a10e92adc9638badb2db43f659e20da87"
+ },
+ {
+  "chemin": "src/19e-soi.js",
+  "octets": 36965,
+  "sha256": "98431d6eeab6a3d50181104056c5ce84a4b5b2fc512e63b92f182e3d967577ec"
+ },
+ {
+  "chemin": "src/19f-douleur.js",
+  "octets": 29868,
+  "sha256": "08f9257d2535535c069f4e60295d8de2a6d751c8d58d8ec7546380262f19a3a6"
+ },
+ {
+  "chemin": "src/20-volonte.js",
+  "octets": 4631,
+  "sha256": "43e794d2fb027ee9fce0a5e0f92d66ad609b9feb148e772da8e391fbb77ce4f7"
+ },
+ {
+  "chemin": "src/20a-gouts.js",
+  "octets": 15944,
+  "sha256": "2e3e725a2bf28035d2e2645d08228e45f0fa3a6ea1a29bffda89fdca9e6fc55c"
+ },
+ {
+  "chemin": "src/20b-vie-privee.js",
+  "octets": 35305,
+  "sha256": "8b632da071e8218162ca2ca4de2e635730027e3093079fa9d27abaae7aefe849"
+ },
+ {
+  "chemin": "src/21-peau4k.js",
+  "octets": 4838,
+  "sha256": "ea447d5e350e47efb83bbe56f912ff99b03185ecbba478da9d03bfeb760237df"
+ },
+ {
+  "chemin": "src/21a-cheveux-yeux.js",
+  "octets": 15248,
+  "sha256": "f33ae55f7fd9b050bc8822f588af11bb4c6c81abf41c4e513bfb71e312bf1267"
+ },
+ {
+  "chemin": "src/22-anatomie-pelvienne.js",
+  "octets": 183304,
+  "sha256": "dd7750f97d4694f62d7824bb2a25c59b3419a8a2322873786e92e6c4dd133cd7"
+ },
+ {
+  "chemin": "src/22b-cycle-reproducteur.js",
+  "octets": 57093,
+  "sha256": "5df6d10ea9b359ecd9c32b370aff28a5b654c40952335ca4b1889f527960029d"
+ },
+ {
+  "chemin": "src/22c-atlas.js",
+  "octets": 25638,
+  "sha256": "45f876f0169fbf0c5d85f4ca33512d37f7651de2736680d63dd9e1b19f2b8373"
+ },
+ {
+  "chemin": "src/23-pilote.js",
+  "octets": 17466,
+  "sha256": "e95c474be54b24553527eb9afae197ea6c5583bcf1ee0e83cc3b26bffe5debe3"
+ },
+ {
+  "chemin": "src/24-carte.js",
+  "octets": 21024,
+  "sha256": "4639b508acdb787ee7bb185c95d0ea7fabe8012666bdd40c7c820c8cd2111e58"
+ },
+ {
+  "chemin": "src/99-fin.html",
+  "octets": 26,
+  "sha256": "fc837380d9f5351ff0a5776c8e1f523bb2107106f2ac860e0e76535377ec5b78"
+ },
+ {
+  "chemin": "sw.js",
+  "octets": 1509,
+  "sha256": "d897657a48a662b1f3fb43e923167ccdc43f8d28d0da086fd8280915174b38c0"
+ },
+ {
+  "chemin": "sw.src.js",
+  "octets": 1508,
+  "sha256": "3c560bf6c1f9cd70529f54e7ffe223b9300913246abe7402ea3944193d936951"
+ },
+ {
+  "chemin": "tests/archive.py",
+  "octets": 4473,
+  "sha256": "5af3b06a8866c7e44955a3b48095567c851e79c96399dd681077d5facced38ba"
+ },
+ {
+  "chemin": "tests/cerveau_apprentissage.py",
+  "octets": 8364,
+  "sha256": "2b49d4f64223bd4e4a143af8c4f2390f26b1e6babeb4b2fa7959aee233dabadc"
+ },
+ {
+  "chemin": "tests/cortex.py",
+  "octets": 3625,
+  "sha256": "6a513acaf6aeab82c54a64bcf5557205ee9924548e97c4cac41a0e8efebc3b82"
+ },
+ {
+  "chemin": "tests/curiosite.py",
+  "octets": 9631,
+  "sha256": "7b5e462f2eb01f682c9d7ae152539591d4ce7bfe42be88ff050d703b9bcd900e"
+ },
+ {
+  "chemin": "tests/gouts.py",
+  "octets": 6623,
+  "sha256": "948ef490cd25759425386b23810a232607f138958f8e92e94c889800acb439c2"
+ },
+ {
+  "chemin": "tests/identite.py",
+  "octets": 3428,
+  "sha256": "3982818f6ff2e4771819d234257e579011c55decd05f7f588930d9d243cc6ff1"
+ },
+ {
+  "chemin": "tests/navigateur/atlas_page.py",
+  "octets": 10525,
+  "sha256": "5acae4f1abf5f2eb679e7edb6456ac5be36ecb24fd6ccbf960075d51a64d5258"
+ },
+ {
+  "chemin": "tests/navigateur/cam_page.py",
+  "octets": 15069,
+  "sha256": "68f2cc5b3398cbbf3782a1a8cad017a8229f9cdbd3c544c29d4671ffe821a62e"
+ },
+ {
+  "chemin": "tests/navigateur/contrat_page.py",
+  "octets": 8715,
+  "sha256": "1aa04fc83821b7354b247a6380b66a0b7e4b8a9f704d4c399b2144b3bb8b9b0a"
+ },
+ {
+  "chemin": "tests/navigateur/douleur_page.py",
+  "octets": 15030,
+  "sha256": "f6e9969e3183e4ec27a97a92249418e211e1fee6bebfe1e247837da52f86d9f0"
+ },
+ {
+  "chemin": "tests/navigateur/sein_page.py",
+  "octets": 11506,
+  "sha256": "d87a0954917592716c65cee2bf712904e385062b18beabae07b57309e227b025"
+ },
+ {
+  "chemin": "tests/navigateur/soi_page.py",
+  "octets": 12862,
+  "sha256": "77a5899b5e22b84d303c269aa8a39a68425e8a1083213c606143f7cfcca65507"
+ },
+ {
+  "chemin": "tests/navigateur/vecu_page.py",
+  "octets": 9307,
+  "sha256": "01edbcaa63a6c385ae6d5defb62a02f0134b38bd44f7fdde565eb02ec58bde73"
+ },
+ {
+  "chemin": "tests/navigateur/vie_page.py",
+  "octets": 22081,
+  "sha256": "fa1a6959a3c58d4045e31fb869299db7bf4457cccc040e95e2c69ba9b7789f1f"
+ },
+ {
+  "chemin": "tests/refus.py",
+  "octets": 2270,
+  "sha256": "d4927a9ffef7377abaa75802b354e165f9d25ad841a24fb3d3f49cae1e54abed"
+ },
+ {
+  "chemin": "tests/registre.py",
+  "octets": 2294,
+  "sha256": "cc4b25c2e2c61e44ab99767c7f31cc3b8217a5b9d30a6f56290d2602bea77aba"
+ },
+ {
+  "chemin": "tests/run.py",
+  "octets": 60778,
+  "sha256": "0028e2d9eb74e1cccc41c4231296897639960839bc9847764d0724d913e1a1bf"
+ },
+ {
+  "chemin": "tests/voix.py",
+  "octets": 2245,
+  "sha256": "0a5cbf9c64ae4e670c390379fd7c0d7861cc6cfcd9b3f34eef37d9ac6bf8aa69"
+ }
+]

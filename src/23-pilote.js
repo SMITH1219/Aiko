@@ -47,6 +47,7 @@ function piloteQuitteVie() {
   else if (VIE.phase === 'faire') VIE.t = Math.max(VIE.t, VIE.dure || 0);                         // elle termine son geste et ressort par le bord
   else if (VIE.phase === 'entrer' || VIE.phase === 'tourner') { NAV.cible = null; VIE.phase = 'faire'; VIE.t = 0; VIE.dure = 0; }
 }
+function piloteSurMarches(L, z) { return !!L && z > Math.min(L.zBas, L.zHaut) + 0.02 && z < Math.max(L.zBas, L.zHaut) - 0.02; }   // entre la première et la dernière marche
 function piloteClip(nom, old) {
   const c = CLIPS[nom]; if (!c) return;
   let ph = 0; if (old && old.pilote && old.ph != null) { const co = old.clip, u = ((old.ph * co.fps / co.n) % 1 + 1) % 1; ph = u * c.n / c.fps; }   // marche ↔ course : même moment du pas
@@ -58,9 +59,9 @@ function piloteTick(dt) {
   if (!PILOTE.on) return;
   if (!NAV.pret || !MONDE.on) { PILOTE.esc = null; piloteSortir(); return; }
   if (typeof VIE !== 'undefined') VIE.attente = Math.max(VIE.attente, 4);                         // sa vie autonome attend qu'on lui rende la main
-  let E = piloteEntree(); const g = gst, L = NAV.lien;
+  let E = piloteEntree(); const g = gst, L = PILOTE.esc ? NAV.liens[PILOTE.esc.l || 0] : null;
   if (PILOTE.esc && L) { const S = PILOTE.esc, z = navPos().z;                                    // lâchée (ou rendue) sur les marches : elle les finit jusqu'en haut ou en bas
-    if (E.m && !PILOTE.fin) S.auto = false; else if (S.auto || (z < L.zBas - 0.02 && z > L.zHaut + 0.02)) { S.auto = true; E = { x: 0, y: 0, m: 1, court: false, auto: S.sens }; } }
+    if (E.m && !PILOTE.fin) S.auto = false; else if (S.auto || piloteSurMarches(L, z)) { S.auto = true; E = { x: 0, y: 0, m: 1, court: false, auto: S.sens }; } }
   if (!E.m) { PILOTE.inactif += dt; PILOTE.bloque = 0; PILOTE.capBloque = null; if (g && g.pilote && g.dur > 1e5) g.dur = g.t + 0.6;
     if ((PILOTE.fin && !PILOTE.esc) || (PILOTE.inactif > PILOTE.repos && !PILOTE.esc)) { PILOTE.esc = null; piloteSortir(true); } return; }
   if (PILOTE.fin && !PILOTE.esc) { piloteSortir(); return; }
@@ -74,7 +75,7 @@ function piloteTick(dt) {
   if (E.auto) PILOTE.cap = E.auto < 0 ? Math.PI : 0;
   else { const yaw = CAMS.yaw == null ? CAM.yaw : CAMS.yaw, dx = Math.cos(yaw) * E.x - Math.sin(yaw) * E.y, dz = -Math.sin(yaw) * E.x - Math.cos(yaw) * E.y; PILOTE.cap = Math.atan2(dx, dz); }   // repère de la caméra affichée
   if (PILOTE.esc && L && !E.auto && Math.abs(Math.cos(PILOTE.cap)) < 0.3) { const z = navPos().z;                 // poussée de côté sur les marches : elle s'arrête (elle ne marche pas sur place)
-    if (z < L.zBas - 0.02 && z > L.zHaut + 0.02) { if (g && g.pilote && g.dur > 1e5) g.dur = g.t + 0.6; return; } }
+    if (piloteSurMarches(L, z)) { if (g && g.pilote && g.dur > 1e5) g.dur = g.t + 0.6; return; } }
   if (PILOTE.capBloque != null) { if (Math.abs(_pAng(PILOTE.cap - PILOTE.capBloque)) < 0.4) { if (g && g.pilote && g.dur > 1e5) g.dur = g.t + 0.6; return; } PILOTE.capBloque = null; }   // face au mur : elle attend qu'on change de direction
   const court = E.court && E.m > 0.6 && !PILOTE.esc, nom = court && CLIPS.course ? 'course' : 'marche';
   PILOTE.vise = E.m * (PILOTE.esc ? PILOTE.escalier : court ? PILOTE.course : PILOTE.marche);
@@ -88,7 +89,7 @@ function piloteTick(dt) {
 /* Appelé par la marche à chaque image (à la place du suivi de chemin) : rotation, vitesse, cadence, collisions, escalier. */
 function piloteAvance(g, w) {
   const dt = Math.min(0.1, Math.max(0, g.t - (g._nt == null ? g.t : g._nt))); g._nt = g.t; if (!dt) return;
-  const P = PILOTE, arret = g.dur < 1e5 || !P.on, S = P.esc, L = NAV.lien;
+  const P = PILOTE, arret = g.dur < 1e5 || !P.on, S = P.esc, L = S ? NAV.liens[S.l || 0] : null;
   if (S && !arret) { const a = Math.cos(P.cap); if (a > 0.3) S.sens = 1; else if (a < -0.3) S.sens = -1; }        // dans l'escalier : on peut faire demi-tour
   const cap = S ? (S.sens < 0 ? Math.PI : 0) : P.cap;
   let e = _pAng(cap - poseCur.turn - NAV.yaw); const tr = g.name === 'course' ? 3.6 : 5.0;         // 290°/s en marchant, 205°/s en courant
@@ -101,10 +102,10 @@ function piloteAvance(g, w) {
   const H = NAV.yaw + poseCur.turn, p = navPos(); let mx = Math.sin(H) * v * dt, mz = Math.cos(H) * v * dt;
   if (S && L) {                                                                                     // dans l'escalier : sur l'axe, la hauteur suit la pente
     const z = p.z + mz, x = p.x + (L.xm - p.x) * Math.min(1, dt * 6); navDeplace(x, z);
-    MONDE.base.y = clamp((L.zBas - z) / L.long, 0, 1) * NAV.hEtage;
+    const up = Math.sign(L.zHaut - L.zBas) || -1; MONDE.base.y = clamp((z - L.zBas) / (L.zHaut - L.zBas), 0, 1) * NAV.hEtage;
     const cote = !arret && Math.abs(Math.cos(P.cap)) < 0.3;                                          // poussée de côté avant la première marche : elle sort de l'escalier
-    if ((S.sens > 0 && z >= L.pied.z - 0.02) || (z > L.zBas + 0.02 && cote)) { NAV.etage = 0; MONDE.base.y = 0; P.esc = null; }
-    else if ((S.sens < 0 && z <= L.haut.z + 0.02) || (z < L.zHaut - 0.02 && cote)) { NAV.etage = 1; MONDE.base.y = NAV.hEtage; P.esc = null; }
+    if ((S.sens === -up && (z - L.pied.z) * S.sens >= -0.02) || ((z - L.zBas) * -up > 0.02 && cote)) { NAV.etage = 0; MONDE.base.y = 0; P.esc = null; }
+    else if ((S.sens === up && (z - L.haut.z) * S.sens >= -0.02) || ((z - L.zHaut) * up > 0.02 && cote)) { NAV.etage = 1; MONDE.base.y = NAV.hEtage; P.esc = null; }
     return;
   }
   const f = NAV.etage, ici = navLibre(f, p.x, p.z);
@@ -115,9 +116,10 @@ function piloteAvance(g, w) {
   P.bloque = !arret && P.vise > 0.2 && Math.abs(e) < 0.5 && Math.hypot(mx, mz) < 0.3 * Math.max(v, 0.3) * dt ? P.bloque + dt : 0;
   if (mx || mz) navDeplace(p.x + mx, p.z + mz);
   MONDE.base.y = f ? NAV.hEtage : 0;
-  if (L && !arret) { const q = navPos(), c = Math.cos(P.cap);                                       // au pied ou en haut de l'escalier, poussée dans son sens : elle le prend
-    if (f === 0 && Math.abs(q.x - L.xm) < 0.45 && q.z > L.zBas - 0.05 && q.z < L.pied.z + 0.5 && c < -0.6) P.esc = { sens: -1, f0: 0 };
-    else if (f === 1 && Math.abs(q.x - L.xm) < 0.45 && q.z < L.zHaut + 0.05 && q.z > L.haut.z - 0.5 && c > 0.6) P.esc = { sens: 1, f0: 1 }; }
+  if (!arret) { const q = navPos(), c = Math.cos(P.cap);                                            // au pied ou en haut d'un escalier, poussée dans son sens : elle le prend
+    NAV.liens.forEach((L, l) => { if (P.esc || Math.abs(q.x - L.xm) >= 0.45) return; const up = Math.sign(L.zHaut - L.zBas) || -1, dp = Math.abs(L.pied.z - L.zBas);
+      if (f === 0 && (q.z - L.zBas) * -up > -0.05 && (q.z - L.zBas) * -up < dp + 0.5 && c * up > 0.6) P.esc = { sens: up, f0: 0, l };
+      else if (f === 1 && (q.z - L.zHaut) * up > -0.05 && (q.z - L.zHaut) * up < 0.85 && c * up < -0.6) P.esc = { sens: -up, f0: 1, l }; }); }
 }
 /* ---------- À l'écran : 🎮 pour prendre la main, joystick (téléphone) et 🏃 courir ---------- */
 function piloteUI(force) {

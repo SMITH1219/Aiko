@@ -68,10 +68,11 @@ async function askBackendStream(text, onDelta) {
 }
 
 let thinking = false;
+let accueilEnCours = false;      // elle prépare son accueil d'elle-même : un message de la personne passe AVANT (avant : bouton bloqué jusqu'à 17 s)
 function setThinking(on) {
   thinking = on;
   $('#thinking-indicator').classList.toggle('active', on);
-  $('#btn-send').disabled = on;   // le champ reste actif : le clavier mobile ne se referme pas
+  $('#btn-send').disabled = on && !accueilEnCours;   // le champ reste actif : le clavier mobile ne se referme pas
 }
 
 
@@ -90,6 +91,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   unlockAudio();
   const input = $('#chat-input');
   const text = input.value.trim();
+  if (text && thinking && accueilEnCours) { accueilEnCours = false; setThinking(false); }   // tu écris pendant qu'elle prépare son accueil : elle l'abandonne et te répond
   if (!text || thinking) return;
   if (typeof vpDemande === 'function') { try { vpDemande(text); } catch (_) {} }   // ses demandes d'abord : elle lâche ce qu'elle faisait d'elle-même
   if (typeof volonteOrdre === 'function') volonteOrdre(text);   // « va courir », « va dormir » : compris sur place, sans modèle
@@ -400,11 +402,16 @@ async function greet() {
         + (cal ? ' (consulte d\'abord son agenda du jour avec l\'outil Google Calendar | list_events)' : '')
         + ' : ses rendez-vous, les tâches importantes, les rappels et dates qui approchent ; si votre journal mentionne un événement passé, demande comment ça s\'est passé ; propose ton aide pour la journée.'
       : 'et rebondis sur un élément de votre dernier échange, une tâche, un rappel ou un événement à suivre ; sinon une question qui l\'intéresse.') + ')';
-  setThinking(true);
+  accueilEnCours = true; setThinking(true);
   let p2 = prompt;
   if (firstToday) { try { p2 = briefPrompt(await gatherBrief(), true); } catch (_) {} }
-  const r = await askClaude(p2, () => {}, null, true);
-  setThinking(false);
+  const r = accueilEnCours ? await askClaude(p2, () => {}, null, true) : null;
+  if (!accueilEnCours) {                 // abandonné : la personne a écrit entre-temps → cet accueil n'a jamais été dit, il sort de l'historique
+    const i = history.findIndex((m) => m.role === 'user' && m.content === '(elle/il vient d\'ouvrir la page)');
+    if (i >= 0) history.splice(i, history[i + 1] && history[i + 1].role === 'assistant' ? 2 : 1);
+    return;
+  }
+  accueilEnCours = false; setThinking(false);
   if (r && r.reply) sayAsAiko(r);
   saveLife(); persist();
 }

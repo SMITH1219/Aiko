@@ -9,7 +9,7 @@ const CARTE = { img: [null, null], grp: null, px: (typeof LOW !== 'undefined' &&
 const CARTE_LIEUX = { restaurant: ['🍽️', 'Restaurant'], bar: ['🍸', 'Bar'], magasin: ['🛍️', 'Magasin'], dormir: ['🛏️', 'Lit'], canape: ['🛋️', 'Canapé'], courir: ['🏃', 'Tapis de course'],
   banc: ['🏋️', 'Salle de sport'], yoga: ['🧘', 'Yoga'], taichi: ['☯️', 'Tai-chi'], bronzer: ['☀️', 'Transat'], manger: ['🍴', 'Table'], cuisine: ['🧊', 'Cuisine'],
   fitness: ['💪', 'Fitness'], studio: ['🎵', 'Studio'], bassin: ['🌊', 'Piscine intérieure'], jardin: ['🌿', 'Jardin'] };
-const CARTE_MUR = /^(mur|e-mur|a-mur|a-galerie|a-cl|poteau|e-poteau|haie|garde|q-.*-(mur|fac|all)|q-voisin|vitre)/;
+const CARTE_MUR = /^(mur|e-mur|a-mur|a-galerie|a-cl|poteau|e-poteau|haie|garde|q-.*-(mur|fac|all)|q-voisin|vitre|p-(mur|cl|arcade|pile|cloture|pilier|haie|buis|massif|terrasse-balus|loggia-balus|galerie-balus))/;
 function carteBornes() { const W = NAV.n * NAV.pas; return { x0: NAV.x0, z0: NAV.z0, W, k: CARTE.px / W }; }   // k : pixels de l'image par mètre
 /* Vue de dessus du monde, une image par étage (rendue une fois ; refaite si le monde est reconstruit). */
 function carteCapture() {
@@ -18,7 +18,8 @@ function carteCapture() {
   const rt = new THREE.WebGLRenderTarget(px, px); rt.texture.colorSpace = THREE.SRGBColorSpace;
   const cam = new THREE.OrthographicCamera(-B.W / 2, B.W / 2, B.W / 2, -B.W / 2, 0.1, 200), cx = B.x0 + B.W / 2 - bx, cz = B.z0 + B.W / 2 - bz;
   cam.up.set(0, 0, -1); cam.position.set(cx, 90 + gy, cz); cam.lookAt(cx, gy, cz); cam.updateMatrixWorld(true);   // le haut de l'image = le nord (-z), la droite = l'est
-  const cache = []; for (const o of scene.children) if (o !== MONDE.group && !o.isLight && o.visible) { o.visible = false; cache.push(o); }   // elle, son ombre, les aides : rien que le monde
+  const cache = []; for (const o of scene.children) if (o !== MONDE.group && !o.isLight && o.visible) { o.visible = false; cache.push(o); }
+  if (typeof FAUNE !== 'undefined' && FAUNE.group && FAUNE.group.visible) { FAUNE.group.visible = false; cache.push(FAUNE.group); }   // ni voitures ni animaux sur la photo de la carte   // elle, son ombre, les aides : rien que le monde
   const sv = { clip: R.clippingPlanes, cc: R.getClearColor(new THREE.Color()), ca: R.getClearAlpha(), fog: scene.fog, bg: scene.background, vis: MONDE.group.visible, rt: R.getRenderTarget(), auto: R.autoClear };
   const buf = new Uint8Array(px * px * 4), coupes = [[new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.2 + gy)], [new THREE.Plane(new THREE.Vector3(0, -1, 0), NAV.hEtage + 2.2 + gy), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(NAV.hEtage - 0.3 + gy))]];
   try {
@@ -46,12 +47,12 @@ function carteMurs(g, f, B) {
     if (b.eau && !f) { g.fillStyle = 'rgba(64,150,205,.88)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(220,240,250,.8)'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); continue; }   // l'eau des piscines (transparente vue d'en haut)
     const ici = f ? (b.y0 >= 3.0 && b.y0 < H + 1.8 && b.y1 > H + 0.08) : (b.y1 > 0.08 && b.y0 < 1.8); if (!ici || b.eau || b.rampe) continue;
     if (b.n === 'vitre') { g.fillStyle = 'rgba(150,205,235,.9)'; g.fillRect(x, y, Math.max(w, 2), Math.max(h, 2)); continue; }
-    if (CARTE_MUR.test(b.n)) { const W2 = Math.max(w, 2.5), H2 = Math.max(h, 2.5); g.fillStyle = /^haie/.test(b.n) ? '#2e4a23' : '#2b2520'; g.fillRect(x, y, W2, H2);   // murs sombres, liseré clair : lisibles sur un sol clair comme sur l'herbe
+    if (CARTE_MUR.test(b.n)) { const W2 = Math.max(w, 2.5), H2 = Math.max(h, 2.5); g.fillStyle = /^(haie|p-haie|p-buis|p-massif)/.test(b.n) ? '#2e4a23' : '#2b2520'; g.fillRect(x, y, W2, H2);   // murs sombres, liseré clair : lisibles sur un sol clair comme sur l'herbe
       g.strokeStyle = 'rgba(255,240,225,.45)'; g.lineWidth = 1; g.strokeRect(x - 0.5, y - 0.5, W2 + 1, H2 + 1); }
     else if (b.y1 > (f ? H : 0) + 2.15) { g.fillStyle = 'rgba(120,98,78,.85)'; g.fillRect(x, y, w, h); }   // grand meuble coupé (armoire…) : on montre sa place
   }
-  const L = NAV.lien; if (L) { g.strokeStyle = 'rgba(255,233,214,.75)'; g.lineWidth = 1.5; const x0 = (L.xm - 0.55 - B.x0) * B.k, x1 = (L.xm + 0.55 - B.x0) * B.k;   // l'escalier : ses marches
-    for (let z = L.zHaut; z <= L.zBas + 1e-3; z += 0.28) { const y = (z - B.z0) * B.k; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } }
+  for (const L of NAV.liens || []) { g.strokeStyle = 'rgba(255,233,214,.75)'; g.lineWidth = 1.5; const x0 = (L.xm - 0.55 - B.x0) * B.k, x1 = (L.xm + 0.55 - B.x0) * B.k;   // l'escalier : ses marches
+    for (let z = Math.min(L.zHaut, L.zBas); z <= Math.max(L.zHaut, L.zBas) + 1e-3; z += 0.28) { const y = (z - B.z0) * B.k; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } }
 }
 function carteEtage() { return (MONDE.base.y || 0) > NAV.hEtage / 2 ? 1 : 0; }
 function carteFleche(c, x, y, a, r, coul) {   // sa flèche : pointe dans la direction a (angle écran, 0 = haut)

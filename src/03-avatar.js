@@ -175,10 +175,29 @@ function makeGlbAvatar(gltf) {
 }
 // Éclairage d'ambiance pour les matières réalistes (sans effet sur les modèles VRM de style dessin).
 let envTex = null;
+/* Lumière d'environnement PHOTOGRAPHIQUE (essai) : une vraie HDRI (CC0, Poly Haven, celles livrées avec Blender) au lieu de la pièce
+   synthétique de three.js. Encodée RGBE dans une image PNG sans transparence (moitié haute : couleur, moitié basse : exposant), décodée ici,
+   puis filtrée (PMREM). Si l'image manque ou échoue : la pièce synthétique reste. Choix : window.__hdri = 'studio' | 'interior' | 'courtyard'. */
+const HDRI = { etat: 'attente', tex: null, nom: null };
+function hdriCharger(nom) {
+  if (HDRI.etat !== 'attente') return; HDRI.etat = 'charge'; HDRI.nom = nom;
+  const im = new Image();
+  im.onload = () => { try {
+    const w = im.width, h = im.height >> 1, c = document.createElement('canvas'); c.width = w; c.height = 2 * h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, 2 * h).data, f = new Float32Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = ((h + y) * w + x) * 4, k = ((h - 1 - y) * w + x) * 4, e = d[j]; const s = e ? Math.pow(2, e - 136) : 0;
+      f[k] = d[i] * s; f[k + 1] = d[i + 1] * s; f[k + 2] = d[i + 2] * s; f[k + 3] = 1; }
+    const t = new THREE.DataTexture(f, w, h, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    const pm = new THREE.PMREMGenerator(renderer); HDRI.tex = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); HDRI.etat = 'ok';
+    if (scene.environment) scene.environment = HDRI.tex;
+  } catch (e) { HDRI.etat = 'echec'; console.warn('[Aiko] HDRI', e); } };
+  im.onerror = () => { HDRI.etat = 'echec'; }; im.src = './lumiere_' + nom + '.png';
+}
 function setRealistic(on) {
   if (on && !envTex) { const pm = new THREE.PMREMGenerator(renderer); envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
-  scene.environment = on ? envTex : null;
-  renderer.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  const hn = window.__hdri; if (on && hn) hdriCharger(hn);
+  scene.environment = on ? (HDRI.tex || envTex) : null;
+  renderer.toneMapping = on ? (window.__tm === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping) : THREE.NoToneMapping;
   // contre-jours NEUTRES et égaux des deux côtés : l'ancien cyan (gauche) + rose (droite) donnait, vue de dos, une jambe/fesse grise et l'autre rouge, et un pli fessier rouge sombre
   rimA.color.set(0xfff1e8); rimB.color.set(0xfff1e8); rimA.intensity = on ? 0.6 : 0; rimB.intensity = on ? 0.6 : 0;
   renderer.toneMappingExposure = on ? 1.0 : 1;

@@ -16,7 +16,7 @@ function mondeTex(w, h, draw, rx, ry) {
 // Les LIEUX : la chambre (publiée) et la villa (notre propre modèle, en cours — choisie pour l'instant seulement par window.__lieu = 'villa')
 const MONDE_LIEUX = {
   chambre: { f: 'chambre.json', s: 0.85, x: 0, z: -2.0, ry: 0, solAuto: true },   // échelle réelle (lit ≈ 1,8 m de large) ; Aiko debout sur le tapis, au pied du lit
-  villa: { f: 'villa.json', plan: 'villa-plan.json', s: 1, x: 0, z: 0, ry: 0, solAuto: false, far: 140 },
+  villa: { f: 'villa.json', plan: 'villa-plan.json', s: 1, x: 0, z: 0, ry: 0, solAuto: false, far: 220 },
 };
 MONDE.lieu = MONDE_LIEUX[window.__lieu] ? window.__lieu : 'villa';   // sa maison ; la chambre seule reste le repli si la villa ne se charge pas
 const MONDE_CH = Object.assign({}, MONDE_LIEUX[MONDE.lieu]);
@@ -26,24 +26,56 @@ if (window.__mF) MONDE_CH.f = window.__mF; if (window.__mS != null) MONDE_CH.s =
 async function mondePlan(o, plan) {
   const G = MONDE.group; MONDE.plan = plan; try { stool.material.visible = false; bedMesh.material.visible = false; } catch (_) {}   // tabouret et lit d'origine : remplacés par les vrais meubles de la maison
   try { navBuild(plan); } catch (e) { console.warn('navigation', e); }
+  if (plan.depart && !MONDE._depart) { MONDE._depart = true; try { navDeplace(plan.depart.x, plan.depart.z); } catch (_) {} }   // elle commence dans le hall (le point d'origine du plan peut être près d'un mur)
   const cielMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: {},
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 vD; void main(){ float h = clamp(vD.y, -0.2, 1.0); vec3 hor = vec3(0.80, 0.88, 0.95), zen = vec3(0.24, 0.50, 0.86), sol = vec3(0.62, 0.66, 0.62); vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, sol, clamp(-h * 6.0, 0.0, 1.0)); gl_FragColor = vec4(c, 1.0); }' });
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), cielMat); ciel.name = 'ciel'; ciel.renderOrder = -10; ciel.frustumCulled = false; ciel.onBeforeRender = (r, sc, cam) => { ciel.position.set(cam.position.x - G.position.x, 0, cam.position.z - G.position.z); ciel.updateMatrixWorld(); }; G.add(ciel);   // le ciel suit la caméra : jamais coupé, où qu'elle aille
-  for (const e of [plan.eau].concat(plan.eaux || []).filter(Boolean)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0), new THREE.MeshPhysicalMaterial({ color: 0x35b6c8, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0, envMapIntensity: 1.2, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set((e.x0 + e.x1) / 2, e.z, -(e.y0 + e.y1) / 2); m.name = 'eau'; m.renderOrder = 2; G.add(m); if (!MONDE.eau) MONDE.eau = m; }
+  for (const e of [plan.eau].concat(plan.eaux || []).filter(Boolean)) { const m = new THREE.Mesh(e.r ? new THREE.CircleGeometry(e.r, 48) : new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0), new THREE.MeshPhysicalMaterial({ color: 0x35b6c8, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0, envMapIntensity: 1.2, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; if (e.r) m.position.set(e.cx, e.z, -e.cy); else m.position.set((e.x0 + e.x1) / 2, e.z, -(e.y0 + e.y1) / 2); m.name = 'eau'; m.renderOrder = 2; G.add(m); if (!MONDE.eau) MONDE.eau = m; }
   const mv = new THREE.MeshPhysicalMaterial({ color: 0xd4e6ea, transparent: true, opacity: 0.14, roughness: 0.04, metalness: 0, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false });
-  for (const v of plan.vitres || []) { const m = new THREE.Mesh(new THREE.PlaneGeometry(v.x1 - v.x0, v.z1 - v.z0), mv); m.position.set((v.x0 + v.x1) / 2, (v.z0 + v.z1) / 2, -v.y); m.name = 'vitre'; m.renderOrder = 3; G.add(m); }
-  { const cr = document.getElementById('credit'); if (cr && !/Wayfair/.test(cr.textContent)) cr.append(' · Villa : modèle original. Meubles 3D : Wayfair (CC BY 4.0 / CC0) et Darmstadt Graphics Group d\'après Poly Haven (CC BY 4.0), bibliothèque glTF Khronos.'); }
-  MONDE.objets = (plan.boites || []).filter((b) => !/^(a-|q-|mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-)/.test(b.n)).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
+  for (const v of plan.vitres || []) { const ax = v.axe === 'x', m = new THREE.Mesh(new THREE.PlaneGeometry(ax ? v.y1 - v.y0 : v.x1 - v.x0, v.z1 - v.z0), mv); if (ax) { m.rotation.y = Math.PI / 2; m.position.set(v.x, (v.z0 + v.z1) / 2, -(v.y0 + v.y1) / 2); } else m.position.set((v.x0 + v.x1) / 2, (v.z0 + v.z1) / 2, -v.y); m.name = 'vitre'; m.renderOrder = 3; G.add(m); }
+  { const cr = document.getElementById('credit'); if (cr && !/Wayfair/.test(cr.textContent)) cr.append(' · Palais : modèle original (textures générées par code ; piano à queue, bibliothèques et lits modélisés par code). Voitures : « Car Concept », Darmstadt Graphics Group, CC BY 4.0 (bibliothèque glTF Khronos ; plaque neutre). Meubles 3D de la bibliothèque glTF Khronos : Wayfair (canapé de velours, fauteuils damassés, pouf de soie, lampe Tiffany, photophores, plat d\'olives ; CC BY 4.0, chaise CC0), Darmstadt Graphics Group (canapé de cuir, plantes ; CC BY 4.0), vase de fleurs (CC0).'); }
+  MONDE.objets = (plan.boites || []).filter((b) => !/^(a-|q-|mur|e-mur|poteau|e-poteau|dalle|toit|haie|terrasse|sol-|pelouse|p-(mur|cl|sol|dalle|toit|corniche|col|harpe|bandeau|soubass|balconnet|ferro|caisson|plafond|pilastre|arc|archiv|loggia|perron|terrasse|plage|margelle|bassin|allee|cloture|pilier|grille|haie|buis|massif|canal|parterre|entabl|tympan|rampant|galerie|porte|seuil|pile|chaise|tm-|tabouret|bar-tab|palmier|cypres|transat)|escalier|ratelier|haltere)/.test(b.n) && b.x0 != null).map((b) => ({ id: b.n, type: b.meuble ? 'meuble' : b.eau ? 'eau' : 'objet', x: +((b.x0 + b.x1) / 2).toFixed(2), z: +(-(b.y0 + b.y1) / 2).toFixed(2), w: +(b.x1 - b.x0).toFixed(2), d: +(b.y1 - b.y0).toFixed(2), h: b.z1, y0: b.z0, etage: b.z0 >= 3 ? 1 : 0 }));
+  // chaque fichier n'est téléchargé et lu qu'UNE fois, tous en même temps ; chaque meuble en est une copie (géométrie partagée) : 13 bibliothèques = 1 fichier lu
+  const _fich = new Map(), charger = (f) => { if (!_fich.has(f)) _fich.set(f, fetch('./monde/' + f.replace(/\.glb$/, '.json')).then((r) => r.json()).then((j) => gltfLoader.parseAsync(mondeB64(j.b64), ''))); return _fich.get(f); };
+  for (const m of plan.meubles || []) charger(m.f).catch(() => {});
   for (const m of plan.meubles || []) {
-    try { const j = await (await fetch('./monde/' + m.f.replace(/\.glb$/, '.json'))).json(); const g = await gltfLoader.parseAsync(mondeB64(j.b64), ''); const q = g.scene; const bb = new THREE.Box3().setFromObject(q), sz = bb.getSize(new THREE.Vector3());
+    try { const g = await charger(m.f); const q = g.scene.clone(true); const bb = new THREE.Box3().setFromObject(q), sz = bb.getSize(new THREE.Vector3());
       const k = m.larg ? m.larg / Math.max(sz.x, sz.z, 1e-3) : m.haut ? m.haut / Math.max(sz.y, 1e-3) : 1; q.scale.multiplyScalar(k); q.rotation.y = m.ry || 0; q.updateMatrixWorld(true);
       bb.setFromObject(q); const c = bb.getCenter(new THREE.Vector3()); q.position.x += m.x - c.x; q.position.z += m.z - c.z; q.position.y += m.y - bb.min.y;
-      q.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; if (n.material && n.material.transmission) { n.material.transmission = 0; n.material.needsUpdate = true; } } });
+      q.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; if (n.material && n.material.transmission) { n.material.transmission = 0; n.material.transparent = true; n.material.opacity = Math.min(n.material.opacity, 0.32); n.material.depthWrite = false; n.renderOrder = 4; n.material.needsUpdate = true; } } });
       q.name = 'meuble-' + m.id; G.add(q); MONDE.charges.push(m.id);
     } catch (e) { console.warn('monde : meuble absent', m.f, e && e.message); }
   }
+}
+/* MATIÈRES « TEXTURE RÉPÉTÉE + CARTE DE LUMIÈRE » (recette des jeux : la couleur vient d'une petite texture qui se répète, nette de près ;
+   la lumière vient d'une carte cuite à part, en basse résolution). La lumière est encodée dans la carte (L = 8 · v²) et arrive par le canal émissif du glTF.
+   Les lampes de la scène (faites pour Aiko) n'éclairent pas ces surfaces : seule leur lumière cuite compte ; l'environnement ne donne que les reflets
+   (marbre poli, dorures), atténués là où la pièce est sombre. Même courbe de tons que l'ancienne cuisson : le monde garde son rendu. */
+const REFLET = { marbre: 0.55, damier: 0.6, 'marbre-noir': 0.6, 'marbre-plein': 0.5, or: 0.9, parquet: 0.3, acajou: 0.3, mosaique: 0.5, metal: 0.8, noir: 0.5, fer: 0.4, cuir: 0.3, soie: 0.35 };
+const _lmCache = new Map();
+function mondeMatLumiere(m) {
+  if (_lmCache.has(m)) return _lmCache.get(m);
+  const base = m.name.slice(2).split('|')[0], lm = m.emissiveMap;
+  const q = new THREE.MeshStandardMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, roughness: m.roughness, metalness: 0 }); q.name = m.name; q.toneMapped = false;
+  if (q.map) { try { q.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (_) {} }
+  if (lm) { lm.colorSpace = THREE.NoColorSpace; q.lightMap = lm; q.lightMapIntensity = 8 * Math.PI; }
+  q.envMapIntensity = REFLET[base] ?? 0.1;
+  if (/palme|haie2|lin2/.test(base)) q.side = THREE.DoubleSide;
+  q.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvec3 aikoTon(vec3 a){ a *= 0.72; return clamp((a * (2.51 * a + 0.03)) / (a * (2.43 * a + 0.59) + 0.14), 0.0, 1.0); }')
+      .replace('#include <lights_fragment_begin>', ['vec3 geometryPosition = - vViewPosition;', 'vec3 geometryNormal = normal;', 'vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );',
+        'vec3 geometryClearcoatNormal = vec3( 0.0 );', '#if defined( RE_IndirectDiffuse )', 'vec3 iblIrradiance = vec3( 0.0 ); vec3 irradiance = vec3( 0.0 );', '#endif',
+        '#if defined( RE_IndirectSpecular )', 'vec3 radiance = vec3( 0.0 ); vec3 clearcoatRadiance = vec3( 0.0 );', '#endif'].join('\n'))
+      .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps
+        .replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * lightMapIntensity;')
+        .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '') + '\n#if defined( USE_LIGHTMAP ) && defined( RE_IndirectSpecular )\nradiance *= clamp( dot( lightMapIrradiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * 0.12, 0.03, 1.0 );\n#endif')
+      .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = aikoTon( gl_FragColor.rgb );\n#include <colorspace_fragment>');
+  };
+  q.customProgramCacheKey = () => 'aiko-lumiere-cuite';
+  _lmCache.set(m, q); return q;
 }
 function mondeB64(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 function mondeBuild() {
@@ -55,12 +87,13 @@ function mondeBuild() {
     .then((j) => gltfLoader.parseAsync(mondeB64(j.b64), '')).then((g) => {
     const o = g.scene, C = MONDE_CH; o.scale.setScalar(C.s); o.rotation.y = C.ry; o.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(o); o.position.set(C.x, -bb.min.y + (window.__mY ?? 0), C.z); o.name = 'chambre';
-    o.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; const m = n.material; if (m && /^cuit/.test(m.name) && m.map) { n.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false }); n.material.name = m.name; } else if (m) { m.envMapIntensity = 0.15; if (m.emissiveMap) { m.emissiveIntensity = window.__mE ?? 1; } } } });
+    o.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; const m = n.material; if (m && /^T:/.test(m.name)) { n.material = mondeMatLumiere(m); } else if (m && /^cuit/.test(m.name) && m.map) { n.material = new THREE.MeshBasicMaterial({ map: m.map, toneMapped: false }); n.material.name = m.name; } else if (m) { m.envMapIntensity = 0.15; if (m.emissiveMap) { m.emissiveIntensity = window.__mE ?? 1; } } } });
     // le SOL est mesuré, pas supposé : rayon lancé vers le bas là où elle se tient ; la surface horizontale la plus basse touchée est mise à zéro
     { o.updateMatrixWorld(true); if (C.solAuto) { const rc = new THREE.Raycaster(new THREE.Vector3(0, 50, 0), new THREE.Vector3(0, -1, 0)); const hs = rc.intersectObject(o, true).filter((h) => h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) > 0.9 && h.object.name !== 'Bedroom_Carpet_0');
       if (hs.length) { const sol = Math.min(...hs.map((h) => h.point.y)); o.position.y -= sol; MONDE.sol = +sol.toFixed(3); } } else { o.position.y = 0; MONDE.sol = 0; } }
     o.updateMatrixWorld(true); bb.setFromObject(o); MONDE.boite = { min: bb.min.toArray().map((v) => +v.toFixed(2)), max: bb.max.toArray().map((v) => +v.toFixed(2)) };
     G.add(o); MONDE.chambre = o; MONDE.charges = ['chambre'];
+    MONDE.bvhs = []; o.updateMatrixWorld(true); o.traverse((n) => { if (n.isMesh && n.geometry && n.geometry.index && n.material && n.material.name !== 'vitre') { try { n.geometry.boundsTree = new MeshBVH(n.geometry); MONDE.bvhs.push(n); } catch (_) {} } });   // arbre de volumes : le rayon de la caméra ne teste plus chaque triangle du palais
     if (C.far) { camera.far = C.far; camera.updateProjectionMatrix(); }
     if (C.plan) return fetch('./monde/' + C.plan).then((r) => r.json()).then((pl) => mondePlan(o, pl)).then(() => { MONDE.pret = true; });
     MONDE.pret = true;
@@ -171,11 +204,17 @@ function mondeEtat() {
 /* CAMÉRA DANS LA MAISON (le « bras à ressort » des jeux à la troisième personne) : un rayon part d'Aiko vers la caméra ; s'il touche un mur,
    un plafond ou un meuble cuit, la caméra avance juste devant l'obstacle. Elle se rapproche tout de suite, et recule en douceur. */
 const _mcR = new THREE.Raycaster(), _mcO = new THREE.Vector3(), _mcD = new THREE.Vector3();
+const _mcM = new THREE.Matrix4(), _mcRay = new THREE.Ray(), _mcP = new THREE.Vector3();
 function mondeCamera(tx, ty, tz, dt) {
   if (!MONDE.on || MONDE.lieu !== 'villa' || !MONDE.chambre || window.__noCamMur) { MONDE.camK = 1; return; }
   _mcO.set(tx, ty, tz); _mcD.copy(camera.position).sub(_mcO); const D = _mcD.length(); if (D < 0.4) return; _mcD.multiplyScalar(1 / D);
-  _mcR.set(_mcO, _mcD); _mcR.near = 1.2;   /* un obstacle tout près d'elle (rampe, meuble) ne colle pas la caméra contre son corps */ _mcR.far = D + 0.3; const hs = _mcR.intersectObject(MONDE.chambre, true);
-  const lim = hs.length ? Math.max(1.0, hs[0].distance - 0.28) : D, veut = Math.min(1, lim / D), k0 = MONDE.camK == null ? 1 : MONDE.camK;
+  let hit = Infinity;
+  if (MONDE.bvhs && MONDE.bvhs.length) {                       // un rayon par image, à travers l'arbre de volumes de chaque morceau du monde
+    _mcR.set(_mcO, _mcD);
+    for (const m of MONDE.bvhs) { m.updateWorldMatrix(true, false); _mcM.copy(m.matrixWorld).invert(); _mcRay.copy(_mcR.ray).applyMatrix4(_mcM);
+      const h = m.geometry.boundsTree.raycastFirst(_mcRay, THREE.DoubleSide); if (!h) continue; _mcP.copy(h.point).applyMatrix4(m.matrixWorld); const d = _mcP.distanceTo(_mcO); if (d > 1.2 && d < hit) hit = d; }
+  } else { _mcR.set(_mcO, _mcD); _mcR.near = 1.2; _mcR.far = D + 0.3; const hs = _mcR.intersectObject(MONDE.chambre, true); if (hs.length) hit = hs[0].distance; }
+  const lim = hit < D + 0.3 ? Math.max(1.0, hit - 0.28) : D, veut = Math.min(1, lim / D), k0 = MONDE.camK == null ? 1 : MONDE.camK;   // un obstacle tout près d'elle (rampe, meuble) ne colle pas la caméra contre son corps
   MONDE.camK = veut < k0 ? veut : k0 + (veut - k0) * (1 - Math.exp(-(dt || 0.016) * 4));
   if (MONDE.camK < 0.999) camera.position.copy(_mcO).addScaledVector(_mcD, D * MONDE.camK);
 }

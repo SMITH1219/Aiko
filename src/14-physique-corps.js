@@ -1133,15 +1133,77 @@ function applyLib(def, gt, w, b) {
 // Fessier actif pendant certains gestes (twerk) : chaque fesse rebondit de haut en bas avec la bascule du bassin,
 // en léger décalage gauche/droite pour qu'elles se rencontrent. def.butt = [rebond, fréquence, décalage, phase].
 const _bb = {}, _bbS = {}; let WING = 1.5;   // amplitude du battement des fesses (part de la forme « écartées »)
-const _gm = { m: null, o: -1, c: -1 };
-function gluteMorph(open, close) {          // formes sculptées « fesses écartées / serrées »
-  if (_gm.m === null) { _gm.m = false; vrm.scene.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && 'glute_open' in o.morphTargetDictionary) { _gm.m = o; _gm.o = o.morphTargetDictionary.glute_open; _gm.c = o.morphTargetDictionary.glute_close; } }); }
-  if (!_gm.m) return; _gm.m.morphTargetInfluences[_gm.o] = open; if (_gm.c >= 0) _gm.m.morphTargetInfluences[_gm.c] = close;
+const _gm = { m: null, o: -1, c: -1, t: -1 };
+/* Les formes « écartées / serrées » avaient des bords francs : poussée au-delà de 1 (twerk, flexion profonde), la limite entre peau qui bouge et peau fixe
+   devenait une arête verticale sur chaque fesse (mesuré : visible dès que la forme est seule en cause, contact et correctifs coupés). Lissage du CHAMP DE
+   DÉPLACEMENT (moyenne des voisins, sommets soudés aux coutures) : la forme au repos est inchangée (poids 0), aucune taille ne change ; seul le passage
+   devient progressif. GLU_LISSE.n passes, sillon compris (le garder figé laissait une marche au bord de la bande de contact, vérifié en rendu). */
+const GLU_LISSE = { n: 24, fait: false };
+function gluteLisser(m) {
+  const n = window.__gmlisse ?? GLU_LISSE.n, dic = m.morphTargetDictionary || {}; if (GLU_LISSE.fait || !(n > 0) || !('glute_open' in dic)) return; GLU_LISSE.fait = true;
+  const io = dic.glute_open, ic = 'glute_close' in dic ? dic.glute_close : -1;
+  const g = m.geometry, P = g.attributes.position, I = g.index, C = g.attributes.aPack, N = P.count; if (!I) return;
+  const key = new Map(), rep = new Int32Array(N); for (let i = 0; i < N; i++) { const k = P.getX(i).toFixed(5) + ',' + P.getY(i).toFixed(5) + ',' + P.getZ(i).toFixed(5); let r = key.get(k); if (r === undefined) key.set(k, r = i); rep[i] = r; }
+  const nb = new Map(), A = I.array; const lie = (a, b) => { a = rep[a]; b = rep[b]; if (a === b) return; let L = nb.get(a); if (!L) nb.set(a, L = new Set()); L.add(b); };
+  for (let t = 0; t < A.length; t += 3) for (let k = 0; k < 3; k++) { lie(A[t + k], A[t + (k + 1) % 3]); lie(A[t + (k + 1) % 3], A[t + k]); }
+  for (const idx of [io, ic]) { if (idx < 0) continue; const M = g.morphAttributes.position[idx]; if (!M) continue;
+    let D = new Float32Array(N * 3); for (let i = 0; i < N; i++) { D[3 * i] = M.getX(i); D[3 * i + 1] = M.getY(i); D[3 * i + 2] = M.getZ(i); }
+    const act = []; for (const [r, L] of nb) { let z = Math.abs(D[3 * r]) + Math.abs(D[3 * r + 1]) + Math.abs(D[3 * r + 2]); for (const j of L) z += Math.abs(D[3 * j]) + Math.abs(D[3 * j + 1]) + Math.abs(D[3 * j + 2]); if (z > 1e-6) act.push(r); }   // zone de la forme et son bord
+    for (let d = 0, f = act; d < Math.ceil(n / 2); d++) { const vu = new Set(act), nf = []; for (const r of f) for (const j of nb.get(r) || []) if (!vu.has(j)) { vu.add(j); nf.push(j); act.push(j); } f = nf; }   // la zone s'élargit autant que le lissage peut s'étaler
+    const fixe = (r) => (window.__gmfixe ?? 0) && C && Math.abs(C.getW(r)) > 0.6;
+    for (let it = 0; it < n; it++) { const E = D.slice();
+      for (const r of act) { if (fixe(r)) continue; const L = nb.get(r); let sx = 0, sy = 0, sz = 0; for (const j of L) { sx += D[3 * j]; sy += D[3 * j + 1]; sz += D[3 * j + 2]; } const k = 1 / L.size;
+        E[3 * r] = 0.5 * D[3 * r] + 0.5 * sx * k; E[3 * r + 1] = 0.5 * D[3 * r + 1] + 0.5 * sy * k; E[3 * r + 2] = 0.5 * D[3 * r + 2] + 0.5 * sz * k; }
+      D = E; }
+    // bas et milieu du sillon : la forme ne doit pas écarter la ligne du pli sous y 0,26 (le cœur profond, protégé, ne la suit pas et resterait en aileron ; en vrai aussi, seul le haut bâille, le bas reste fermé)
+    for (let i = 0; i < N; i++) { const r = rep[i], y = P.getY(r), ax = Math.abs(P.getX(r));
+      const gy = Math.min(1, Math.max(0, (y - 0.16) / 0.10)), gx = Math.min(1, Math.max(0, (ax - 0.05) / 0.05));   // bords DOUX en y et en x (un bord dur à |x| = 0,07 laissait une marche verticale)
+      const fb = P.getZ(r) < -0.02 ? gy + (1 - gy) * gx : 1;
+      M.setXYZ(i, D[3 * r] * fb, D[3 * r + 1] * fb, D[3 * r + 2] * fb); }
+    M.needsUpdate = true; }
+  // CORRECTIF DE POSE « pli du bas » (PSD, pratique standard) : en flexion profonde le skinning écrase le bas du pli qui saille en bourrelet
+  // (mesuré : présent même avec toute la chair et les formes coupées). Cette forme le replie vers l'avant du corps (14 mm au plus, comparé en rendu : 8 laissait du bourrelet, 16 reste sans distorsion), en fondu
+  // sur ~5 cm, nulle exactement dans les zones de la liste (zoneListeJS) : rien n'y est modelé, la chair alentour se range, c'est tout.
+  try {
+    const A = window.__plibasA ?? 0.014, D2 = new Float32Array(N * 3);
+    key.forEach((r) => { const x = P.getX(r), y = P.getY(r), z = P.getZ(r);
+      if (Math.abs(x) > 0.11 || y < 0.04 || y > 0.26 || z > -0.03 || z < -0.30) return;
+      const gy = Math.exp(-(((y - 0.13) / 0.055) ** 2)), gx = Math.exp(-((x / 0.055) ** 2)), zl = typeof zoneListeJS === 'function' ? zoneListeJS(x, y, z) : 0;
+      const k = gy * gx * (1 - zl); if (k < 0.02) return;
+      D2[3 * r + 2] = A * k; D2[3 * r + 1] = -0.25 * A * k; });
+    const MT = new THREE.BufferAttribute(new Float32Array(N * 3), 3);
+    for (let i = 0; i < N; i++) { const r = rep[i]; MT.setXYZ(i, D2[3 * r], D2[3 * r + 1], D2[3 * r + 2]); }
+    g.morphAttributes.position.push(MT);
+    if (g.morphAttributes.normal) g.morphAttributes.normal.push(new THREE.BufferAttribute(new Float32Array(N * 3), 3));   // la géométrie a des normales de morph : chaque forme doit avoir la sienne (nulle ici)
+    const dic2 = m.morphTargetDictionary, inf = m.morphTargetInfluences;
+    dic2.pli_bas = g.morphAttributes.position.length - 1; inf.push(0); _gm.t = dic2.pli_bas;
+  } catch (e) { console.warn('correctif pli du bas', e); }
+  try { g.dispose(); } catch (_) {}   // texture des formes déjà envoyée à la carte graphique : elle sera refaite avec les déplacements lissés
 }
+function gluteMorph(open, close) {          // formes sculptées « fesses écartées / serrées »
+  if (_gm.m === null) { _gm.m = false; vrm.scene.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && 'glute_open' in o.morphTargetDictionary) { _gm.m = o; _gm.o = o.morphTargetDictionary.glute_open; _gm.c = o.morphTargetDictionary.glute_close; } }); if (_gm.m) try { gluteLisser(_gm.m); } catch (e) { console.warn('lissage forme fessier', e); } }
+  if (!_gm.m) return; const k = window.__gmorph ?? 1; open *= k; close *= k; _gm.m.morphTargetInfluences[_gm.o] = open; if (_gm.c >= 0) _gm.m.morphTargetInfluences[_gm.c] = close;
+}
+/* Écart naturel des fesses selon la posture. Le skinning SERRE le sillon quand la hanche fléchit (parois écrasées l'une contre l'autre, mesuré),
+   alors qu'en vrai la flexion étire le grand fessier et les fesses s'écartent. La forme « écartées » compense, d'autant plus que la flexion est profonde,
+   et un plafond empêche qu'une posture ou une danse ouvre le sillon jusqu'au fond (profondeur maxi du sillon : 62,6 ± 10,4 mm, Turk J Surg 2025). */
+const GLU = { b: 0.2, cap0: 0.55, cap1: 1.9, sculpt: 1.0 };   // au-delà de 1 (amplitude sculptée) la forme se déforme en arêtes : mesuré, plafond strict
+const _gss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* Ouverture en V calculée dans le shader (19c), en mètres par côté : complète la forme sculptée plafonnée à 1, là où le skinning écrase le sillon (flexion profonde).
+   Plafond : 15 mm par côté, soit 30 mm d'écart en plus entre les parois — au plus la moitié de la profondeur moyenne maxi du sillon (62,6 mm) : le fond ne se découvre jamais. */
+// Réactivé plus ample à la demande d'Aman (écart jugé trop discret) maintenant que l'ombre peinte du sillon est retirée (c'est elle qui faisait la bande sombre).
+// Plafond 20 mm par côté : 40 mm d'écart en plus, sous la profondeur moyenne maxi du sillon (62,6 mm). Réglables : window.__ouvk, __ouvaile, __ouvmax.
+const OUV = { k: 0.016, f0: 0.40, max: 0.020, aile: 0.008 };
+function ouvBase(fx) { return (window.__ouvk ?? OUV.k) * _gss(OUV.f0, 1, fx); }
+function ouvPose(v) { if (typeof MORPHO !== 'undefined') MORPHO.ouv = Math.min(window.__ouvmax ?? OUV.max, Math.max(0, v)); }
+function gluteBase(fx, fa) { return 0.35 * fx + (window.__gb ?? GLU.b) * _gss(0.55, 1, fx) + 0.25 * fa; }
+function gluteMax(fx) { return Math.min(window.__gsculpt ?? GLU.sculpt, (window.__gcap0 ?? GLU.cap0) + (window.__gcap1 ?? GLU.cap1) * fx); }
 function buttBounce() {
   if (!vrm) return;
-  let fx = 0; for (const j of jig) if (j.butt) fx = Math.max(fx, j.mf || 0);     // cuisses fléchies : les fesses s'ouvrent un peu d'elles-mêmes
-  const d = gst && gst.lib && gst.lib.butt; if (!d) { gluteMorph(0.35 * fx, 0); return; }
+  let fx = 0, fa = 0; for (const j of jig) if (j.butt) { fx = Math.max(fx, j.mf || 0); fa = Math.max(fa, j.ma || 0); }     // cuisses fléchies : les fesses s'ouvrent d'elles-mêmes
+  if (_gm.m && _gm.t >= 0) _gm.m.morphTargetInfluences[_gm.t] = _gss(0.45, 0.95, fx) * (window.__plibas ?? 1);   // flexion profonde : le pli du bas se range (correctif de pose)
+  const base = Math.min(gluteBase(fx, fa), gluteMax(fx));
+  const d = gst && gst.lib && gst.lib.butt; if (!d) { gluteMorph(base, 0); ouvPose(ouvBase(fx)); return; }
   const t = gst.t, e = Math.max(0, Math.min(1, t / 0.6, (gst.dur - t) / 0.6)), w = e * e * (3 - 2 * e);
   const [up, fr, alt, ph, clap] = d;
   const th = t * fr + (ph || 0), sk = th + 0.45 * Math.sin(th);          // onde asymétrique : la fesse monte d'un coup sec et retombe plus lentement (poids de la chair)
@@ -1158,7 +1220,7 @@ function buttBounce() {
     const st = _bbS[n] || (_bbS[n] = { was: 0 });
     if (c > 0.85 && st.was <= 0.85 && clap) { const j = jig.find((x) => x.bone === bo); if (j) { j.vel.x += -sg * 0.22 * acc * w; j.vel.y += 0.10 * acc * w; } }
     st.was = c;
-    if (sg > 0) { const wing = Math.sin(th + 2.4); gluteMorph(Math.min(1.7, (0.35 * fx + WING * Math.max(0, -wing)) * acc * w + 0.35 * fx * (1 - w)), Math.pow(Math.max(0, wing), 3) * acc * w); }   // battement d'ailes : ouverture ample, fermeture sèche
+    if (sg > 0) { const wing = Math.sin(th + 2.4); const cl_ = Math.pow(Math.max(0, wing), 3) * acc * w; gluteMorph(Math.min(gluteMax(fx), (base + WING * Math.max(0, -wing)) * acc * w + base * (1 - w)), cl_); ouvPose((ouvBase(fx) + (window.__ouvaile ?? OUV.aile) * Math.max(0, -wing) * acc * w) * (1 - 0.85 * Math.min(1, cl_))); }   // serré : l'ouverture se referme presque (le ressort la fait claquer)   // battement d'ailes : ouverture ample, fermeture sèche
     bo.scale.x *= 1 - 0.05 * c * w; bo.scale.y *= 1 + 0.03 * c * w;      // au contact, la chair se comprime légèrement puis reprend sa forme
   }
 }

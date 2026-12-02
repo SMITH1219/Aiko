@@ -186,6 +186,7 @@ async function askClaude(text, onText, photo, hidden) {
   try {
     const opts = { cache: false, onText: ({ text: t }) => onText(parseBrain(t).vis) };
     if (photo) opts.images = Array.isArray(photo) ? photo : [photo];
+    if (hidden) opts.annulable = true;   // son accueil : abandonné dès que la personne écrit
     let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement.)') : text);
     const SMP = brainSample;                // Claude, avec bascule automatique vers ses moteurs internet
     let out = await SMP(msgs, opts);

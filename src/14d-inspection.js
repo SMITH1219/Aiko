@@ -9,7 +9,7 @@ const INSP_ZONES = {   // os du cadrage, marge (m), vue de départ
   bassin:   { os: ['hips', 'spine', 'leftUpperLeg', 'rightUpperLeg'], m: 0.16, vue: 'trois-quarts' },
   lombaires:{ os: ['spine', 'chest', 'hips'], m: 0.12, vue: 'dos' },
   hanches:  { os: ['hips', 'leftUpperLeg', 'rightUpperLeg'], m: 0.15, vue: 'profil-gauche' },
-  fessiers: { os: ['hips', 'leftUpperLeg', 'rightUpperLeg'], m: 0.14, vue: 'dos' },
+  fessiers: { os: ['hips', 'leftUpperLeg', 'rightUpperLeg'], m: 0.14, vue: 'dos', peau: 'fessiers' },   // cadré sur sa peau (fessier volumineux : les os seuls le coupaient)
   cuisses:  { os: ['leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'], m: 0.1, vue: 'face' },
   dos:      { os: ['hips', 'spine', 'chest', 'upperChest', 'neck'], m: 0.14, vue: 'dos' },
 };
@@ -32,20 +32,47 @@ function inspLumiere(on) {
       if (sun.shadow) sun.shadow.radius = L.sunR; INSP.lum = null; }
   } catch (_) {}
 }
+/* Cadrage sur la PEAU réelle, pose comprise : sommets du corps dans la région (repère de repos du maillage : fessier de y 0,08 à 0,55,
+   face arrière du galbe jusqu’à son bord), un sur six, positions après skinning. La boîte suit donc la taille de son fessier et la posture (penchée, accroupie). */
+const INSP_PEAU = { fessiers: { x: 0.25, y0: 0.10, y1: 0.50, z: -0.10, m: 0.03 } }, _inspIdx = {};
+function inspBoitePeau(nom, B) {
+  const R = INSP_PEAU[nom], mesh = typeof MORPHO !== 'undefined' && MORPHO.mesh; if (!R || !mesh) return false;
+  const P = mesh.geometry.attributes.position;
+  let L = _inspIdx[nom]; if (!L) { L = _inspIdx[nom] = []; for (let i = 0; i < P.count; i += 6) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (Math.abs(x) < R.x && y > R.y0 && y < R.y1 && z < R.z) L.push(i); } }
+  if (!L.length) return false;
+  mesh.updateMatrixWorld(true); const v = new THREE.Vector3();
+  for (const i of L) { mesh.getVertexPosition(i, v); B.expandByPoint(v.applyMatrix4(mesh.matrixWorld)); }
+  B.min.addScalar(-R.m); B.max.addScalar(R.m); return true;
+}
+// gros plan : plus près que la caméra libre (0,3 m) et plan proche abaissé pour ne pas couper la peau ; détail maximal pendant l'inspection
+const INSP_PROCHE = { min: 0.15, near: 0.03 };
+function inspDetail(on) {
+  try {
+    if (on && !INSP.det) { INSP.det = { min: CAM.min, near: camera.near, aqMax: AQ.max };
+      CAM.min = INSP_PROCHE.min; camera.near = INSP_PROCHE.near; camera.updateProjectionMatrix();
+      AQ.max = Math.max(AQ.max, Math.min(window.devicePixelRatio || 1, 2)); if (AQ.cur !== AQ.max) { AQ.cur = AQ.max; renderer.setPixelRatio(AQ.cur); resize(); }   // pleine résolution de l'écran
+      if (typeof PEAU4K !== 'undefined' && PEAU4K.etat === 'attente' && typeof peau4kCharger === 'function') peau4kCharger(); }
+    else if (!on && INSP.det) { const D = INSP.det; INSP.det = null; CAM.min = D.min; CAM.dist = Math.max(CAM.dist, CAM.min); camera.near = D.near; camera.updateProjectionMatrix(); AQ.max = D.aqMax; if (AQ.cur > AQ.max) { AQ.cur = AQ.max; renderer.setPixelRatio(AQ.cur); resize(); } }
+  } catch (_) {}
+}
 // cadre la zone depuis la vue demandée (mêmes calculs que les cadrages Corps / Buste / Visage, avec une marge plus serrée)
 function inspCadrer() {
   if (!vrm || !vrm.humanoid) return false;
   const Z = INSP_ZONES[INSP.zone] || INSP_ZONES.bassin, V = INSP_VUES[INSP.vue] || INSP_VUES.face;
   CAM.yaw = inspYawFace() + V[0]; CAM.pitch = V[1];
   const H = vrm.humanoid, B = new THREE.Box3(), p = new THREE.Vector3(), k = body.k || 1;
-  for (const n of Z.os) { let o = null; try { o = H.getNormalizedBoneNode(n); } catch (_) {} if (o) B.expandByPoint(o.getWorldPosition(p)); }
-  if (B.isEmpty()) return false;
-  B.min.addScalar(-Z.m * k); B.max.addScalar(Z.m * k);
+  if (!(Z.peau && inspBoitePeau(Z.peau, B))) {
+    for (const n of Z.os) { let o = null; try { o = H.getNormalizedBoneNode(n); } catch (_) {} if (o) B.expandByPoint(o.getWorldPosition(p)); }
+    if (B.isEmpty()) return false;
+    B.min.addScalar(-Z.m * k); B.max.addScalar(Z.m * k);
+  }
   const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()), tv = Math.tan(camera.fov * Math.PI / 360), asp = Math.max(0.2, camera.aspect || 1);
   const rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw), larg = Math.abs(s.x * rx) + Math.abs(s.z * rz);
   // partie VISIBLE de la scène : le titre et le panneau d'inspection masquent le haut, la conversation le bas (mesuré à l'écran)
   const [hf, bf] = inspCaches(), vis = Math.max(0.3, 1 - hf - bf), ctr = bf - hf;   // ctr : centre visible en coordonnées écran (-1..1)
-  CAM.dist = clamp(Math.max(s.y / 2 / (tv * vis), larg / 2 / (tv * asp)) * 1.08, CAM.min, CAM.max);
+  let avance = 0;   // cadrage sur la peau : la face de la boîte tournée vers la caméra est plus proche que l'axe du corps (fessier très saillant, ou la hanche de profil) : on recule d'autant
+  if (Z.peau) { const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw); avance = Math.max(0, (c.x - target.x) * fx + (c.z - target.z) * fz + (Math.abs(s.x * fx) + Math.abs(s.z * fz)) / 2); }
+  CAM.dist = clamp(Math.max(s.y / 2 / (tv * vis), larg / 2 / (tv * asp)) * 1.08 + avance, CAM.min, CAM.max);
   CAM.py = c.y - target.y - ctr * CAM.dist * tv; CAM.px = c.x * rx + c.z * rz - (target.x * rx + target.z * rz); CAM.slow = false;
   return true;
 }
@@ -60,10 +87,10 @@ function inspecter(zone, vue) {
   if (vue && INSP_VUES[vue]) INSP.vue = vue;
   if (!INSP.on) { INSP.save = { cam: { yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, px: CAM.px, py: CAM.py }, hold: AUTOCAM.hold, fit: AUTOCAM.fit }; INSP.on = true; }
   AUTOCAM.hold = true; AUTOCAM.saved = null; AUTOCAM.fit = ''; try { camBtnSync(); } catch (_) {}
-  inspLumiere(true); inspPanneau(); return inspCadrer();   // le panneau d'abord : il compte dans la partie masquée
+  inspLumiere(true); inspDetail(true); inspPanneau(); return inspCadrer();   // le panneau d'abord : il compte dans la partie masquée
 }
 function inspFermer() {
-  if (!INSP.on) return; INSP.on = false; inspLumiere(false);
+  if (!INSP.on) return; INSP.on = false; inspLumiere(false); inspDetail(false);
   if (INSP.save) { Object.assign(CAM, INSP.save.cam); AUTOCAM.hold = INSP.save.hold; AUTOCAM.fit = INSP.save.fit; INSP.save = null; }
   try { camBtnSync(); } catch (_) {} inspPanneau();
 }

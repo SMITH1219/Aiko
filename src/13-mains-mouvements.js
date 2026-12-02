@@ -161,7 +161,7 @@ const POSTURES = {
   flechie:   { drop: 0.10, upLeg: -0.45, lowLeg: 0.9, foot: -0.42, spine: 0.08 },   // genoux fléchis, prête à bouger
   accroupie: { drop: 0.30, upLeg: -1.15, lowLeg: 2.1, foot: -0.9, spine: 0.22 },    // accroupie
   squat:     { drop: 0.40, upLeg: -1.55, lowLeg: 2.7, foot: -1.1, spine: 0.30 },    // squat profond
-  agenoux:   { upLeg: -1.9, lowLeg: 2.55, foot: 0.7, spine: 0.06, knees: 1 },  // à genoux (tibias au sol)
+  agenoux:   { upLeg: -1.9, lowLeg: 2.55, foot: 0.7, spine: 0.06, knees: 1, abd: 0.045 },  // à genoux (tibias au sol) ; abd : cuisses écartées, les genoux ne se touchent pas
 };
 const _fv = new THREE.Vector3();   // temp pour mesurer le point le plus bas du corps
 let postureT = 0;                  // >0 : tient la posture, puis se relève toute seule

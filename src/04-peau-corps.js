@@ -37,12 +37,12 @@ function makePores() {
   roughTex = tex(ri);
   return tex(img);
 }
-const SKIN_WRAP = 'float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG_ = 0.0;\n' + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+const SKIN_WRAP = 'float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG_ = 0.0; float brZ_ = 0.0; float arZ_ = 0.0; float nipZ_ = 0.0; float fesZ_ = 0.0;\n' + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
   `vec3 nS = normalize( geometryNormal - nDet_ );   // normale SANS les pores mais AVEC tous les reliefs du shader (aréoles, pubis…)
 	float ndlB = dot( geometryNormal, directLight.direction ), ndlR = dot( nS, directLight.direction );
 	vec3 ndlW = uSSS > 0.5 ? vec3( ndlR, mix( ndlR, ndlB, 0.55 ), ndlB ) : vec3( ndlB );   // Penner / FaceWorks : le rouge diffuse loin et ignore les pores, le bleu les suit
-	vec3 wrapW = uWrap * ( uSSS > 0.5 ? mix( 0.7, 2.6, vCurv ) : 1.0 );   // plus la peau est courbée (doigts, oreilles, nez, bord des seins), plus la lumière déborde dans l'ombre
+	vec3 wrapW = uWrap * ( uSSS > 0.5 ? mix( 0.7, 2.6, vCurv ) : 1.0 ) * ( 1.0 + 0.55 * brZ_ );   // plus la peau est courbée (doigts, oreilles, nez, bord des seins), plus la lumière déborde dans l'ombre
 	vec3 irrW = clamp( ( ndlW + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );
 	irrW *= irrW * ( 3.0 - 2.0 * irrW ) * 0.35 + 0.65;            // terminateur adouci, sans perdre d'énergie dans la lumière
 	irrW *= directLight.color;
@@ -56,13 +56,15 @@ const SKIN_WRAP = 'float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG
   .replace('reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material ) * hz_ * mix( 1.0, saturate( 1.0 + uHzK * dot( directLight.direction, ngG_ ) ), zcG_ );')
   .replace('reflectedLight.indirectSpecular += radiance * singleScattering;', 'reflectedLight.indirectSpecular += radiance * singleScattering * hz_;')
   .replace('reflectedLight.indirectSpecular += multiScattering * cosineWeightedIrradiance;', 'reflectedLight.indirectSpecular += multiScattering * cosineWeightedIrradiance * hz_;');
-const SKIN_TONE = 0xe4bea2;                 // teint hâlé et chaud de l'image de référence d'Aiko (multiplie la texture de peau ; avant 0xf7e2d4, plus pâle)
+const SKIN_TONE = 0xeed0bb;   // « entre les deux » (choix d'Aman, 2 déc.) : moyenne du teint hâlé 0xe4bea2 et du teint d'avant 0xf7e2d4 —                 // teint hâlé et chaud de l'image de référence d'Aiko (multiplie la texture de peau ; avant 0xf7e2d4, plus pâle)
 
 // Chair qui s'écrase au contact du sol : un point de peau qui passerait sous le sol y est posé, et la chair
 // déborde un peu sur les côtés (fesses et cuisses assises ou allongées, genoux, hanches).
+const LIS = { uMid: { value: new THREE.Vector4(1, 0, 0, 99) }, SIL: { value: window.__sil ?? 1.0 }, FESR: { value: window.__fesr ?? 1.0 }, uGapW: { value: 0 }, LIS: { value: window.__lis ?? 1.0 }, uHC: { value: new THREE.Vector2(0, 0) }, WET: { value: window.__wet ?? 1.0 } };   // WET : bord humide des paupières et coin rose de l'œil (caroncule)   // lisière : petits cheveux fins sous le bord de la coiffure ; centre de la tête (repère du maillage)
+window.__LIS = LIS;   // accès de mesure (plan du milieu, réglages du sillon)
 const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu couvert (lu sur la texture des cheveux)
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
-const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
+const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 }, SKD: { value: window.__skd ?? 1.0 }, SEINS: { value: window.__seins ?? 1.0 } }; window.__MONS = MONS;
 const AREO = { uErec: { value: 0 }, uSeinMat: { value: window.__seinMat ?? 1 }, uAxL: { value: new THREE.Vector3(0, 0, 1) }, uAxR: { value: new THREE.Vector3(0, 0, 1) }, uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
 /* AURÉOLE ET MAMELON (version 3) : coordonnées le long de l'axe du mamelon (rayon, hauteur, angle) ; aréole marbrée au bord irrégulier, fines rides
    rayonnantes au pied du mamelon, 12 tubercules de Montgomery (1 à 2 mm, en couronne : 4 à 25 chez la femme, 10 à 15 le plus souvent) ; mamelon plissé,
@@ -117,7 +119,7 @@ function zoneListeJS(x, y, z) {
 }
 // Lumière de la PEAU seulement (la maison garde son éclairage) : moins de lumière d'ambiance uniforme, un peu plus de lumière directe —
 // c'est ce qui donne le modelé de la référence (ombres de forme, reflets) sans assombrir la pièce. 1 / 1 = comme avant.
-const PEAU_L = { uAmbK: { value: window.__ambK ?? 0.42 }, uDirK: { value: window.__dirK ?? 1.35 } };
+const PEAU_L = { uAmbK: { value: window.__ambK ?? 0.82 }, uDirK: { value: window.__dirK ?? 1.08 } };
 const PEAU_Q = { uFreck: { value: window.__freck ?? 0.55 }, uMole: { value: window.__mole ?? 0.8 }, uMot: { value: window.__mot ?? 1.0 } };
 const PEAU_Q_GLSL = `  {
     float ex_ = vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
@@ -192,17 +194,21 @@ const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash
 // Rayon a 0 : aucun effet, donc tout fonctionne comme avant tant que personne ne touche.
 const TOUCH = { uTc: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
 window.__TOUCH = TOUCH;
+// Sillon : l'assombrissement et la teinte sombre peints ont été retirés (demande d'Aman, effet jugé mauvais). À la place, une occlusion de sillon en V CALCULÉE :
+// la part de ciel vue depuis un point au fond d'une rainure de demi-largeur w à la profondeur d vaut w / √(w² + d²). d vient de la profondeur de repos (vCleft, 45 mm au plus),
+// w de l'ouverture réelle à l'instant (uGapW, 19c). Fermé : un trait fin ; ouvert : les parois s'éclairent, seul le fond reste sombre. Elle ne commence qu'à mi-profondeur.
 function squashPatch(sh) {
   Object.assign(sh.uniforms, SQ);
   Object.assign(sh.uniforms, TOUCH);
   sh.uniforms.uSkinAvg = SKIN_AVG;
-  sh.uniforms.uHair = HAIR_COL;
+  sh.uniforms.uHair = HAIR_COL; Object.assign(sh.uniforms, LIS);
   Object.assign(sh.uniforms, AREO);
   Object.assign(sh.uniforms, MONS);
   sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR; Object.assign(sh.uniforms, PEAU_Q, PEAU_R, PEAU_L);
-  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
-    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
+  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; uniform float SKD; uniform float SEINS; uniform vec2 ZCC; uniform float ACOL; uniform float FESR; uniform float LIS; uniform vec2 uHC; varying float vLis; uniform float WET; varying float vWet; varying float vCar; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
+    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  { vec3 Db_ = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rb_ = length(Db_) / uAR; brZ_ = (1.0 - smoothstep(2.4, 3.3, rb_)) * SEINS; arZ_ = (1.0 - smoothstep(0.55, 0.75, rb_)) * SEINS; } if (SKD > 0.0) { float kV = SKD * (1.0 - 0.6 * smoothstep(0.64, 0.70, vRest.y)); { vec3 Dv = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rv = length(Dv) / uAR; float zone = smoothstep(0.85, 1.2, rv) * (1.0 - smoothstep(2.2, 3.0, rv)) * (0.55 + 0.45 * smoothstep(-0.3, 0.6, Dv.y / max(length(Dv), 1e-5))); if (zone > 0.01) { float c1 = 1.0 - abs(vn3(vRest * 34.0 + 3.1) * 2.0 - 1.0), c2 = 1.0 - abs(vn3(vRest * 71.0 + 9.7) * 2.0 - 1.0); float vein = max(smoothstep(0.94, 0.985, c1), 0.6 * smoothstep(0.955, 0.99, c2)) * zone * kV; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.90, 0.95, 1.03), vein); } } }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  if (vLis > 0.001 && LIS > 0.0) { float hl_ = vLis - 0.05; float bandL_ = smoothstep(-0.0125, -0.0065, hl_) * (1.0 - smoothstep(0.001, 0.004, hl_)); if (bandL_ > 0.0) { float thL_ = atan(vRest.x - uHC.x, vRest.z - uHC.y); float uu_ = thL_ * 0.1 / 0.00060 + 6.0 * (vn3(vec3(vRest.y * 140.0, thL_ * 30.0, 2.0)) - 0.5); float ci_ = floor(uu_); float hs_ = fract(sin(ci_ * 12.9898) * 43758.5453), hs2_ = fract(sin(ci_ * 78.233 + 1.3) * 43758.5453); float dens_ = mix(0.16, 0.92, smoothstep(-0.0115, 0.0, hl_)); float st_ = -0.0115 + 0.0105 * hs2_; float on_ = step(hs_, dens_) * smoothstep(st_, st_ + 0.0015, hl_); float fwU_ = fwidth(uu_); float wd_ = 0.12 + 0.10 * hs2_; float strand_ = (1.0 - smoothstep(wd_, wd_ + fwU_ * 1.2 + 0.02, abs(fract(uu_) - 0.5))) * on_ * (1.0 - smoothstep(0.6, 1.5, fwU_)); float far_ = smoothstep(0.6, 1.5, fwU_) * dens_ * 0.75 * smoothstep(-0.009, 0.0, hl_); float aH_ = clamp(max(strand_ * 0.88, far_), 0.0, 1.0) * bandL_ * LIS; diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * smoothstep(-0.006, 0.0, hl_) * LIS), uHair * (0.85 + 0.3 * hs_), aH_); } }\n  if (WET > 0.0) { if (vCar > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.43, 0.42) * (0.75 + 0.5 * vn3(vRest * 900.0)) * max(0.35, dot(diffuseColor.rgb, vec3(0.6))), clamp(vCar, 0.0, 1.0) * 0.6 * WET); if (vWet > 0.01) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.95, 0.84, 0.82), clamp(vWet, 0.0, 1.0) * WET); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (FESR > 0.0) { fesZ_ = smoothstep(-0.06, -0.13, vRest.z) * smoothstep(-0.19, -0.11, vRest.y) * (1.0 - smoothstep(0.16, 0.26, vRest.y)) * FESR; if (fesZ_ > 0.001) { float lo_ = vn3(vRest * 9.0 + 4.0) - 0.5, mi_ = vn3(vRest * 31.0 + 1.7) - 0.5; float pli_ = 1.0 - smoothstep(-0.150, -0.105, vRest.y); float cote_ = smoothstep(0.06, 0.13, abs(vRest.x)); vec3 tv_ = vec3(1.0 + 0.050 * lo_ + 0.030 * mi_, 1.0 + 0.034 * lo_ + 0.016 * mi_, 1.0 + 0.042 * lo_); tv_ *= mix(vec3(1.0), vec3(1.035, 1.025, 1.03), (1.0 - cote_) * (1.0 - pli_)); tv_ *= mix(vec3(1.0), vec3(1.0, 0.93, 0.93), pli_ * 0.8); tv_ *= mix(vec3(1.0), vec3(1.01, 0.985, 0.97), cote_); diffuseColor.rgb *= mix(vec3(1.0), tv_, fesZ_); } }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (fesZ_ > 0.001) { float fp2_ = length(fwidth(vRest)); float hf_ = 0.000030 * (vn3(vRest * 900.0) - 0.5) * (1.0 - smoothstep(0.0012, 0.003, fp2_ * 0.9)) + 0.000018 * (vn3(vRest * 2600.0) - 0.5) * (1.0 - smoothstep(0.0005, 0.0012, fp2_)) - 0.000025 * step(0.93, fract(sin(dot(floor(vRest * 1500.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * (1.0 - smoothstep(0.12, 0.34, length(fract(vRest * 1500.0) - 0.5))) * (1.0 - smoothstep(0.0004, 0.0009, fp2_)); hf_ *= fesZ_; vec3 sxf_ = dFdx(-vViewPosition), syf_ = dFdy(-vViewPosition); vec3 R1f_ = cross(syf_, normal), R2f_ = cross(normal, sxf_); float detf_ = dot(sxf_, R1f_); vec3 gf_ = sign(detf_) * (dFdx(hf_) * R1f_ + dFdy(hf_) * R2f_); float glf_ = length(gf_), gmf_ = abs(detf_) * 0.5; if (glf_ > gmf_) gf_ *= gmf_ / glf_; normal = normalize(abs(detf_) * normal - gf_); roughnessFactor = min(1.0, roughnessFactor * (1.0 + 0.18 * fesZ_ + 0.10 * fesZ_ * (vn3(vRest * 60.0) - 0.5))); }\n  roughnessFactor = mix(roughnessFactor, 0.09, clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * 0.92 * WET);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float dB_ = min(distance(vRest, uNL), distance(vRest, uNR)); float zb_ = (1.0 - smoothstep(0.20, 0.32, dB_)) * uSeinMat; if (zb_ > 0.0) { float bas_ = max(0.0, dot(normal, normalize((viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz))); totalEmissiveRadiance += diffuseColor.rgb * uSkinAvg * ' + (window.__seinRebond ?? 0.6).toFixed(3) + ' * zb_ * bas_ * bas_; } }')   // rebond chaud de la peau sous les seins (le ventre et le torse éclairés renvoient leur lumière dans le pli) : pli ombré, jamais noir
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n  material.clearcoat *= 1.0 - seinM_;\n  #endif')   // seins : sans le vernis transparent (reflets nets de plastique) ; satin doux de la peau seul
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  seinM_ = (1.0 - smoothstep(0.12, 0.24, min(distance(vRest, uNL), distance(vRest, uNR)))) * uSeinMat;\n  roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.5), nacM_ * 0.8);   // aréole et mamelon : satinés, pas vernis')
@@ -210,9 +216,11 @@ function squashPatch(sh) {
     .replace('#include <emissivemap_fragment>', PEAU_R_GLSL + '\n#include <emissivemap_fragment>')
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
-    .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0));');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
-  vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vAreo = aAreo; vRest = position; vMons = aMons;
+    .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0)) * (1.0 - 0.35 * brZ_) * (1.0 - 0.55 * arZ_);');
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uGapW;\nvoid main() {');
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  if (abs(aPack.w) > 0.001 && uMid.w < 9.0 && SIL > 0.0) { float sC_ = sign(aPack.w), dC_ = dot(uMid.xyz, transformed) - uMid.w, pC_ = sC_ * dC_; if (pC_ < 0.0008) transformed += uMid.xyz * sC_ * (0.0008 - pC_) * abs(aPack.w) * SIL; }   // contact des deux fesses : elles s appuient l une contre l autre au plan du milieu du bassin, jamais l une dans l autre
+  vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vLis = aPack.x; vWet = aPack.y; vCar = aPack.z; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
   #ifdef USE_SKINNING
   vNg = normalMatrix * ( mat3( skinMatrix ) * aNg );   // normale géométrique lisse, suivie par le squelette (occlusion d'horizon du reflet)
@@ -263,6 +271,12 @@ function squashPatch(sh) {
 
 // Cuir chevelu : la peau du crâne là où poussent les cheveux (dessus, côtés, nuque jusqu'à la naissance des cheveux)
 // prend la couleur des cheveux : plus de crâne qui paraît chauve quand elle baisse la tête ou de face.
+// Attributs de rendu regroupés en un seul vec4 (lisière, bord humide, caroncule, contact des fesses) : un nuanceur WebGL a au plus 16
+// attributs de sommet, et la peau en utilise déjà beaucoup (essai : « Too many attributes », corps invisible).
+function packSet(g, k, arr) {
+  let a = g.attributes.aPack; if (!a) { a = new THREE.BufferAttribute(new Float32Array(arr.length * 4), 4); g.setAttribute('aPack', a); }
+  for (let i = 0; i < arr.length; i++) a.array[i * 4 + k] = arr[i]; a.needsUpdate = true;
+}
 function scalpSetup() {
   try {
     const m = vrm.scene.getObjectByName('Body'); if (!m || m.geometry.attributes.aScalp) return;
@@ -284,6 +298,58 @@ function scalpSetup() {
       A[i] = a;
     }
     m.geometry.setAttribute('aScalp', new THREE.BufferAttribute(A, 1));
+    // Lisière : bas RÉEL de la coiffure opaque (sommets de la coiffure là où sa texture est opaque), par secteur autour de la tête ;
+    // chaque sommet du visage reçoit sa hauteur par rapport à ce bord (aLis = 0,05 + écart en m ; 0 = hors lisière). Le rendu y dessine
+    // de petits cheveux fins, plus denses en montant, au lieu du bord net de la coiffure posé sur un front nu.
+    try {
+      const hm = vrm.scene.getObjectByName('head_ponytail01'), img = hm && hm.material.map && hm.material.map.image, UVh = hm && hm.geometry.attributes.uv;
+      if (img && img.width && UVh) {
+        const N2 = 256, cv = document.createElement('canvas'); cv.width = cv.height = N2; const gx = cv.getContext('2d', { willReadFrequently: true }); gx.drawImage(img, 0, 0, N2, N2);
+        const al = gx.getImageData(0, 0, N2, N2).data, fy = hm.material.map.flipY, NB = 90, edge = new Float32Array(NB).fill(9), Ph = hm.geometry.attributes.position; hm.updateWorldMatrix(true, false);
+        for (let i = 0; i < Ph.count; i++) {
+          const u = UVh.getX(i), v = fy ? 1 - UVh.getY(i) : UVh.getY(i), a = al[(Math.min(N2 - 1, Math.max(0, Math.floor(v * N2))) * N2 + Math.min(N2 - 1, Math.max(0, Math.floor(u * N2)))) * 4 + 3]; if (a < 12) continue;   // bord géométrique de la coiffure (les sommets du bord sont sur la partie transparente des mèches : le bord visible est plus bas que le dernier sommet opaque)
+          hm.getVertexPosition(i, V); V.applyMatrix4(hm.matrixWorld); if (V.y < top - 0.2) continue;
+          const th = Math.atan2(V.x - cx, V.z - cz); if (Math.abs(th) > 2.1) continue; const b = Math.min(NB - 1, Math.floor((th + Math.PI) / (2 * Math.PI) * NB)); if (V.y < edge[b]) edge[b] = V.y;
+        }
+        const ok = [...edge].map((e) => e < 5); if (ok.filter(Boolean).length > 8) {
+          const E = Float32Array.from(edge, (e, b) => { if (ok[b]) return e; let k = 1; while (k < NB) { if (ok[(b + k) % NB]) return edge[(b + k) % NB]; if (ok[(b - k + NB) % NB]) return edge[(b - k + NB) % NB]; k++; } return 9; });
+          const S = Float32Array.from(E, (_, b) => { const w = [-2, -1, 0, 1, 2].map((k) => E[(b + k + NB) % NB]).sort((x, y) => x - y); return w[2]; });   // médiane sur 5 secteurs (dents des mèches)
+          const Lz = new Float32Array(P.count); let lx = 0, lz = 0, ln = 0;
+          for (let i = 0; i < P.count; i++) {
+            m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld); if (V.y > top - 0.12) { lx += P.getX(i); lz += P.getZ(i); ln++; }
+            const th = Math.atan2(V.x - cx, V.z - cz); if (Math.abs(th) > 1.05) continue; const fb = (th + Math.PI) / (2 * Math.PI) * NB - 0.5, b0 = Math.floor(fb), t = fb - b0;
+            const e = S[(b0 + NB) % NB] * (1 - t) + S[(b0 + 1) % NB] * t, d = V.y - e; if (d > -0.03 && d < 0.02) Lz[i] = 0.05 + d;
+          }
+          packSet(m.geometry, 0, Lz); if (ln) LIS.uHC.value.set(lx / ln, lz / ln);
+        }
+      }
+    } catch (e) { console.warn('lisière', e); }
+    // Bord humide des paupières (ligne de larme) et caroncule : sommets du visage au bord des trous des yeux (arêtes de bord du maillage
+    // à moins de 2 cm d'un globe), coin interne = point de ce bord le plus proche du milieu du visage.
+    try {
+      const ix = m.geometry.index && m.geometry.index.array, eyes = vrm.scene.getObjectByName('head_highpoly');
+      if (ix && eyes) {
+        const EP = eyes.geometry.attributes.position, c2 = [new THREE.Vector3(), new THREE.Vector3()], n2 = [0, 0]; eyes.updateWorldMatrix(true, false);
+        for (let i = 0; i < EP.count; i += 3) { eyes.getVertexPosition(i, V); V.applyMatrix4(eyes.matrixWorld); const k = V.x < cx ? 0 : 1; c2[k].add(V); n2[k]++; }
+        if (n2[0] && n2[1]) { c2[0].divideScalar(n2[0]); c2[1].divideScalar(n2[1]);
+          const W = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld); W[3 * i] = V.x; W[3 * i + 1] = V.y; W[3 * i + 2] = V.z; }
+          const key = (a, b) => a < b ? a * 1e6 + b : b * 1e6 + a, cnt = new Map();
+          for (let t = 0; t < ix.length; t += 3) for (const [a, b] of [[ix[t], ix[t + 1]], [ix[t + 1], ix[t + 2]], [ix[t + 2], ix[t]]]) { const k = key(a, b); cnt.set(k, (cnt.get(k) || 0) + 1); }
+          const bord = [[], []], vd = (i, c) => Math.hypot(W[3 * i] - c.x, W[3 * i + 1] - c.y, W[3 * i + 2] - c.z);
+          for (const [k, c] of cnt) { if (c !== 1) continue; for (const i of [Math.floor(k / 1e6), k % 1e6]) for (let e = 0; e < 2; e++) if (vd(i, c2[e]) < 0.02 && !bord[e].includes(i)) bord[e].push(i); }
+          if (bord[0].length > 6 && bord[1].length > 6) {
+            const Wt = new Float32Array(P.count), Ca = new Float32Array(P.count), sm2 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+            const coin = bord.map((B) => B.reduce((best, i) => Math.abs(W[3 * i] - cx) < Math.abs(W[3 * best] - cx) ? i : best, B[0]));
+            for (let i = 0; i < P.count; i++) {
+              let d = 9, dc = 9; for (let e = 0; e < 2; e++) { if (vd(i, c2[e]) > 0.03) continue; for (const j of bord[e]) d = Math.min(d, Math.hypot(W[3 * i] - W[3 * j], W[3 * i + 1] - W[3 * j + 1], W[3 * i + 2] - W[3 * j + 2]));
+                const j = coin[e]; dc = Math.min(dc, Math.hypot(W[3 * i] - W[3 * j], W[3 * i + 1] - W[3 * j + 1], W[3 * i + 2] - W[3 * j + 2])); }
+              Wt[i] = 1 - sm2(0.0010, 0.0040, d); Ca[i] = (1 - sm2(0.0010, 0.0050, dc)) * (1 - sm2(0.002, 0.005, d));
+            }
+            packSet(m.geometry, 1, Wt); packSet(m.geometry, 2, Ca);
+          }
+        }
+      }
+    } catch (e) { console.warn('larme', e); }
     try { const hm = vrm.scene.getObjectByName('head_ponytail01'); const img = hm && hm.material.map && hm.material.map.image;
       if (img && img.width) { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 32, 32);
         const d = g.getImageData(0, 0, 32, 32).data; let r = 0, gg = 0, b = 0, k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; k++; }
@@ -753,7 +819,32 @@ function browSetup() {
   try { vrm.scene.traverse((o) => { if (!o.isMesh || !o.material || o.userData.browDone) return;
     const eb = /eyebrow/i.test(o.name), el = /eyelash/i.test(o.name); if (!eb && !el) return; o.userData.browDone = 1;
     o.material = o.material.clone(); o.material.color.copy(HAIR_COL.value).multiplyScalar(eb ? 0.55 : 0.3); o.material.roughness = 0.9; o.material.metalness = 0;
-    o.material.transparent = true; o.material.opacity = eb ? 0.82 : 0.9; o.material.alphaToCoverage = true; o.material.depthWrite = !eb; o.material.needsUpdate = true; }); } catch (e) { console.warn('sourcils', e); }
+    o.material.transparent = true; o.material.opacity = eb ? 0.82 : 0.9; o.material.alphaToCoverage = true; o.material.depthWrite = !eb; o.material.needsUpdate = true;
+    if (el && !window.__cilsBruts) cilsFins(o); }); } catch (e) { console.warn('sourcils', e); }
+}
+/* Cils plus fins et plus vrais : les cartes d'origine faisaient des pointes noires épaisses, surtout en bas (« rangée d'épines »).
+   Par sommet : cils du bas (sous le centre de l'œil) plus clairsemés et plus clairs, pointes affinées (plus transparentes en s'éloignant
+   de la paupière), brun très foncé au lieu du noir pur, léger brillant. Mesuré une fois sur la pose de repos. */
+function cilsFins(o) {
+  try {
+    const eyes = vrm.scene.getObjectByName('head_highpoly'), P = o.geometry.attributes.position; if (!eyes || !P) return;
+    const V = new THREE.Vector3(), c = [new THREE.Vector3(), new THREE.Vector3()], n = [0, 0], EP = eyes.geometry.attributes.position; eyes.updateWorldMatrix(true, false); o.updateWorldMatrix(true, false);
+    let mx = 0; for (let i = 0; i < EP.count; i += 3) { eyes.getVertexPosition(i, V); V.applyMatrix4(eyes.matrixWorld); mx += V.x; } mx /= Math.ceil(EP.count / 3);
+    for (let i = 0; i < EP.count; i += 3) { eyes.getVertexPosition(i, V); V.applyMatrix4(eyes.matrixWorld); const k = V.x < mx ? 0 : 1; c[k].add(V); n[k]++; }
+    if (!n[0] || !n[1]) return; c[0].divideScalar(n[0]); c[1].divideScalar(n[1]);
+    let r = 0; for (let i = 0; i < EP.count; i += 7) { eyes.getVertexPosition(i, V); V.applyMatrix4(eyes.matrixWorld); r = Math.max(r, V.distanceTo(V.x < mx ? c[0] : c[1])); }
+    const A = new Float32Array(P.count * 2), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < P.count; i++) { o.getVertexPosition(i, V); V.applyMatrix4(o.matrixWorld); const e = V.x < mx ? c[0] : c[1], d = V.distanceTo(e);
+      A[2 * i] = sm(0.001, -0.002, V.y - e.y);                                   // 1 = cil du bas
+      A[2 * i + 1] = sm(r + 0.0015, r + 0.0085, d); }                             // 0 = racine (au bord de la paupière), 1 = pointe
+    o.geometry.setAttribute('aCil', new THREE.BufferAttribute(A, 2));
+    const m = o.material; m.color.setRGB(0.032, 0.022, 0.018); m.roughness = 0.62;
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute vec2 aCil; varying vec2 vCil;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCil = aCil;');
+      sh.fragmentShader = 'varying vec2 vCil;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a *= (1.0 - 0.55 * vCil.x) * (1.0 - 0.82 * pow(vCil.y, 1.4)) * 0.92; diffuseColor.rgb *= 1.0 + 0.6 * vCil.x;\n#include <alphatest_fragment>');
+    };
+    m.customProgramCacheKey = () => 'aiko-cils-fins'; m.needsUpdate = true;
+  } catch (e) { console.warn('cils', e); }
 }
 /* FESSES « BRÉSILIENNES », MÊME TAILLE (demande : « forme brésilienne, même taille ») — remodelage de la forme au repos, volume conservé.
    Critère publié : de profil, le point le plus saillant de la fesse se place au niveau du pubis, sur l'horizontale où finit la courbe
@@ -1030,6 +1121,23 @@ function cleftSetup() {
       A[i] = (0.55 * (1 - sm(0.01, 0.05, lat)) + 0.45 * (1 - sm(0.004, 0.018, lat))) * sm(-0.03, 0.03, back) * sm(-0.27, -0.17, y) * (1 - sm(0.03, 0.1, y));
     }
     m.geometry.setAttribute('aCleft', new THREE.BufferAttribute(A, 1));
+    // Contact au milieu : faces internes des fesses (côté = signe de x au repos, poids fondu sur les bords) ; à chaque image, plan du milieu
+    // du bassin (os du bassin) ramené dans le repère du maillage. Une fesse qui passerait de l'autre côté s'arrête contre ce plan.
+    { const Cn = new Float32Array(P.count);
+      for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld).sub(H); const lat = Math.abs(V.dot(side)), back = -V.dot(f), y = V.y;
+        Cn[i] = Math.sign(P.getX(i) || 1) * (1 - sm(0.035, 0.065, lat)) * sm(-0.02, 0.02, back) * sm(-0.30, -0.20, y) * (1 - sm(0.02, 0.08, y)); }
+      packSet(m.geometry, 3, Cn);
+      const hp = bones.hips, inv = new THREE.Matrix4(), q = new THREE.Quaternion(), p0 = new THREE.Vector3(), n0 = new THREE.Vector3(), avant = m.onBeforeRender;
+      // Le plan passe par le VRAI milieu du corps : l'os du bassin est décalé de quelques mm (mesuré : la paroi gauche « traversait » de 5 à 15 mm debout,
+      // la droite jamais → le contact aplatissait sans cesse la paroi gauche). Décalage moyen des sommets de la ligne médiane (x de repos ≈ 0), mesuré une fois.
+      let oC = 0;
+      try { m.updateMatrixWorld(true); hp.getWorldPosition(p0); hp.getWorldQuaternion(q); n0.set(1, 0, 0).applyQuaternion(q); inv.copy(m.matrixWorld).invert(); p0.applyMatrix4(inv); n0.transformDirection(inv);
+        let sm_ = 0, nm_ = 0; const L = new THREE.Vector3(), Wv = new THREE.Vector3();
+        for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 0.0015 && P.getZ(i) < -0.08 && P.getY(i) > 0.05 && P.getY(i) < 0.45) { m.getVertexPosition(i, Wv); L.copy(Wv); sm_ += n0.dot(L) - n0.dot(p0); nm_++; }
+        if (nm_ > 5) oC = sm_ / nm_; LIS.oMid = { decalage: +oC.toFixed(5), n: nm_ }; } catch (_) {}
+      m.onBeforeRender = function (...a) { try { avant.apply(this, a); } catch (_) {}
+        try { hp.getWorldPosition(p0); hp.getWorldQuaternion(q); n0.set(1, 0, 0).applyQuaternion(q); inv.copy(m.matrixWorld).invert(); p0.applyMatrix4(inv); n0.transformDirection(inv); LIS.uMid.value.set(n0.x, n0.y, n0.z, n0.dot(p0) + (window.__nooMid ? 0 : oC)); } catch (_) {} };
+    }
     // Bassin, fesses, entrejambe : la texture d'origine se raccorde mal sur la ligne du milieu (coupure d'éclairage, rouge) ;
     // la peau y prend une couleur continue, fondue sur les bords de la zone.
     const U = new Float32Array(P.count);
@@ -1059,6 +1167,7 @@ function cleftSetup() {
 }
 const AREO_WR = { value: window.__awr ?? 1 }; window.__AWR = AREO_WR;
 const SSS_ON = { value: window.__noSSS ? 0 : 1 }; window.__SSS = SSS_ON;
+const ZCC = { value: new THREE.Vector2(window.__zccF ?? 0.4, window.__zccV ?? 1.0) };   // film gras par zone : x = fesses (plus mates), y = tête (le visage garde son réglage)
 /* Courbure de la peau par sommet (pose de repos) : |Δnormale| / |Δposition| moyen sur les arêtes, en 1/m, ramené à 0-1
    (rayon ≥ 25 cm → 0 ; rayon ≤ 2 cm → 1). Sert à la diffusion pré-intégrée : la lumière passe plus loin là où la peau est très courbée. */
 function skinCurv(g) {
@@ -1082,19 +1191,20 @@ function skinUpgrade() {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.name !== 'Peau' || o.material.userData.skin) return;
     const old = o.material;
     try { skinCurv(o.geometry); } catch (e) { console.warn('courbure', e); }
-    if (o.geometry.attributes.position.count === 62437 && !window.__norelief) { PEAU_R.uRelief.value = window.__relief ?? 2.2; try { o.updateWorldMatrix(true, false); PEAU_R.uRk.value = o.getWorldScale(new THREE.Vector3()).y; } catch (_) {} }   // corps d'origine d'Aiko : relief anatomique (repères relevés sur CE maillage)
+    if (o.geometry.attributes.position.count === 62437 && !window.__norelief) { PEAU_R.uRelief.value = window.__relief ?? 0.9; try { o.updateWorldMatrix(true, false); PEAU_R.uRk.value = o.getWorldScale(new THREE.Vector3()).y; } catch (_) {} }   // corps d'origine d'Aiko : relief anatomique (repères relevés sur CE maillage)
     if (o.geometry.attributes.position.count === 62437 && typeof MORPHO !== 'undefined') { try { MORPHO.mesh = o; if (!o.geometry.attributes.aMorph) o.geometry.setAttribute('aMorph', new THREE.BufferAttribute(new Float32Array(62437).fill(1), 1)); MORPHO.on = true; } catch (_) {} }   // morphodynamique (19c) : corps d'origine seulement
     else if (!o.geometry.attributes.aMorph) o.geometry.setAttribute('aMorph', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count), 1));   // autres maillages de peau (même matériau) : jamais déformés
     if (made.has(old)) { o.material = made.get(old); return; }
     const m = new THREE.MeshPhysicalMaterial({
-      name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.44, metalness: 0,
+      name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.54, metalness: 0,
       normalMap: poreTex, normalScale: new THREE.Vector2(window.__pore ?? 0.32, window.__pore ?? 0.32), roughnessMap: window.__noRoughMap ? null : roughTex,
-      sheen: window.__sheen ?? 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.75,
-      clearcoat: window.__cc ?? 0.15, clearcoatRoughness: 0.32,                 // film hydraté (sébum, crème) : reflets doux et larges comme sur la référence d'Aiko, pas plastique
-      envMapIntensity: window.__envSkin ?? 0.45, side: old.side,   // moins de lumière d'ambiance uniforme : la forme se lit par la lumière principale (avant 0,75 : corps aplati, épaules surexposées)
+      sheen: window.__sheen ?? 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.6,
+      clearcoat: window.__cc ?? 0.12, clearcoatRoughness: window.__ccr ?? 0.34,
+      clearcoatNormalMap: (window.__ccn ?? 0.6) > 0 ? poreTex : null, clearcoatNormalScale: new THREE.Vector2(window.__ccn ?? 0.6, window.__ccn ?? 0.6),   // ce film est cassé par les pores, comme sur une vraie peau                 // film hydraté (sébum, crème) : reflets doux et larges comme sur la référence d'Aiko, pas plastique
+      envMapIntensity: window.__envSkin ?? 0.68, side: old.side,   // moins de lumière d'ambiance uniforme : la forme se lit par la lumière principale (avant 0,75 : corps aplati, épaules surexposées)
     });
     m.userData.skin = true;
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_WRAP);
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_WRAP); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '{ float cv_ = clamp(vCleft, 0.0, 1.0), d_ = cv_ * 0.045, w_ = 0.0015 + uGapW, ao_ = w_ / sqrt(w_ * w_ + d_ * d_); outgoingLight *= mix(1.0, ao_, 0.55 * smoothstep(0.2, 0.7, cv_) * FESR); }\n#include <opaque_fragment>'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#ifdef USE_CLEARCOAT\n { float zf_ = smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y)); material.roughness = min(1.0, material.roughness * (1.0 + 0.2 * zf_)); }\n material.clearcoat *= 1.0 - 0.75 * nipZ_; material.clearcoat *= 1.0 - 0.85 * fesZ_; material.clearcoat *= 1.0 - clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.6 * clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.40 * fesZ_;\n { float wt_ = clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * WET; material.clearcoat = max(material.clearcoat, 0.9 * wt_); material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.035, wt_); }\n material.clearcoat *= mix(1.0, ZCC.x, smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y))) * mix(1.0, ZCC.y, smoothstep(0.64, 0.70, vRest.y));\n #endif\n#include <lights_fragment_begin>'); sh.uniforms.ZCC = ZCC;
       sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '{ float zc_ = ( 1.0 - smoothstep( 0.07, 0.10, abs( vRest.x ) ) ) * ( 1.0 - smoothstep( 0.30, 0.34, vRest.y ) ) * step( 0.12, vRest.y ); if ( length( vNg ) > 0.5 ) { vec3 vd_ = normalize( vViewPosition ), ng_ = normalize( vNg ) * faceDirection, r_ = reflect( -vd_, normal ); hz_ = saturate( 1.0 + uHzK * dot( r_, ng_ ) ); hz_ = mix( 1.0, hz_ * hz_, zc_ ); float dn_ = dot( ng_, normalize( ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz ) ); hz_ *= mix( 1.0, uSoK, zc_ * smoothstep( 0.15, 0.65, dn_ ) ); ngG_ = ng_; zcG_ = zc_; } if ( zc_ > 0.0 ) { vec3 dnx_ = dFdx( normal ), dny_ = dFdy( normal ); float va_ = dot( dnx_, dnx_ ) + dot( dny_, dny_ ); float a2_ = material.roughness * material.roughness + zc_ * min( uSaaK * va_, 0.6 ); material.roughness = min( sqrt( a2_ ), 1.0 ); } }\n#include <lights_fragment_begin>');   // zc_ : limité à l'entrejambe et la vulve (bande du milieu, sous le bassin)
       // Ombres portées sur la peau : adoucies (la peau diffuse la lumière, une ombre n'y est jamais noire ni découpée)
       { const lf = THREE.ShaderChunk.lights_fragment_begin, re = /getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/;
@@ -1464,6 +1574,7 @@ function onLoaded(gltf, label, isDemo) {
   try { correctivesSetup(); } catch (_) {}
   try { romSetup(vrm.scene); } catch (_) {}
   monsSetup(); areolaSetup(); try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } try { ventreSetup(); } catch (e) { console.warn('ventre', e); } cleftSetup(); scalpSetup(); browSetup();
+  try { if (typeof gluteLisser === 'function' && typeof MORPHO !== 'undefined' && MORPHO.mesh) gluteLisser(MORPHO.mesh); } catch (e) { console.warn('lissage forme fessier', e); }   // formes « écartées / serrées » adoucies (14)
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;

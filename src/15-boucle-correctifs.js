@@ -257,6 +257,7 @@ function animateFrame() {
         if (ll) ll.rotation.x += fpd.lowLeg * freeW;
         if (ft) ft.rotation.x += (fpd.foot || 0) * freeW;
       }
+      if (fpd.abd) { if (b.lUpLeg) b.lUpLeg.rotation.z += fpd.abd * freeW; if (b.rUpLeg) b.rUpLeg.rotation.z -= fpd.abd * freeW; }   // écartement des cuisses (vers l'extérieur)
       if (b.spine) b.spine.rotation.x += (fpd.spine || 0) * freeW;
     }
     stool.visible = poseCur.sit > 0.6;
@@ -417,6 +418,7 @@ function animateFrame() {
       if (typeof morphoTick === 'function') { try { morphoTick(dt); } catch (e) { selfRepair('morpho', e); } }
       if (window.__cyclePret && typeof cycleTick === 'function') { try { cycleTick(dt); } catch (e) { selfRepair('cycle', e); } }
       if (typeof vpTick === 'function') { try { vpTick(dt); } catch (e) { selfRepair('vie privée', e); } }   // ses décisions : activités, report, interruption, reprise
+      if (typeof fauneTick === 'function') fauneTick(dt);                   // la vie du quartier : voitures, chien, chat, oiseaux
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;

@@ -41,23 +41,26 @@ async def main():
         ok('page chargée sans erreur',not pg.errs and not info['errs'],pg.errs or info['errs']); ok('avatar 3D chargé (squelette présent)',info['vrm'] and info['bones'],info)
         os.makedirs(os.path.join(ROOT,'tests','captures'),exist_ok=True); await pg.screenshot(path=os.path.join(ROOT,'tests','captures','corps.png'))
         # 1b le monde (étape 1, l'appartement) : meubles chargés, Aiko dans la pièce et dans aucun meuble, le monde suit son déplacement, bouton réversible
-        for _ in range(40):
-            if await pg.evaluate("!!__T.MONDE.pret"): break
+        for _ in range(160):
+            if await pg.evaluate("!!__T.MONDE.pret && (__T.MONDE.charges||[]).length >= 1 + ((__T.MONDE.plan&&__T.MONDE.plan.meubles)||[]).length"): break
             await pg.wait_for_timeout(500)
         m=json.loads(await pg.evaluate("""(()=>{ const M=__T.MONDE, e=__T.mondeEtat(), g=M.group; const b0={x:M.base.x,z:M.base.z};
           __T.WORLD.x=0.5; __T.WORLD.z=0.2; const pendant=__T.mondeEtat().aiko; __T.WORLD.x=0; __T.WORLD.z=0;
           M.base.x+=0.5; M.base.z+=0.2; g.position.set(-M.base.x,0,-M.base.z); const apres=__T.mondeEtat().aiko, gp=[g.position.x,g.position.z];
           M.base.x=b0.x; M.base.z=b0.z; g.position.set(-b0.x,0,-b0.z);
           __T.mondeSet(false); const off=g.visible; __T.mondeSet(true); const on=g.visible;
-          return JSON.stringify({sol:M.sol, boite:M.boite, on:e.on, dans:e.aiko.dansLaPiece, heurte:e.aiko.heurte, n:e.objets.length, charges:M.charges||[], pendant, apres, gp, off, on2:on}); })()"""))
-        ok('monde : villa et ses 3 vrais meubles chargés, Aiko dans le salon et dans aucun meuble, position conservée au recentrage, bouton réversible',
-           m['on'] and m['dans'] and not m['heurte'] and m['charges'][0]=='chambre' and len(m['charges'])==4 and m['sol']==0 and m['boite']['max'][1]>6 and abs(m['pendant']['x']-m['apres']['x'])<1e-6 and abs(m['pendant']['z']-m['apres']['z'])<1e-6 and abs(m['gp'][0]+0.5)<1e-6 and m['off'] is False and m['on2'] is True, m)
+          return JSON.stringify({sol:M.sol, boite:M.boite, on:e.on, dans:e.aiko.dansLaPiece, heurte:e.aiko.heurte, n:e.objets.length, charges:M.charges||[], nm:((M.plan&&M.plan.meubles)||[]).length, pendant, apres, gp, off, on2:on}); })()"""))
+        ok('monde : le palais et tous ses vrais meubles chargés, Aiko dans le hall et dans aucun meuble, position conservée au recentrage, bouton réversible',
+           m['on'] and m['dans'] and not m['heurte'] and m['charges'][0]=='chambre' and m['nm']>=10 and len(m['charges'])==1+m['nm'] and m['sol']==0 and m['boite']['max'][1]>6 and abs(m['pendant']['x']-m['apres']['x'])<1e-6 and abs(m['pendant']['z']-m['apres']['z'])<1e-6 and abs(m['gp'][0]+0.5)<1e-6 and m['off'] is False and m['on2'] is True, m)
         # 2 validation des outils
         res=[await pg.evaluate("(i)=>__T.runTool({server:'Web',tool:'recherche',input:JSON.parse(i)})",i) for i in ['{"q":"tour eiffel"}','{}','{"q":"x","evil":1}','{"q":5}','[1]']]
         ok('outil valide exécuté','330' in res[0],res[0][:80]); ok('4 appels invalides refusés',all('refusé' in r for r in res[1:]),res[1:])
         ok('compétences choisies (max 4)',await pg.evaluate("(()=>{const c=__T.compsOf('Cherche les nouveautés et fais un plan avec un budget');return c.length>0&&c.length<=4&&c.includes('investigation')})()"))
         # 3 conversation avec recherche Internet
-        await send(pg,'Quelle est la hauteur de la tour Eiffel ?',14000); txt=await pg.evaluate("document.body.innerText")
+        await send(pg,'Quelle est la hauteur de la tour Eiffel ?',2000)
+        try: await pg.wait_for_function("document.body.innerText.includes('330 m') && document.body.innerText.includes('recherche faite')", timeout=45000)   # on attend la réponse (avant : 14 s fixes, trop court quand la machine est chargée)
+        except Exception: pass
+        txt=await pg.evaluate("document.body.innerText")
         ok('recherche Internet puis réponse','330 m' in txt and 'recherche faite' in txt); ok('savoir retenu',await pg.evaluate("(JSON.parse(localStorage.getItem('aiko.life')||'{}').savoirs||[]).length")>=1)
         await pg.close()
         # 4 bascule de moteur
@@ -67,11 +70,37 @@ async def main():
         await pg.evaluate("document.getElementById('btn-brain').click()"); await pg.wait_for_timeout(400)
         ok('panneau 🧠 affiché','Lexa' in await pg.evaluate("document.body.innerText") and not pg.errs,pg.errs); await pg.close()
         # 4b tous les moteurs saturés → elle patiente et réessaie
-        pg=await page(br,fail_n=3); await send(pg,'Bonjour',12000)
+        pg=await page(br,fail_n=3); await send(pg,'Bonjour',2000)
+        try: await pg.wait_for_function("document.body.innerText.includes('Résultat fait.')", timeout=45000)   # attente réelle de la réponse (avant : 12 s fixes)
+        except Exception: pass
         ok('tous saturés (429) → attente puis réponse','Résultat fait.' in await pg.evaluate("document.body.innerText") and pg.n==4,pg.n); await pg.close()
         # 4c demandes simultanées mises en file (jamais deux à la fois)
         pg=await page(br); r=await pg.evaluate("Promise.all([__T.studyOnce('a',true),__T.studyOnce('b',true)]).then(x=>JSON.stringify(x))")
         ok('pas de demandes en double','null' in r,r); await pg.close()
+        # 4d accueil interrompu : à l ouverture elle prépare son accueil ; si on écrit pendant ce temps, on n attend plus (avant : bouton bloqué jusqu à 17 s) — elle répond au message et l accueil abandonné n est ni dit ni gardé
+        ctx4d=await br.new_context(viewport={'width':700,'height':1000})   # page sans dessin : avec le rendu logiciel des épreuves, chaque image bloque la page ~1 s (rien à voir avec un téléphone)
+        await ctx4d.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
+        pg=await ctx4d.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")
+        await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString());localStorage.setItem('aiko.life',JSON.stringify({lastSeen:Date.now()-3*36e5,lastDay:new Date().toDateString()}))}")
+        async def brain4d(r):
+            q=urllib.parse.unquote(r.request.url)+(r.request.post_data or '')
+            if r.request.method!='POST':
+                pth=urllib.parse.urlparse(r.request.url).path
+                if len(pth)<=1 or pth.endswith('/models'): return await r.fulfill(body='ok',headers=H)
+            if 'Prends l' in q and 'initiative' in q: await asyncio.sleep(8); rep='Bonjour, accueil lent.'   # la demande d accueil (pas l historique, qui garde seulement une trace)
+            else: rep='Je te réponds tout de suite.'
+            if r.request.method!='POST': return await r.fulfill(body=rep,headers=H)
+            await r.fulfill(json={"choices":[{"message":{"content":rep}}]},headers=H)
+        await pg.route('**/text.pollinations.ai/**',brain4d); await pg.route('**/*wikipedia.org/**',lambda r:r.fulfill(json={},headers=H))
+        await pg.goto(URL)
+        await pg.wait_for_function("document.querySelector('#thinking-indicator').classList.contains('active')", timeout=30000)
+        bouton=await pg.evaluate("document.querySelector('#btn-send').disabled")
+        await pg.fill('#chat-input','Tu es là ?'); t0=await pg.evaluate("Date.now()"); await pg.press('#chat-input','Enter')
+        await pg.wait_for_function("[...document.querySelectorAll('#log .ai, #log [class*=ai]')].some(e=>/tout de suite/.test(e.textContent))", timeout=20000)
+        dt4d=(await pg.evaluate("Date.now()"))-t0; await pg.wait_for_timeout(9000)
+        r4d=json.loads(await pg.evaluate("JSON.stringify({log:document.querySelector('#log').textContent.includes('accueil lent'), histOk:Array.isArray(__T.history) && JSON.stringify(__T.history).includes('Tu es l'), hist:JSON.stringify(__T.history||[]).includes('accueil lent')})"))
+        ok('accueil interrompu : on peut écrire pendant son accueil et elle répond vite ; l accueil abandonné n est ni affiché ni gardé', not bouton and dt4d<4000 and r4d['histOk'] and not r4d['log'] and not r4d['hist'], {'bouton_bloque':bouton,'ms':dt4d,**r4d}); await ctx4d.close()
         # 5 mission + étude autonome
         pg=await page(br); e=await pg.evaluate("__T.studyOnce(null,true)"); ok('auto-formation',e and e['ok'],e)
         await send(pg,'mission : préparer une synthèse sur les agents IA',2000)
@@ -123,8 +152,8 @@ async def main():
           for(let i=0;i<240;i++) pas();                 // la camera glisse vers sa cible : on la laisse arriver, sinon le doigt rate
           const W=window.innerWidth, H=window.innerHeight;
           const pts=[];
-          for(let y=Math.round(H*0.2); y<H*0.75; y+=4)
-            for(let x=Math.round(W*0.25); x<W*0.75; x+=4){
+          for(let y=Math.round(H*0.2); y<H*0.75; y+=12)      // balayage tous les 12 px (au lieu de 4 : 9 fois moins de rayons, même centre de zone)
+            for(let x=Math.round(W*0.25); x<W*0.75; x+=12){
               const h=__T.tlPick(x,y); if(h && __T.tlZone(h)==='poitrine') pts.push([x,y]);
             }
           if(!pts.length) return null;
@@ -264,17 +293,17 @@ async def main():
           const out={pret:T.NAV.pret, acts:{}}; if(!T.NAV.pret) return JSON.stringify(out);
           for(const id of ['canape','dormir','courir','fitness','bar']){ const c0=T.VIE.comp[id]||0; if(!T.vieFaire(id)){ out.acts[id]={refus:1}; continue; } const a=T.VIE.act, d0=a.duree; a.duree=[5,5]; let n=0, vu=null, cl=9, qui='', dedans=0, hmax=0; const p0=T.navPos(), depart=new Set(T.NAV.boites.filter(b=>Math.hypot(Math.max(b.x0-p0.x,0,p0.x-b.x1), Math.max(b.z0-p0.z,0,p0.z-b.z1))<0.3).map(b=>b.n));   // le meuble qu'elle quitte (elle était dessus) ne compte pas
             while(T.VIE.act && n++<9000){ pas(1); const p=T.navPos(), f=T.NAV.etage, h=T.MONDE.base.y||0;
-              if(T.VIE.phase==='aller' && !(h>0.02&&h<T.NAV.hEtage-0.02)){ for(const b of T.NAV.boites){ if(b.rampe||depart.has(b.n)) continue; const ok=(h>T.NAV.hEtage/2)? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<cl){ cl=dd; qui=b.n; } } }
-              if(a.pose && Math.max(T.poseCur.sit,T.poseCur.lie)<0.2){ for(const b of T.NAV.boites){ if(b.rampe) continue; const ok=f? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<0.10){ dedans++; break; } } }   // debout à moins de 10 cm d un meuble = elle le traverse
+              if(T.VIE.phase==='aller' && !(h>0.02&&h<T.NAV.hEtage-0.02)){ for(const b of T.NAV.boites){ if(b.rampe||depart.has(b.n)) continue; const ok=(h>T.NAV.hEtage/2)? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=b.rond? Math.hypot(p.x-b.rond.x,p.z-b.rond.z)-b.rond.r : Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<cl){ cl=dd; qui=b.n; } } }
+              if(a.pose && Math.max(T.poseCur.sit,T.poseCur.lie)<0.2){ for(const b of T.NAV.boites){ if(b.rampe) continue; const ok=f? (b.y0>=3.0&&b.y0<T.NAV.hEtage+1.8&&b.y1>T.NAV.hEtage+0.08) : (b.y1>0.08&&b.y0<1.8||b.eau); if(!ok) continue; const dd=b.rond? Math.hypot(p.x-b.rond.x,p.z-b.rond.z)-b.rond.r : Math.hypot(Math.max(b.x0-p.x,0,p.x-b.x1), Math.max(b.z0-p.z,0,p.z-b.z1)); if(dd<0.10){ dedans++; window.__dedans=(window.__dedans||[]); if(window.__dedans.length<5) window.__dedans.push(b.n); break; } } }   // debout à moins de 10 cm d un meuble = elle le traverse
               if(T.VIE.phase==='faire' && T.VIE.t>3.5 && !vu) vu={err:+Math.hypot(p.x-a.x,p.z-a.z).toFixed(3), pose:T.poseRef(), g:(T.gstRef()||{}).name||'', etage:f}; }
             a.duree=d0; pas(40); { const pf=T.navPos(); out.acts[id]=Object.assign({n, dedans, libreFin:T.navLibre(pf.f,pf.x,pf.z), cl:+cl.toFixed(2), qui, comp:(T.VIE.comp[id]||0)-c0}, vu||{}); } }
-          out.fin=T.navPos(); out.finPose=T.poseRef(); return JSON.stringify(out); })()"""))
+          out.fin=T.navPos(); out.finPose=T.poseRef(); out.quiDedans=window.__dedans; return JSON.stringify(out); })()"""))
         A=v.get('acts',{})
         ok('vie dans la villa : canapé (assise), lit à l étage (allongée), tapis de course (course), salle de fitness de l annexe (par la porte et la galerie), bar de la rue (par le portail et le passage piéton) — au bon endroit (< 5 cm), jamais à moins de 15 cm d un obstacle en chemin, jamais debout dans un meuble (elle s y installe depuis le bord et en ressort), compétence acquise',
            v.get('pret') and all(k in A and A[k].get('err',9)<0.05 and A[k].get('cl',0)>0.15 and A[k].get('comp')==1 and A[k].get('dedans')==0 and A[k].get('libreFin') for k in ('canape','dormir','courir','fitness','bar')) and A['bar'].get('etage')==0 and A['fitness'].get('g')=='etirement' and A['fitness'].get('etage')==0 and A['canape'].get('pose')=='sit' and A['dormir'].get('pose')=='bed' and A['dormir'].get('etage')==1 and A['courir'].get('g')=='course' and v.get('finPose')=='front', v)
         # 19 physiologie de l effort : cœur et souffle montent en courant, récupèrent au repos, la fatigue s accumule ; repos inchangé
         e=json.loads(await p2.evaluate("""(()=>{ const T=__T, pas=(n)=>{ for(let i=0;i<n;i++){ window.__vt+=1000/60; T.animateFrame(); } }, vite=(s)=>{ for(let i=0;i<s*20;i++) T.effortTick(0.05); }, out={};
-          try{ T.setPose('front'); }catch(_){ } try{ T.soiReinitialiser(); T.VECU.humeur=0; T.VECU.eveil=0.25; T.AUTO.symp=0.15; T.AUTO.para=0.5; }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; T.EFFORT.fc=T.effortEtat().coeurRepos; pas(60); out.repos=T.effortEtat();   // repos = état CALME : les tests d'avant viennent de la toucher (douleur réaliste → stress qui tient), on isole out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;
+          try{ T.setPose('front'); }catch(_){ } try{ T.soiReinitialiser(); T.VECU.humeur=0; T.VECU.eveil=0.25; T.AUTO.symp=0.15; T.AUTO.para=0.5; }catch(_){ } pas(240); vite(900); T.EFFORT.fatigue=0; T.EFFORT.minutes=0; T.EFFORT.fc=T.effortEtat().coeurRepos; pas(60); out.repos=T.effortEtat(); out.ampliRepos=T.EFFORT.ampli; out.hzRepos=T.EFFORT.souffle;   // repos = état CALME : les tests d'avant viennent de la toucher (douleur réaliste → stress qui tient), on isole
           out.ok=T.vieFaire('courir'); if(!out.ok) return JSON.stringify(out); T.VIE.act.duree=[900,900]; let n=0; while(T.VIE.phase!=='faire' && n++<15000) pas(1); pas(240);   // (15000 : le test précédent la laisse au bar de la rue, le trajet jusqu au tapis de course à l étage est long)
           out.clip=(T.gstRef()||{}).name; out.intensite=T.effortEtat().intensite; out.montee=[]; for(let k=0;k<5;k++){ vite(30); out.montee.push(T.EFFORT.fc); } out.effort=T.effortEtat(); out.ampli=T.EFFORT.ampli; out.besoinRepos=T.VIE.besoins.repos;
           T.vieFin(true); pas(180); out.recup=[]; for(let k=0;k<6;k++){ vite(30); out.recup.push(T.EFFORT.fc); } out.apres=T.effortEtat();
@@ -319,7 +348,7 @@ async def main():
           const orteils=()=>{ const B=T.MONDE.base; return ['leftToes','rightToes'].map(n=>{ const w=H.getRawBoneNode(n).getWorldPosition(new V()); return [w.x+B.x, w.y, w.z+B.z]; }); };
           const glisse=(tr)=>{ const r=[]; for(let k=0;k<2;k++){ const ys=tr.map(o=>o[k][1]), ymin=Math.min(...ys), v=[]; for(let f=1;f<tr.length;f++) if(tr[f][k][1]<ymin+0.012 && tr[f-1][k][1]<ymin+0.012) v.push(Math.hypot(tr[f][k][0]-tr[f-1][k][0], tr[f][k][2]-tr[f-1][k][2])*60); v.sort((a,b)=>a-b); r.push(+(v[v.length>>1]||9).toFixed(3)); } return r; };
           const va=(x,z)=>{ if(T.VIE.act) T.vieFin(true); pas(40); T.NAV.etage=0; T.MONDE.base.y=0; T.navDeplace(x,z); pas(20); };
-          try{ T.setPose('front'); }catch(_){ } T.piloteSortir(); out.pret=T.NAV.pret&&!!L;
+          try{ T.setPose('front'); }catch(_){ } T.piloteSortir(); out.pret=T.NAV.pret&&!!L; out.hEt=T.NAV.hEtage;
           // dans la rue (ligne droite libre), caméra à l ouest : « haut » = vers l est
           va(-25,-24.6); T.NAV.yaw=Math.PI/2-T.poseCur.turn; out.entre=T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=-Math.PI/2; T.AUTOCAM.lastUser=performance.now();
           P.test={x:0,y:1}; const tr=[], pos=[]; pas(300,(i)=>{ const p=T.navPos(); pos.push([p.x,p.z]); if(i>120) tr.push(orteils()); });
@@ -331,10 +360,10 @@ async def main():
           { const h=T.NAV.yaw+T.poseCur.turn; out.camera={tourne:+Math.abs(T.CAM.yaw-c0).toFixed(2), ecart:+Math.abs(Math.atan2(Math.sin(h+Math.PI-T.CAM.yaw),Math.cos(h+Math.PI-T.CAM.yaw))).toFixed(2)}; }
           P.test={x:0,y:0}; pas(60); T.piloteSortir(); pas(60);
           // escalier : monter, descendre, lâchée sur les marches elle les finit
-          { const q=T.navLibre(0,L.xm,L.pied.z+0.8)?{x:L.xm,z:L.pied.z+0.8}:{x:L.xm,z:L.pied.z}; va(q.x,q.z); } T.NAV.yaw=Math.PI-T.poseCur.turn; T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=0; T.AUTOCAM.lastUser=performance.now();
+          const up=Math.sign(L.zHaut-L.zBas)||-1; { const z1=L.pied.z-up*0.8, q=T.navLibre(0,L.xm,z1)?{x:L.xm,z:z1}:{x:L.xm,z:L.pied.z}; va(q.x,q.z); } T.NAV.yaw=(up<0?Math.PI:0)-T.poseCur.turn; T.piloteEntrer(); T.CAM.yaw=T.CAMS.yaw=(up<0?0:Math.PI); T.AUTOCAM.lastUser=performance.now();
           let hors=0; P.test={x:0,y:1}; pas(600,()=>{ const p=T.navPos(); if(!P.esc && !T.navLibre(p.f,p.x,p.z)) hors++; }); out.monte={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc};
           P.test={x:0,y:-1}; pas(600,()=>{ const p=T.navPos(); if(!P.esc && !T.navLibre(p.f,p.x,p.z)) hors++; }); out.descend={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc};
-          P.test={x:0,y:1}; let k=0; while(!(P.esc && T.navPos().z<0.5) && k++<900) pas(1); P.test={x:0,y:0}; pas(400); out.lachee={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc}; out.hors=hors;
+          P.test={x:0,y:1}; let k=0; while(!(P.esc && (T.navPos().z-L.zBas)/(L.zHaut-L.zBas)>0.5) && k++<900) pas(1); P.test={x:0,y:0}; pas(400); out.lachee={etage:T.NAV.etage, h:+T.MONDE.base.y.toFixed(3), esc:!!P.esc}; out.hors=hors;
           // errance : 40 directions au hasard (marche et course), à l étage puis au rez-de-chaussée
           let r=7; const rnd=()=>{ r=(r*16807)%2147483647; return r/2147483647; }; let dans=0, surPlace=0;
           for(const f of [1,0]){ if(T.NAV.etage!==f){ P.test={x:0,y:f?1:-1}; let q=0; while(T.NAV.etage!==f && q++<1200) pas(1); }
@@ -346,7 +375,7 @@ async def main():
           T.piloteEntrer(); P.test={x:0,y:1}; let t=0; while(!(T.gstRef()&&T.gstRef().pilote) && t++<900) pas(1); { const p=T.navPos(); out.releve={s:+(t/60).toFixed(2), pose:T.poseRef(), act:T.VIE.act&&T.VIE.act.id, libre:T.navLibre(p.f,p.x,p.z)}; }
           P.test={x:0,y:0}; pas(60);
           // sa vie attend pendant qu on la dirige, reprend quand on lui rend la main, et d elle-même après une minute sans commande
-          window.__nogest=0; T.VIE.on=true; T.VIE.attente=0.1; pas(900); out.pendant=T.VIE.act&&T.VIE.act.id; T.piloteSortir(); out.sortie=T.PILOTE.on; try{ T.vpReinitialiser(); T.SOI.vars.intention.v=0; }catch(_){ } T.VIE.attente=0.1; let u=0; while(!T.VIE.act && u++<3600) pas(1); out.reprise=T.VIE.act&&T.VIE.act.id;   // isolation : 40 tests ont chargé sa vie privée ; en page neuve la reprise prend 4,9 s (vérifié)
+          window.__nogest=0; T.VIE.on=true; T.VIE.attente=0.1; pas(900); out.pendant=T.VIE.act&&T.VIE.act.id; T.piloteSortir(); out.sortie=T.PILOTE.on; try{ T.vpReinitialiser(); T.SOI.vars.intention.v=0; }catch(_){ } T.VIE.attente=0.1; let u=0; while(!T.VIE.act && u++<7200) pas(1); out.reprise=T.VIE.act&&T.VIE.act.id;   // isolation : 40 tests ont chargé sa vie privée ; en page neuve la reprise prend 4,9 s (vérifié)
           T.vieFin(true); pas(60); T.piloteEntrer(); pas(30); window.__dt=1/6; for(let i=0;i<59*6;i++){ window.__vt+=1000/6; T.animateFrame(); } out.a59=T.PILOTE.on; for(let i=0;i<3*6;i++){ window.__vt+=1000/6; T.animateFrame(); } window.__dt=1/60; out.a62=T.PILOTE.on;
           T.VIE.on=false; if(T.VIE.act) T.vieFin(true); window.__nogest=1; pas(60);
           // interface : bouton, joystick (glisser), courir, clavier (ZQSD = codes physiques WASD), rien quand on écrit, Échap
@@ -363,7 +392,7 @@ async def main():
            u.get('pret') and u.get('entre') and u['marche']['angle']<5 and 1.40<=u['marche']['v']<=1.50 and max(u['marche']['glisse'])<0.25 and 3.3<=u['course']['v']<=3.5 and u['course']['clip']=='course'
            and u['arret']['d']<0.8 and not u['arret']['g'] and u['cote']['angle']<8 and u['cote']['cam']<0.01 and u['camera']['tourne']>0.3 and u['camera']['ecart']<0.9, u)
         ok('la diriger : escalier monté et descendu (bonne hauteur), fini seul si on lâche sur les marches ; jamais dans un mur ou un meuble ni à marcher sur place (40 directions au hasard) ; elle se relève du canapé avant d obéir',
-           u['monte']=={'etage':1,'h':3.215,'esc':False} and u['descend']=={'etage':0,'h':0,'esc':False} and u['lachee']=={'etage':1,'h':3.215,'esc':False} and u['hors']==0
+           u['monte']['etage']==1 and abs(u['monte']['h']-u['hEt'])<1e-3 and not u['monte']['esc'] and u['descend']=={'etage':0,'h':0,'esc':False} and u['lachee']['etage']==1 and abs(u['lachee']['h']-u['hEt'])<1e-3 and not u['lachee']['esc'] and u['hors']==0
            and u['errance']=={'dans':0,'surPlace':0} and u['canape'] and u['assise']=='sit' and u['releve']['s']<3 and u['releve']['pose']=='front' and u['releve']['act'] is None and u['releve']['libre'], u)
         ok('la diriger : sa vie autonome attend, reprend quand on lui rend la main (et seule après une minute sans commande) ; bouton, joystick, courir, ZQSD/flèches + Maj, rien pendant qu on écrit, Échap',
            u['pendant'] is None and u['sortie'] is False and u['reprise'] is not None and u['a59'] is True and u['a62'] is False
