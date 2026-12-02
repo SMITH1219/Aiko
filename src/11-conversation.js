@@ -118,6 +118,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
   { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
   if (typeof selfieCommande === 'function' && selfieCommande(text)) { meLine.dataset.local = '1'; aikoSelfie(); return; }   // « envoie-moi un selfie » : tout de suite, une vraie photo d'elle
+  { const tp = typeof ntfyCommande === 'function' ? ntfyCommande(text) : null; if (tp) { meLine.dataset.local = '1'; tp.then((r) => { addLog('ai', r); speak(r); }); return; } }   // « relie mon téléphone » : ses alertes à l'heure exacte, même fermée (ntfy)
   { const np = typeof notifCommande === 'function' ? notifCommande(text) : null; if (np) { meLine.dataset.local = '1'; np.then((r) => { addLog('ai', r); speak(r); }); return; } }   // « active les notifications » (demande d'autorisation pendant le geste de l'envoi)
   { const rc = typeof routCommande === 'function' ? routCommande(text) : ''; if (rc) { meLine.dataset.local = '1'; addLog('ai', rc); speak(rc); return; } }   // routines : « briefing chaque matin à 8h », « préviens-moi 15 min avant mes rendez-vous »
   if (BRIEF_RE.test(text) && typeof routPense === 'function' && !routPense()) { meLine.dataset.local = '1'; routLancer('brief', 'demande'); return; }   // sans cerveau joignable : le briefing est composé sur place

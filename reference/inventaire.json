@@ -16,8 +16,18 @@
  },
  {
   "chemin": "build.py",
-  "octets": 5027,
-  "sha256": "97518c363858a0e6fbf0edd4ac3d88304f02965aaae756f279326a8965a8b6d4"
+  "octets": 5870,
+  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
+ },
+ {
+  "chemin": "build.py",
+  "octets": 5870,
+  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
+ },
+ {
+  "chemin": "build.py",
+  "octets": 5870,
+  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
  },
  {
   "chemin": "build_villa.py",
@@ -46,8 +56,18 @@
  },
  {
   "chemin": "index.html",
-  "octets": 1647446,
-  "sha256": "1ef0e3c3b1dc200c3ec055259a781dae810f8a92126a932fd350b299a7db9788"
+  "octets": 1720059,
+  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
+ },
+ {
+  "chemin": "index.html",
+  "octets": 1720059,
+  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
+ },
+ {
+  "chemin": "index.html",
+  "octets": 1720059,
+  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
  },
  {
   "chemin": "lib/b/00.json",
@@ -98,6 +118,36 @@
   "chemin": "lib/b/09.json",
   "octets": 5005440,
   "sha256": "7a4a9d5d03fe83bf1e7cb18c7d9b869f37bf0795d0d8339bcc9706c880768366"
+ },
+ {
+  "chemin": "lib/ia/LICENSE-transformers.txt",
+  "octets": 11358,
+  "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+ },
+ {
+  "chemin": "lib/ia/PROVENANCE.md",
+  "octets": 764,
+  "sha256": "be76d66cbc15edb69117599596ef00760c5e9d0ee75c828bbf6cf6927a125e9b"
+ },
+ {
+  "chemin": "lib/ia/memoire-worker.js",
+  "octets": 2025,
+  "sha256": "c4048d868109cdb18121d57803666b17f76f28f6c3bc64a1733bca953662c1ef"
+ },
+ {
+  "chemin": "lib/ia/ort-wasm-simd-threaded.mjs",
+  "octets": 24381,
+  "sha256": "c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f"
+ },
+ {
+  "chemin": "lib/ia/ort-wasm-simd-threaded.wasm",
+  "octets": 14264838,
+  "sha256": "06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3"
+ },
+ {
+  "chemin": "lib/ia/transformers.min.js",
+  "octets": 587917,
+  "sha256": "8b5a3171f8876bab2b1820a7d65eb87628e3d30bb5ea85b9dd398e76eb34decb"
  },
  {
   "chemin": "lib/index.json",
@@ -341,8 +391,18 @@
  },
  {
   "chemin": "src/04-peau-corps.js",
-  "octets": 185156,
-  "sha256": "981a1442397b24c058cdb32af6a51f1db3fbc540ba1d99a11d154f2d52e2e73b"
+  "octets": 188213,
+  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
+ },
+ {
+  "chemin": "src/04-peau-corps.js",
+  "octets": 188213,
+  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
+ },
+ {
+  "chemin": "src/04-peau-corps.js",
+  "octets": 188213,
+  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
  },
  {
   "chemin": "src/05-silhouette-garderobe.js",
@@ -356,28 +416,38 @@
  },
  {
   "chemin": "src/06a-cortex-local.js",
-  "octets": 8218,
-  "sha256": "ab6b03321c31a34ecd23bf1b79e0ff64234e64eeb2007f2e839133730c42e14d"
+  "octets": 8453,
+  "sha256": "2282acbc2c9e1983930a38ab6cbdea42f6d9622365c9626ac5c173fd9345f468"
  },
  {
   "chemin": "src/07-voix.js",
-  "octets": 16583,
-  "sha256": "c9a41e05fffc07a25b8db152f5eaa1e838891c0316d9d9af6cb7063d9bb9b6e6"
+  "octets": 17736,
+  "sha256": "342cb0202fecc808eb0b6937ffa131e4173edb5bbd7eb2a62d1d587dbc72d4df"
+ },
+ {
+  "chemin": "src/07a-voix-incarnee.js",
+  "octets": 6674,
+  "sha256": "8495dcf400caa2dead0306f4c86791d34ed57128d7a86ed90d2f740292d5c72b"
  },
  {
   "chemin": "src/08-memoire-vie.js",
-  "octets": 47138,
-  "sha256": "4fafcd71907ddbeb065d694907ce98f405aaba0883d73df95bed47f7caa86eca"
+  "octets": 47888,
+  "sha256": "bb4da2e217a10e17473e80abe3040d0803cbf99698ca88736946bb150997d4b5"
  },
  {
   "chemin": "src/08a-archive.js",
-  "octets": 10693,
-  "sha256": "93e98e68b7d2c1c506499df6e2b7392ab40a3bb7bf869299ce31e7dc4a472dfe"
+  "octets": 10941,
+  "sha256": "db544a4e6734ec8c9f402c74f6766cbb46eaced1a6f5869e2d5b3feecc055a36"
+ },
+ {
+  "chemin": "src/08b-memoire-semantique.js",
+  "octets": 12327,
+  "sha256": "9e1a3c3e5786b06a02c6a6846e3dcdf071de0611c5771f2456760051c1f20b71"
  },
  {
   "chemin": "src/09-cerveau-cognitif.js",
-  "octets": 31562,
-  "sha256": "828481d61756825c863b60b9afe79ac65d20555fccf35f6ac4e466a41ff518ea"
+  "octets": 31700,
+  "sha256": "5c7d215b2c3d29268730528e787e93e22638743eac840594d5fd9b6a6082b03f"
  },
  {
   "chemin": "src/09a-reseau-preferences.js",
@@ -396,8 +466,8 @@
  },
  {
   "chemin": "src/10-outils-internet.js",
-  "octets": 32502,
-  "sha256": "4101930ba85824986f00bd7a038b6d5bae04d8d3c7e71365d0c9cecb282d78fb"
+  "octets": 32533,
+  "sha256": "c1bac7965e49a965672502e38b7bad85bc73df73ff547267f61030608bb06b49"
  },
  {
   "chemin": "src/10a-bac-a-essai.js",
@@ -411,8 +481,28 @@
  },
  {
   "chemin": "src/11-conversation.js",
-  "octets": 36287,
-  "sha256": "9711f15d55039c5b51c8283c47a1dac1bb47192acfff2704cf0abc5df98b380d"
+  "octets": 39576,
+  "sha256": "7ba56d57050929c5d242257b5c3a069c38f233275284c5f2bf10ec82dc7a17ad"
+ },
+ {
+  "chemin": "src/11a-routines.js",
+  "octets": 19841,
+  "sha256": "f6cf432b3a0c595d94d5e423c6f4b5baf74cd76f609f1c99b610732dd9b41442"
+ },
+ {
+  "chemin": "src/11b-notifications.js",
+  "octets": 7271,
+  "sha256": "5e44728ecac727e82c7b6c2118fd7d24578c08c2122c7bec5e64f66d1b6cd3ee"
+ },
+ {
+  "chemin": "src/11c-selfie.js",
+  "octets": 9201,
+  "sha256": "1fac6573802bba341d56cd9a02e492a4489d119c99f4d997d10f145261de2e0c"
+ },
+ {
+  "chemin": "src/11d-ntfy.js",
+  "octets": 8081,
+  "sha256": "aff16199999e34213251ade5fb0f1d962469b27573feb9d0c022c1b5e21957a8"
  },
  {
   "chemin": "src/12-animation-gestes.js",
@@ -461,8 +551,8 @@
  },
  {
   "chemin": "src/15-boucle-correctifs.js",
-  "octets": 49284,
-  "sha256": "a2f009ac5e07fae974c06377c3a0c0529ef76bc69ca0314d203b9620b4b062fc"
+  "octets": 49595,
+  "sha256": "3be6e1f1fd76e4b2e57ee13c6f2b1fcb61b031c9db8cbbae3a9fe2e5c1a0ccf7"
  },
  {
   "chemin": "src/16-panneaux.js",
@@ -571,13 +661,23 @@
  },
  {
   "chemin": "sw.js",
-  "octets": 1509,
-  "sha256": "d897657a48a662b1f3fb43e923167ccdc43f8d28d0da086fd8280915174b38c0"
+  "octets": 5152,
+  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
+ },
+ {
+  "chemin": "sw.js",
+  "octets": 5152,
+  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
+ },
+ {
+  "chemin": "sw.js",
+  "octets": 5152,
+  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
  },
  {
   "chemin": "sw.src.js",
-  "octets": 1508,
-  "sha256": "3c560bf6c1f9cd70529f54e7ffe223b9300913246abe7402ea3944193d936951"
+  "octets": 5151,
+  "sha256": "64e059388e6c4028e6561dfab119af20b984cf9dee7a51ef2a3233e08abb01dc"
  },
  {
   "chemin": "tests/archive.py",
@@ -630,9 +730,39 @@
   "sha256": "f6e9969e3183e4ec27a97a92249418e211e1fee6bebfe1e247837da52f86d9f0"
  },
  {
+  "chemin": "tests/navigateur/fabrique_modele.py",
+  "octets": 3280,
+  "sha256": "bc52ef5c6bfba22df85c88324b0719822287e4699b01d5691f416fb4b9b187aa"
+ },
+ {
+  "chemin": "tests/navigateur/memsem_page.py",
+  "octets": 10418,
+  "sha256": "b5df056be31817b1006a9a0cd1462f7e771f456aa06c67975020da6157cadfe1"
+ },
+ {
+  "chemin": "tests/navigateur/notif_page.py",
+  "octets": 8378,
+  "sha256": "73b4090fedbc8832349d1d83ebff8e956036c16228022daa1f8a2a783b2cf4a8"
+ },
+ {
+  "chemin": "tests/navigateur/ntfy_page.py",
+  "octets": 7854,
+  "sha256": "77a481cd805d2ce585b5d2f9d34d827189de36bf50e55d64b6518dcd93ac4f8c"
+ },
+ {
+  "chemin": "tests/navigateur/routines_page.py",
+  "octets": 7042,
+  "sha256": "935086155c24c749b40b575e36f751a0b0a268eb0ecb51b2acc6d1c2f3e9b163"
+ },
+ {
   "chemin": "tests/navigateur/sein_page.py",
   "octets": 11506,
   "sha256": "d87a0954917592716c65cee2bf712904e385062b18beabae07b57309e227b025"
+ },
+ {
+  "chemin": "tests/navigateur/selfie_page.py",
+  "octets": 7195,
+  "sha256": "3a5667cfb391698d3e99e54ba1474e21f8c8417d25a6c3308946e801d4e6e593"
  },
  {
   "chemin": "tests/navigateur/soi_page.py",
@@ -650,6 +780,11 @@
   "sha256": "fa1a6959a3c58d4045e31fb869299db7bf4457cccc040e95e2c69ba9b7789f1f"
  },
  {
+  "chemin": "tests/navigateur/voix_page.py",
+  "octets": 5590,
+  "sha256": "4f0f3d763a79f9f4a527de7db13bf06cc4ce8a8d1547d2b1861f26d23755a4b3"
+ },
+ {
   "chemin": "tests/refus.py",
   "octets": 2270,
   "sha256": "d4927a9ffef7377abaa75802b354e165f9d25ad841a24fb3d3f49cae1e54abed"
@@ -660,6 +795,11 @@
   "sha256": "cc4b25c2e2c61e44ab99767c7f31cc3b8217a5b9d30a6f56290d2602bea77aba"
  },
  {
+  "chemin": "tests/routines.py",
+  "octets": 9177,
+  "sha256": "7a96a7f92afc02f5db85e568151d917fc1fffe3c9cc33a40492bed7cc774cf66"
+ },
+ {
   "chemin": "tests/run.py",
   "octets": 60778,
   "sha256": "0028e2d9eb74e1cccc41c4231296897639960839bc9847764d0724d913e1a1bf"
@@ -668,5 +808,10 @@
   "chemin": "tests/voix.py",
   "octets": 2245,
   "sha256": "0a5cbf9c64ae4e670c390379fd7c0d7861cc6cfcd9b3f34eef37d9ac6bf8aa69"
+ },
+ {
+  "chemin": "tests/voix_incarnee.py",
+  "octets": 3594,
+  "sha256": "2a0b304751e4634fd62864a1eff0162fd1a26cc6ef8653330c2ced468ac6e9e5"
  }
 ]

@@ -1691,7 +1691,7 @@ function seinRaffiner(m, centres) {
   window.__seinRaff = { avant: n0, apres: nv, triangles: I.length / 3 };
   return nv - n0;
 }
-function areolaSetup() {
+async function areolaSetup() {   // async : pauses entre ses calculs lourds (aplanir, défroisser, affiner, sculpter)
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
     if (!m || m.geometry.attributes.aAreo || !bones.hips || !bones.lToes) return;
@@ -1716,9 +1716,12 @@ function areolaSetup() {
         // ordre : (1) ancien petit téton du maillage aplani SUR LE MAILLAGE D'ORIGINE (positions des sommets d'origine identiques à avant — mesuré :
         // lissé après l'affinage, il convergeait autrement, jusqu'à 1,6 mm d'écart) ; (2) affinage ; (3) mamelon sculpté sur le maillage fin
         try { tetonsV2(m, P, []); } catch (e) { console.warn('tétons (aplanir)', e); }
+        await _corpsPause();
         const axes = [best[0][1], best[1][1]].map((ti) => { const N0 = m.geometry.attributes.normal, P0 = m.geometry.attributes.position, c = L(ti), A = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < P0.count; i++) { q.set(P0.getX(i), P0.getY(i), P0.getZ(i)); if (q.distanceTo(c) < 0.012) A.x += N0.getX(i), A.y += N0.getY(i), A.z += N0.getZ(i); } return A.normalize(); });
         try { window.__defroisse = seinDefroisser(m, [L(best[0][1]), L(best[1][1])], axes); } catch (e) { console.warn('défroissage', e); }
+        await _corpsPause();
         try { seinRaffiner(m, [L(best[0][1]), L(best[1][1])]); P = m.geometry.attributes.position; } catch (e) { console.warn('affinage', e); }   // les sommets d'origine gardent leur numéro
+        await _corpsPause();
         try { const N2 = m.geometry.attributes.normal; v2 = tetonsV3(P, N2, [best[0][1], best[1][1]], (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), axes);
           // éclairage recalculé sur la VRAIE géométrie sculptée (maillage fin : normales lisses et justes ; les normales « de profil » supposaient
           // une peau perpendiculaire à l'axe, fausse à 25-30° au pied du mamelon — vu : halo pâle autour du pied)
@@ -2623,7 +2626,21 @@ function disposeCurrent() {
   bones = {};
 }
 
+/* Préparation du corps découpée en étapes (mesuré : ~3 s de calcul d'un seul bloc sur ordinateur, ~10-13 s de page figée sur téléphone).
+   Entre deux étapes, le navigateur reprend la main : on peut écrire, lire, l'entendre. La boucle d'animation attend que le corps soit
+   prêt (CORPS.prep) : rien ne bouge ni ne s'affiche sur un corps à moitié préparé, comme avant. Même ordre, mêmes calculs. */
+const CORPS = { prep: false, etapes: [], t: 0, total: 0 };
+const _corpsPause = () => new Promise((r) => { if (window.scheduler && typeof window.scheduler.yield === 'function') window.scheduler.yield().then(r, r); else setTimeout(r, 0); });
+async function corpsEtape(nom, f) {
+  const t = performance.now();
+  try { return f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
+}
 function onLoaded(gltf, label, isDemo) {
+  CORPS.prep = true; CORPS.etapes = []; CORPS.t = performance.now();
+  onLoadedCorps(gltf, label, isDemo).catch((e) => { console.error(e); loaderFail('La préparation de son corps a échoué. Réessaie.'); })
+    .finally(() => { CORPS.prep = false; CORPS.total = Math.round(performance.now() - CORPS.t); });
+}
+async function onLoadedCorps(gltf, label, isDemo) {
   let next = gltf.userData && gltf.userData.vrm;
   if (!next) { try { next = makeGlbAvatar(gltf); } catch (e) { console.error(e); next = null; } }
   if (!next) { loaderFail('Ce fichier n\'est ni un VRM ni un avatar GLB compatible (squelette Mixamo / Avaturn).'); return; }
@@ -2670,6 +2687,7 @@ function onLoaded(gltf, label, isDemo) {
   }
   jigSetup(vrm.scene);
   try { skinSetup(vrm.scene); surfSetup(); } catch (e) { console.warn('contact', e); }
+  await _corpsPause();
   // Doigts individuels (pour les formes de main : index pointé, pouce levé, V, poing…)
   bones.hand = { r: {}, l: {} };
   for (const [side, k] of [['right', 'r'], ['left', 'l']]) {
@@ -2689,7 +2707,9 @@ function onLoaded(gltf, label, isDemo) {
   body.anchL = wp('leftFoot'); body.anchR = wp('rightFoot');   // position des pieds au sol, au repos : cibles pour l'IK jambes (postures porteuses)
   try { body.footPts = footPoints(); } catch (e) { body.footPts = null; console.warn('pieds', e); }
   try { body.handPts = handPoints(); } catch (e) { body.handPts = null; console.warn('paumes', e); }
+  await _corpsPause();
   try { body.bodyPts = bodyPoints(); } catch (e) { body.bodyPts = null; console.warn('corps', e); }
+  await _corpsPause();
   try { body.fingerPts = fingerSkinPoints(); } catch (e) { body.fingerPts = null; console.warn('doigts', e); }
   try { body.handRig = rigidHandProxy(); } catch (e) { body.handRig = null; console.warn('main rigide', e); }
   body.legDir = (vrm.meta && vrm.meta.metaVersion === '0') ? 1 : -1;   // VRM 0.x regarde dans l'autre sens
@@ -2703,14 +2723,18 @@ function onLoaded(gltf, label, isDemo) {
   body.cam = vrm.isGlb ? 2.55 : 2.4;                       // avatar réaliste : cadrage plus proche, comme une conversation
   CAM.dist = currentPose === 'bed' ? bedDist() : 3.9 * body.k; CAM.py = currentPose === 'bed' ? 0 : -0.38 * body.k; CAM.frame = 0;   // corps entier au démarrage
 
-  applyShape();
-  setRealistic(!!vrm.isGlb);
-  applyTint();
-  if (wrSetup(vrm.scene)) $('#row-tint').hidden = true;
-  try { correctivesSetup(); } catch (_) {}
-  try { romSetup(vrm.scene); } catch (_) {}
-  monsSetup(); areolaSetup(); try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } try { ventreSetup(); } catch (e) { console.warn('ventre', e); } cleftSetup(); scalpSetup(); browSetup();
-  try { if (typeof gluteLisser === 'function' && typeof MORPHO !== 'undefined' && MORPHO.mesh) gluteLisser(MORPHO.mesh); } catch (e) { console.warn('lissage forme fessier', e); }   // formes « écartées / serrées » adoucies (14)
+  CORPS.etapes.push(['modèle, squelette et repères', Math.round(performance.now() - CORPS.t)]); await _corpsPause();
+  await corpsEtape('peau', () => { applyShape(); setRealistic(!!vrm.isGlb); applyTint(); });
+  await corpsEtape('vêtements', () => { if (wrSetup(vrm.scene)) $('#row-tint').hidden = true; });
+  await corpsEtape('correctifs', () => { try { correctivesSetup(); } catch (_) {} try { romSetup(vrm.scene); } catch (_) {} });
+  await corpsEtape('pubis', () => monsSetup());
+  { const t = performance.now(); await areolaSetup(); CORPS.etapes.push(['poitrine', Math.round(performance.now() - t)]); await _corpsPause(); }
+  await corpsEtape('fesses', () => { try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } });
+  await corpsEtape('cuisses', () => { try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } });
+  await corpsEtape('ventre', () => { try { ventreSetup(); } catch (e) { console.warn('ventre', e); } });
+  await corpsEtape('sillon', () => cleftSetup());
+  await corpsEtape('cuir chevelu et sourcils', () => { scalpSetup(); browSetup(); });
+  await corpsEtape('formes du fessier', () => { try { if (typeof gluteLisser === 'function' && typeof MORPHO !== 'undefined' && MORPHO.mesh) gluteLisser(MORPHO.mesh); } catch (e) { console.warn('lissage forme fessier', e); } });   // formes « écartées / serrées » adoucies + correctif de pose (14)
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;
@@ -2724,6 +2748,9 @@ function onLoaded(gltf, label, isDemo) {
   $('#btn-lunettes').classList.toggle('off', !groups.glasses.length);
   $('#btn-cheveux').classList.toggle('off', !groups.hair.length);
   $('#credit').textContent = isDemo ? 'Avatar construit avec MakeHuman/MPFB (CC0) · « ＋ VRM perso » pour charger le tien (.vrm ou .glb)' : '';
+  { const t = performance.now();   // shaders compilés en parallèle AVANT la première image (KHR_parallel_shader_compile) : plus de gel quand elle apparaît
+    try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { console.warn('shaders', e); }
+    CORPS.etapes.push(['shaders', Math.round(performance.now() - t)]); }
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
@@ -2731,6 +2758,7 @@ function onLoaded(gltf, label, isDemo) {
     if (!cap.sample) addLog('ai', 'Je suis là.');
   }
   if (modelLoaded) modelLoaded();
+  try { if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage({ aiko: 'precache' }); }); } catch (_) {}   // le corps est chargé : le service worker le garde (sans le retélécharger)
   const noClothes = !(groups.top.length + groups.bottom.length + groups.full.length);
   if (noClothes) showToast('Aucun vêtement séparé détecté : les tenues seront sans effet');
   else showToast(label || 'Glisse pour tourner · pince ou molette pour zoomer');
@@ -2761,9 +2789,9 @@ function loadDefault() {
       const res = await fetch(new URLSearchParams(location.search).get('model') === 'preview' ? './model.preview.json' : './model.json');   // ?model=preview : aperçu d'un corps reconstruit sur son serveur
       if (!res.ok) throw new Error('HTTP ' + res.status);
       loaderMsg.textContent = 'Préparation du modèle 3D…';
-      const bin = atob((await res.json()).b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const b64 = (await res.json()).b64; let bytes;
+      if (typeof Uint8Array.fromBase64 === 'function') bytes = Uint8Array.fromBase64(b64);   // décodeur natif du navigateur : bien plus rapide que la boucle
+      else { const bin = atob(b64); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); }
       gltfLoader.parse(bytes.buffer, '', (g) => onLoaded(g, null, true),
         (err) => { console.error(err); loaderFail('Impossible de lire le modèle.'); });
     } catch (e) { console.error(e); loaderFail('Échec du chargement du modèle. Réessaie.'); }
@@ -5847,6 +5875,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
   { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
   if (typeof selfieCommande === 'function' && selfieCommande(text)) { meLine.dataset.local = '1'; aikoSelfie(); return; }   // « envoie-moi un selfie » : tout de suite, une vraie photo d'elle
+  { const tp = typeof ntfyCommande === 'function' ? ntfyCommande(text) : null; if (tp) { meLine.dataset.local = '1'; tp.then((r) => { addLog('ai', r); speak(r); }); return; } }   // « relie mon téléphone » : ses alertes à l'heure exacte, même fermée (ntfy)
   { const np = typeof notifCommande === 'function' ? notifCommande(text) : null; if (np) { meLine.dataset.local = '1'; np.then((r) => { addLog('ai', r); speak(r); }); return; } }   // « active les notifications » (demande d'autorisation pendant le geste de l'envoi)
   { const rc = typeof routCommande === 'function' ? routCommande(text) : ''; if (rc) { meLine.dataset.local = '1'; addLog('ai', rc); speak(rc); return; } }   // routines : « briefing chaque matin à 8h », « préviens-moi 15 min avant mes rendez-vous »
   if (BRIEF_RE.test(text) && typeof routPense === 'function' && !routPense()) { meLine.dataset.local = '1'; routLancer('brief', 'demande'); return; }   // sans cerveau joignable : le briefing est composé sur place
@@ -6664,6 +6693,93 @@ function selfieCommande(t0) {
   if (!SELFIE_RE.test(t) || /\bgeste\b|\bdanse\b/.test(t)) return false;
   return /(envoie|fais|prends|montre|tu peux|je veux|un selfie|une photo|photo de toi)/.test(t);
 }
+
+/* ── Ton téléphone à l'heure exacte, Aiko fermée (goulot n°3 levé sans serveur à nous) ──
+   Le web seul ne sait pas notifier à l'heure exacte page fermée (Notification Triggers jamais lancé) et l'APK (WebView) n'affiche pas
+   les notifications web. ntfy.sh, service public gratuit, sait garder un message et le livrer plus tard (10 s à 3 jours) ; on peut le
+   remplacer ou l'annuler par son identifiant. Aiko y programme donc ses rappels, routines et alertes de rendez-vous des 3 prochains
+   jours ; l'appli ntfy (Android, iOS) les affiche à l'heure, même Aiko fermée, même depuis l'APK.
+   Le sujet est un nom long et aléatoire (le seul « mot de passe ») ; le texte passe par ntfy.sh en clair : il le sait, c'est dit une fois.
+   Page ouverte et visible à l'approche de l'heure, le message est annulé : c'est elle qui le dit (pas de doublon). */
+const NTFY = { base: 'https://ntfy.sh', horizon: 3 * 864e5 - 10 * 60000, marge: 90000, enCours: false, dernier: 0, erreur: '' };
+function ntfyActif() { return !!(life.ntfy && life.ntfy.on && life.ntfy.topic); }
+function ntfySujetNeuf() { const a = new Uint8Array(15); crypto.getRandomValues(a); return 'aiko-' + Array.from(a, (x) => 'abcdefghijkmnopqrstuvwxyz23456789'[x % 33]).join(''); }
+function ntfyId(cle, t) { let h = 2166136261; const s = cle + '@' + t; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'a' + h.toString(36) + Math.round(t / 60000).toString(36); }
+/* Ce qui doit sonner dans les 3 prochains jours : [{ id, t, titre, corps }]. */
+function ntfyAVenir(now) {
+  const n = now === undefined ? Date.now() : now, fin = n + NTFY.horizon, out = [], aj = (cle, t, titre, corps) => { if (t > n + 15000 && t < fin) out.push({ id: ntfyId(cle, t), t, titre, corps }); };
+  for (const x of life.reminders) {
+    if (x.done) continue;
+    if (x.rep && typeof routProchaine === 'function') { let t = x.at; for (let k = 0; k < 8 && t && t < fin; k++) { aj('r:' + x.text, t, 'Aiko — rappel', x.text); t = routProchaine(x.rep, t); } }
+    else aj('r:' + x.text, x.at, 'Aiko — rappel', x.text);
+  }
+  for (const r of life.routines || []) { let t = typeof routProchaine === 'function' ? routProchaine(r.rec, n) : null; for (let k = 0; k < 8 && t && t < fin; k++) { aj('rt:' + r.type, t, r.type === 'bilan' ? 'Aiko — ton bilan du soir' : 'Aiko — ton point du jour', r.type === 'bilan' ? 'C\'est l\'heure de ton bilan : ouvre-moi, je te le fais.' : 'C\'est l\'heure de ton point du jour : ouvre-moi, je te le fais.'); t = routProchaine(r.rec, t); } }
+  const av = (life.alerteAvant === undefined ? 10 : life.alerteAvant) * 60000;
+  if (av > 0 && typeof ROUT !== 'undefined') for (const e of ROUT.prochains) aj('ev:' + e.cle, e.t - av, 'Aiko — rendez-vous', 'Dans ' + Math.round(av / 60000) + ' minutes : ' + e.titre + (e.lieu ? ', ' + e.lieu : '') + '.');
+  return out.sort((a, b) => a.t - b.t).slice(0, 60);
+}
+/* Titre, heure, lien en paramètres d'adresse (ntfy les accepte) : un en-tête HTTP n'admet pas « — » ni les accents (le navigateur refusait l'envoi),
+   et sans en-tête personnalisé la requête est « simple » : pas de requête préalable CORS. */
+function _ntfyQ(o) { return '?' + Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'); }
+async function _ntfyFetch(chemin, opt) {
+  const r = await fetch(NTFY.base + '/' + chemin, opt);
+  if (!r.ok) throw new Error('ntfy ' + r.status);
+  return r;
+}
+/* Met ntfy.sh en accord avec ce qui doit sonner : programme le nouveau, annule ce qui n'a plus lieu d'être (ou ce qu'elle dira elle-même). */
+async function ntfySync(now) {
+  if (!ntfyActif() || NTFY.enCours) return null;
+  NTFY.enCours = true;
+  const n = now === undefined ? Date.now() : now, topic = life.ntfy.topic, env = life.ntfy.env || (life.ntfy.env = {}), bilan = { envoyes: 0, annules: 0, erreurs: 0 };
+  try {
+    const voulus = ntfyAVenir(n), visible = typeof document !== 'undefined' && !document.hidden;
+    const garder = new Set();
+    for (const m of voulus) {
+      if (visible && m.t - n < NTFY.marge) continue;                                     // elle est à l'écran : c'est elle qui le dira
+      garder.add(m.id);
+      if (env[m.id]) continue;
+      try {
+        await _ntfyFetch(encodeURIComponent(topic) + '/' + m.id + _ntfyQ({ title: m.titre, at: String(Math.round(m.t / 1000)), tags: 'bell', click: /^https:/.test(location.href) ? location.href.split('#')[0] : '' }), { method: 'POST', body: m.corps });
+        env[m.id] = m.t; bilan.envoyes++;
+      } catch (e) { bilan.erreurs++; NTFY.erreur = String(e && e.message || e); }
+    }
+    for (const id of Object.keys(env)) {
+      if (garder.has(id)) continue;
+      if (env[id] > n + 10000) { try { await _ntfyFetch(encodeURIComponent(topic) + '/' + id, { method: 'DELETE' }); bilan.annules++; } catch (e) { bilan.erreurs++; NTFY.erreur = String(e && e.message || e); continue; } }
+      delete env[id];
+    }
+    NTFY.dernier = n; if (!bilan.erreurs) NTFY.erreur = ''; saveLife();
+    return bilan;
+  } finally { NTFY.enCours = false; }
+}
+/* « relie mon téléphone », « coupe les notifications du téléphone », « teste mon téléphone ». */
+function ntfyCommande(t0) {
+  const t = String(t0 || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const TEL = '(mon |le |ton )?(telephone|portable|mobile|ntfy)';
+  if (!/(telephone|portable|mobile|ntfy)/.test(t)) return null;
+  if (new RegExp('(coupe|delie|deconnecte|desactive|arrete)\\S*\\s+' + TEL).test(t) || /plus de notifications? sur (mon |le )?(telephone|portable)/.test(t)) {
+    if (!ntfyActif()) return Promise.resolve('Ton téléphone n\'était pas relié.');
+    const env = life.ntfy.env || {}, topic = life.ntfy.topic;
+    return (async () => { for (const id of Object.keys(env)) if (env[id] > Date.now()) { try { await _ntfyFetch(encodeURIComponent(topic) + '/' + id, { method: 'DELETE' }); } catch (_) {} }
+      life.ntfy = { on: false, topic, env: {} }; saveLife(); return 'C\'est coupé : je n\'envoie plus rien sur ton téléphone, et j\'ai annulé ce qui était programmé.'; })();
+  }
+  if (new RegExp('(teste|essaie)\\S*\\s+' + TEL).test(t)) {
+    if (!ntfyActif()) return Promise.resolve('Ton téléphone n\'est pas encore relié : dis « relie mon téléphone ».');
+    return _ntfyFetch(encodeURIComponent(life.ntfy.topic) + _ntfyQ({ title: 'Aiko', tags: 'wave' }), { method: 'POST', body: 'C\'est moi. Si tu lis ça, je peux te prévenir même quand je suis fermée.' })
+      .then(() => 'Envoyé : tu dois avoir une notification de moi sur ton téléphone.', (e) => 'L\'envoi n\'est pas passé (' + String(e && e.message || e) + ') : vérifie ta connexion, ou ici les sorties réseau sont peut-être bloquées.');
+  }
+  if (new RegExp('(^|\\s)(relie|connecte|branche|associe|lie)\\S*\\s+' + TEL).test(t) || /active ntfy/.test(t)) {
+    if (!life.ntfy || !life.ntfy.topic) life.ntfy = { on: true, topic: ntfySujetNeuf(), env: {} }; else life.ntfy.on = true;
+    saveLife(); setTimeout(() => ntfySync().catch(() => {}), 500);
+    const s = life.ntfy.topic;
+    return Promise.resolve('D\'accord. Installe l\'appli gratuite « ntfy » (Play Store, F-Droid ou App Store), touche « + » et abonne-toi au sujet ' + s
+      + ' (serveur ntfy.sh). C\'est votre code secret, ne le partage pas. Ensuite je programme tes rappels, routines et rendez-vous des trois prochains jours : ton téléphone sonnera à l\'heure, même quand je suis fermée. Le texte des rappels passe par le service ntfy.sh. Dis « teste mon téléphone » pour vérifier.');
+  }
+  return null;
+}
+setInterval(() => { if (ntfyActif() && Date.now() - NTFY.dernier > 10 * 60000) ntfySync().catch(() => {}); }, 30000);
+setInterval(() => { if (ntfyActif() && !document.hidden) ntfySync().catch(() => {}); }, 45000);   // page visible : annule à temps ce qu'elle va dire elle-même
+try { document.addEventListener('visibilitychange', () => { if (ntfyActif()) ntfySync().catch(() => {}); }); } catch (_) {}
 
 /* ---------- animation ---------- */
 const clock = new THREE.Clock();
@@ -10483,7 +10599,8 @@ function adaptRes() {
 window.__aq = AQ;
 function animate() {
   requestAnimationFrame(animate);
-  if (window.__freeze) return;                                               // épreuves : la boucle vit au pas manuel SEULEMENT (sinon le temps file entre une mesure et sa photo — vu : toutes les photos montraient ~1 s plus tard que leurs chiffres)
+  if (window.__freeze) return;
+  if (CORPS.prep) return;                                                    // corps en préparation (découpée) : rien ne tourne ni ne s'affiche dessus                                               // épreuves : la boucle vit au pas manuel SEULEMENT (sinon le temps file entre une mesure et sa photo — vu : toutes les photos montraient ~1 s plus tard que leurs chiffres)
   try { adaptRes(); } catch (_) {}
   try { animateFrame(); } catch (e) { selfRepair('animation', e); }
   if (tNow - HEAL.check > 1) { HEAL.check = tNow; try { healthCheck(); } catch (_) {} }
