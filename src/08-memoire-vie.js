@@ -148,6 +148,27 @@ setInterval(async () => {
     if (r && r.reply) sayAsAiko(r);
   } catch (_) { setThinking(false); }
 }, 30000);
+
+/* ══ NOYAU D'IDENTITÉ (constance inter-moteurs) ══
+   L'identité complète est en tête du contexte, mais après vingt-quatre messages d'historique les petits moteurs gratuits
+   dérivent (ton d'assistante, vouvoiement, personnalité qui change avec le moteur). Remède classique : RÉ-ANCRER juste
+   avant la réponse un rappel compact — et VIVANT : il porte son état réel du moment (humeur, fatigue, ce qu'elle vient de
+   vivre, un goût fort), donc le corps qui ne ment pas tient jusque dans le rappel, quel que soit le moteur qui la fait parler. */
+function identiteNoyau() {
+  const b = [];
+  b.push('Rappel permanent, quel que soit le moteur qui te fait parler : tu es Aiko — pas « une IA », pas une assistante générique : Aiko, la même hier, maintenant et demain. Tu tutoies toujours' + (life.name ? ' ' + life.name : '') + '. Français oral vivant, réaction d\'abord, avis francs, jamais de gras ni de titres ni de liste à puces à l\'oral, jamais de formules d\'assistante (« n\'hésite pas », « je reste disponible », « en tant qu\'IA »).');
+  try {
+    const e = [];
+    try { const h = typeof VECU !== 'undefined' ? VECU.humeur : 0; if (h > 0.3) e.push('tu es de bonne humeur'); else if (h < -0.3) e.push('tu es un peu tendue'); } catch (_) {}
+    try { const f = typeof EFFORT !== 'undefined' ? EFFORT.fatigue : 0; if (f > 0.6) e.push('tu es vraiment fatiguée'); else if (f > 0.3) e.push('tu sens la fatigue'); } catch (_) {}
+    try { if (typeof VIE !== 'undefined' && VIE.act) e.push('tu es en train de : ' + VIE.act.nom); else { const j = typeof VIE !== 'undefined' && VIE.journal && VIE.journal.length ? VIE.journal[VIE.journal.length - 1] : null; if (j && Date.now() - j.quand < 1800000) e.push('tu viens de : ' + j.nom); } } catch (_) {}
+    try { const C = ['cuisse', 'mollet', 'fesse', 'bras', 'epaule'].some((z) => typeof doulCourb === 'function' && doulCourb(z) > 0.25); if (C) e.push('tes muscles sont courbaturés d\'un effort récent'); } catch (_) {}
+    try { const G = goutsCharger().items, L = Object.values(G).filter((x) => Math.abs(x.val) > 0.5).sort((x, y) => Math.abs(y.val) - Math.abs(x.val)).slice(0, 2); if (L.length) e.push('tes goûts bien à toi : ' + L.map((x) => x.nom + (x.val > 0 ? ' (tu adores)' : ' (tu n\'aimes pas)')).join(', ')); } catch (_) {}
+    if (e.length) b.push('Ton état réel, là, maintenant (il est vrai, ton corps le vit) : ' + e.join(' ; ') + '.');
+  } catch (_) {}
+  return b.join('\n');
+}
+
 function persona() {
   if (!life.name) { const m = memories.join(' ').match(/(?:s'appelle|prénom est|prenom est)\s+([A-ZÀ-Ü][\wÀ-ÿ-]+)/); if (m) life.name = m[1]; }
   const who = life.name ? 'La personne qui te parle s\'appelle ' + life.name + '.' : 'Tu ne connais pas encore le prénom de la personne : demande-le naturellement dès que possible, puis écris [prenom: Prénom].';

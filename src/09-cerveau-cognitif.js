@@ -149,7 +149,9 @@ function brainMessages(text) {
     + (wr.on ? '\n' + wrDescribe() : '')
     + profileText()
     + lifeContext() + toolsPrompt() + brainContext(text);
-  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-24), { role: 'user', content: text }];
+  const noyau = (() => { try { return typeof identiteNoyau === 'function' ? identiteNoyau() : ''; } catch (_) { return ''; } })();
+  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-24),
+    ...(noyau ? [{ role: 'user', content: '(' + noyau + ')' }, { role: 'assistant', content: 'Oui — je suis moi, toujours. [expr:neutral]' }] : []), { role: 'user', content: text }];   // ré-ancrage : les petits moteurs suivent surtout la FIN du contexte
 }
 /* Parler comme une vraie personne : retire de SES réponses les tics d'assistante qui passent encore (quel que soit le moteur),
    ouvertures creuses, « n'hésite pas à… », « en tant qu'IA », mise en forme écrite (gras, titres) lue à voix haute. Une
@@ -163,6 +165,11 @@ function humaniser(t) {
   const sansOuv = x.replace(TIC_OUVERTURE, ''); if (sansOuv.trim().length > 8 && sansOuv !== x) x = sansOuv.charAt(0).toUpperCase() + sansOuv.slice(1);
   const ph = x.split(/(?<=[.!?…])\s+/), gard = ph.filter((p) => !TIC_PHRASE.test(p));
   if (gard.length && gard.length < ph.length) x = gard.join(' ');
+  { const tete = /^\s*(?:en tant qu['’](?:ia|intelligence artificielle|assistante? (?:ia|virtuelle?)?|mod[èe]le de langage)|(?:je suis|étant) (?:une? )?(?:ia|intelligence artificielle|mod[èe]le de langage)\b)/i.test(x);
+    x = x.replace(/(?:^|(?<=[.!?…]\s))en tant qu['’](?:ia|intelligence artificielle|assistante? (?:ia|virtuelle?)?|mod[èe]le de langage)\s*,?\s*/gi, '');
+    x = x.replace(/(?:^|(?<=[.!?…]\s))(?:je suis|étant) (?:une? )?(?:ia|intelligence artificielle|mod[èe]le de langage)\b[^.!?…]*[.!?…]\s*/gi, '');   // « en tant qu'IA, … », « je suis un modèle… » : filet APRÈS le filtre de phrases : clause en pleine phrase, ou phrase unique qui ne pouvait pas sauter
+    if (tete && x && /[a-zà-ÿ]/.test(x.charAt(0))) x = x.charAt(0).toUpperCase() + x.slice(1); }
+
   return x;
 }
 function parseBrain(raw) {
