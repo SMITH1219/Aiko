@@ -4820,6 +4820,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
+  { const a = t.match(/^\s*(simule une f[ée]condation|simulation de f[ée]condation)\s*[?.!]?\s*$/i); if (a && window.__cyclePret && typeof fecondationTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', fecondationTexte()); return; } }
   { const a = t.match(/^\s*(ton cycle|tes hormones|ton cycle menstruel)\s*[?.!]?\s*$/i); if (a && window.__cyclePret && typeof cycleTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', cycleTexte()); return; } }
   { const a = t.match(/^\s*(tes sens|tes sensations|ton sensoriel)\s*[?.!]?\s*$/i); if (a && typeof sensTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', sensTexte()); return; } }
   if (typeof inspCommande === 'function') { const r = inspCommande(t); if (r) { meLine.dataset.local = '1'; addLog('ai', r); return; } }   // inspection rapprochée (caméra et lumière), sans passer par le cerveau
@@ -11912,6 +11913,7 @@ const CYCLE_R = {
   antraux: { v: 6, u: 'par ovaire', src: 'approx (compte de follicules antraux, varie avec l’âge)' },
   modCils: { v: 0, u: '', src: '0 = battement ciliaire constant (Lyons 2002) ; >0 = effet E2/P4 rapporté ailleurs' },
   crampes: { v: 0.2, u: '0-1', src: 'approx, individuel : gêne pelvienne des deux premiers jours de règles' },
+  douleurOvu: { v: 0.1, u: '0-1', src: 'approx, individuel : douleur d’ovulation (inconstante)' },
   vitesse: { v: 1, u: 'jour simulé par jour réel' } };
 const CYCLE_H = 0.01, CYCLE_NP = Math.round(CYCLE_P.dP / CYCLE_H), CYCLE_NI = Math.round(CYCLE_P.dIh / CYCLE_H), CYCLE_NB = 256;
 const CYCLE = { y: new Float64Array(CYCLE_Y0), t: 0, i: 0, p4h: new Float64Array(CYCLE_NB), ihh: new Float64Array(CYCLE_NB), acc: 0, pret: false,
@@ -12012,7 +12014,7 @@ function cycleEtat() {
     follicule_dominant_mm: C.domD ? +C.domD.toFixed(1) : 0, ovulation_cote: C.cote === 'G' ? 'gauche' : 'droit', dernier_follicule_ovule_mm: +C.domOvu.toFixed(1),
     corps_jaune_mm: +C.clD.toFixed(1), corps_blancs: C.albicans.length, endometre_mm: +C.endo.toFixed(1), glaire: cycleGlaire(H),
     uterus: { ondes_par_min: PERI.e ? +PERI.e.f.toFixed(2) : null, part_col_vers_fond: PERI.e ? +PERI.e.pCF.toFixed(2) : null, amplitude_rel: PERI.e ? +PERI.e.amp.toFixed(2) : null, ondes_en_cours: PERI.ondes.length },
-    perfusion: perfusion(),
+    perfusion: perfusion(), circulation: circEtat(),
     trompes: { contraction_amplitude_rel: PERI.e ? +PERI.e.trompeAmp.toFixed(2) : null, battement_ciliaire_Hz: +cils.toFixed(2), ovocyte: C.ovo ? { cote: C.ovo.cote, position_0uterus_1pavillon: +C.ovo.pos.toFixed(2), age_h: +((C.t - C.ovo.t0) * 24).toFixed(0) } : null },
     cycles: C.nCycles, ms: +C.ms.toFixed(3) };
 }
@@ -12032,6 +12034,7 @@ function cycleTexte() {
     + (e.corps_jaune_mm > 3 ? ' ; corps jaune ' + e.corps_jaune_mm + ' mm' : '')
     + '\n• endomètre ' + e.endometre_mm + ' mm ; glaire : eau ' + g.eau_pct + ' %, pH ' + g.pH + ', filance ' + g.filance_cm + ' cm'
     + (e.uterus.ondes_par_min ? '\n• utérus : ' + e.uterus.ondes_par_min + ' ondes/min, ' + Math.round(e.uterus.part_col_vers_fond * 100) + ' % du col vers le fond ; artère utérine IP ' + e.perfusion.IP_uterine : '')
+    + '\n• circulation : artère utérine ' + e.circulation.uterine_par_artere.debit_mL_min + ' mL/min (×2), IP ' + e.circulation.uterine_par_artere.IP + ', ' + e.circulation.uterine_par_artere.vitesse_moy_cm_s + ' cm/s, pouls ' + e.circulation.frequence_cardiaque + '/min ; bassin : artère ' + e.circulation.bassin.arteriel_moyen_mmHg + ' mmHg, veine ' + e.circulation.bassin.veineux_mmHg + ' mmHg'
     + '\n• trompes : cils ' + e.trompes.battement_ciliaire_Hz + ' Hz' + (e.trompes.ovocyte ? ' ; ovocyte en route (' + e.trompes.ovocyte.age_h + ' h)' : '');
 }
 function cycleSauver() {
@@ -12133,6 +12136,7 @@ function cycleConstruire() {
     for (let i = 0; i < n; i++) { const cc = new THREE.Vector3(); for (let j = 0; j < 24; j++) cc.add(new THREE.Vector3().fromBufferAttribute(P, i * nR1 + j)); cc.divideScalar(24);
       const N = new THREE.Vector3().fromBufferAttribute(P, i * nR1).sub(cc); rings.push({ c: cc, N: N.clone().normalize(), demi: N.length() }); }
     geo.endo = E; geo.rings = rings; geo.endoRef = 3.6; geo.endoAff = -1; }
+  try { geo.circulation = circConstruire(G); } catch (e) { console.warn('[Aiko] circulation', e); }
   CYCLE.geo = geo; cycleGeometrie(true);
 }
 function cycleGeometrie(force) {
@@ -12161,18 +12165,184 @@ let _cycleSens = 0;
 function cycleTick(dt) {
   if (!(dt > 0)) return; const t0 = performance.now(), C = CYCLE;
   if (!C.pret) { try { cycleCharger(); } catch (e) { console.warn('[Aiko] cycle', e); C.pret = true; } }
-  periTick(Math.min(dt, 1));
+  periTick(Math.min(dt, 1)); circTick(Math.min(dt, 1));
   C.acc += Math.min(dt, 1) / 86400 * CYCLE_R.vitesse.v;
   while (C.acc >= CYCLE_H) { C.acc -= CYCLE_H; cyclePas(); }
   if (typeof ANAT !== 'undefined' && ANAT.groupe) { if (!C.geo) { try { cycleConstruire(); } catch (e) { console.warn('[Aiko] cycle géométrie', e); C.geo = { ovaires: {} }; } } else if (ANAT.actif) cycleGeometrie(false); }
   // gêne pelvienne des premiers jours de règles → sens (récepteurs viscéraux, fibres C) — intensité individualisable
   _cycleSens += dt; if (_cycleSens > 2 && typeof sensEntree === 'function') { _cycleSens = 0; const j = C.t - C.tRegles;
-    if (C.tRegles > 0 && j < 2 && CYCLE_R.crampes.v > 0) sensEntree('cycle', 'bassin', 'noci_c', CYCLE_R.crampes.v * (1 - j / 2), 'crampe utérine (règles)'); }
+    if (C.tRegles > 0 && j < 2 && CYCLE_R.crampes.v > 0) { const I = CYCLE_R.crampes.v * (1 - j / 2); sensEntree('cycle', 'ventre', 'noci_c', I, 'crampe utérine (règles), projetée T10–L1'); sensEntree('cycle', 'reins', 'noci_c', I * 0.6, 'crampe utérine (règles), projetée T10–L1'); }
+    const jo = C.t - C.tOvu; if (C.tOvu > 0 && jo >= -0.2 && jo < 0.5 && CYCLE_R.douleurOvu.v > 0) sensEntree('cycle', 'ventre', 'noci_c', CYCLE_R.douleurOvu.v, 'douleur d’ovulation (côté ' + (C.cote === 'G' ? 'gauche' : 'droit') + '), projetée T10–T11'); }
   C.tSauve += dt; if (C.tSauve > 60) cycleSauver();
   C.ms = performance.now() - t0;
 }
 function cycleVitesse(v) { CYCLE_R.vitesse.v = Math.max(0, +v || 0); return CYCLE_R.vitesse.v; }
 function cycleReinitialiser() { try { store.set('aiko.cycle', 'null'); } catch (_) {} Object.assign(CYCLE, { y: new Float64Array(CYCLE_Y0), t: 0, i: 0, pret: false, tSel: null, tPicLH: -99, ovuPrevue: null, tOvu: -99, haut: false, tRegles: -99, nCycles: 0, histo: [], endo: 6, domD: 0, clCote: null, clD: 0, albicans: [], ovo: null, journal: [] }); }
+/* ══ CIRCULATION REPRODUCTIVE (spec V4, phase 10) : réseau construit + hémodynamique ══
+   Géométrie ajoutée à 22 : branche ovarienne de l'artère utérine (le long du ligament propre de l'ovaire) qui s'anastomose au hile avec la branche
+   ovarienne de l'artère ovarienne ; arcade tubaire (branche tubaire de l'utérine + branche tubaire de l'ovarienne, dans le mésosalpinx) ; veines
+   homonymes ; plexus pampiniforme (mésovarium → veine ovarienne) ; plexus veineux utérin (bord latéral → veine utérine) ; lymphatiques ovariens
+   (le long des vaisseaux ovariens vers les ganglions lombo-aortiques, non construits) et utérins (vers les ganglions iliaques internes de 22).
+   Hémodynamique (aucune valeur inventée sans le dire) :
+   - artère utérine hors grossesse : diamètre 1,6 mm (Thaler 1990, plage 1,5-5 mm) ; débit 22,2 ± 1,8 mL/min par artère au jour 10 du cycle ;
+     débit total publié chez des femmes jeunes nullipares 39,9 ± 21,9 mL/min ; l'indice de résistance varie à l'inverse du débit → ici
+     débit(t) = 22,2 × IP(jour 10) / IP(t) [relation inverse : approx] ;
+   - forme de l'onde (hors grossesse) : montée systolique rapide, chute brutale, encoche protodiastolique ; reproduite et normalisée pour
+     que (Vmax - Vmin) / Vmoy = IP exactement ; rythme = fréquence cardiaque d'Aiko (19, effort) ;
+   - pressions : tension de référence 115/75 mmHg [approx, normale < 120/80] ; pression veineuse de référence au cœur 5 mmHg [approx] ;
+     colonne hydrostatique ρ g Δh (ρ sang 1060 kg/m³, Δh = hauteur cœur - bassin dans SA posture réelle) : debout, le bassin a ~+30 mmHg
+     d'artère ET de veine ; la pression de perfusion (artère - veine) ne change pas avec la posture (physique) ;
+   - ovaires : pas de débit humain en mL/min trouvé → résistance relative seulement (plus basse côté corps jaune) ;
+   - capillaires : microscopiques, non rendus ; leur alimentation suit le débit utérin (relatif). */
+const CIRC_R = { PAS: { v: 115, u: 'mmHg', src: 'approx (normale < 120/80)' }, PAD: { v: 75, u: 'mmHg', src: 'approx' }, Pv0: { v: 5, u: 'mmHg', src: 'approx : pression veineuse de référence au niveau du cœur' },
+  rho: { v: 1060, u: 'kg/m³', src: 'masse volumique du sang' }, dUt: { v: 1.6, u: 'mm', src: 'Thaler 1990 (diamètre hors grossesse)' },
+  Qref: { v: 22.2, u: 'mL/min par artère', src: 'jour 10 du cycle (22,2 ± 1,8)' }, IPref: { src: 'IP du modèle au milieu du jour 10 (calculé selon la durée du cycle)' } };
+const CIRC = { t: 0, phi: 0, Q: 0 };
+const _circBrut = (f) => { f = f - Math.floor(f); const G = (x, m, s) => Math.exp(-((x - m) / s) * ((x - m) / s));
+  return 0.05 + 1.0 * G(f, 0.12, 0.045) - 0.22 * G(f, 0.255, 0.025) + 0.16 * G(f, 0.31, 0.04) + 0.12 * Math.exp(-Math.max(0, f - 0.3) / 0.35) * (f > 0.3 ? 1 : 0); };
+const CIRC_ONDE = (() => { const n = 400, v = []; for (let i = 0; i < n; i++) v.push(_circBrut(i / n)); const m = v.reduce((a, b) => a + b, 0) / n, mx = Math.max(...v), mn = Math.min(...v); return v.map((x) => (x - m) / (mx - mn)); })();   // moyenne 0, amplitude 1
+function circOnde(phi) { const n = CIRC_ONDE.length, x = (phi - Math.floor(phi)) * n, i = Math.floor(x) % n, f = x - Math.floor(x); return CIRC_ONDE[i] * (1 - f) + CIRC_ONDE[(i + 1) % n] * f; }
+function circHauteurs() {   // cœur ≈ os de la poitrine ; bassin ≈ os du bassin (positions réelles, posture comprise)
+  const b = typeof bones !== 'undefined' ? bones : {}, c = b.chest || b.spine2 || b.spine, c2 = b.upperChest || b.neck, h = b.hips;
+  if (!c || !h) return { dh_m: 0.35, source: 'défaut debout (os non trouvés)' };
+  const pc = c.getWorldPosition(new THREE.Vector3()); if (c2) pc.lerp(c2.getWorldPosition(new THREE.Vector3()), 0.5);   // cœur : entre la poitrine et le haut du thorax
+  let pb = null; const U = typeof ANAT !== 'undefined' && ANAT.groupe && ANAT.groupe.getObjectByName('UTERUS');   // bassin : centre réel de l'utérus si l'anatomie est construite
+  if (U) { U.updateWorldMatrix(true, false); if (!U.geometry.boundingSphere) U.geometry.computeBoundingSphere(); pb = U.geometry.boundingSphere.center.clone().applyMatrix4(U.matrixWorld); }
+  else pb = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.07, 0));
+  return { dh_m: +(pc.y - pb.y).toFixed(3) };
+}
+function circEtat() {
+  const R = CIRC_R, pam = R.PAD.v + (R.PAS.v - R.PAD.v) / 3, hh = circHauteurs(), dP = R.rho.v * 9.81 * hh.dh_m / 133.322, pf = perfusion(), fc = typeof EFFORT !== 'undefined' && EFFORT.fc ? EFFORT.fc : 70;
+  const L = CYCLE.histo.length ? CYCLE.histo.reduce((a, b) => a + b, 0) / CYCLE.histo.length : 29.5, ipRef = 2.0 + 1.15 * Math.max(0, 1 - 3 * 9.5 / L);   // IP du modèle au milieu du jour 10
+  const ip = pf.IP_uterine, Q = R.Qref.v * ipRef / ip, A = Math.PI * Math.pow(R.dUt.v / 20, 2), vm = Q / 60 / A;   // cm³/s ÷ cm² = cm/s
+  let wmx = -9, wmn = 9; for (const w of CIRC_ONDE) { wmx = Math.max(wmx, w); wmn = Math.min(wmn, w); }
+  const vmax = vm * (1 + ip * wmx), vmin = vm * (1 + ip * wmn), inst = vm * (1 + ip * circOnde(CIRC.phi));
+  return { frequence_cardiaque: Math.round(fc), tension_mmHg: R.PAS.v + '/' + R.PAD.v, PAM_coeur: +pam.toFixed(1), colonne_cm: +(hh.dh_m * 100).toFixed(1),
+    bassin: { arteriel_moyen_mmHg: +(pam + dP).toFixed(1), veineux_mmHg: +(R.Pv0.v + dP).toFixed(1), perfusion_mmHg: +(pam - R.Pv0.v).toFixed(1) },
+    uterine_par_artere: { IP: ip, IR: +((vmax - vmin) / vmax).toFixed(2), S_D: vmin > 0 ? +(vmax / vmin).toFixed(1) : null, debit_mL_min: +Q.toFixed(1), debit_instant_mL_min: +(Q * inst / vm).toFixed(1),
+      vitesse_moy_cm_s: +vm.toFixed(1), vitesse_max_cm_s: +vmax.toFixed(1), vitesse_min_cm_s: +vmin.toFixed(1), diametre_mm: R.dUt.v, resistance_mmHg_min_mL: +((pam - R.Pv0.v) / Q).toFixed(2), encoche_protodiastolique: true },
+    debit_uterin_total_mL_min: +(2 * Q).toFixed(1), ovaires: { resistance_rel: pf.resistance_ovarienne_rel, debit: 'non chiffré (pas de valeur humaine en mL/min trouvée)' },
+    capillaires: { endometre_myometre: 'non rendus (microscopiques)', alimentation_rel: +(Q / R.Qref.v).toFixed(2) } };
+}
+function circTick(dt) { const fc = typeof EFFORT !== 'undefined' && EFFORT.fc ? EFFORT.fc : 70; CIRC.t += dt; CIRC.phi = (CIRC.phi + dt * fc / 60) % 1; }
+/* ══ INNERVATION REPRODUCTIVE (spec V4, phase 11) : voies (trajet ≠ commande) ══
+   Chaque voie : origine, destination, type, fonction, territoire, segments médullaires, certitude. Les contractions de 22b sont pilotées par les
+   hormones (pas par ces nerfs) : les voies décrivent les trajets, elles ne commandent rien ici. */
+const REPRO_VOIES = [
+  { voie: 'sympathique ovarien', type: 'efférente sympathique', origine: 'moelle T10–T11 → plexus aortique et rénal (non construits)', destination: 'ovaire, trompe distale, fond utérin', trajet: 'PLEXUS_OVARIEN (le long de l’artère ovarienne, ligament suspenseur)', fonction: 'vasomotricité ; rôle sur la stéroïdogenèse surtout montré chez l’animal', territoire: 'ovaire', medullaire: 'T10–T11', certitude: 'trajet [R] ; fonction chez la femme [partielle]' },
+  { voie: 'parasympathique ovarien', type: 'efférente parasympathique', origine: 'S2–S4 (nerfs splanchniques pelviens) — voie vagale décrite chez le rat', destination: 'ovaire, trompe distale, fond utérin', trajet: 'plexus ovarien', fonction: 'vasodilatation (supposée)', territoire: 'ovaire', medullaire: 'S2–S4 ou nerf vague', certitude: '[discutée] : sources divergentes' },
+  { voie: 'afférences viscérales ovariennes', type: 'afférente viscérale', origine: 'ovaire, trompe distale', destination: 'ganglions spinaux T10–T11 (jusqu’à T12–L1)', trajet: 'avec les fibres sympathiques du plexus ovarien', fonction: 'douleur ovarienne (dont douleur d’ovulation), projetée autour du nombril', territoire: 'ovaire', medullaire: 'T10–T11 (T12–L1)', certitude: '[R]' },
+  { voie: 'sympathique utérin', type: 'efférente sympathique', origine: 'moelle T10–L2 → plexus hypogastrique supérieur', destination: 'corps de l’utérus, col, trompe proximale', trajet: 'PLEXUS_HYPOGASTRIQUE_SUPERIEUR → NERF_HYPOGASTRIQUE → PLEXUS_HYPOGASTRIQUE_INFERIEUR → PLEXUS_BRANCHE_UTERINE (puis le long des vaisseaux)', fonction: 'vasoconstriction ; tonus du myomètre', territoire: 'utérus', medullaire: 'T10–L2', certitude: '[R]' },
+  { voie: 'parasympathique utérin', type: 'efférente parasympathique', origine: 'S2–S4', destination: 'utérus, col', trajet: 'NERF_SPLANCHNIQUE_PELVIEN → PLEXUS_HYPOGASTRIQUE_INFERIEUR → PLEXUS_BRANCHE_UTERINE', fonction: 'vasodilatation', territoire: 'utérus', medullaire: 'S2–S4', certitude: '[R]' },
+  { voie: 'afférences du corps utérin', type: 'afférente viscérale', origine: 'fond et corps de l’utérus', destination: 'ganglions spinaux T10–L1', trajet: 'à rebours des fibres sympathiques (plexus hypogastriques)', fonction: 'douleur utérine (contractions, règles), projetée bas-ventre et lombaires', territoire: 'utérus', medullaire: 'T10–L1', certitude: '[R]' },
+  { voie: 'afférences du col', type: 'afférente viscérale', origine: 'col utérin (zone de transition)', destination: 'S2–S4 et/ou T10–L1', trajet: 'nerfs splanchniques pelviens et/ou fibres sympathiques', fonction: 'douleur du col', territoire: 'col', medullaire: 'S2–S4 ; T10–L1', certitude: '[discutée] : les deux voies sont décrites' },
+  { voie: 'communication utéro-ovarienne', type: 'mixte', origine: 'plexus utérin', destination: 'plexus ovarien', trajet: 'PLEXUS_OVARIEN_COMMUNICANT (le long de l’anastomose artérielle utéro-ovarienne)', fonction: 'double innervation de la trompe et du hile', territoire: 'trompe, ovaire', medullaire: '—', certitude: 'existence [R], trajet simplifié [D]' }];
+function reproVoies() { return REPRO_VOIES.map((v) => Object.assign({}, v)); }
+// registre de 22 : les nouveaux vaisseaux et nerfs y sont décrits (origine, parent, territoire), comme les autres
+if (typeof ANAT_RESEAU_A !== 'undefined') ANAT_RESEAU_A.push(
+  ['UTERINE_BRANCHE_OVARIENNE_', 'UTERINE_', 'artère utérine (segment terminal, à la corne)', 'ovaire par le hile ; anastomose avec l’artère ovarienne'],
+  ['UTERINE_BRANCHE_TUBAIRE_', 'UTERINE_', 'artère utérine (segment terminal)', 'trompe, moitié médiale (arcade avec la branche tubaire de l’ovarienne)'],
+  ['OVARIENNE_BRANCHE_HILE_', 'OVARIENNE_', 'artère ovarienne (pôle supérieur)', 'ovaire par le hile ; anastomose avec la branche ovarienne de l’utérine'],
+  ['OVARIENNE_BRANCHE_TUBAIRE_', 'OVARIENNE_', 'artère ovarienne', 'trompe, moitié latérale et pavillon']);
+if (typeof ANAT_RESEAU_N !== 'undefined') ANAT_RESEAU_N.push(
+  [/^PLEXUS_VEINEUX_PAMPINIFORME_/, 'VEINE_OVARIENNE_{S}', 'fin', 'veines du hile de l’ovaire (mésovarium)', 'veine ovarienne', 'ovaire', 'drainage veineux (plexus pampiniforme)'],
+  [/^PLEXUS_VEINEUX_UTERIN_/, 'VEINE_UTERINE_{S}', 'fin', 'veines du myomètre, bord latéral de l’utérus', 'veine utérine', 'utérus', 'drainage veineux (plexus utérin)'],
+  [/^PLEXUS_OVARIEN_\d_/, null, '', 'plexus aortique et rénal (T10–T11, non construits)', 'hile de l’ovaire', 'ovaire, trompe distale, fond utérin', 'sympathique (vasomotricité), afférences viscérales ; parasympathique discuté'],
+  [/^PLEXUS_OVARIEN_RAMEAU_TUBAIRE_/, null, '', 'plexus ovarien', 'trompe (moitié latérale)', 'trompe', 'autonome et afférences'],
+  [/^PLEXUS_OVARIEN_COMMUNICANT_/, null, '', 'plexus utérin (à la corne)', 'plexus ovarien (hile)', 'trompe, hile', 'communication des deux plexus']);
+function circConstruire(G) {
+  const MM = ANAT_MM, mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5, metalness: 0 }, o || {}));
+  const mA = mat(0xc0392b, { roughness: 0.45 }), mV = mat(0x2f5fa8), mN = mat(0xf1c40f), mL = mat(0x8fcf8a, { transparent: true, opacity: 0.6, depthWrite: false });
+  const tube = (nom, pts, r, m, cat, meta) => { const o = new THREE.Mesh(anatTube(anatCourbe(pts), () => r, Math.max(12, pts.length * 10), 8), m); o.name = nom; o.renderOrder = m.transparent ? 2 : 1;
+    o.userData.anat = Object.assign({ type: 'fixe', cat, commande: 'passif', rayon: r }, meta || {}); G.add(o); return o; };
+  const dec = (pts, d) => pts.map((p) => [p[0] + d[0], p[1] + d[1], p[2] + d[2]]);
+  const torsade = (pts, r, tours, ph) => { const out = []; const n = 24; const c = anatCourbe(pts); for (let i = 0; i <= n; i++) { const u = i / n, p = c.getPointAt(u).multiplyScalar(MM), T = c.getTangentAt(u), a = new THREE.Vector3(0, 0, 1).cross(T).normalize(), b = T.clone().cross(a).normalize(), w = ph + u * tours * Math.PI * 2;
+    out.push(p.addScaledVector(a, r * Math.cos(w)).addScaledVector(b, r * Math.sin(w)).toArray()); } return out; };
+  const n = { arteres: 0, veines: 0, plexus: 0, nerfs: 0, lymphe: 0 };
+  for (const s of [1, -1]) {
+    const S = s > 0 ? 'G' : 'D', H = [s * 60, 300.5, -43], cU = [s * 30, 304, -24], oV = [s * 72, 316, -54], M = [s * 62, 313.5, -31];
+    // artères : anastomose utéro-ovarienne au hile, arcade tubaire dans le mésosalpinx
+    const brO = [cU, [s * 44, 303, -33], [s * 55, 302, -40], H], brH = [oV, [s * 67, 309, -48], H];
+    const brTU = [cU, [s * 40, 307.5, -24], [s * 52, 310.5, -26], M], brTO = [oV, [s * 79, 313, -46], [s * 73, 313.5, -36], M];
+    tube('ARTERE_UTERINE_BRANCHE_OVARIENNE_' + S, brO, 0.75, mA, 'vaisseau'); tube('ARTERE_OVARIENNE_BRANCHE_HILE_' + S, brH, 0.7, mA, 'vaisseau');
+    tube('ARTERE_UTERINE_BRANCHE_TUBAIRE_' + S, brTU, 0.55, mA, 'vaisseau'); tube('ARTERE_OVARIENNE_BRANCHE_TUBAIRE_' + S, brTO, 0.55, mA, 'vaisseau'); n.arteres += 4;
+    tube('VEINE_UTERINE_BRANCHE_OVARIENNE_' + S, dec(brO, [s * 2.5, 0, 0]), 0.9, mV, 'vaisseau'); tube('VEINE_OVARIENNE_BRANCHE_HILE_' + S, dec(brH, [s * 2, 0, 0]), 0.85, mV, 'vaisseau'); n.veines += 2;
+    // plexus pampiniforme : veines tortueuses du hile à la veine ovarienne ; plexus veineux utérin le long du bord latéral
+    for (let k = 0; k < 4; k++) { const ph = k * Math.PI / 2; tube('PLEXUS_VEINEUX_PAMPINIFORME_' + k + '_' + S, torsade([[H[0] + s * 1, H[1] - 1 + k, H[2] - 1], [s * 68, 310, -50], [s * 74, 322, -56.5]], 2.6, 1.5, ph).concat([[s * 74, 324, -57]]), 0.55, mV, 'vaisseau'); n.plexus++; }
+    for (let k = 0; k < 3; k++) { const ph = k * 2.1; tube('PLEXUS_VEINEUX_UTERIN_' + k + '_' + S, torsade([[s * 23, 271, -52], [s * 30.5, 284, -42], [s * 33.5, 296, -31]], 2.2, 2, ph).concat([[s * 32.5, 299, -29]]), 0.55, mV, 'vaisseau'); n.plexus++; }
+    // nerfs : plexus ovarien enroulé autour de l'artère ovarienne jusqu'au hile, rameau tubaire, communication avec le plexus utérin
+    for (let k = 0; k < 3; k++) { tube('PLEXUS_OVARIEN_' + (k + 1) + '_' + S, torsade([[s * 70, 372, -70], [s * 72, 340, -61], oV, [s * 67, 309, -48], H], 1.9, 3, k * 2.1), 0.32, mN, 'nerf'); n.nerfs++; }
+    tube('PLEXUS_OVARIEN_RAMEAU_TUBAIRE_' + S, torsade(brTO, 1.4, 1.5, 0.5), 0.28, mN, 'nerf'); tube('PLEXUS_OVARIEN_COMMUNICANT_' + S, torsade(brO, 1.4, 2, 1.0), 0.28, mN, 'nerf'); n.nerfs += 2;
+    // lymphatiques
+    tube('LYMPHATIQUE_OVARIEN_' + S, [H, [s * 68, 312, -50], [s * 70.5, 340, -64], [s * 68.5, 372, -73]], 0.45, mL, 'lymphe', { origine: 'ovaire, trompe, fond utérin', destination: 'ganglions lombo-aortiques (non construits)' });
+    tube('LYMPHATIQUE_UTERIN_' + S, [[s * 28, 288, -40], [s * 44, 279, -62], [s * 56, 292, -96], [s * 49, 315.5, -118.5]], 0.45, mL, 'lymphe', { origine: 'corps et col de l’utérus', destination: 'GANGLION_ILIAQUE_INTERNE_2_' + S });
+    n.lymphe += 2;
+  }
+  return n;
+}
+/* ══ FÉCONDATION ET TRANSPORT EMBRYONNAIRE PRÉCOCE — module optionnel, SIMPLIFIÉ (spec V4, phase 12) ══
+   Bac à sable : on copie l'état du cycle, on le fait avancer (même modèle hormonal, même glaire), on calcule, puis on REMET l'état d'origine.
+   Rien ne change dans la vie d'Aiko (pas de grossesse simulée : elle changerait son corps).
+   Modèle simplifié, calé sur Wilcox 1995 (221 femmes) : conception possible seulement si les spermatozoïdes arrivent dans les 6 jours qui
+   finissent le jour de l'ovulation ; probabilité 0,10 à J-5 → 0,33 le jour de l'ovulation. Mécanique : réservoir de spermatozoïdes au col
+   (entrée = 0,7 + 0,3 × qualité de la glaire, survie moyenne 3 j, au plus 6 j), ovocyte fécondable 12 h puis déclin jusqu'à 24 h, risque de
+   fécondation ∝ spermatozoïdes × ovocyte ; facteur 0,86 = fécondations qui deviennent une conception détectable (calé). Paramètres ajustés
+   sur la courbe de Wilcox avec le cycle du modèle : J-5 0,08 ; J-4 0,12 ; J-3 0,19 ; J-2 0,26 ; J-1 0,34 ; J0 0,33 ; J+1 0,03.
+   Ensuite (si fécondation) : zygote dans l'ampoule ; 2 cellules ~30-36 h ; 4 cellules J2 ; 8 cellules J3 ; morula (16 cellules) J3-4, entre dans
+   l'utérus ; blastocyste J5 ; éclosion ~J6 ; nidation 6-12 jours après l'ovulation (le plus souvent 8-10 ; Wilcox 1999) ; perte précoce selon le
+   jour de nidation : ≤ J9 13 %, J10 26 %, J11 52 %, > J11 82 % (Wilcox 1999). La grossesse au-delà n'est pas simulée. */
+const FEC_R = { entree0: 0.7, survie_j: 3.0, survieMax_j: 6.0, k: 1.0, c: 0.86, ovoPlein_h: 12, ovoFin_h: 24,
+  nidation: [[6, 0.03], [7, 0.07], [8, 0.25], [9, 0.30], [10, 0.20], [11, 0.10], [12, 0.05]], src: 'calé sur Wilcox 1995 ; distribution de nidation approx (bornes et mode : Wilcox 1999)' };
+function fecInstantane() { const C = CYCLE; return { y: Float64Array.from(C.y), p4h: Float64Array.from(C.p4h), ihh: Float64Array.from(C.ihh), s: JSON.stringify({ t: C.t, i: C.i, acc: C.acc, lh1: C.lh1, lh2: C.lh2, tSel: C.tSel, tPicLH: C.tPicLH, ovuPrevue: C.ovuPrevue, tOvu: C.tOvu, cote: C.cote, haut: C.haut, tRegles: C.tRegles, nCycles: C.nCycles, histo: C.histo, endo: C.endo, domD: C.domD, domOvu: C.domOvu, clD: C.clD, clCote: C.clCote, albicans: C.albicans, ovo: C.ovo, graine: C.graine, journal: C.journal }) }; }
+function fecRestaurer(z) { const C = CYCLE; C.y.set(z.y); C.p4h.set(z.p4h); C.ihh.set(z.ihh); Object.assign(C, JSON.parse(z.s)); }
+function fecTrajectoire(delai_h) {   // avance une copie du cycle : arrivée des spermatozoïdes, glaire, ovulation, puis remet tout en place
+  const z = fecInstantane(), out = { arrivee: CYCLE.t + delai_h / 24, q: [], tOvu: null, cote: null };
+  try { const t0 = CYCLE.t, ovu0 = CYCLE.tOvu; if (ovu0 > 0 && ovu0 >= out.arrivee - 1.2) { out.tOvu = ovu0; out.cote = CYCLE.cote; out.q.push([CYCLE.t, cycleGlaire(cycleH(CYCLE.y)).qualite]); }
+    for (let k = 0; k < 4000; k++) { cyclePas(); if (CYCLE.t >= out.arrivee) out.q.push([CYCLE.t, cycleGlaire(cycleH(CYCLE.y)).qualite]);
+      if (out.tOvu === null && CYCLE.tOvu > ovu0 && CYCLE.tOvu >= out.arrivee - 1.2) { out.tOvu = CYCLE.tOvu; out.cote = CYCLE.cote; }
+      if (CYCLE.t > out.arrivee + 7.5 && (out.tOvu !== null || CYCLE.t > out.arrivee + 30)) break; void t0; } }
+  finally { fecRestaurer(z); }
+  return out;
+}
+function fecProbabilite(tr) {   // probabilité (déterministe) de conception détectable pour cette arrivée
+  const R = FEC_R; if (tr.tOvu === null || !tr.q.length) return { p_fecondation: 0, p_conception: 0 };
+  let N = R.entree0 + (1 - R.entree0) * tr.q[0][1], I = 0;
+  for (let k = 1; k < tr.q.length; k++) { const t = tr.q[k][0], dt = t - tr.q[k - 1][0]; if (t - tr.arrivee > R.survieMax_j) break;
+    const age = (t - tr.tOvu) * 24, V = age < 0 ? 0 : age < R.ovoPlein_h ? 1 : Math.max(0, 1 - (age - R.ovoPlein_h) / (R.ovoFin_h - R.ovoPlein_h));
+    I += R.k * N * V * dt; N *= Math.exp(-dt / R.survie_j); }
+  const pf = 1 - Math.exp(-I); return { p_fecondation: +pf.toFixed(3), p_conception: +(R.c * pf).toFixed(3) };
+}
+function fecondationSimuler(o) {
+  o = o || {}; const delai = +o.delai_h || 0; let g = ((Math.abs(Math.floor(o.graine || 1)) * 2654435761) % 2147483647) || 1; const al = () => { g = (g * 48271) % 2147483647; return (g - 1) / 2147483646; }; for (let i = 0; i < 6; i++) al();
+  const tr = fecTrajectoire(delai), P = fecProbabilite(tr), res = { simplifie: true, arrivee_j: +tr.arrivee.toFixed(2), ovulation_j: tr.tOvu !== null ? +tr.tOvu.toFixed(2) : null,
+    jour_par_rapport_ovulation: tr.tOvu !== null ? Math.round(tr.arrivee - tr.tOvu) : null, cote: tr.cote === 'G' ? 'gauche' : tr.cote === 'D' ? 'droit' : null, probabilites: P, etapes: [], issue: null,
+    note: 'modèle simplifié : probabilités calées sur Wilcox 1995 et 1999, pas une reproduction cellulaire ; aucun effet sur l’état réel d’Aiko ; grossesse non simulée' };
+  if (tr.tOvu === null) { res.issue = 'pas d’ovulation dans la fenêtre simulée'; return res; }
+  if (al() >= P.p_fecondation) { res.issue = 'pas de fécondation'; return res; }
+  const tf = Math.max(tr.tOvu, tr.arrivee) + 0.1, ov = tr.tOvu, et = (nom, j, lieu) => res.etapes.push({ etape: nom, jour_apres_ovulation: +(tf - ov + j).toFixed(1), lieu });
+  et('zygote', 0, 'ampoule de la trompe ' + res.cote); et('2 cellules', 1.3, 'trompe'); et('4 cellules', 2, 'trompe'); et('8 cellules', 3, 'trompe (isthme)'); et('morula (16 cellules)', 3.5, 'entre dans l’utérus');
+  et('blastocyste', 5, 'cavité utérine'); et('éclosion (sort de la zone pellucide)', 5.5, 'cavité utérine');
+  if (al() >= FEC_R.c) { res.issue = 'fécondation sans conception détectable (perte avant la nidation)'; return res; }
+  let u = al(), jn = 12; for (const [j, p] of FEC_R.nidation) { if (u < p) { jn = j; break; } u -= p; }
+  jn = Math.max(jn, Math.ceil(tf - ov + 5.5 + 0.3));   // jamais avant l'éclosion
+  res.etapes.push({ etape: 'nidation (hCG détectable)', jour_apres_ovulation: jn, lieu: 'endomètre' });
+  const perte = jn <= 9 ? 0.13 : jn === 10 ? 0.26 : jn === 11 ? 0.52 : 0.82;
+  res.issue = al() < perte ? 'nidation puis perte précoce (avant 6 semaines : ' + Math.round(perte * 100) + ' % à ce jour de nidation)' : 'nidation réussie — la suite (grossesse) n’est pas simulée';
+  return res;
+}
+function fecondationProbabiliteParJour() {   // courbe (déterministe) : probabilité selon le jour d'arrivée par rapport à l'ovulation à venir
+  const z = fecInstantane(); let tOv = null; try { const o0 = CYCLE.tOvu; for (let k = 0; k < 4000 && tOv === null; k++) { cyclePas(); if (CYCLE.tOvu > o0) tOv = CYCLE.tOvu; } } finally { fecRestaurer(z); }
+  if (tOv === null) return null; const out = {};
+  for (let d = -7; d <= 2; d++) { let s = 0; for (const f of [-0.4, -0.2, 0, 0.2, 0.4]) { const h = (tOv + d + f - CYCLE.t) * 24; if (h < 0) { s = NaN; break; } s += fecProbabilite(fecTrajectoire(h)).p_conception; } out[d] = isNaN(s) ? null : +(s / 5).toFixed(3); }
+  return out;
+}
+function fecondationTexte() {
+  const r = fecondationSimuler({ delai_h: 0, graine: 1 + Math.floor(Math.random() * 1e6) });
+  if (r.ovulation_j === null) return 'Simulation de fécondation : pas d’ovulation dans la fenêtre simulée.';
+  return 'Simulation de fécondation (modèle simplifié, bac à sable : rien ne change pour moi) :\n• des spermatozoïdes arrivant maintenant seraient à J' + (r.jour_par_rapport_ovulation >= 0 ? '+' : '') + r.jour_par_rapport_ovulation
+    + ' de mon ovulation (côté ' + r.cote + ') ; probabilité de conception ' + Math.round(r.probabilites.p_conception * 100) + ' % (Wilcox 1995 : de 10 % à J-5 à 33 % le jour J)'
+    + (r.etapes.length ? '\n• ' + r.etapes.map((e) => e.etape + ' J+' + e.jour_apres_ovulation).join(' ; ') : '') + '\n• issue de ce tirage : ' + r.issue;
+}
 window.__cyclePret = true;
 
 /* ================= LA DIRIGER : contrôle à la troisième personne, comme un personnage de jeu (GTA) =================
