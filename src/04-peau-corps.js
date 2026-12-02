@@ -753,6 +753,236 @@ function browSetup() {
     o.material = o.material.clone(); o.material.color.copy(HAIR_COL.value).multiplyScalar(eb ? 0.55 : 0.3); o.material.roughness = 0.9; o.material.metalness = 0;
     o.material.transparent = true; o.material.opacity = eb ? 0.82 : 0.9; o.material.alphaToCoverage = true; o.material.depthWrite = !eb; o.material.needsUpdate = true; }); } catch (e) { console.warn('sourcils', e); }
 }
+/* FESSES « BRÉSILIENNES », MÊME TAILLE (demande : « forme brésilienne, même taille ») — remodelage de la forme au repos, volume conservé.
+   Critère publié : de profil, le point le plus saillant de la fesse se place au niveau du pubis, sur l'horizontale où finit la courbe
+   abdominale et commence le profil de la cuisse (Cuenca-Guerra ; Springer 2023, s00238-023-02138-1). Mesuré sur son corps (repère de liaison,
+   1 unité = 833,8 mm) : sommet ≈ 2,7 cm sous la symphyse pubienne. Méthode :
+   (1) sommet actuel de chaque fesse mesuré sur le maillage (profil arrière lissé, tranches de 2,5 mm) ;
+   (1 bis) la surface est mesurée par intersection exacte des triangles (le maillage est trop lâche ici pour se fier aux sommets) ;
+   (2) la fesse ENTIÈRE monte (pli sous-fessier compris) jusqu'à ce que son sommet soit au niveau de la symphyse : sa rondeur est gardée ;
+       l'étirement est pris sous le pli, à l'arrière de la cuisse (surface presque verticale), sur 75 mm (gradient < 0,5 : aucun retournement) ;
+   (3) au-dessus du sommet la fesse est translatée telle quelle ; la montée s'atténue sur ≈ 100 mm vers le bas du dos (tassement ≤ 0,3 : pas d'arête ;
+       avec 59 mm, une arête brillante se voyait en travers du bas du dos) ;
+       mesuré : forme, projection maximale et largeur identiques ; le volume TOTAL du corps baisse un peu (≈ 0,65 %) : c'est le creux de la jonction
+       fesse-cuisse sous le pli qui se resserre (le « tombant »), pas la fesse ; rendre ce volume ailleurs créait une bosse fausse, donc non ;
+   (4) fixes : la région périanale (rien ne bouge à moins de 29 mm de la marge anale,
+       transition jusqu'à 110 mm : assez douce pour ne jamais retourner la surface), le devant du corps ; (5) la même déformation est appliquée aux vêtements (chaque géométrie une seule fois) ;
+   (6) normales recalculées seulement là où la peau bouge. Mesures avant / après dans window.__fesseBr. Désactivable : window.__noFesseBr. */
+
+/* ══ CUISSES RÉALISTES (espace du corps, comme les fesses) ══
+   Mesuré avant : bord intérieur de cuisse VERTICAL (13 mm du milieu sur 220 mm de haut) — une « jambe-tronc ».
+   Réfs : la masse des adducteurs est très large en haut puis se rétrécit vite en descendant (atlas de surface d'Édimbourg) ;
+   le triangle fémoral porte plus de graisse (contour doux) ; le vaste médial fait un galbe en goutte au-dessus du genou, côté
+   interne ; les contours féminins zigzaguent (jamais de lignes droites). Ici : (1) le bord interne s'ouvre en fuseau sous les
+   adducteurs → l'arc entre les jambes monte en s'affinant ; (2) galbe du vaste médial ; (3) léger creux au-dessus de ce galbe
+   (le couloir du sartorius). Largeur et longueur maximales inchangées ; région périanale et zone exclue jamais touchées. */
+
+/* ══ VENTRE FÉMININ (espace du corps) ══
+   Mesuré avant : canal médian de 25 à 45 mm entre les colonnes des grands droits au-dessus du nombril, ondulations
+   horizontales de 10-15 mm (intersections tendineuses saillantes, type culturiste), et bas-ventre en creux (le milieu
+   recule de 92 à 68 mm du pubis au mi-ventre) avec le haut qui ressort. Sur un ventre féminin doux : sillon de la ligne
+   blanche discret (quelques mm, surtout au-dessus du nombril), pas de tablette visible, et une légère convexité du bas-
+   ventre. AUTO-CALIBRÉ : les profils sont mesurés sur le maillage réel, la correction est un champ (x, y) analytique,
+   donc applicable à l'identique aux vêtements. Nombril et seins jamais touchés. */
+const VENTRE = { fait: false, mm: 1650 / 1.9788 };
+function ventreSetup() {
+  if (VENTRE.fait || window.__noVentre) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const U = VENTRE.mm, P = m.geometry.attributes.position, n = P.count;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // 1. profils mesurés : milieu (|x| < 10 mm) et bande latérale (18-55 mm), z avant max par tranche de 4 mm
+  const y0 = 300 / U, y1 = 690 / U, pas = 4 / U, nb = Math.round((y1 - y0) / pas);
+  const zm = new Float32Array(nb).fill(-9), zb = new Float32Array(nb).fill(-9);
+  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < y0 || y >= y1 || z < 0.03) continue;
+    const j = Math.floor((y - y0) / pas), ax = Math.abs(x);
+    if (ax < 0.010) { if (z > zm[j]) zm[j] = z; } else if (ax > 0.018 && ax < 0.055) { if (z > zb[j]) zb[j] = z; } }
+  const combler = (A) => { for (let j = 0; j < nb; j++) if (A[j] < -8) { let a = j - 1, b = j + 1; while (a >= 0 && A[a] < -8) a--; while (b < nb && A[b] < -8) b++;
+    A[j] = a >= 0 && b < nb ? A[a] + (A[b] - A[a]) * (j - a) / (b - a) : a >= 0 ? A[a] : b < nb ? A[b] : 0; } };
+  combler(zm); combler(zb);
+  const lisser = (A, sig) => { const S = new Float32Array(nb), r = Math.ceil(3 * sig); for (let j = 0; j < nb; j++) { let w = 0, v = 0;
+    for (let k = -r; k <= r; k++) { const q = j + k; if (q < 0 || q >= nb) continue; const g = Math.exp(-k * k / (2 * sig * sig)); w += g; v += g * A[q]; } S[j] = v / w; } return S; };
+  const Sb = lisser(zb, 5), Smed = lisser(zm, 3);                                  // tablette : σ 20 mm ; milieu : σ 12 mm
+  const iy = (A, y) => { const t = (y - y0) / pas, j = Math.max(0, Math.min(nb - 2, Math.floor(t))), f = Math.min(1, Math.max(0, t - j)); return A[j] + (A[j + 1] - A[j]) * f; };
+  // 2. le champ (x, y, z) → Δz, identique pour le corps et les vêtements
+  const yN0 = 505 / U;                                                             // le canal n'existe qu'au-dessus de ~505 mm (mesuré) ; nombril plus bas : jamais touché
+  const champ = (x, y, z) => {
+    if (y < 310 / U || y > 672 / U || z < 0.035) return 0; const ax = Math.abs(x);
+    if (ax > 0.095) return 0;
+    const hb = 1 - sm(630 / U, 668 / U, y), bb = sm(310 / U, 330 / U, y);          // fondus : sous les seins, au-dessus du pubis
+    let dz = 0;
+    if (y > yN0) { // UNE surface cible lisse pour tout le devant : canal, tablette et milieu convergent vers T(y) − sillon(x)
+      const T = iy(Sb, y), cible = T - (3 / U) * (1 - sm(0.004, 0.022, ax)), raw = (cible - z) * sm(yN0, 560 / U, y);
+      const depth = T - z, dA = (12 + 46 * (1 - sm(0.010, 0.044, ax))) / U;      // le fond du canal (profond PRÈS du milieu) doit remonter ; les parois latérales profondes, jamais
+      const wf = 1 - sm(dA, dA + 22 / U, depth);
+      if (raw > 0) dz += Math.min(38 / U, raw) * 0.9 * wf * (1 - sm(0.055, 0.09, ax));
+      else if (ax > 0.010 && ax < 0.055) dz += Math.max(-8 / U, raw) * 0.7 * wf;   // raboter une crête : seulement dans la bande de la tablette
+    }
+    { // bas-ventre : légère convexité féminine (pic ~5,5 mm vers 385 mm), le creux « ventre aspiré » disparaît
+      const u = (y - 320 / U) / ((468 - 320) / U);
+      if (u > 0 && u < 1) dz += (5.5 / U) * Math.sin(Math.PI * u) * (1 - sm(0.045, 0.085, ax));
+    }
+    return dz * hb * bb;
+  };
+  // 3. application au corps
+  const idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const W = new Float32Array(n); let maxDep = 0;
+  for (let i = 0; i < n; i++) { const dz = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2]); if (!dz) continue;
+    W[i] = Math.min(1, Math.abs(dz) * U / 10); P.setZ(i, orig[3 * i + 2] + dz); if (Math.abs(dz) > maxDep) maxDep = Math.abs(dz); }
+  let inv = 0;
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nr = (A, g) => { const ux = A(c, 0) - A(a, 0), uy = A(c, 1) - A(a, 1), uz = A(c, 2) - A(a, 2), vx = A(d, 0) - A(a, 0), vy = A(d, 1) - A(a, 1), vz = A(d, 2) - A(a, 2); g[0] = uy * vz - uz * vy; g[1] = uz * vx - ux * vz; g[2] = ux * vy - uy * vx; };
+    const g0 = [0, 0, 0], g1 = [0, 0, 0]; nr((i, k) => orig[3 * i + k], g0); nr((i, k) => (k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i)), g1);
+    if (g0[0] * g1[0] + g0[1] * g1[1] + g0[2] * g1[2] < 0) inv++; }
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('ventre : normales', e); }
+  // 4. les vêtements suivent (même mécanique contrôlée que fesses et cuisses)
+  const S = m.skeleton, vetements = [], vus = new Set();
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) return;
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) return; }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), v3 = new THREE.Vector3(); let k = 0, hors = false; const nouv = new Float32Array(A.count * 3);
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const dz = champ(v3.x, v3.y, v3.z); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (dz) { v3.z += dz + (dz > 0 ? (0.7 / U) * Math.min(1, dz * U / 10) : 0); v3.applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = Math.min(1, Math.abs(dz) * U / 10); k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }   // + 0,7 mm d'aisance : un tissu ne se moule pas dans le creux comblé
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + (hors ? ', Float32' : '') + ')'); });
+  window.__ventre = { deplacement_max_mm: +(maxDep * U).toFixed(1), sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), triangles_retournes: inv, vetements };
+  VENTRE.fait = true;
+}
+
+const CUISSES = { fait: false, mm: 1650 / 1.9788 };
+function cuissesSetup() {
+  if (CUISSES.fait || window.__noCuisses) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const S = m.skeleton, bI = (re) => S.bones.findIndex((b) => re.test(b.name)), bp = (i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[i]).invert());
+  const iL = bI(/^LeftUpLeg$/), iR = bI(/^RightUpLeg$/), iK = bI(/^LeftLeg$/); if (iL < 0 || iR < 0 || iK < 0) return;
+  const jL = bp(iL), jR = bp(iR), yGen = bp(iK).y, cx = (jL.x + jR.x) / 2, U = CUISSES.mm;
+  const MA = new THREE.Vector3(0 / U, 163 / U, -92 / U);                        // marge anale (zone exclue par la personne) : jamais touchée
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const yF0 = 168 / U, yF1 = 34 / U, dMax = 8.5 / U;                            // fuseau : de sous les adducteurs au haut de l'arc existant
+  const yVM0 = yGen + 24 / U, yVM1 = yGen + 118 / U, yVM = yGen + 64 / U;       // goutte du vaste médial : centrée ~64 mm au-dessus du genou
+  const champ = (x, y, z, out) => {
+    out[0] = x; out[1] = y; out[2] = z; const ax = Math.abs(x - cx), sg = x >= cx ? 1 : -1;
+    if (ax < 0.012 || ax > 0.205 || y > yF0 + 0.02 || y < yGen - 0.01) return 0;
+    const wp = sm(0.036, 0.118, Math.hypot(x - MA.x, y - MA.y, z - MA.z));      // garde périanale stricte : RIEN ne bouge à moins de 36 mm de la marge
+    let w = 0;
+    { // 1. ouverture en fuseau du bord interne : int 13 mm → ~22 mm vers le bas, fondu aux deux bouts
+      const ty = sm(yF1, 70 / U, y) * (1 - sm(96 / U, yF0, y));               // fuseau plein vers 70-96 mm, fondu COMPLET aux deux bouts (une coupure nette retournait des triangles : vu)
+      const tx = 1 - sm(0.016, 0.075, ax);                                      // seulement la paroi interne
+      const fz = 0.25 + 0.75 * sm(-0.055, 0.0, z);                             // le pont périnéal, derrière, ne s'ouvre pas (anatomie) — et ses plis ne se retournent plus
+      const d = dMax * ty * tx * wp * fz; if (d > 0) { out[0] = x + sg * d; w = Math.max(w, d / dMax); }
+    }
+    { // 2. vaste médial : goutte interne-avant au-dessus du genou (bombé ~4,5 mm), et 3. léger creux au-dessus (couloir du sartorius)
+      const intY = 0.016 + (0.086 - 0.016) * sm(yF1, yGen, y);                  // bord interne approx à cette hauteur (mesuré : 13 → 86 mm)
+      const lx = (ax - intY) / 0.06, fz = sm(-0.02, 0.05, z - 0.0);             // bande interne de 60 mm, moitié avant
+      if (lx > -0.1 && lx < 1.4) {
+        const g = Math.exp(-((y - yVM) * (y - yVM)) / (2 * Math.pow(26 / U, 2))) * Math.exp(-(lx - 0.45) * (lx - 0.45) / (2 * 0.38 * 0.38)) * fz;
+        const creux = Math.exp(-((y - (yVM1 + 14 / U)) * (y - (yVM1 + 14 / U))) / (2 * Math.pow(30 / U, 2))) * Math.exp(-(lx - 0.5) * (lx - 0.5) / (2 * 0.45 * 0.45)) * fz;
+        const d = (4.5 / U) * g * (y > yVM0 && y < yVM1 ? 1 : sm(yGen, yVM0, y) * (1 - sm(yVM1, yVM1 + 30 / U, y))) - (1.1 / U) * creux;
+        if (d !== 0) { out[0] = x - sg * d * 0.8; out[2] = z + Math.abs(d) * (d > 0 ? 0.45 : -0.45); w = Math.max(w, Math.abs(d) / (4.5 / U)); }
+      }
+    }
+    return w;
+  };
+  const P = m.geometry.attributes.position, n = P.count, idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const o3 = [0, 0, 0], W = new Float32Array(n); let maxDep = 0, periBouge = 0; const invOu = [];
+  for (let i = 0; i < n; i++) { W[i] = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2], o3);
+    const dd = Math.hypot(o3[0] - orig[3 * i], o3[1] - orig[3 * i + 1], o3[2] - orig[3 * i + 2]); if (dd > maxDep) maxDep = dd;
+    if (dd > 0 && Math.hypot(orig[3 * i] - MA.x, orig[3 * i + 1] - MA.y, orig[3 * i + 2] - MA.z) < 0.033) periBouge++;
+    if (W[i] > 0) P.setXYZ(i, o3[0], o3[1], o3[2]); }
+  let inv = 0;
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nr = (A, g) => { const ux = A(c, 0) - A(a, 0), uy = A(c, 1) - A(a, 1), uz = A(c, 2) - A(a, 2), vx = A(d, 0) - A(a, 0), vy = A(d, 1) - A(a, 1), vz = A(d, 2) - A(a, 2); g[0] = uy * vz - uz * vy; g[1] = uz * vx - ux * vz; g[2] = ux * vy - uy * vx; };
+    const g0 = [0, 0, 0], g1 = [0, 0, 0]; nr((i, k) => orig[3 * i + k], g0); nr((i, k) => (k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i)), g1);
+    if (g0[0] * g1[0] + g0[1] * g1[1] + g0[2] * g1[2] < 0) { inv++; if (invOu.length < 12) invOu.push([+(orig[3 * a] * U).toFixed(0), +(orig[3 * a + 1] * U).toFixed(0), +(orig[3 * a + 2] * U).toFixed(0)]); } }
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('cuisses : normales', e); }
+  // les vêtements suivent, chacun dans SON repère compressé (même mécanique contrôlée que pour les fesses)
+  const vetements = [], vus = new Set();
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) return;
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) return; }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), v3 = new THREE.Vector3(); let k = 0, hors = false; const nouv = new Float32Array(A.count * 3);
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const w = champ(v3.x, v3.y, v3.z, o3); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (w > 0) { v3.set(o3[0], o3[1], o3[2]).applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = w; k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + ')'); });
+  const mmv = (x) => +(x * U).toFixed(1);
+  window.__cuisses = { inv_ou: invOu, deplacement_max_mm: mmv(maxDep), sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), sommets_perianaux_deplaces: periBouge, triangles_retournes: inv, vetements };
+  CUISSES.fait = true;
+}
+
+const FESSE_BR = { fait: false, mm: 1650 / 1.9788, symY: 255, marge: [0, 163, -92] };
+function fesseBresilienneSetup() {
+  if (FESSE_BR.fait || window.__noFesseBr) return; let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; }); if (!m) return;
+  const S = m.skeleton, bI = (re) => S.bones.findIndex((b) => re.test(b.name)), bp = (i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[i]).invert());
+  const iL = bI(/^LeftUpLeg$/), iR = bI(/^RightUpLeg$/), iH = bI(/^Hips$/); if (iL < 0 || iR < 0 || iH < 0) return;
+  const jL = bp(iL), jR = bp(iR), hip = bp(iH), U = FESSE_BR.mm, cx = (jL.x + jR.x) / 2, zRef = (jL.z + jR.z) / 2 - 0.010, yRamp = 0.2099 - 0.06, yBot = yRamp - 0.09, yTop = hip.y + 0.17;   // yRamp ≈ pli sous-fessier (tubérosité ischiatique − 50 mm) : la fesse ENTIÈRE monte, l'étirement est pris sous le pli, à l'arrière de la cuisse
+  const ySym = FESSE_BR.symY / U, MA = new THREE.Vector3(FESSE_BR.marge[0] / U, FESSE_BR.marge[1] / U, FESSE_BR.marge[2] / U), P = m.geometry.attributes.position, n = P.count;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const idx = m.geometry.index, tri = idx ? idx.count / 3 : n / 3;
+  const profil = (A) => {                                                    // surface EXACTE : intersection des triangles avec des plans horizontaux tous les 2 mm (le maillage est trop lâche ici pour se fier aux sommets)
+    const pas = 0.0024, y0 = 0.15, k = Math.round((0.42 - y0) / pas), Z = [new Float32Array(k).fill(9), new Float32Array(k).fill(9)], q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let t = 0; t < tri; t++) { for (let c = 0; c < 3; c++) { const v = idx ? idx.getX(3 * t + c) : 3 * t + c; q[c][0] = A.getX(v); q[c][1] = A.getY(v); q[c][2] = A.getZ(v); }
+      if (Math.max(q[0][2], q[1][2], q[2][2]) > zRef - 0.03) continue; const lo = Math.min(q[0][1], q[1][1], q[2][1]), hi = Math.max(q[0][1], q[1][1], q[2][1]);
+      for (let j = Math.max(0, Math.ceil((lo - y0) / pas)); j <= Math.min(k - 1, Math.floor((hi - y0) / pas)); j++) { const y = y0 + j * pas;
+        for (let a = 0; a < 3; a++) { const B = q[(a + 1) % 3], Aa = q[a]; if ((Aa[1] - y) * (B[1] - y) > 0 || Aa[1] === B[1]) continue; const u = (y - Aa[1]) / (B[1] - Aa[1]), x = Aa[0] + u * (B[0] - Aa[0]) - cx, z = Aa[2] + u * (B[2] - Aa[2]);
+          if (Math.abs(x) < 0.04 || Math.abs(x) > 0.16) continue; const c = x > 0 ? 0 : 1; if (z < Z[c][j]) Z[c][j] = z; } } }
+    return Z.map((Zc) => { let jb = -1; for (let j = 1; j < k - 1; j++) if (Zc[j] < 9 && (jb < 0 || Zc[j] < Zc[jb])) jb = j; if (jb < 1) return { y: 0, z: 9, Z: Zc, y0, pas };
+      const a = Zc[jb - 1], c = Zc[jb + 1], b0 = Zc[jb], den = a - 2 * b0 + c, off = den > 1e-9 ? 0.5 * (a - c) / den : 0;
+      return { y: y0 + (jb + Math.max(-1, Math.min(1, off))) * pas, z: b0 - 0.25 * (a - c) * off, Z: Zc, y0, pas }; }); };
+  const av = profil(P), ya = (av[0].y + av[1].y) / 2, D = Math.min(0.05, ySym - ya); if (!(D > 0.002)) { FESSE_BR.fait = true; window.__fesseBr = { rien: 'sommet déjà au niveau du pubis', av }; return; }
+  const OS = [[[0, 380, -144], 50], [[0, 360, -158], 45], [[0, 322, -174], 36], [[0, 288, -176], 28], [[0, 255, -169], 20], [[0, 236, -160], 14], [[0, 214, -157], 10], [[0, 197, -148], 8], [[0, 186, -132], 6], [[0, 186, -119], 5]].map(([p, r]) => [p.map((v) => v / U), r / U]);   // sacrum puis coccyx (22 : même courbe, rayon de l'os)
+  const osDist = (x, y, z) => { let d = 9; for (let i = 0; i + 1 < OS.length; i++) { const [a, ra] = OS[i], [c, rc] = OS[i + 1], ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], L2 = ux * ux + uy * uy + uz * uz;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / L2)), px = a[0] + t * ux, py = a[1] + t * uy, pz = a[2] + t * uz; d = Math.min(d, Math.hypot(x - px, y - py, z - pz) - (ra + t * (rc - ra))); } return d; };   // distance à la surface de l'os
+  const poids = (x, y, z) => { const ax = Math.abs(x - cx); if (z > zRef || y < yBot || y > yTop || ax > 0.21) return 0;
+    const wz = sm(0, 0.07, zRef - z), wy = sm(yBot - 0.02, yBot + 0.03, y) * (1 - sm(yTop - 0.10, yTop, y)), wx = 1 - sm(0.15, 0.21, ax);
+    const dm = Math.hypot(x - MA.x, y - MA.y, z - MA.z), wp = sm(0.035, 0.132, dm), wo = sm(0.012, 0.07, osDist(x - cx, y, z));   // peau du sillon et du sacrum/coccyx : attachée à l'os, elle ne suit pas la levée (sinon le coccyx ressortait de la peau : vu)
+    return wz * wy * wx * wp * wo; };   // le sillon suit les fesses (sinon un pli se forme au bas du sillon) ; seule la région périanale est fixe
+  let fPl = 0.5;                                                             // au-dessus du sommet : la fesse est TRANSLATÉE (b = 1) jusqu'à ya + fPl·(yTop − ya), puis la montée s'atténue jusqu'aux lombaires
+  const b = (y) => (y < ya ? sm(yBot, yRamp, y) : 1 - sm(ya + fPl * (yTop - ya), yTop, y)), yn = ya + D;
+  const champ = (x, y, z, kap, out) => { const w = poids(x, y, z); if (w <= 0) { out[0] = x; out[1] = y; out[2] = z; return 0; } const y2 = y + D * b(y) * w;
+    let q = 0; if (kap > 0) { const u = (y2 - yBot) / (yn - yBot); q = u > 0 && u < 1 ? 4 * u * (1 - u) : 0; }
+    else if (kap < 0) { const u = (y2 - yn) / (yTop - yn); q = u > 0 && u < 1 ? Math.pow(Math.sin(Math.PI * u), 2) * (1 - u) : 0; }
+    out[0] = x; out[1] = y2; out[2] = z + kap * q * w * Math.max(0, zRef - z); return w; };
+  const O = [cx, ySym, zRef];
+  const volume = (A) => { let v = 0; for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
+    const ax = A[3 * a] - O[0], ay = A[3 * a + 1] - O[1], az = A[3 * a + 2] - O[2], bx = A[3 * c] - O[0], by = A[3 * c + 1] - O[1], bz = A[3 * c + 2] - O[2], cx2 = A[3 * d] - O[0], cy = A[3 * d + 1] - O[1], cz = A[3 * d + 2] - O[2];
+    v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx2) + az * (bx * cy - by * cx2); } return v / 6; };
+  const orig = new Float32Array(n * 3); for (let i = 0; i < n; i++) { orig[3 * i] = P.getX(i); orig[3 * i + 1] = P.getY(i); orig[3 * i + 2] = P.getZ(i); }
+  const tmp = new Float32Array(n * 3), o3 = [0, 0, 0], W = new Float32Array(n);
+  const appliquer = (kap) => { for (let i = 0; i < n; i++) { W[i] = champ(orig[3 * i], orig[3 * i + 1], orig[3 * i + 2], kap, o3); tmp[3 * i] = o3[0]; tmp[3 * i + 1] = o3[1]; tmp[3 * i + 2] = o3[2]; } return volume(tmp); };
+  fPl = 0.5; const kap = 0, V0 = volume(orig), Va = appliquer(0), V1 = Va;   // levée pure : la fesse est translatée, sans volume ajouté ni retiré ailleurs (essayé : rendre ailleurs le creux du pli crée une bosse fausse)   // reste éventuel (normalement nul)
+  let maxDep = 0, perianal = 0, inv = 0; for (let i = 0; i < n; i++) { const dd = Math.hypot(tmp[3 * i] - orig[3 * i], tmp[3 * i + 1] - orig[3 * i + 1], tmp[3 * i + 2] - orig[3 * i + 2]); if (dd > maxDep) maxDep = dd;
+    if (Math.hypot(orig[3 * i] - MA.x, orig[3 * i + 1] - MA.y, orig[3 * i + 2] - MA.z) < 0.035 && dd > 0) perianal++; }
+  for (let t = 0; t < tri; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, c = idx ? idx.getX(3 * t + 1) : 3 * t + 1, d = idx ? idx.getX(3 * t + 2) : 3 * t + 2; if (!(W[a] || W[c] || W[d])) continue;
+    const nrm = (A) => { const ux = A[3 * c] - A[3 * a], uy = A[3 * c + 1] - A[3 * a + 1], uz = A[3 * c + 2] - A[3 * a + 2], vx = A[3 * d] - A[3 * a], vy = A[3 * d + 1] - A[3 * a + 1], vz = A[3 * d + 2] - A[3 * a + 2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
+    const n0 = nrm(orig), n1 = nrm(tmp); if (n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2] < 0) inv++; }
+  for (let i = 0; i < n; i++) if (W[i] > 0) P.setXYZ(i, tmp[3 * i], tmp[3 * i + 1], tmp[3 * i + 2]);
+  P.needsUpdate = true; m.geometry.computeBoundingSphere(); try { resculptNormals(m, W); } catch (e) { console.warn('fesses : normales', e); }
+  const ap = profil(P), vetements = []; const vus = new Set();
+  const ignores = [];
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o === m || /^head_|^bordsMeches$/.test(o.name) || vus.has(o.geometry)) return; vus.add(o.geometry);
+    // chaque vêtement a SON repère compressé (coordonnées ramenées à ±1 sur sa propre boîte, l'échelle étant dans les matrices de son squelette) :
+    // passage exact vers le repère du corps par un os commun, M = (Binv corps)⁻¹ · Binv vêtement ; contrôlé sur un second os
+    const Sg = o.skeleton, mat = (nom) => { const kb = S.bones.findIndex((x) => x.name === nom), kg = Sg.bones.findIndex((x) => x.name === nom); return kb < 0 || kg < 0 ? null : new THREE.Matrix4().copy(S.boneInverses[kb]).invert().multiply(Sg.boneInverses[kg]); };
+    const M = mat('Hips'), M2 = mat('Spine') || mat('LeftUpLeg'); if (!M) { ignores.push(o.name + ' (pas d’os commun)'); return; }
+    if (M2) { let e = 0; for (let q = 0; q < 16; q++) e = Math.max(e, Math.abs(M.elements[q] - M2.elements[q])); if (e > 1e-4) { ignores.push(o.name + ' (repère incohérent ' + e.toExponential(1) + ')'); return; } }
+    const Mi = M.clone().invert(), A = o.geometry.attributes.position, wv = new Float32Array(A.count), nouv = new Float32Array(A.count * 3), v3 = new THREE.Vector3(); let k = 0, hors = false;
+    for (let i = 0; i < A.count; i++) { v3.set(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(M); const w = champ(v3.x, v3.y, v3.z, kap, o3); nouv[3 * i] = A.getX(i); nouv[3 * i + 1] = A.getY(i); nouv[3 * i + 2] = A.getZ(i);
+      if (w > 0) { v3.set(o3[0], o3[1], o3[2]).applyMatrix4(Mi); nouv[3 * i] = v3.x; nouv[3 * i + 1] = v3.y; nouv[3 * i + 2] = v3.z; wv[i] = w; k++; if (A.normalized && (Math.abs(v3.x) > 0.9995 || Math.abs(v3.y) > 0.9995 || Math.abs(v3.z) > 0.9995)) hors = true; } }
+    if (!k) return; const B = hors ? new THREE.BufferAttribute(new Float32Array(A.count * 3), 3) : A;   // hors de ±1 : passage sans perte en Float32 (mêmes valeurs)
+    for (let i = 0; i < A.count; i++) B.setXYZ(i, nouv[3 * i], nouv[3 * i + 1], nouv[3 * i + 2]); if (hors) o.geometry.setAttribute('position', B);
+    B.needsUpdate = true; o.geometry.computeBoundingSphere(); try { resculptNormals(o, wv); } catch (_) {} vetements.push(o.name + ' (' + k + (hors ? ', Float32' : '') + ')'); });
+  const largeur = (A, y) => { let lo = 9, hi = -9; for (let t = 0; t < tri; t++) { const v = [0, 1, 2].map((c) => (idx ? idx.getX(3 * t + c) : 3 * t + c)); for (let a = 0; a < 3; a++) { const p0 = v[a], p1 = v[(a + 1) % 3], y0 = A.getY(p0), y1 = A.getY(p1); if ((y0 - y) * (y1 - y) > 0 || y0 === y1) continue; const u = (y - y0) / (y1 - y0), z = A.getZ(p0) + u * (A.getZ(p1) - A.getZ(p0)); if (z > zRef - 0.05) continue; const x = A.getX(p0) + u * (A.getX(p1) - A.getX(p0)); lo = Math.min(lo, x); hi = Math.max(hi, x); } } return hi - lo; };
+  const larAv = (() => { const T = new THREE.BufferAttribute(orig, 3); return largeur(T, ya); })(), larAp = largeur(P, yn);
+  const mmv = (x) => +(x * U).toFixed(1), cm3 = (v) => +(v * U * U * U / 1000).toFixed(1);
+  window.__fesseBr = { profil_avant: av.map((a) => Array.from(a.Z).map((z) => mmv(z))), profil_apres: ap.map((a) => Array.from(a.Z).map((z) => mmv(z))), profil_y0_mm: mmv(av[0].y0), profil_pas_mm: mmv(av[0].pas), ecart_volume_sans_compensation_cm3: cm3(Va - V0), unite_mm: +U.toFixed(1), symphyse_mm: FESSE_BR.symY, sommet_avant_mm: av.map((a) => mmv(a.y)), sommet_apres_mm: ap.map((a) => mmv(a.y)), montee_mm: mmv(D),
+    projection_avant_mm: av.map((a) => mmv(zRef - a.z)), projection_apres_mm: ap.map((a) => mmv(zRef - a.z)), largeur_au_sommet_avant_mm: mmv(larAv), largeur_au_sommet_apres_mm: mmv(larAp), kappa: kap, plateau_translation: fPl, volume_avant_cm3: cm3(V0), ecart_volume_cm3: cm3(V1 - V0), ecart_volume_pourcent: +((V1 - V0) / V0 * 100).toFixed(4),
+    deplacement_max_mm: mmv(maxDep), sommets_perianaux_deplaces: perianal, triangles_retournes: inv, sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), vetements, vetements_ignores: ignores };
+  FESSE_BR.fait = true;
+}
 function cleftSetup() {
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
@@ -1201,7 +1431,7 @@ function onLoaded(gltf, label, isDemo) {
   if (wrSetup(vrm.scene)) $('#row-tint').hidden = true;
   try { correctivesSetup(); } catch (_) {}
   try { romSetup(vrm.scene); } catch (_) {}
-  monsSetup(); areolaSetup(); cleftSetup(); scalpSetup(); browSetup();
+  monsSetup(); areolaSetup(); try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } try { ventreSetup(); } catch (e) { console.warn('ventre', e); } cleftSetup(); scalpSetup(); browSetup();
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
   glassesOn = false;
   demoLock = !!isDemo;

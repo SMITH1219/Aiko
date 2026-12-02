@@ -231,10 +231,11 @@ function animateFrame() {
     poseCur.sit += (P.sit - poseCur.sit) * pk;
     poseCur.lie += (P.lie - poseCur.lie) * pk;
     rig.rotation.set(-Math.PI / 2 * poseCur.lie, poseCur.turn + (typeof NAV !== 'undefined' ? NAV.yaw : 0) + Math.PI / 2 * poseCur.lie, 0);   // NAV.yaw : la direction où elle marche dans son monde (0 hors du monde)
+    const abK = (1 - poseCur.sit) * (1 - poseCur.lie), abdL = (window.__abdL ?? window.__abd ?? 0.052) * abK, abdR = (window.__abdR ?? window.__abd ?? 0.052) * abK;   // posture debout naturelle : pieds écartés largeur de hanches → ~3° d'abduction par hanche, arc visible entre les jambes (réfs posturales) ; jamais assise ou allongée. DÉCLARÉ AVANT tout usage (une utilisation avant la déclaration plantait l'image entière, avalée par selfRepair : vu)
     const heel = (wr.on && /^pieds_talons/.test(wr.on.pieds || '') ? 1 : 0) * (1 - poseCur.lie);
     heelCur += (heel - heelCur) * Math.min(1, dt * 6);
     rig.position.set(body.height / 2 * poseCur.lie + WORLD.x, (BED_H + 0.1) * poseCur.lie + HEEL_LIFT * heelCur * (1 - poseCur.sit), WORLD.z);
-    for (const f of [b.lFoot, b.rFoot]) if (f) f.rotation.set(HEEL_FOOT * heelCur, 0, 0);   // TOUS les axes repartent de zéro à chaque image (avant : seul x l'était — une rotation y/z de geste s'ACCUMULAIT sans fin, vu : cuisse à 37 rad, bassin qui saute de 0,2 à 0,76 m)
+    if (b.lFoot) b.lFoot.rotation.set(HEEL_FOOT * heelCur, 0, -abdL); if (b.rFoot) b.rFoot.rotation.set(HEEL_FOOT * heelCur, 0, abdR);   // la plante reste à plat malgré l'abduction   // TOUS les axes repartent de zéro à chaque image (avant : seul x l'était — une rotation y/z de geste s'ACCUMULAIT sans fin, vu : cuisse à 37 rad, bassin qui saute de 0,2 à 0,76 m)
     for (const f of [b.lToes, b.rToes]) if (f) f.rotation.set(-HEEL_FOOT * 0.9 * heelCur, 0, 0);
     for (const l of [b.lUpLeg, b.rUpLeg, b.lLowLeg, b.rLowLeg]) if (l) l.rotation.y = 0;
     for (const l of [b.lLowLeg, b.rLowLeg]) if (l) l.rotation.z = 0;
@@ -242,8 +243,9 @@ function animateFrame() {
     const swK = 1 - freeW;    // posture porteuse : on neutralise le balancement du poids pour que les deux jambes soient symétriques
     const kL = 0.19 * nat * Math.max(0, sideCur) * body.legDir * swK, kR = 0.19 * nat * Math.max(0, -sideCur) * body.legDir * swK;   // genou libre plié, détendu
     const legZ = -0.115 * nat * sideCur * swK;                             // annule la bascule du bassin : jambes d'aplomb
-    if (b.lUpLeg) { b.lUpLeg.rotation.x = legQ + kL; b.lUpLeg.rotation.z = legZ + 0.03 * nat * Math.max(0, sideCur) * swK; }
-    if (b.rUpLeg) { b.rUpLeg.rotation.x = legQ + kR; b.rUpLeg.rotation.z = legZ - 0.03 * nat * Math.max(0, -sideCur) * swK; }   // genou libre légèrement rentré
+              // posture debout naturelle : pieds écartés largeur de hanches → ~3° d'abduction par hanche, l'arc entre les jambes est visible (réfs posturales ; jamais assise ou allongée). Dans CE squelette, le même signe écarte les deux jambes (comme legZ) : vérifié en mesurant
+    if (b.lUpLeg) { b.lUpLeg.rotation.x = legQ + kL; b.lUpLeg.rotation.z = legZ + abdL + 0.03 * nat * Math.max(0, sideCur) * swK; }
+    if (b.rUpLeg) { b.rUpLeg.rotation.x = legQ + kR; b.rUpLeg.rotation.z = legZ - abdR - 0.03 * nat * Math.max(0, -sideCur) * swK; }   // genou libre légèrement rentré
     if (b.lLowLeg) b.lLowLeg.rotation.x = -legQ - kL * 1.9;
     if (b.rLowLeg) b.rLowLeg.rotation.x = -legQ - kR * 1.9;
     const fpd = freePose && freeW > 0.002 ? freePose : null;    // posture porteuse active (accroupie, squat, à genoux…)
