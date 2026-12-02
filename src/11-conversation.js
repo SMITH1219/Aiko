@@ -114,6 +114,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   // Commandes de tenue par le texte (pas de \b autour des lettres accentuées : JS ne les connaît pas)
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
+  { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
   { const a = t.match(/^\s*(tes go[ûu]ts|ton temp[ée]rament|ton humeur)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; let r = ''; try { r = goutsEtatTexte(); } catch (e) { r = 'Goûts indisponibles : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // ses goûts, nés de ce qu elle vit
   { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
@@ -181,6 +182,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   }
   setThinking(true);
   const started = Date.now();
+  if (typeof MEMSEM !== 'undefined' && MEMSEM.etat === 'pret') { try { await memsemPreparer(text); } catch (_) {} }   // mémoire profonde : souvenirs retrouvés par le sens (≤ 0,6 s), pour sa pensée comme pour son cortex local
   const viaClaude = !!cap.sample || ownOk || DIRECT || brainNet;
   const wasOk = backendOk || backendSeen || viaClaude;
   let line = null;                          // ligne du journal remplie au fil de l'eau

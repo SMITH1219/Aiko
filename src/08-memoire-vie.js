@@ -215,7 +215,7 @@ function lifeContext() {
   if (life.exprs && Object.keys(life.exprs).length) out.push('Expressions du visage que tu as créées et qu\'elle a validées (joue-les avec [expr:nom]) : ' + Object.entries(life.exprs).map(([n, e]) => n + (e.desc ? ' (' + e.desc + ')' : '')).join(', ') + '.');
   if ((life.moves || []).length) out.push('Mouvements que tu as appris en regardant des images (joue-les avec [geste:nom]) : ' + life.moves.map((m) => m.name + (m.desc ? ' (' + m.desc + ')' : '')).join(', '));
   if (life.savoirs.length) out.push('Tes savoirs appris (sur internet ou avec elle), à réutiliser quand le sujet revient :\n- ' + savoirsFor(ctxQuery).map((k) => k.s + ' : ' + k.f + (k.src ? ' (source : ' + k.src + ')' : '')).join('\n- '));
-  try { const a = archPhrase(ctxQuery); if (a) out.push(a); } catch (_) {}   // mémoire sans plafond : ses souvenirs archivés pertinents
+  try { const a = typeof memsemPhrase === 'function' ? memsemPhrase(ctxQuery) : archPhrase(ctxQuery); if (a) out.push(a); } catch (_) {}   // mémoire sans plafond : ses souvenirs archivés pertinents
   const due = life.follow.filter((f) => !f.done && f.at <= Date.now() + 3600e3), later = life.follow.filter((f) => !f.done && f.at > Date.now() + 3600e3);
   if (due.length) out.push('SUJETS À RELANCER MAINTENANT (prends l\'initiative, un à la fois, naturellement) :\n- ' + due.slice(-5).map((f) => f.text).join('\n- '));
   if (later.length) out.push('Sujets à suivre plus tard (n\'en parle pas avant leur moment) :\n- ' + later.slice(-8).map((f) => f.text + ' (' + new Date(f.at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ')').join('\n- '));

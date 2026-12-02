@@ -2,7 +2,7 @@
 // Gros fichiers (corps 3D, moteur, mouvements) : servis depuis le cache d'abord → réouverture instantanée, même hors ligne.
 // Page : réseau d'abord (toujours la dernière version), cache en secours.
 const V='aiko-__VERSION__', B=self.registration.scope, CORE=['','index.html','aiko-3d.js','clips.json','model.json','manifest.webmanifest','icon-192.png','icon-512.png','lib/index.json'].map(p=>B+p);
-const HEAVY=/\/(aiko-3d\.js|clips\.json|model\.json|peau4k\.webp|business\.json|icon-\d+\.png|lib\/.+\.json|monde\/.+\.json)$/;
+const HEAVY=/\/(aiko-3d\.js|clips\.json|model\.json|peau4k\.webp|business\.json|icon-\d+\.png|lib\/.+\.json|lib\/ia\/.+\.(?:js|mjs|wasm)|monde\/.+\.json)$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const put=(q,r)=>{if(r&&r.ok){const c=r.clone();caches.open(V).then(x=>x.put(q,c))}return r};
