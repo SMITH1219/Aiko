@@ -20,6 +20,7 @@ function volonteFaire(id) {                                // lance (ou arrête)
   if (!volontePeut()) return false; id = String(id || '').trim().toLowerCase();
   if (id === 'stop' || id === 'rien') { if (typeof vpStop === 'function') vpStop('demande'); if (VIE.act) vieFin(true); VIE.attente = 40; return true; }
   if (!VILLA_ACTIONS.some((a) => a.id === id)) return false;
+  if (typeof VP !== 'undefined' && VP.act) { if (VP.act.type === 'villa' && VIE.act && VIE.act.id === id) vpCeder('demande'); else vpStop('demande'); }   // sa demande passe avant ce qu'elle faisait d'elle-même
   if (VIE.act && VIE.act.id === id) return true;
   if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }
   const ok = vieFaire(id); if (ok) VOLONTE.dernier = id; return ok;
@@ -38,5 +39,5 @@ function vieHeure(a, h) {                                  // sa journée suit l
 }
 function volontePhrase() {                                 // ce qu'elle peut décider, pour sa pensée
   if (!volontePeut()) return '';
-  return 'Tu vis dans ta villa et tu t\'y déplaces vraiment. Pour aller faire quelque chose, écris une seule balise [vie: identifiant] (ou [vie: stop]) : ' + VILLA_ACTIONS.map((a) => a.id + ' = ' + a.nom).join(' ; ') + '. Si on te le demande, vas-y ; tu peux aussi le décider toi-même, selon ton envie, ta fatigue et l\'heure.';
+  return 'Tu vis dans ta villa et tu t\'y déplaces vraiment. Pour aller faire quelque chose, écris une seule balise [vie: identifiant] (ou [vie: stop]) : ' + VILLA_ACTIONS.map((a) => a.id + ' = ' + a.nom).join(' ; ') + '. Si on te le demande, vas-y tout de suite, sans discuter ni remettre à plus tard ; sinon tu peux aussi le décider toi-même, selon ton envie, ta fatigue et l\'heure.';
 }

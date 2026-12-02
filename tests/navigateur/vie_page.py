@@ -63,6 +63,17 @@ async def main():
         f = n['final']
         ok('arrêt immédiat sur demande, puis retour à l’état neutre (intention, envies, attention revenues à la base)', n['pendant']['intention'] > 0.7 and n['apres_stop']['act'] is None and f['phase'] == 'disponible' and f['intention'] < 0.05 and f['poursuivre'] < 0.05 and f['interrompre'] < 0.05 and f['attention'] < 0.25 and f['anticipation'] < 0.2, json.dumps(n))
 
+        # 6b ses demandes passent toujours en premier (règle non négociable de la personne ; seule exception : la douleur)
+        pr = await pg.evaluate("""()=>{ const T=__T; const r={};
+          __base({permis:['corps']}); __jusqua('activite',60); __pas(4); r.avant=T.VP.act&&T.VP.act.id; r.lache=T.vpDemande('danse pour moi stp'); r.apres=T.VP.act; r.raison=(T.VP.decisions.filter(j=>j.type==='fin').slice(-1)[0]||{}).detail; r.attente=T.VP.attente;
+          __pas(40); r.pas_de_reprise_immediate=!T.VP.act;
+          __base({permis:['corps']}); __jusqua('activite',60); r.parle=T.vpDemande('tu sais quoi, il fait beau aujourd hui'); r.parle_raison=(T.VP.decisions.filter(j=>j.type==='fin').slice(-1)[0]||{}).detail;
+          __base({permis:['corps']}); __jusqua('anticipation',60); r.envie_avant=T.VP.cand; T.vpDemande('viens ici'); r.envie_apres=T.VP.cand; r.phase_apres=T.VP.phase;
+          r.lit=['danse pour moi','mets ta robe rouge','peux-tu t\u2019asseoir','va courir','enlève ton haut','je voudrais un café','tu peux te lever'].map(T.vpEstDemande);
+          r.pas_demande=['salut','il fait beau','haha trop drôle'].map(T.vpEstDemande);
+          __base({permis:['corps']}); __jusqua('activite',60); r.phrase=T.vpPhrase(); r.volonte=T.volontePhrase(); return r }""")
+        ok('ses demandes d’abord : une demande arrête tout de suite son activité à elle (sans report), une simple parole aussi pour une activité sur place, une envie en préparation est abandonnée, et sa pensée le sait', pr['avant'] and pr['lache'] and pr['apres'] is None and 'demande' in (pr['raison'] or '') and pr['attente'] >= 30 and pr['pas_de_reprise_immediate'] and pr['parle'] and 'on me parle' in (pr['parle_raison'] or '') and pr['envie_avant'] and pr['envie_apres'] is None and all(pr['lit']) and not any(pr['pas_demande']) and 'passent toujours avant' in pr['phrase'], json.dumps(pr, ensure_ascii=False))
+
         # 7 indépendance : une activation physiologique forcée ne crée ni intention ni décision ; la décision crée l'intention sans activation
         d = await pg.evaluate("""()=>{ const T=__T; __base({libreForce:false}); T.AUTO.symp=0.95; __pas(20); const a={intention:+T.SOI.vars.intention.v.toFixed(2), phase:T.VP.phase, decisions:T.VP.decisions.length};
           __base({permis:['corps']}); T.AUTO.symp=0.15; __jusqua('activite',60); __pas(4); return {force:a, decidee:{intention:+T.SOI.vars.intention.v.toFixed(2), symp:+T.AUTO.symp.toFixed(2)}} }""")

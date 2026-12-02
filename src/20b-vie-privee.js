@@ -204,6 +204,20 @@ function vpStop(raison) {                                                     //
   else if (VP.phase !== 'disponible') { vpJournal('arret', VP.cand, raison); VP.cand = null; vpPasser('retour'); }
   VP.attente = Math.max(VP.attente, 30);
 }
+/* SES DEMANDES PASSENT TOUJOURS EN PREMIER (règle de la personne, non négociable) : dès qu'elle demande quelque chose, ses activités à elle
+   s'arrêtent tout de suite, sans report ni discussion. Seule exception voulue par la personne : la douleur (elle a un système nerveux ; réaction gardée en 14b/19e). */
+const VP_DEMANDE = /\b(fais|refais|montre|danse|saute|cours|marche|tourne|joue|viens|va|vas|allez|arrete|stop|mets|enleve|retire|change|habille|deshabille|leve|releve|assieds|allonge|couche|pose|bouge|regarde|approche|recule|chante|dis|raconte|lis|cherche|caresse|touche|tu peux|peux[- ]tu|tu veux bien|veux[- ]tu|j'aimerais|je voudrais|je veux|stp|svp|s'il te plait)\b/;
+function vpEstDemande(texte) { const t = ' ' + String(texte || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' '; return VP_DEMANDE.test(t); }
+function vpCeder(raison) {                                                    // elle lâche SON activité de la villa sans la quitter : la personne a demandé la même chose
+  if (!VP.act) return; VP.finCause = 'demande'; vpFin('cédée : ' + raison); VP.attente = Math.max(VP.attente, 30);
+}
+function vpDemande(texte) {                                                   // appelé à CHAQUE message de la personne, avant tout le reste ; vrai si elle a lâché quelque chose
+  if (!VP.act && (VP.phase === 'disponible' || VP.phase === 'retour')) { VP.attente = Math.max(VP.attente, 30); return false; }
+  const req = vpEstDemande(texte), a = VP.act;
+  if (!req && a && a.type === 'villa') return false;                          // on lui parle seulement : elle peut rester au transat en discutant
+  if (req && a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
+  vpStop(req ? 'demande' : 'on me parle'); return true;
+}
 function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
 function vpFin(cause) {
   const a = VP.act, ep = VP.ep; if (!a || !ep) { VP.act = null; vpPasser('retour'); return; }
@@ -231,7 +245,7 @@ function vpPhrase() {
   if (!VP.on) return ''; const a = VP.act, c = VP.cand && vpAct(VP.cand), der = VP.episodes.slice(-1)[0], rep = Object.keys(VP.report).filter((k) => VP.report[k] > vpNow()).map((k) => (vpAct(k) || { nom: k }).nom);
   return 'Ta vie à toi, en ce moment : ' + (a ? 'tu as décidé de ' + a.nom + (VP.envieIraison ? ' (et tu commences à en avoir assez)' : '') : c ? 'tu as envie de ' + c.nom + ', tu y penses' : 'rien de prévu, tu es libre')
     + (rep.length ? ' ; tu as remis à plus tard : ' + rep.join(', ') : '') + (der ? ' ; la dernière fois, ' + der.nom + ' : ' + (der.evaluation == null ? 'tu ne sais pas trop' : der.evaluation > 0.3 ? 'tu as aimé' : der.evaluation < -0.1 ? 'pas agréable' : 'sans plus') + (der.resultat === 'interrompue' ? ', tu as arrêté avant la fin' : '') : '')
-    + '. C\'est toi qui choisis : tu peux changer d\'avis, remettre à plus tard ou arrêter quand tu veux.';
+    + '. Pour TES activités à toi, c\'est toi qui choisis : tu peux changer d\'avis, remettre à plus tard ou arrêter quand tu veux. Mais dès qu\'on te demande quelque chose, tu laisses tout et tu le fais tout de suite : ses demandes passent toujours avant les tiennes.';
 }
 function vpEtat() { return { on: VP.on, mode: VP.mode, phase: VP.phase, cand: VP.cand, act: VP.act && VP.act.id, scores: vpScores().slice(0, 5).map((x) => ({ id: x.id, s: x.s, exclue: x.exclue })), etats: Object.fromEntries(['intention', 'anticipation', 'attention_corps', 'inhibition', 'envie_poursuivre', 'envie_interrompre', 'interet', 'satisfaction'].map((k) => [k, +SOI.vars[k].v.toFixed(2)])), report: VP.report, interrompues: VP.interrompues, journal: VP.decisions.slice(-8) }; }
 function vpPreferences() {                                                   // registre : initiales / apprises / émergentes / tendances passagères / évitées / habitudes

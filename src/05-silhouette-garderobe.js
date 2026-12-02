@@ -204,7 +204,7 @@ function applyOutfit(o, silent) {
   document.querySelectorAll('#row-outfit .chip').forEach((b) => b.classList.toggle('on', b.dataset.outfit === o));
   if (!silent) showToast(OUTFIT_LABEL[o]);
 }
-document.querySelectorAll('#row-outfit .chip').forEach((b) => b.addEventListener('click', () => applyOutfit(b.dataset.outfit)));
+document.querySelectorAll('#row-outfit .chip').forEach((b) => b.addEventListener('click', () => { if (typeof vpStop === 'function' && VP.act) vpStop('demande'); applyOutfit(b.dataset.outfit); }));
 applyOutfit(currentOutfit, true);
 
 // Distance de caméra pour voir tout le corps allongé, selon la forme de l'écran (portrait = plus loin)
@@ -224,7 +224,7 @@ function setPose(p, silent) {
   document.querySelectorAll('#row-pose .chip').forEach((b) => b.classList.toggle('on', b.dataset.pose === p));
   if (!silent) showToast('Pose : ' + POSES[p].label.toLowerCase());
 }
-document.querySelectorAll('#row-pose .chip').forEach((b) => b.addEventListener('click', () => setPose(b.dataset.pose)));
+document.querySelectorAll('#row-pose .chip').forEach((b) => b.addEventListener('click', () => { if (typeof vpStop === 'function' && VP.act) vpStop('demande'); setPose(b.dataset.pose); }));
 { const p0 = currentPose; currentPose = 'front'; setPose(p0, true); }
 
 function applyHair() {
