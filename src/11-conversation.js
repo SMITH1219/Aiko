@@ -115,6 +115,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const t = text.toLowerCase();
   if (/mesure.{0,20}(aine|entrejambe)/.test(t)) { meLine.dataset.local = '1'; montrerMesureAine(); return; }
   { const mc = typeof memsemCommande === 'function' ? memsemCommande(t) : ''; if (mc) { meLine.dataset.local = '1'; addLog('ai', mc); speak(mc); return; } }   // « active / éteins ta mémoire profonde »
+  if (typeof selfieCommande === 'function' && selfieCommande(text)) { meLine.dataset.local = '1'; aikoSelfie(); return; }   // « envoie-moi un selfie » : tout de suite, une vraie photo d'elle
+  { const np = typeof notifCommande === 'function' ? notifCommande(text) : null; if (np) { meLine.dataset.local = '1'; np.then((r) => { addLog('ai', r); speak(r); }); return; } }   // « active les notifications » (demande d'autorisation pendant le geste de l'envoi)
   { const rc = typeof routCommande === 'function' ? routCommande(text) : ''; if (rc) { meLine.dataset.local = '1'; addLog('ai', rc); speak(rc); return; } }   // routines : « briefing chaque matin à 8h », « préviens-moi 15 min avant mes rendez-vous »
   if (BRIEF_RE.test(text) && typeof routPense === 'function' && !routPense()) { meLine.dataset.local = '1'; routLancer('brief', 'demande'); return; }   // sans cerveau joignable : le briefing est composé sur place
   { const a = t.match(/^\s*(sans claude|jamais claude|avec claude|claude d'abord|hybride|mode hybride|claude en secours|internet d'abord)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const k = a[1].toLowerCase(); const mode = /^(sans|jamais)/.test(k) ? 'jamais' : (/^(avec claude|claude d'abord|hybride|mode hybride)$/.test(k) ? 'hybride' : 'internet'); try { localStorage.setItem('aiko.cerveau', mode); localStorage.removeItem('aiko.sansClaude'); } catch (_) {} if (mode === 'jamais') { cap.sample = null; DIRECT = true; } else if (cap.claude) cap.sample = cap.claude; setStatus(); addLog('ai', mode === 'jamais' ? 'Je pense uniquement avec mes propres moteurs (internet ou ton serveur), jamais avec Claude. La qualité dépend du moteur : ajoute le tien avec ta clé dans 👗 › Réglages › 🧠 pour le meilleur résultat.' : mode === 'internet' ? 'Je pense avec mes moteurs internet ; Claude ne sert plus que de secours quand ils ne répondent pas.' : 'Mode hybride : je pense avec Claude pour la compétence, et dès qu\'il refuse ou échoue, mes moteurs internet répondent à sa place.'); return; } }   // choix du moteur de pensée
@@ -225,6 +227,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
     if (typeof d.pose === 'string' && POSES[d.pose] && d.pose !== currentPose) setPose(d.pose, true);
     if (d.gesture) playGestures(d.gesture);
     if (Array.isArray(d.outfit)) wrWear(d.outfit);
+    if (d.selfie && typeof aikoSelfie === 'function') setTimeout(() => aikoSelfie({ legende: 'Tiens.' }), 900);   // après la tenue : la photo montre ce qu'elle porte vraiment
   } else if (wasOk && !r.horsLigne) {
     // Le backend était là et ne répond plus : on le dit, on n'invente pas une réponse à sa place.
     backendOk = false;
@@ -326,6 +329,7 @@ function sayAsAiko(r) {                  // affiche et dit une réponse qui ne v
   const d = r.data || {};
   if (d.expression && PRESETS.includes(d.expression)) setEmotion(d.expression);
   if (d.gesture) playGestures(d.gesture);
+  if (d.selfie && typeof aikoSelfie === 'function') setTimeout(() => aikoSelfie({ legende: 'Tiens.' }), 900);
   if (typeof d.pose === 'string' && POSES[d.pose] && d.pose !== currentPose) setPose(d.pose, true);
   if (Array.isArray(d.outfit)) wrWear(d.outfit);
   nod = 1;
@@ -418,7 +422,8 @@ async function greet() {
   saveLife(); persist();
 }
 setInterval(() => {                      // rappels à l'heure dite (page ouverte)
-  if (thinking || document.hidden) return;
+  const cache = document.hidden && typeof notifActives === 'function' && notifActives();   // en arrière-plan : la notification prend le relais
+  if (thinking || (document.hidden && !cache)) return;
   const now = Date.now();
   const due = life.reminders.find((x) => !x.done && x.at <= now);
   if (!due) return;
@@ -426,6 +431,7 @@ setInterval(() => {                      // rappels à l'heure dite (page ouvert
   if (!(typeof routRappelSuivant === 'function' && routRappelSuivant(due))) due.done = true;   // récurrent : reprogrammé à la prochaine fois
   saveLife(); persist();
   if (now - at0 > 10 * 60000) return;            // trop ancien : il sera évoqué à l'accueil
+  if (cache) { notifEnvoyer('Aiko — petit rappel', due.text, { tag: 'rappel' }); return; }
   sayAsAiko({ reply: 'Petit rappel : ' + due.text, data: { expression: 'happy', gesture: 'hello' } });
 }, 4000);
 let reflecting = false;

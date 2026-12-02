@@ -199,8 +199,9 @@ function routCommande(t0) {
   life.routines = life.routines.filter((r) => r.type !== type);
   life.routines.push({ type, rec, cree: Date.now(), dernier: Date.now() });
   saveLife();
+  const astuce = typeof notifActives === 'function' && !notifActives() && typeof notifSupport === 'function' && !notifSupport() ? ' Dis « active les notifications » pour que je te le fasse aussi quand je ne suis pas à l\'écran.' : '';
   return 'C\'est noté : ton ' + (type === 'bilan' ? 'bilan du soir' : 'briefing') + ' ' + routRecTexte(rec) + '. Je te le fais dès que la page est ouverte à ce moment-là'
-    + (routPense() ? '' : ', même sans internet avec ce que je sais déjà') + '.';
+    + (routPense() ? '' : ', même sans internet avec ce que je sais déjà') + '.' + astuce;
 }
 function routEtatTexte() {
   const R = (life.routines || []).map((r) => '• ' + (r.type === 'bilan' ? 'Bilan du soir' : 'Briefing') + ' ' + routRecTexte(r.rec) + ' (prochain : ' + new Date(routProchaine(r.rec)).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ')');
@@ -219,11 +220,12 @@ async function routAgendaMaj() {
 function routTick(now) {
   const n = now === undefined ? Date.now() : now;
   if (typeof thinking !== 'undefined' && thinking) return null;
-  if (typeof document !== 'undefined' && document.hidden) return null;
+  const cache = typeof document !== 'undefined' && document.hidden;
+  if (cache && !(typeof notifActives === 'function' && notifActives())) return null;   // en arrière-plan sans notifications : on attend son retour
   if (!Array.isArray(life.routines)) life.routines = [];
   for (const r of life.routines) {                         // une routine passée depuis moins de 2 h et pas encore faite
     const occ = routDerniere(r.rec, n);
-    if (occ && occ > (r.dernier || 0) && n - occ < 2 * 36e5) { r.dernier = n; saveLife(); routLancer(r.type, 'routine'); return r.type; }
+    if (occ && occ > (r.dernier || 0) && n - occ < 2 * 36e5) { r.dernier = n; saveLife(); if (cache) notifRoutine(r.type); else routLancer(r.type, 'routine'); return r.type; }
   }
   const lead = (life.alerteAvant === undefined ? 10 : life.alerteAvant) * 60000;
   if (lead > 0) {
@@ -232,7 +234,8 @@ function routTick(now) {
     if (e) {
       life.alertes.push(e.cle); life.alertes = life.alertes.slice(-60); saveLife();
       const min = Math.max(0, Math.round((e.t - n) / 60000));
-      sayAsAiko({ reply: (min <= 1 ? 'C\'est maintenant : ' : 'Dans ' + min + ' minutes : ') + e.titre + (e.lieu ? ', ' + e.lieu : '') + '.', data: { expression: 'neutral', gesture: 'hello' } });
+      const msg = (min <= 1 ? 'C\'est maintenant : ' : 'Dans ' + min + ' minutes : ') + e.titre + (e.lieu ? ', ' + e.lieu : '') + '.';
+      if (cache) notifEnvoyer('Aiko — rendez-vous', msg, { tag: 'rdv-' + e.cle }); else sayAsAiko({ reply: msg, data: { expression: 'neutral', gesture: 'hello' } });
       return 'alerte';
     }
   }
