@@ -13,7 +13,7 @@
    essaie ceux qu'elle ne connaît pas quand elle est seule et libre).
    Limite de la liste convenue : aucun goût sexuel n'est formé ni enregistré. */
 const GOUTS = { cle: 'aiko.gouts', d: null, explore: 0, gst: null, gstMax: 0 };
-const GOUTS_HORS = /sex|érot|erot|orgasm|masturb|vulv|vagin|clitor|\banus\b|\banal(e|es)?\b|p[ée]nis|porn|excitation sexuelle/i;
+const GOUTS_HORS = /\b(sexe|sexes|sexuel\w*|sexualit\w*|sexy|[ée]roti\w*|orgasm\w*|masturb\w*|vulve|vagin\w*|clitori\w*|anus|anal|anale|anales|p[ée]nis|porn\w*|excitation sexuelle)\b/i;
 const GOUTS_GRAINES = {
   musique: ['la soul des années 70', 'le jazz manouche', 'la bossa nova', 'la city pop japonaise', 'le funk', 'le piano classique', 'la musique électronique planante', 'le rock indé'],
   cuisine: ['les mangues bien mûres', 'le chocolat noir très amer', 'les ramen', 'le pain encore chaud', 'les fromages qui sentent fort', 'la cuisine thaï épicée', 'les fraises'],
@@ -95,7 +95,7 @@ function goutsTick() {
     if (g && g !== GOUTS.gst) { GOUTS.gst = g; GOUTS.gstMax = 0; } if (g) GOUTS.gstMax = Math.max(GOUTS.gstMax, g.t || 0);
     const libre = !g && typeof VIE !== 'undefined' && VIE.on && !VIE.act && !(typeof mouthOn !== 'undefined' && mouthOn) && !(typeof thinking !== 'undefined' && thinking) && (typeof currentPose === 'undefined' || currentPose === 'front') && !document.hidden && !window.__nogest;
     const calme = typeof CURIO === 'undefined' || !CURIO.repAt || Date.now() - CURIO.repAt > 4 * 60000;
-    if (libre && calme && Date.now() - GOUTS.explore > 12 * 60000 && Math.random() < 1 / 90) {
+    if (libre && calme && !(typeof VP !== 'undefined' && VP.on) && Date.now() - GOUTS.explore > 12 * 60000 && Math.random() < 1 / 90) {
       if ((typeof LIB === 'undefined' || !LIB) && typeof loadLibIndex === 'function') { loadLibIndex(); return; }
       const ch = goutsChoisirExploration(Math.random); if (ch && typeof libPlay === 'function') { GOUTS.explore = Date.now(); libPlay(ch.q); if (typeof gst !== 'undefined' && gst) gst.explore = ch.pourquoi; }
     }

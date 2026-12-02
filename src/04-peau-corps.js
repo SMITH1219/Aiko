@@ -63,7 +63,38 @@ const SKIN_TONE = 0xe4bea2;                 // teint hâlé et chaud de l'image 
 const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu couvert (lu sur la texture des cheveux)
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
 const MONS = { uShB: { value: 0.004 }, uPeriP: { value: window.__periP ?? 1.0 }, uHzK: { value: window.__hzK ?? 3.0 }, uSoK: { value: window.__soK ?? 0.1 }, uSaaK: { value: window.__saaK ?? 12.0 }, UT: { value: new THREE.Vector3(0.91, 0.88, 0.87) }, VEIN: { value: 1.0 }, LIFT: { value: 0.0 }, PIG: { value: 0.0 }, PORE: { value: 0.0 }, MOT: { value: 1.7 }, uShK: { value: window.__shk ?? 0.42 }, uWrap: { value: new THREE.Vector3(0.13, 0.095, 0.082) }, LIPY: { value: 1.40 }, LIPS: { value: 0.7 }, IW: { value: 0.018 }, MO: { value: 0.8 }, MS: { value: 0.0 }, MB: { value: new THREE.Vector3(0.006, 0.0022, 0.0022) }, MW: { value: 0.0026 }, MY0: { value: -0.100 }, MY1: { value: -0.082 }, MC: { value: new THREE.Color(0.30, 0.16, 0.14) }, CLF: { value: new THREE.Vector3(0.68, 0.63, 0.60) }, DESAT: { value: window.__desat ?? 0.18 } }; window.__MONS = MONS;
-const AREO = { uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
+const AREO = { uErec: { value: 0 }, uSeinMat: { value: window.__seinMat ?? 1 }, uAxL: { value: new THREE.Vector3(0, 0, 1) }, uAxR: { value: new THREE.Vector3(0, 0, 1) }, uNL: { value: new THREE.Vector3(9, 9, 9) }, uNR: { value: new THREE.Vector3(9, 9, 9) }, uAR: { value: 0.03 }, uAS: { value: 1.0 } };   // aréoles : centres (espace de repos), rayon, intensité   // remplacée par la moyenne réelle de sa texture
+/* AURÉOLE ET MAMELON (version 3) : coordonnées le long de l'axe du mamelon (rayon, hauteur, angle) ; aréole marbrée au bord irrégulier, fines rides
+   rayonnantes au pied du mamelon, 12 tubercules de Montgomery (1 à 2 mm, en couronne : 4 à 25 chez la femme, 10 à 15 le plus souvent) ; mamelon plissé,
+   pli d'ombre à sa base, une dizaine d'orifices des canaux au sommet (4 à 18 publiés). Les détails fins s'effacent avec la distance (pas de scintillement).
+   Couleur et bord calés sur des photos de référence fournies (3 aréoles mesurées en lumière linéaire) : aréole/peau = rouge 0,57-0,65, vert 0,43-0,50,
+   bleu 0,39-0,45 (brun chaud) ; bord fondu de ~0,65 à 1,2 rayon ; anneau un peu plus pigmenté vers mi-rayon. Taille apparente inchangée.
+   window.__nacV2 = 1 remet l'ancien rendu (comparaison). */
+const NAC_COUL_V2 = '  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D); float ang = atan(D.y, D.x); float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.74, R * 1.02, d)) * uAS; vec3 g = floor(vRest * 900.0); float mot = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float rad = fract(sin(floor(ang * 26.0) * 12.989) * 4375.85); vec3 cA = uSkinAvg * vec3(0.71, 0.50, 0.51) * (0.95 + 0.07 * mot) * mix(0.9, 1.04, smoothstep(0.18, 0.85, d / uAR)) * (1.0 - 0.05 * rad * (1.0 - smoothstep(0.2, 0.6, d / uAR))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); float ring = step(0.42, d / uAR) * (1.0 - step(0.86, d / uAR)); vec3 cc = (fract(vRest * 190.0) - 0.5); float bump = ring * step(0.9, hb) * (1.0 - smoothstep(0.12, 0.3, length(cc))); cA *= 1.0 + 0.14 * bump; float nr = uAR * 0.22; float nz = 1.0 - smoothstep(nr * 0.7, nr * 1.1, d); vec3 cN = uSkinAvg * vec3(0.56, 0.33, 0.35) * (1.0 + 0.04 * (1.0 - smoothstep(0.0, nr * 0.5, d))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); }\n';
+const NAC_NORM_V2 = '  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float p1 = ang * 26.0 + 5.0 * n1; float w = sin(p1) * 0.7 * (1.0 - smoothstep(0.10, 0.34, r)) * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.8; vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00005 * w + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }';
+const NAC_COUL_V3 = '  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; bool gL = dot(D1, D1) < dot(D2, D2); vec3 D = gL ? D1 : D2; vec3 Ax = normalize(gL ? uAxL : uAxR); float ax = dot(D, Ax); vec3 Rv = D - ax * Ax; float rr = length(Rv); vec3 e1 = normalize(cross(Ax, vec3(0.0, 1.0, 0.0))), e2 = cross(Ax, e1); vec2 q2 = vec2(dot(Rv, e1), dot(Rv, e2)); vec2 dir = rr > 1e-6 ? q2 / rr : vec2(1.0, 0.0); float ang = atan(q2.y, q2.x); float lod = clamp(length(fwidth(vRest)) * 1500.0, 0.0, 1.0), hf = 1.0 - lod; float sd = gL ? 1.0 : 7.0; float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.62, R * 1.14, rr)) * uAS; float mb = vn3(vRest * 95.0 + 3.0), mb2 = vn3(vRest * 260.0 + 9.0); float ra_ = rr / uAR; vec3 cA = uSkinAvg * vec3(0.61, 0.47, 0.42) * (1.0 - 0.07 * exp(-pow((ra_ - 0.62) / 0.22, 2.0))) * (0.92 + 0.12 * mb + 0.06 * mb2); float tub = 0.0; for (int i = 0; i < 12; i++) { float fi = float(i); float hj = fract(sin(fi * 12.9898 + sd) * 43758.5453), hk = fract(sin(fi * 78.233 + sd * 3.1) * 43758.5453); float ta = fi * 0.5236 + (hj - 0.5) * 0.45, tr = uAR * (0.30 + 0.32 * hk), ts = 0.0019 + 0.0010 * hj; float t = 1.0 - smoothstep(0.0, ts, length(q2 - tr * vec2(cos(ta), sin(ta)))); tub = max(tub, t * t * (3.0 - 2.0 * t)); } cA = mix(cA, cA * vec3(1.04, 1.02, 1.01), tub * 0.6); float pli = exp(-pow((rr - (PIED_ - 0.0016)) / 0.0011, 2.0)) * smoothstep(BASE_ - 0.0007, BASE_ + 0.0005, ax) * (1.0 - smoothstep(BASE_ + 0.003, BASE_ + 0.005, ax)); vec3 cN = uSkinAvg * vec3(0.60, 0.42, 0.41) * (0.94 + 0.08 * mb2) * (1.0 - 0.16 * pli) * mix(vec3(1.0), vec3(0.97, 0.92, 0.93), TENSE_); float top = smoothstep(TOP_ - 0.0024, TOP_ - 0.001, ax); float por = 0.0; for (int i = 0; i < 10; i++) { float fi = float(i); float hj = fract(sin(fi * 41.17 + sd * 2.0) * 43758.5453); float pa = fi * 0.6283 + hj * 0.5, pr = 0.0018 + 0.0016 * fract(hj * 7.13); por = max(por, 1.0 - smoothstep(0.00012, 0.00032, length(q2 - pr * vec2(cos(pa), sin(pa))))); } cN *= 1.0 - 0.28 * por * top * hf; float nz = 1.0 - smoothstep(PIED_ - 0.0008, PIED_ + 0.0015, rr); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); nacM_ = max(a, nz); }\n';
+const NAC_NORM_V3 = '  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; bool gL = dot(D1, D1) < dot(D2, D2); vec3 D = gL ? D1 : D2; vec3 Ax = normalize(gL ? uAxL : uAxR); float ax = dot(D, Ax); vec3 Rv = D - ax * Ax; float rr = length(Rv); vec3 e1 = normalize(cross(Ax, vec3(0.0, 1.0, 0.0))), e2 = cross(Ax, e1); vec2 q2 = vec2(dot(Rv, e1), dot(Rv, e2)); vec2 dir = rr > 1e-6 ? q2 / rr : vec2(1.0, 0.0); float ang = atan(q2.y, q2.x); float lod = clamp(length(fwidth(vRest)) * 1500.0, 0.0, 1.0), hf = 1.0 - lod; float sd = gL ? 1.0 : 7.0; float r = rr / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float aire = smoothstep(PIED_, PIED_ + 0.003, rr); float rides = (vn3(vec3(dir * 7.0, rr * 140.0)) - 0.5) * (1.0 - smoothstep(PIED_ + 0.001, 0.032, rr)) * aire * (1.0 - 0.4 * TENSE_); float tub = 0.0; for (int i = 0; i < 12; i++) { float fi = float(i); float hj = fract(sin(fi * 12.9898 + sd) * 43758.5453), hk = fract(sin(fi * 78.233 + sd * 3.1) * 43758.5453); float ta = fi * 0.5236 + (hj - 0.5) * 0.45, tr = uAR * (0.30 + 0.32 * hk), ts = 0.0019 + 0.0010 * hj; float t = 1.0 - smoothstep(0.0, ts, length(q2 - tr * vec2(cos(ta), sin(ta)))); tub = max(tub, t * t * (3.0 - 2.0 * t)); } float papM = 1.0 - smoothstep(PIED_ - 0.0005, PIED_ + 0.0008, rr); float pl = 0.65 * (1.0 - abs(2.0 * vn3(vRest * 900.0 + 31.0) - 1.0)) + 0.35 * (1.0 - abs(2.0 * vn3(vec3(dir * 9.0, ax * 260.0 + 7.0 * vn3(vRest * 400.0))) - 1.0)); float top = smoothstep(TOP_ - 0.0024, TOP_ - 0.001, ax); float por = 0.0; for (int i = 0; i < 10; i++) { float fi = float(i); float hj = fract(sin(fi * 41.17 + sd * 2.0) * 43758.5453); float pa = fi * 0.6283 + hj * 0.5, pr = 0.0018 + 0.0016 * fract(hj * 7.13); por = max(por, 1.0 - smoothstep(0.00012, 0.00032, length(q2 - pr * vec2(cos(pa), sin(pa))))); } float n0 = vn3(vRest * 240.0 + 5.0), lodM = 1.0 - clamp(length(fwidth(vRest)) * 400.0, 0.0, 1.0); float h = 0.00007 * (n0 - 0.5) * aire * lodM + ((0.00004 * (n1 - 0.5) + 0.00002 * (n2 - 0.5)) * aire + 0.00007 * rides) * hf * (1.0 + 1.5 * uErec) + 0.00012 * tub * (1.0 + 1.2 * uErec) + papM * (0.00006 * (1.0 - 0.5 * TENSE_) * (pl - 0.5) + 0.00003 * (n2 - 0.5) * hf) - 0.00010 * por * top * hf; h *= m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }';
+/* RÉFLEXE DE L'ARÉOLE ET DU MAMELON (rendu) : sous le froid, le toucher, le stress, le système sympathique contracte les muscles lisses
+   de l'aréole (circulaires — Sappey — et radiaux — Meyerholz) : l'aréole se fronce et se resserre, le mamelon se dresse et s'affine.
+   La partie FORME (mamelon dressé, aréole resserrée) change des dimensions : elle est COUPÉE (règle de l'utilisateur) ; seul le froncement de la peau
+   (grain et tubercules plus marqués, dans le rendu de surface) reste. window.__seinReflexeForme = 1 la rallumerait.
+   Amplitudes et durées : « approx » (aucune mesure publiée trouvée sur la cinétique) ; uErec (0-1) est piloté par le moteur sensoriel (19b). */
+const SEIN_REFLEXE_GLSL = `
+  if (uErec > 0.002 && SEIN_FORME_ != 0) {
+    vec3 sD1 = transformed - uNL, sD2 = transformed - uNR; bool sgL = dot(sD1, sD1) < dot(sD2, sD2); vec3 sD = sgL ? sD1 : sD2; vec3 sAx = normalize(sgL ? uAxL : uAxR);
+    float sax = dot(sD, sAx); vec3 sRv = sD - sax * sAx; float srr = length(sRv);
+    if (srr < 0.075 && abs(sax) < 0.04) {
+      float pap = 1.0 - smoothstep(0.0105, 0.0130, srr), haut = smoothstep(0.0028, 0.0060, sax);
+      transformed += sAx * max(0.0, sax - 0.0030) * 0.18 * uErec * pap;
+      transformed -= sRv * 0.08 * uErec * pap * haut;
+      float are = smoothstep(0.012, 0.020, srr) * (1.0 - smoothstep(0.045, 0.070, srr));
+      transformed -= sRv * 0.05 * uErec * are;
+      transformed += sAx * 0.0008 * uErec * are * (1.0 - smoothstep(0.02, 0.06, srr));
+    }
+  }`;
+function NAC_CONST(g) { const V = TETON.v3, f = (x) => x.toFixed(5); return g.replace(/PIED_/g, f(V.pied)).replace(/BASE_/g, f(V.base)).replace(/TOP_/g, f(V.top)).replace(/TENSE_/g, window.__mamelonV2dims ? '0.0' : '1.0'); }   // seuils lus sur le profil du mamelon
+function NAC_COUL() { return window.__nacV2 ? NAC_COUL_V2 : NAC_CONST(NAC_COUL_V3); }
+function NAC_NORM() { return window.__nacV2 ? NAC_NORM_V2 : NAC_CONST(NAC_NORM_V3); }
 /* Détail de peau sur TOUT le corps (le visage avait déjà ses taches de rousseur) : grain de beauté rares, taches de rousseur en semis
    irréguliers, marbrure de couleur très douce. Calculé dans le repère de repos du corps : chaque tache reste à sa place quand elle bouge.
    Partout, aréoles comprises, sauf les zones de la liste d'Aman (zoneListe) ; uFreck/uMole/uMot à 0 = comme avant. */
@@ -169,10 +200,13 @@ function squashPatch(sh) {
   Object.assign(sh.uniforms, AREO);
   Object.assign(sh.uniforms, MONS);
   sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR; Object.assign(sh.uniforms, PEAU_Q, PEAU_R, PEAU_L);
-  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS;\n' + sh.fragmentShader
-    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n  if (vAreo > 0.5) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D); float ang = atan(D.y, D.x); float h1 = fract(sin(floor(ang * 2.2) * 91.7) * 4375.85), h2 = fract(sin(floor(ang * 2.2 + 1.0) * 91.7) * 4375.85); float edge = mix(h1, h2, smoothstep(0.0, 1.0, fract(ang * 2.2))); float R = uAR * (0.86 + 0.1 * edge); float a = (1.0 - smoothstep(R * 0.74, R * 1.02, d)) * uAS; vec3 g = floor(vRest * 900.0); float mot = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float rad = fract(sin(floor(ang * 26.0) * 12.989) * 4375.85); vec3 cA = uSkinAvg * vec3(0.71, 0.50, 0.51) * (0.95 + 0.07 * mot) * mix(0.9, 1.04, smoothstep(0.18, 0.85, d / uAR)) * (1.0 - 0.05 * rad * (1.0 - smoothstep(0.2, 0.6, d / uAR))); vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); float ring = step(0.42, d / uAR) * (1.0 - step(0.86, d / uAR)); vec3 cc = (fract(vRest * 190.0) - 0.5); float bump = ring * step(0.9, hb) * (1.0 - smoothstep(0.12, 0.3, length(cc))); cA *= 1.0 + 0.14 * bump; float nr = uAR * 0.22; float nz = 1.0 - smoothstep(nr * 0.7, nr * 1.1, d); vec3 cN = uSkinAvg * vec3(0.56, 0.33, 0.35) * (1.0 + 0.04 * (1.0 - smoothstep(0.0, nr * 0.5, d))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(cA, cN, nz), max(a, nz * uAS)); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
+  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
+    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  diffuseColor.rgb *= mix(vec3(1.0), CLF, clamp(vCleft, 0.0, 1.0));\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n  if (vAreo > 0.5 && AWR > 0.0) { vec3 D1 = vRest - uNL, D2 = vRest - uNR; vec3 D = dot(D1, D1) < dot(D2, D2) ? D1 : D2; float d = length(D), ang = atan(D.y, D.x), r = d / uAR; float m = (1.0 - smoothstep(0.82, 1.05, r)) * uAS; if (m > 0.001) { float n1 = vn3(vRest * 520.0), n2 = vn3(vRest * 1300.0); float p1 = ang * 26.0 + 5.0 * n1; float w = sin(p1) * 0.7 * (1.0 - smoothstep(0.10, 0.34, r)) * (1.0 - smoothstep(0.35, 0.9, fwidth(p1))) + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.8; vec3 gc = floor(vRest * 190.0); float hb = fract(sin(dot(gc, vec3(7.13, 157.1, 113.3))) * 43758.5453); vec3 cc = fract(vRest * 190.0) - 0.5; float tub = step(0.42, r) * (1.0 - step(0.86, r)) * step(0.9, hb) * (1.0 - smoothstep(0.0, 0.3, length(cc))); float h = (0.00005 * w + 0.00018 * tub) * m * AWR; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.6; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g); } }')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float dB_ = min(distance(vRest, uNL), distance(vRest, uNR)); float zb_ = (1.0 - smoothstep(0.20, 0.32, dB_)) * uSeinMat; if (zb_ > 0.0) { float bas_ = max(0.0, dot(normal, normalize((viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz))); totalEmissiveRadiance += diffuseColor.rgb * uSkinAvg * ' + (window.__seinRebond ?? 0.6).toFixed(3) + ' * zb_ * bas_ * bas_; } }')   // rebond chaud de la peau sous les seins (le ventre et le torse éclairés renvoient leur lumière dans le pli) : pli ombré, jamais noir
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n  material.clearcoat *= 1.0 - seinM_;\n  #endif')   // seins : sans le vernis transparent (reflets nets de plastique) ; satin doux de la peau seul
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  seinM_ = (1.0 - smoothstep(0.12, 0.24, min(distance(vRest, uNL), distance(vRest, uNR)))) * uSeinMat;\n  roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.5), nacM_ * 0.8);   // aréole et mamelon : satinés, pas vernis')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n' + NAC_NORM() + '')
     .replace('#include <emissivemap_fragment>', PEAU_R_GLSL + '\n#include <emissivemap_fragment>')
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
@@ -221,6 +255,7 @@ function squashPatch(sh) {
     }
     if (tch) transformed = (inverse(modelMatrix) * wp).xyz;
   }`);
+  sh.vertexShader = 'uniform vec3 uNL; uniform vec3 uNR; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uErec;\n#define SEIN_FORME_ ' + (window.__seinReflexeForme ? 1 : 0) + '\n' + sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n' + SEIN_REFLEXE_GLSL);
 }
 
 // Sillon fessier : profondeur par la couleur (ombre de contact, peau plus chaude au fond du sillon), calculée une fois
@@ -267,8 +302,75 @@ TETON.prof = (r) => 0.0105 * (1 - TETON.S(0.0070, 0.0120, r)) + 0.0012 * Math.ma
    (« poitrine : caresse », mesuré). On lui applique le même relief, pour que la main se pose DESSUS. */
 function tetonsProxy() {
   if (TETON.fait || !TETON.liste.length || typeof SURF === 'undefined' || !SURF.rest || !SURF.nv) return; TETON.fait = true;
-  const R = SURF.rest; for (const { c, A } of TETON.liste) for (let v = 0; v < SURF.nv; v++) { const x = R[v * 3] - c.x, y = R[v * 3 + 1] - c.y, z = R[v * 3 + 2] - c.z, ax = x * A.x + y * A.y + z * A.z; if (Math.abs(ax) > 0.03) continue;
-    const r = Math.hypot(x - A.x * ax, y - A.y * ax, z - A.z * ax); if (r > 0.04) continue; const h = TETON.prof(r); R[v * 3] += A.x * h; R[v * 3 + 1] += A.y * h; R[v * 3 + 2] += A.z * h; }
+  const R = SURF.rest; for (const { c, A } of TETON.liste) for (let v = 0; v < SURF.nv; v++) { const x = R[v * 3] - c.x, y = R[v * 3 + 1] - c.y, z = R[v * 3 + 2] - c.z, ax = x * A.x + y * A.y + z * A.z; if (ax > 0.03 || ax < -0.08) continue;
+    const r = Math.hypot(x - A.x * ax, y - A.y * ax, z - A.z * ax); if (r > (TETON.v3 ? TETON.v3.RX : 0.04) || (r > 0.02 && ax < -0.6 * r)) continue; const h = TETON.prof(r); R[v * 3] += A.x * h; R[v * 3 + 1] += A.y * h; R[v * 3 + 2] += A.z * h; }
+}
+/* MAMELON, version 3 — forme anatomique décrite par son profil (rayon, hauteur), d'après les mesures publiées : mamelon cylindrique un peu
+   plus large à la base, sommet arrondi (bord en quart de rond), raccord creux à l'aréole, aréole très légèrement bombée (la peau du complexe
+   aréolo-mamelonnaire n'a pas de graisse dessous). Dimensions gardées à celles déjà choisies pour elle (≈ 18 mm de large, 11 mm de haut) :
+   aucune taille ne change (hauteur, largeur et pied mesurés identiques), seule la forme devient juste. Les sommets (rendus nombreux par seinRaffiner) sont répartis LE LONG du profil,
+   y compris sur la paroi verticale : plus de triangles étirés ni repliés. Normales calculées sur ce profil. */
+/* MAMELON v3 « GONFLÉ » (demande de l'utilisateur : mamelons gorgés, tétons gonflés, en permanence ; les seins eux-mêmes ne changent pas)
+   Type « puffy » décrit en clinique : l'aréole et le mamelon forment un petit dôme surélevé sur le sein. Ici : aréole bombée en dôme
+   (≈ 6 mm de plus au centre, fondu jusqu'au bord de l'aréole à 60 mm), mamelon plus plein (≈ +13 % de largeur, +15 % de hauteur), paroi
+   légèrement renflée, sommet plus rond. window.__mamelonV2dims = 1 garde les dimensions précédentes (profil non gonflé). */
+TETON.v3 = (() => {
+  const plat = !!window.__mamelonV2dims;
+  // non gonflé (cotes de la v2) : 14,2 mm de haut, demi-largeur 9,7 mm à mi-hauteur, pied à 12 mm ; gonflé : voir ci-dessus
+  const a_t = plat ? 0.0090 : 0.0101, a_b = plat ? 0.0104 : 0.0110, Hp = plat ? 0.0111 : 0.0128, rc = plat ? 0.0036 : 0.0047, rf = 0.0016, Rm = 0.0135, bombe = plat ? 0.0006 : 0.0012, renfle = plat ? 0 : 0.0006, pts = [];
+  const PUFF = plat ? 0 : (window.__puff ?? 0.0060), RA = 0.060;
+  const dome = (r) => 0.0025 * (1 - TETON.S(0.010, 0.038, r)) + PUFF * (1 - TETON.S(0.011, RA, r));   // aréole bombée (+ dôme « puffy »)
+  for (let i = 0; i <= 40; i++) { const r = (a_t - rc) * i / 40; pts.push([r, Hp + bombe * (1 - (r / (a_t - rc)) ** 2)]); }   // dessus bombé
+  for (let i = 1; i <= 40; i++) { const t = (Math.PI / 2) * (1 - i / 40); pts.push([a_t - rc + rc * Math.cos(t), Hp - rc + rc * Math.sin(t)]); }   // bord arrondi
+  for (let i = 1; i <= 40; i++) { const t = i / 40; pts.push([a_t + (a_b - a_t) * t + renfle * Math.sin(Math.PI * t), (Hp - rc) + (rf - (Hp - rc)) * t]); }   // paroi (renflée quand le mamelon est gonflé)
+  for (let i = 1; i <= 40; i++) { const t = Math.PI + (Math.PI / 2) * i / 40; pts.push([a_b + rf + rf * Math.cos(t), rf + rf * Math.sin(t)]); }   // raccord creux
+  for (let i = 1; i <= 20; i++) { const r = a_b + rf + (Rm - a_b - rf) * i / 20; pts.push([r, 0]); }   // court palier : au-delà de Rm les points ne bougent que du dôme de l'aréole
+  for (const q of pts) q[1] += dome(q[0]);
+  const S = [0]; for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = S[S.length - 1];
+  const at = (s) => { s = Math.max(0, Math.min(L, s)); let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] < s) lo = m; else hi = m; }
+    const t = (s - S[lo]) / Math.max(1e-9, S[hi] - S[lo]), p = pts[lo], q = pts[hi]; const dr = q[0] - p[0], dh = q[1] - p[1], l = Math.hypot(dr, dh) || 1;
+    return [p[0] + dr * t, p[1] + dh * t, -dh / l, dr / l]; };                  // rayon, hauteur, normale (radiale, axiale)
+  const RX = 0.07, NB = 700, haut = new Float32Array(NB + 1); for (const q of pts) { const k = Math.min(NB, Math.round(q[0] / RX * NB)); haut[k] = Math.max(haut[k], q[1]); }
+  for (let k = 1; k <= NB; k++) if (!haut[k]) haut[k] = dome(k / NB * RX);
+  for (let k = NB - 1; k >= 0; k--) if (k / NB * RX < a_b) haut[k] = Math.max(haut[k], haut[k + 1]);
+  const pied = a_b + rf, top = Hp + bombe + dome(0), base = dome(pied);
+  return { Rm, L, at, dome, RX, pied, top, base, a_b, prof: (r) => (r >= RX ? 0 : haut[Math.min(NB, Math.round(r / RX * NB))]) };
+})();
+function tetonsV3(P, Nn, tips, pos, axes) {
+  const V = TETON.v3, n = P.count, A = new THREE.Vector3(), R = new THREE.Vector3(), Q = new THREE.Vector3(), N0 = new THREE.Vector3();
+  TETON.prof = V.prof;                                                         // le corps de collision (tetonsProxy) prend la même forme
+  for (const [ti_, ti] of tips.entries()) {
+    const c = pos(ti, new THREE.Vector3()); A.set(0, 0, 0);
+    if (axes && axes[ti_]) A.copy(axes[ti_]);                                    // axe mesuré sur le maillage d'origine (identique à la version 2)
+    else for (let i = 0; i < n; i++) { if (pos(i, Q).distanceTo(c) < 0.012) A.add(N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i))); }
+    if (A.lengthSq() < 1e-8) continue; A.normalize(); TETON.liste.push({ c: c.clone(), A: A.clone() });
+    // Profil réel du sein autour de l'axe (hauteur moyenne de la peau selon le rayon) : quand un point est rapproché de l'axe pour habiller le
+    // mamelon, il glisse LE LONG de ce profil (le sein est très bombé ici : la peau descend de ~14 mm sur 18 mm) — sinon il sort de la peau et
+    // les triangles se chevauchent (mesuré : 22 à 66 triangles repliés).
+    const nb = 64, zs = new Float64Array(nb), zc = new Float64Array(nb);
+    for (let i = 0; i < n; i++) { pos(i, Q); R.copy(Q).sub(c); const ax = R.dot(A); if (Math.abs(ax) > 0.03) continue; R.addScaledVector(A, -ax); const k = Math.floor(R.length() / 0.0005); if (k < nb) { zs[k] += ax; zc[k]++; } }
+    const z0t = new Float64Array(nb); let last = 0; for (let k = 0; k < nb; k++) { if (zc[k]) last = zs[k] / zc[k]; z0t[k] = last; }
+    for (let it = 0; it < 3; it++) for (let k = 1; k < nb - 1; k++) z0t[k] = (z0t[k - 1] + 2 * z0t[k] + z0t[k + 1]) / 4;
+    const z0 = (r) => { const x = Math.min(nb - 1.001, r / 0.0005), k = Math.floor(x), t = x - k; return z0t[k] * (1 - t) + z0t[k + 1] * t; };
+    const Dd = new THREE.Vector3(), T = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      pos(i, Q); R.copy(Q).sub(c); let ax = R.dot(A); if (ax > 0.03 || ax < -0.08) continue; R.addScaledVector(A, -ax); const r = R.length(); if (r > V.RX) continue;
+      N0.set(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); if (r > V.Rm && N0.dot(A) < 0.2) continue;   // l'autre face (dessous du sein, bras) : jamais touchée
+      const ux = r > 1e-6 ? R.x / r : 0, uy = r > 1e-6 ? R.y / r : 0, uz = r > 1e-6 ? R.z / r : 0;
+      if (r < V.Rm) {                                                          // mamelon : réparti le long du profil, en suivant la pente du sein
+        let [rr, hh, nr, na] = V.at(r / V.Rm * V.L); ax += z0(rr) - z0(r);
+        Q.copy(c).addScaledVector(A, ax + hh); Q.x += ux * rr; Q.y += uy * rr; Q.z += uz * rr; P.setXYZ(i, Q.x, Q.y, Q.z);
+        N0.x += ux * nr + A.x * (na - 1); N0.y += uy * nr + A.y * (na - 1); N0.z += uz * nr + A.z * (na - 1); N0.normalize(); Nn.setXYZ(i, N0.x, N0.y, N0.z);
+      } else {                                                                 // aréole : dôme posé sur la peau, poussé selon l'axe près du mamelon puis selon la normale de la peau
+        const hh = V.dome(r), d = (V.dome(r + 0.0004) - V.dome(r - 0.0004)) / 0.0008, w = TETON.S(V.Rm, 0.030, r);
+        Dd.copy(A).lerp(N0, w).normalize(); Q.addScaledVector(Dd, hh); P.setXYZ(i, Q.x, Q.y, Q.z);
+        T.set(ux, uy, uz).addScaledVector(N0, -N0.dot(T.set(ux, uy, uz))); if (T.lengthSq() > 1e-10) T.normalize();   // direction radiale dans le plan de la peau
+        N0.addScaledVector(T, -d).normalize(); Nn.setXYZ(i, N0.x, N0.y, N0.z);
+      }
+    }
+  }
+  P.needsUpdate = true; Nn.needsUpdate = true; return true;
 }
 function tetonsV2(m, P, tips) {
   const g = m.geometry, Nn = g.attributes.normal, U = g.attributes.uv, ix = g.index && g.index.array; if (!Nn || !U || !ix) return false;
@@ -282,8 +384,10 @@ function tetonsV2(m, P, tips) {
     for (let it = 0; it < 40; it++) { const neuf = [];
       for (const [i, e] of reg) { if (!e.v.size) continue; C.set(0, 0, 0); for (const j of e.v) C.add(pos(j, Q)); C.divideScalar(e.v.size); pos(i, Q).lerp(C, 0.55 * e.w); neuf.push([i, Q.x, Q.y, Q.z]); }
       for (const [i, x, y, z] of neuf) P.setXYZ(i, x, y, z); }
+    { const w = new Float32Array(n); for (const [i, e] of reg) w[i] = Math.min(1, 0.2 + 1.5 * e.w); resculptNormals(m, w); }   // éclairage recalculé sur la zone lissée (avant : normales d'origine gardées, 21 triangles « retournés » pour la lumière)
   }
   // --- 2. mamelon au sommet du sein ---
+  if (!window.__tetonV2) return tetonsV3(P, Nn, tips, pos);
   const prof = TETON.prof;
   const A = new THREE.Vector3(), R = new THREE.Vector3(), N0 = new THREE.Vector3();
   for (const ti of tips) {
@@ -299,6 +403,90 @@ function tetonsV2(m, P, tips) {
   }
   P.needsUpdate = true; Nn.needsUpdate = true; return true;   // le corps de collision reprend ces positions de lui-même (surfUpdate : chaque sommet suit son sommet de peau)
 }
+/* AFFINAGE LOCAL DU MAILLAGE AUTOUR DES MAMELONS (version 3)
+   Mesuré : sur le maillage d'origine, le mamelon (≈ 17 mm de large) ne tenait que sur 2 à 3 anneaux de sommets espacés de ≈ 5 mm : impossible
+   de faire un cylindre arrondi, les triangles se repliaient (tache noire au bout, forme de petit cratère). Recette du modelage et des jeux :
+   subdivision locale (chaque triangle coupé en 4) en trois niveaux emboîtés, les voisins coupés en 2 ou 3 pour ne laisser aucune fente ;
+   les nouveaux points suivent la courbure de la peau (milieux d'arêtes des triangles PN, Vlachos et al. 2001), pas le plat des triangles.
+   Les sommets d'origine gardent leur numéro (les nouveaux sont ajoutés à la fin) ; poids d'os, formes et attributs sont interpolés. */
+/* Défroissage : le maillage d'origine a, à ~2 cm du mamelon, quelques triangles retournés (repli hérité de l'ancien petit téton).
+   Invisibles tant que les normales étaient lissées, ils apparaissent en tache sombre dès que l'éclairage suit la vraie géométrie.
+   On ne lisse QUE les points de ces triangles et leurs voisins immédiats, jusqu'à ce qu'il n'en reste aucun (6 passes au plus). */
+function seinDefroisser(m, centres, axes) {
+  const g = m.geometry, I = g.index.array, P = () => g.attributes.position, res = { avant: 0, apres: 0, passes: 0 };
+  const retournes = () => { const Pp = P(), out = []; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2];
+      const gx = (Pp.getX(a) + Pp.getX(b) + Pp.getX(c)) / 3, gy = (Pp.getY(a) + Pp.getY(b) + Pp.getY(c)) / 3, gz = (Pp.getZ(a) + Pp.getZ(b) + Pp.getZ(c)) / 3;
+      for (let k = 0; k < centres.length; k++) { const C = centres[k], A = axes[k], dx = gx - C.x, dy = gy - C.y, dz = gz - C.z, h = dx * A.x + dy * A.y + dz * A.z; if (h < -0.03 || h > 0.02) continue;
+        const r = Math.hypot(dx - h * A.x, dy - h * A.y, dz - h * A.z); if (r > 0.045) continue;
+        const ux = Pp.getX(b) - Pp.getX(a), uy = Pp.getY(b) - Pp.getY(a), uz = Pp.getZ(b) - Pp.getZ(a), vx = Pp.getX(c) - Pp.getX(a), vy = Pp.getY(c) - Pp.getY(a), vz = Pp.getZ(c) - Pp.getZ(a);
+        const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, l = Math.hypot(fx, fy, fz) || 1; if ((fx * A.x + fy * A.y + fz * A.z) / l < -0.05) { out.push(t); break; } } }
+    return out; };
+  let L = retournes(); res.avant = L.length;
+  const wAll = new Float32Array(P().count);
+  for (let pass = 0; pass < 6 && L.length; pass++) {
+    const w = new Float32Array(P().count), cible = new Set(); for (const t of L) for (let j = 0; j < 3; j++) cible.add(I[t + j]);
+    for (let t = 0; t < I.length; t += 3) if (cible.has(I[t]) || cible.has(I[t + 1]) || cible.has(I[t + 2])) for (let j = 0; j < 3; j++) w[I[t + j]] = Math.max(w[I[t + j]], cible.has(I[t + j]) ? 1 : 0.5);
+    for (let i = 0; i < w.length; i++) wAll[i] = Math.max(wAll[i], w[i]);
+    resculptSmooth(m, w, 4, 0.5); res.passes++; L = retournes();
+  }
+  res.apres = L.length; if (res.passes) resculptNormals(m, wAll);
+  return res;
+}
+function seinRaffiner(m, centres) {
+  const g = m.geometry, n0 = g.attributes.position.count;
+  const niveaux = window.__seinNiv ?? [0.032, 0.022, 0.013];                    // rayons (unités du maillage) : 4 cm de peau, puis l'aréole centrale, puis le mamelon
+  const noms = Object.keys(g.attributes), morph = Object.keys(g.morphAttributes);
+  // décodage : le modèle est compressé (entiers normalisés) ; on travaille et on réécrit en flottants (mêmes valeurs vues par le GPU), sauf les numéros d'os
+  const lire = (a) => { const s = a.itemSize, d = new Array(a.count * s), G = ['getX', 'getY', 'getZ', 'getW']; for (let i = 0; i < a.count; i++) for (let c = 0; c < s; c++) d[i * s + c] = a[G[c]](i); return d; };
+  const A = {}; for (const k of noms) { const a = g.attributes[k]; A[k] = k === 'skinIndex' ? { s: a.itemSize, d: Array.from(a.array), T: a.array.constructor, norm: false } : { s: a.itemSize, d: lire(a), T: Float32Array, norm: false }; }
+  const M = {}; for (const k of morph) M[k] = g.morphAttributes[k].map((a) => ({ s: a.itemSize, d: lire(a), T: Float32Array }));
+  let I = Array.from(g.index.array), nv = n0;
+  const P = A.position.d, N = A.normal ? A.normal.d : null, C = centres.map((c) => [c.x, c.y, c.z]);
+  const dist = (i) => { let b = 9; for (const c of C) b = Math.min(b, Math.hypot(P[3 * i] - c[0], P[3 * i + 1] - c[1], P[3 * i + 2] - c[2])); return b; };
+  const milieu = (a, b) => {
+    const id = nv++;
+    for (const k of noms) { const L = A[k], s = L.s, d = L.d;
+      if (k === 'skinIndex' || k === 'skinWeight') continue;
+      for (let c = 0; c < s; c++) d.push((d[a * s + c] + d[b * s + c]) / 2); }
+    if (A.skinIndex && A.skinWeight) {                                          // poids d'os : moitié de chaque côté, on garde les 4 plus forts
+      const W = new Map(); for (const v of [a, b]) for (let c = 0; c < 4; c++) { const j = A.skinIndex.d[v * 4 + c], w = A.skinWeight.d[v * 4 + c]; if (w > 0) W.set(j, (W.get(j) || 0) + w / 2); }
+      const L = [...W.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); const t = L.reduce((x, e) => x + e[1], 0) || 1;
+      for (let c = 0; c < 4; c++) { A.skinIndex.d.push(L[c] ? L[c][0] : 0); A.skinWeight.d.push(L[c] ? L[c][1] / t : 0); } }
+    if (N) {                                                                    // position : milieu de l'arête du triangle PN (courbe cubique tangente aux deux normales)
+      const p1 = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], p2 = [P[3 * b], P[3 * b + 1], P[3 * b + 2]], n1 = [N[3 * a], N[3 * a + 1], N[3 * a + 2]], n2 = [N[3 * b], N[3 * b + 1], N[3 * b + 2]];
+      const e = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]], w1 = e[0] * n1[0] + e[1] * n1[1] + e[2] * n1[2], w2 = -(e[0] * n2[0] + e[1] * n2[1] + e[2] * n2[2]);
+      for (let c = 0; c < 3; c++) { const b210 = (2 * p1[c] + p2[c] - w1 * n1[c]) / 3, b120 = (2 * p2[c] + p1[c] - w2 * n2[c]) / 3; P[3 * id + c] = (p1[c] + p2[c]) / 8 + 3 * (b210 + b120) / 8; }
+      const l = Math.hypot(N[3 * id], N[3 * id + 1], N[3 * id + 2]) || 1; for (let c = 0; c < 3; c++) N[3 * id + c] /= l;
+    }
+    for (const k of morph) for (const L of M[k]) { const s = L.s, d = L.d; for (let c = 0; c < s; c++) d.push((d[a * s + c] + d[b * s + c]) / 2); }
+    return id;
+  };
+  for (const R of niveaux) {
+    const E = new Map(), key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a), nt = I.length / 3;
+    for (let t = 0; t < nt; t++) { const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2];
+      const gx = (P[3 * a] + P[3 * b] + P[3 * c]) / 3, gy = (P[3 * a + 1] + P[3 * b + 1] + P[3 * c + 1]) / 3, gz = (P[3 * a + 2] + P[3 * b + 2] + P[3 * c + 2]) / 3;
+      let d = 9; for (const q of C) d = Math.min(d, Math.hypot(gx - q[0], gy - q[1], gz - q[2]));
+      if (d < R) { E.set(key(a, b), -1); E.set(key(b, c), -1); E.set(key(c, a), -1); } }
+    const mid = (a, b) => { const k = key(a, b); let v = E.get(k); if (v === undefined) return -1; if (v < 0) { v = milieu(a, b); E.set(k, v); } return v; };
+    const J = [];
+    for (let t = 0; t < nt; t++) {
+      const v = [I[3 * t], I[3 * t + 1], I[3 * t + 2]], m3 = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], k = m3.filter((x) => x >= 0).length;
+      if (k === 0) J.push(v[0], v[1], v[2]);
+      else if (k === 3) J.push(v[0], m3[0], m3[2], m3[0], v[1], m3[1], m3[2], m3[1], v[2], m3[0], m3[1], m3[2]);
+      else if (k === 1) { const e = m3.findIndex((x) => x >= 0), a = v[e], b = v[(e + 1) % 3], c = v[(e + 2) % 3], x = m3[e]; J.push(a, x, c, x, b, c); }
+      else { const e = m3.findIndex((x) => x < 0), a = v[(e + 1) % 3], b = v[(e + 2) % 3], c = v[e], x = m3[(e + 1) % 3], y = m3[(e + 2) % 3];   // arête c→a non coupée : x milieu de a-b, y milieu de b-c
+        J.push(a, x, y, x, b, y, a, y, c); }
+    }
+    I = J;
+  }
+  for (const k of noms) { const L = A[k]; g.setAttribute(k, new THREE.BufferAttribute(new L.T(L.d), L.s, L.norm)); }
+  for (const k of morph) g.morphAttributes[k] = M[k].map((L) => new THREE.BufferAttribute(new L.T(L.d), L.s));
+  g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(I) : new Uint32Array(I), 1));
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  g.dispose();                                                                  // le GPU reprend tout (tampons et texture des formes) au prochain affichage
+  window.__seinRaff = { avant: n0, apres: nv, triangles: I.length / 3 };
+  return nv - n0;
+}
 function areolaSetup() {
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
@@ -306,7 +494,7 @@ function areolaSetup() {
     const H = bones.hips.getWorldPosition(new THREE.Vector3()), f = bones.lToes.getWorldPosition(new THREE.Vector3()).sub(bones.lFoot.getWorldPosition(new THREE.Vector3()));
     f.y = 0; f.normalize(); const side = new THREE.Vector3(0, 1, 0).cross(f).normalize();
     m.updateWorldMatrix(true, false);
-    const P = m.geometry.attributes.position, V = new THREE.Vector3(), best = [[-9, -1], [-9, -1]], W = [];
+    let P = m.geometry.attributes.position; const V = new THREE.Vector3(), best = [[-9, -1], [-9, -1]], W = [];
     for (let i = 0; i < P.count; i++) {
       m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld); const r = V.sub(H); W.push([r.dot(side), r.y, r.dot(f)]);
       const lat = r.dot(side); if (r.y < 0.2 || r.y > 0.5 || Math.abs(lat) < 0.04) continue;
@@ -319,7 +507,20 @@ function areolaSetup() {
     AREO.uNL.value.copy(L(best[0][1])); AREO.uNR.value.copy(L(best[1][1])); AREO.uAR.value = R;
 
     // Tétons plus gros : élargis et plus saillants, en douceur autour de leur centre ; le sein ne bouge pas.
-    let v2 = false; if (!window.__tetonV1) { try { v2 = tetonsV2(m, P, [best[0][1], best[1][1]]); } catch (e) { console.warn('tétons', e); } }
+    let v2 = false; if (!window.__tetonV1) {
+      if (!window.__tetonV2 && !window.__noSeinRaff) {
+        // ordre : (1) ancien petit téton du maillage aplani SUR LE MAILLAGE D'ORIGINE (positions des sommets d'origine identiques à avant — mesuré :
+        // lissé après l'affinage, il convergeait autrement, jusqu'à 1,6 mm d'écart) ; (2) affinage ; (3) mamelon sculpté sur le maillage fin
+        try { tetonsV2(m, P, []); } catch (e) { console.warn('tétons (aplanir)', e); }
+        const axes = [best[0][1], best[1][1]].map((ti) => { const N0 = m.geometry.attributes.normal, P0 = m.geometry.attributes.position, c = L(ti), A = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < P0.count; i++) { q.set(P0.getX(i), P0.getY(i), P0.getZ(i)); if (q.distanceTo(c) < 0.012) A.x += N0.getX(i), A.y += N0.getY(i), A.z += N0.getZ(i); } return A.normalize(); });
+        try { window.__defroisse = seinDefroisser(m, [L(best[0][1]), L(best[1][1])], axes); } catch (e) { console.warn('défroissage', e); }
+        try { seinRaffiner(m, [L(best[0][1]), L(best[1][1])]); P = m.geometry.attributes.position; } catch (e) { console.warn('affinage', e); }   // les sommets d'origine gardent leur numéro
+        try { const N2 = m.geometry.attributes.normal; v2 = tetonsV3(P, N2, [best[0][1], best[1][1]], (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), axes);
+          // éclairage recalculé sur la VRAIE géométrie sculptée (maillage fin : normales lisses et justes ; les normales « de profil » supposaient
+          // une peau perpendiculaire à l'axe, fausse à 25-30° au pied du mamelon — vu : halo pâle autour du pied)
+          const wN = new Float32Array(P.count); for (const { c, A } of TETON.liste) for (let i = 0; i < P.count; i++) { const dx = P.getX(i) - c.x, dy = P.getY(i) - c.y, dz = P.getZ(i) - c.z, h = dx * A.x + dy * A.y + dz * A.z; if (h < -0.08 || h > 0.04) continue; const r = Math.hypot(dx - h * A.x, dy - h * A.y, dz - h * A.z); if (r < 0.075) wN[i] = Math.max(wN[i], 1 - TETON.S(0.060, 0.075, r)); }
+          resculptNormals(m, wN); } catch (e) { console.warn('tétons', e); }
+      } else { try { v2 = tetonsV2(m, P, [best[0][1], best[1][1]]); } catch (e) { console.warn('tétons', e); } } }
     if (!v2) { const inv = new THREE.Matrix3().getNormalMatrix(m.matrixWorld).invert(), N = f.clone().applyMatrix3(inv).normalize();
       const rn = 0.014 * k, Q = new THREE.Vector3(), O = new THREE.Vector3(), orig = P.array.slice();
       for (const ti of [best[0][1], best[1][1]]) {
@@ -335,6 +536,9 @@ function areolaSetup() {
         }
       }
       P.needsUpdate = true; }   // normales d'origine gardées (les recalculer casse les coutures du modèle)
+    if (TETON.liste.length === 2) { AREO.uAxL.value.copy(TETON.liste[0].A); AREO.uAxR.value.copy(TETON.liste[1].A); }
+    { const tp = (c, A) => { let b = -1, bh = -9; for (let i = 0; i < P.count; i++) { const dx = P.getX(i) - c.x, dy = P.getY(i) - c.y, dz = P.getZ(i) - c.z, h = dx * A.x + dy * A.y + dz * A.z; if (Math.hypot(dx - h * A.x, dy - h * A.y, dz - h * A.z) < 0.0015 && h > bh) { bh = h; b = i; } } return b; };
+      if (TETON.liste.length === 2) { TETON.mesh = m; TETON.tips = TETON.liste.map((e) => tp(e.c, e.A)); TETON.ecartRepos = TETON.liste[0].c.distanceTo(TETON.liste[1].c); } }   // bouts des mamelons (pour le toucher et les nerfs)   // axes des mamelons (coordonnées du rendu)
     const A = new Float32Array(P.count), a = L(best[0][1]), b = L(best[1][1]), T = new THREE.Vector3();
     for (let i = 0; i < P.count; i++) { T.set(P.getX(i), P.getY(i), P.getZ(i)); if (Math.min(T.distanceTo(a), T.distanceTo(b)) < R * 2) A[i] = 1; }
     m.geometry.setAttribute('aAreo', new THREE.BufferAttribute(A, 1));

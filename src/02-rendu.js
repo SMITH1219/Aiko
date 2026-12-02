@@ -75,18 +75,70 @@ const mouse = new THREE.Vector2(0, 0);
 let stageRect = { left: 0, top: 0, width: 1, height: 1 };
 
 const CAMS = { yaw: null, pitch: 0, dist: 0, px: 0, py: 0, t: performance.now(), ty: null };   // caméra affichée (lissée)
+/* ÉLAN (inertie, comme enableDamping d'OrbitControls) : pendant le glissé, l'image suit le doigt SANS retard ; au lâcher, la rotation garde
+   sa vitesse et ralentit en douceur (même décroissance qu'OrbitControls : facteur 0,05 par image à 60 i/s, soit ~3,1 par seconde).
+   Doigt arrêté avant de lâcher (plus de 80 ms) : aucun élan, l'image ne dérive pas. */
+const CAMV = { yaw: 0, pitch: 0, t: 0, on: false, k: 3.1, max: 6 };
+/* CONTACT AVEC SA PEAU (« bras à ressort » des caméras de jeu, appliqué à son corps) : on interroge le corps de collision exact (surfSigned,
+   même outil que le toucher). Si la caméra entre dans sa peau, elle recule le long du bras jusqu'à 3 cm de la peau ; le plan de coupe
+   avant passe alors de 10 cm à 1 cm (recette des moteurs : sinon la peau est découpée avant même d'être touchée). La même règle partout. */
+const CAM_COL = { actif: false, d: 0, marge: 0.03, sol: 0.05 };
+const CAM_OS = ['head', 'neck', 'upperChest', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot'];   // assez pour savoir si la caméra est près d'elle
+const _cc = { o: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Box3(), v: new THREE.Vector3(), r: {} };
+function camSnap(keys) { if (CAMS.yaw === null) return; for (const n of keys) CAMS[n] = CAM[n]; }
+function _camDehors(p) { const s = surfSigned(p, 0, _cc.r, 0.4); return s === null || s >= CAM_COL.marge; }
+function camCorps(tx, ty, tz) {
+  let near = 0.1; CAM_COL.actif = false;
+  const libre = window.__noCamCorps || typeof SURF === 'undefined' || !SURF.ok || !vrm || !vrm.humanoid;
+  CAM.min = libre ? 0.3 : 0.04;                                        // sans corps de collision : l'ancienne limite fixe
+  if (!libre) {
+    _cc.b.makeEmpty(); const H = vrm.humanoid;
+    for (const n of CAM_OS) { let o = null; try { o = H.getNormalizedBoneNode(n); } catch (_) {} if (o) _cc.b.expandByPoint(o.getWorldPosition(_cc.v)); }
+    if (!_cc.b.isEmpty() && _cc.b.distanceToPoint(camera.position) < 0.35) {   // près d'elle seulement (la chair dépasse les os de ~25 cm au plus)
+      near = 0.01; surfUpdate();
+      const s0 = surfSigned(camera.position, 0, _cc.r, 0.4);
+      if (s0 !== null && s0 >= CAM_COL.marge && s0 < CAM_COL.marge + 0.01) { CAM_COL.actif = true; CAM_COL.d = CAMS.dist; }   // posée contre la peau (bande de 1 cm) : le zoom avant reste bloqué
+      if (s0 !== null && s0 < CAM_COL.marge) {
+        _cc.o.set(tx, ty, tz); _cc.d.copy(camera.position).sub(_cc.o); const D = _cc.d.length();
+        if (D > 1e-4) {
+          _cc.d.multiplyScalar(1 / D); let lo = D, hi = D, ok = false;
+          while (hi < D + 0.9) { hi += 0.02; _cc.p.copy(_cc.o).addScaledVector(_cc.d, hi); if (_camDehors(_cc.p)) { ok = true; break; } lo = hi; }
+          if (ok) {
+            for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; _cc.p.copy(_cc.o).addScaledVector(_cc.d, m); if (_camDehors(_cc.p)) hi = m; else lo = m; }
+            camera.position.copy(_cc.o).addScaledVector(_cc.d, hi); CAMS.dist = hi; CAM_COL.actif = true; CAM_COL.d = hi;
+          }
+        }
+      }
+    }
+  }
+  if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
+}
 function updateCamera() {
   const now = performance.now(), dt = Math.min(0.1, (now - CAMS.t) / 1000); CAMS.t = now;
   if (CAMS.yaw === null) Object.assign(CAMS, { yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, px: CAM.px, py: CAM.py });
+  if (CAMV.on) {                                                       // élan après le lâcher
+    if (pointers.size) CAMV.on = false;
+    else {
+      CAM.yaw += CAMV.yaw * dt; const p = CAM.pitch + CAMV.pitch * dt; CAM.pitch = clamp(p, CAM.pitchMin, CAM.pitchMax); if (p !== CAM.pitch) CAMV.pitch = 0;
+      const f = Math.exp(-dt * CAMV.k); CAMV.yaw *= f; CAMV.pitch *= f; if (Math.abs(CAMV.yaw) + Math.abs(CAMV.pitch) < 0.02) CAMV.on = false;
+      camSnap(['yaw', 'pitch']);
+    }
+  }
   const k = 1 - Math.exp(-dt * (CAM.slow ? 2.4 : 9));                // rejoint la cible en ~0,3 s (plus lentement quand la caméra auto cadre)
   for (const n of ['yaw', 'pitch', 'dist', 'px', 'py']) CAMS[n] += (CAM[n] - CAMS[n]) * k;
   CAMS.ty = CAMS.ty === null ? target.y : CAMS.ty + (target.y - CAMS.ty) * (1 - Math.exp(-dt * 3));   // le suivi vertical est encore plus doux
   const C = CAMS;
-  const cp = Math.cos(C.pitch), sp = Math.sin(C.pitch);
   const rx = Math.cos(C.yaw), rz = -Math.sin(C.yaw);      // vecteur « droite » de l'écran
   const tx = target.x + C.px * rx, ty = C.ty + C.py, tz = target.z + C.px * rz;
+  if (!window.__noCamSol) {                                // le sol (toujours à y = 0 sous ses pieds) : la caméra ne descend pas dessous
+    const pm = Math.asin(clamp((CAM_COL.sol - ty) / Math.max(0.05, C.dist), -1, 1));
+    if (C.pitch < pm) { C.pitch = Math.min(pm, CAM.pitchMax); if (CAM.pitch < C.pitch) CAM.pitch = C.pitch; CAMV.pitch = 0; }
+  }
+  const cp = Math.cos(C.pitch), sp = Math.sin(C.pitch);
   camera.position.set(tx + C.dist * cp * Math.sin(C.yaw), ty + C.dist * sp, tz + C.dist * cp * Math.cos(C.yaw));
+  camCorps(tx, ty, tz);
   if (typeof mondeCamera === 'function') mondeCamera(tx, ty, tz, dt);      // dans sa maison : la caméra passe devant les murs au lieu de rester derrière
+  if (!window.__noCamSol && camera.position.y < CAM_COL.sol) camera.position.y = CAM_COL.sol;
   camera.lookAt(tx, ty, tz);
   // Lumière d'appoint qui suit la caméra (comme le flash doux d'un photographe) : sous tous les angles, plus de zones
   // plongées dans l'ombre ni de taches rougeâtres dans la pénombre de la peau.
@@ -95,28 +147,49 @@ function updateCamera() {
 }
 
 const pointers = new Map();
-let pinchD0 = 0, pinchDist0 = 0;
+let pinchD0 = 0, pinchDist0 = 0, pinchC0 = null, camPanZ = 0;
+const TAP = { x: 0, y: 0, t: 0, ok: false, fin: 0 };                     // double-tap : deux VRAIS tapotements (moins de 10 px, moins de 300 ms chacun)
+/* Profondeur du point saisi : le rayon du doigt touche sa peau (corps de collision) ; sinon le plan du pivot. Ce point reste sous le doigt. */
+const _cz = { rc: new THREE.Raycaster(), v: new THREE.Vector2(), f: new THREE.Vector3() };
+function camProfondeur(cx, cy) {
+  let z = CAMS.yaw === null ? CAM.dist : CAMS.dist;
+  try {
+    if (typeof SURF !== 'undefined' && SURF.ok && SURF.bvh) {
+      surfUpdate(); _cz.v.set(((cx - stageRect.left) / stageRect.width) * 2 - 1, -(((cy - stageRect.top) / stageRect.height) * 2 - 1)); _cz.rc.setFromCamera(_cz.v, camera);
+      const h = SURF.bvh.raycastFirst(_cz.rc.ray, THREE.DoubleSide); if (h) { camera.getWorldDirection(_cz.f); const zz = h.point.clone().sub(camera.position).dot(_cz.f); if (zz > 0.01) z = zz; }
+    }
+  } catch (_) {}
+  return z;
+}
+function camEchelle() { return 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, stageRect.height); }   // mètres par pixel à 1 m de distance
 
 stage.addEventListener('pointerdown', (e) => {
   try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   stage.classList.add('dragging');
+  CAMV.on = false; CAMV.yaw = CAMV.pitch = 0; CAMV.t = e.timeStamp; camPanZ = 0;
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     pinchD0 = Math.hypot(a.x - b.x, a.y - b.y);
-    pinchDist0 = CAM.dist; pinchC0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    pinchDist0 = CAM.dist; pinchC0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; camPanZ = camProfondeur(pinchC0.x, pinchC0.y);
   }
-  const now = performance.now();                          // double-tap : corps entier → buste → visage
-  if (pointers.size === 1) { if (now - lastTap < 320) cycleFrame(); lastTap = now; }
+  if (pointers.size === 1) Object.assign(TAP, { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: true }); else TAP.ok = false;
 });
-let pinchC0 = null, lastTap = 0;
 const FRAMES = [{ py: -0.38, dist: 3.9 }, { py: 0, dist: 2.2 }, { py: 0.27, dist: 0.95 }];   // corps entier, buste, visage
 function cycleFrame() { CAM.frame = (CAM.frame + 1) % FRAMES.length; if (typeof camFit === 'function') { const kd = ['corps', 'buste', 'visage'][CAM.frame]; if (camFit(kd)) { AUTOCAM.fit = kd; camBtnSync(); return; } } const f = FRAMES[CAM.frame]; CAM.py = f.py * (body.k || 1); CAM.px = 0; CAM.dist = f.dist * (body.k || 1); }
-// Zoom vers le point visé (comme dans les jeux) : ce qui est sous le curseur ou entre les doigts reste en place pendant qu'on zoome.
-function camZoomVers(d1, cx, cy) { const d0 = CAM.dist; d1 = clamp(d1, CAM.min, CAM.max); if (d1 === d0) return;
-  const ox = cx - (stageRect.left + stageRect.width / 2), oy = cy - (stageRect.top + stageRect.height / 2), k = 0.0012 * (d0 - d1);
-  CAM.dist = d1; CAM.px = clamp(CAM.px + ox * k, -2, 2); CAM.py = clamp(CAM.py - oy * k, -1.4, 1.0); }
-function camPan(dx, dy) { const k = CAM.dist * 0.0012; CAM.px = clamp(CAM.px - dx * k, -2, 2); CAM.py = clamp(CAM.py + dy * k, -1.4, 1.0); }
+/* Zoom vers le point visé (comme dans les jeux) : ce qui est sous le curseur ou entre les doigts reste en place pendant qu'on zoome.
+   Calcul exact : la caméra avance le long de son axe ; pour qu'un point à l'écart (ox, oy) pixels reste au même endroit, le pivot glisse de
+   ox × (2·tan(fov/2) / hauteur) × (d0 − d1) — vrai quelle que soit la profondeur du point (l'ancien facteur fixe 0,0012 le faisait glisser). */
+function camZoomVers(d1, cx, cy) {
+  if (CAM_COL.actif) { CAM.dist = Math.max(CAM.dist, CAM_COL.d); d1 = Math.max(d1, CAM_COL.d); }   // contre sa peau : on n'avance plus
+  const d0 = CAM.dist; d1 = clamp(d1, CAM.min, CAM.max); if (d1 === d0) return;
+  const ox = cx - (stageRect.left + stageRect.width / 2), oy = cy - (stageRect.top + stageRect.height / 2), kk = camEchelle() * (d0 - d1);
+  const cpv = Math.max(0.3, Math.cos(CAMS.yaw === null ? CAM.pitch : CAMS.pitch));
+  CAM.dist = d1; CAM.px = clamp(CAM.px + ox * kk, -2, 2); CAM.py = clamp(CAM.py - oy * kk / cpv, -1.4, 1.0); }
+/* Déplacement : le point saisi reste sous le doigt (pixels × mètres par pixel à sa profondeur). */
+function camPan(dx, dy, z) {
+  const kk = camEchelle() * (z || (CAMS.yaw === null ? CAM.dist : CAMS.dist)), cpv = Math.max(0.3, Math.cos(CAMS.yaw === null ? CAM.pitch : CAMS.pitch));
+  CAM.px = clamp(CAM.px - dx * kk, -2, 2); CAM.py = clamp(CAM.py + dy * kk / cpv, -1.4, 1.0); }
 
 stage.addEventListener('pointermove', (e) => {
   mouse.x = clamp(((e.clientX - stageRect.left) / stageRect.width) * 2 - 1, -1, 1);
@@ -125,31 +198,52 @@ stage.addEventListener('pointermove', (e) => {
   if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   p.x = e.clientX; p.y = e.clientY;
-  if (pointers.size === 1 && (e.shiftKey || (e.buttons & 2))) camPan(dx, dy);   // ordinateur : clic droit ou Maj + glisser = déplacer
-  else if (pointers.size === 1) {
-    CAM.yaw -= dx * 0.005;
+  if (TAP.ok && Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) > 10) TAP.ok = false;
+  if (pointers.size === 1 && (e.shiftKey || (e.buttons & 2))) {           // ordinateur : clic droit ou Maj + glisser = déplacer
+    if (!camPanZ) camPanZ = camProfondeur(e.clientX - dx, e.clientY - dy);
+    camPan(dx, dy, camPanZ); camSnap(['px', 'py']);
+  } else if (pointers.size === 1) {
+    const dyaw = -dx * 0.005, p0 = CAM.pitch;
+    CAM.yaw += dyaw;
     CAM.pitch = clamp(CAM.pitch + dy * 0.004, CAM.pitchMin, CAM.pitchMax);
+    const t = (e.timeStamp - CAMV.t) / 1000; CAMV.t = e.timeStamp;       // vitesse du doigt (lissée sur ~40 ms) pour l'élan
+    if (t > 0 && t < 0.1) { const a = Math.min(1, t / 0.04); CAMV.yaw += (dyaw / t - CAMV.yaw) * a; CAMV.pitch += ((CAM.pitch - p0) / t - CAMV.pitch) * a; }
+    else if (t >= 0.1) { CAMV.yaw = CAMV.pitch = 0; }
+    camSnap(['yaw', 'pitch']);
   } else if (pointers.size === 2 && pinchD0 > 0) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     camZoomVers(pinchDist0 * pinchD0 / Math.max(40, d), c.x, c.y);      // on zoome là où sont les doigts
     // deux doigts qui glissent ensemble : déplacer l'image
-    if (pinchC0) { camPan(c.x - pinchC0.x, c.y - pinchC0.y); } pinchC0 = c;
+    if (pinchC0) camPan(c.x - pinchC0.x, c.y - pinchC0.y, Math.max(0.02, camPanZ - (pinchDist0 - CAM.dist)));   // la caméra a avancé de (d0 − d) : le point saisi est d'autant plus près
+    pinchC0 = c;
+    camSnap(['dist', 'px', 'py']);
   }
 });
 
 function endPointer(e) {
+  const seul = pointers.size === 1;
   pointers.delete(e.pointerId);
-  pinchD0 = 0; pinchC0 = null;
+  pinchD0 = 0; pinchC0 = null; camPanZ = 0;
   if (!pointers.size) stage.classList.remove('dragging');
+  if (seul && e.type === 'pointerup') {
+    const v = Math.hypot(CAMV.yaw, CAMV.pitch);
+    if (e.timeStamp - CAMV.t < 80 && v > 0.3) { const s = Math.min(1, CAMV.max / v); CAMV.yaw *= s; CAMV.pitch *= s; CAMV.on = true; } else { CAMV.yaw = CAMV.pitch = 0; }
+    if (TAP.ok && e.timeStamp - TAP.t < 300) { if (TAP.fin && e.timeStamp - TAP.fin < 350) { TAP.fin = 0; cycleFrame(); } else TAP.fin = e.timeStamp; }   // double-tap : corps entier → buste → visage
+    TAP.ok = false;
+  }
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
 stage.addEventListener('pointercancel', endPointer);
+/* Molette : même zoom quelle que soit l'unité envoyée (pixels, lignes de ~16 px, pages), le pincement du pavé tactile (Ctrl + molette,
+   petits écarts) compte davantage, et un seul évènement ne peut pas faire plus qu'un cran et demi (une rafale ne fait pas sauter la caméra). */
 stage.addEventListener('wheel', (e) => {
   e.preventDefault();
-  camZoomVers(CAM.dist * (1 + e.deltaY * 0.0012), e.clientX, e.clientY);   // la molette zoome vers le curseur
+  let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Math.max(1, stageRect.height) : 1);
+  if (e.ctrlKey) dy *= 6;
+  camZoomVers(CAM.dist * Math.exp(clamp(dy, -160, 160) * 0.0012), e.clientX, e.clientY);   // la molette zoome vers le curseur
 }, { passive: false });
 
 function resize() {

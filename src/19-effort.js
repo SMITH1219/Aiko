@@ -26,11 +26,12 @@ function effortTick(dt) {
   if (!(dt > 0)) return; dt = Math.min(dt, 0.5);
   const E = EFFORT, I = Math.max(0, Math.min(1, effortIntensite())), e = effortEndurance(); E.intensite = I;
   const dort = typeof VIE !== 'undefined' && VIE.act && VIE.phase === 'faire' && VIE.act.id === 'dormir';
-  const cible = effortRepos() + I * (effortMax() - effortRepos()) - (dort ? 6 : 0);
+  const ao = typeof AikoAutonomicController !== 'undefined' ? AikoAutonomicController.decalage() : { fc: 0, fr: 0 };   // système autonome (19e) : l'émotion décale le cœur visé, l'effort reste l'effort
+  const cible = effortRepos() + I * (effortMax() - effortRepos()) - (dort ? 6 : 0) + ao.fc;
   if (cible > E.fc) E.pic = Math.max(E.pic, I); else E.pic += (I - E.pic) * Math.min(1, dt / 120);
   const tau = cible > E.fc ? 30 - 8 * e : 55 + 35 * E.pic;                                    // montée 30 s (22 s entraînée) ; récupération 55 à 90 s selon l'effort fourni
   E.fc += (cible - E.fc) * (1 - Math.exp(-dt / tau));
-  const frC = 15 + 30 * Math.pow(Math.max(0, I - 0.07) / 0.93, 1.2) - (dort ? 3 : 0);       // debout au repos = 15/min, exactement son rythme d'avant
+  const frC = 15 + 30 * Math.pow(Math.max(0, I - 0.07) / 0.93, 1.2) - (dort ? 3 : 0) + ao.fr;       // debout au repos = 15/min, exactement son rythme d'avant
   E.fr += (frC - E.fr) * (1 - Math.exp(-dt / (frC > E.fr ? 35 : 50)));
   E.chaleur += (I - E.chaleur) * (1 - Math.exp(-dt / 120));
   if (I > 0.35) { E.fatigue = Math.min(1, E.fatigue + (I - 0.35) * 0.004 * (1 - 0.4 * e) * dt); E.minutes += dt / 60; }

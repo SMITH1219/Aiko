@@ -18,7 +18,7 @@ function volonteLire(texte) {                              // une demande adress
 }
 function volonteFaire(id) {                                // lance (ou arrête) une activité ; renvoie vrai si elle s'y met
   if (!volontePeut()) return false; id = String(id || '').trim().toLowerCase();
-  if (id === 'stop' || id === 'rien') { if (VIE.act) vieFin(true); VIE.attente = 40; return true; }
+  if (id === 'stop' || id === 'rien') { if (typeof vpStop === 'function') vpStop('demande'); if (VIE.act) vieFin(true); VIE.attente = 40; return true; }
   if (!VILLA_ACTIONS.some((a) => a.id === id)) return false;
   if (VIE.act && VIE.act.id === id) return true;
   if (currentPose !== 'front') { try { setPose('front'); } catch (_) {} }

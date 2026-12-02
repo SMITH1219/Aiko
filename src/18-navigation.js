@@ -129,7 +129,7 @@ try { Object.assign(VIE.comp, JSON.parse(store.get('aiko.vie.comp', '{}'))); } c
 function vieFaire(id) { const a = VILLA_ACTIONS.find((q) => q.id === id); if (!a || !NAV.pret) return false; if (VIE.act) vieFin(true); if (VIE.glisse) { VIE.attendu = id; return true; }   // encore sur un meuble : elle se relève d'abord, puis elle y va
   const L = navGo(a.x, a.z, a.f); if (L == null) return false; VIE.act = a; VIE.phase = 'aller'; VIE.t = 0; VIE.bord = null; return true; }   // déjà sur place (L = 0) : « aller » se termine tout de suite et fixe le bord
 function vieFin(coupe) {
-  const a = VIE.act; if (!a) return; if (gst && (gst.nav || gst.vie)) gst.dur = Math.min(gst.dur, gst.t + 0.5); NAV.cible = null;
+  const a = VIE.act; if (!a) return; try { if (typeof vpFinVilla === 'function') vpFinVilla(a, coupe); } catch (_) {} if (gst && (gst.nav || gst.vie)) gst.dur = Math.min(gst.dur, gst.t + 0.5); NAV.cible = null;
   if (a.pose && currentPose === a.pose) { try { setPose('front'); } catch (_) {} }
   if (!coupe && VIE.phase === 'faire') { try { goutsActivite(a, VIE.besoins[a.besoin]); } catch (_) {}   // elle se fait un avis sur ce qu elle vient de vivre
     VIE.comp[a.id] = (VIE.comp[a.id] || 0) + 1; try { store.set('aiko.vie.comp', JSON.stringify(VIE.comp)); } catch (_) {}
@@ -148,6 +148,7 @@ function vieTick(dt) {
   if (!a) {
     if (!VIE.on || window.__nogest || gst || mouthOn || thinking || (typeof LESSON !== 'undefined' && LESSON.on) || currentPose !== 'front') { VIE.attente = Math.max(VIE.attente, 4); return; }
     VIE.attente -= dt; if (VIE.attente > 0) return;
+    if (typeof vpGere === 'function' && vpGere()) { VIE.attente = 2; return; }   // sa décision (20b) choisit ; sinon le choix simple ci-dessous
     let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0) + (typeof vieHeure === 'function' ? vieHeure(q) : 0); if (s > bs) { bs = s; best = q; } }
     if (best && !vieFaire(best.id)) VIE.attente = 6; return;
   }

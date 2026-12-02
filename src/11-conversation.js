@@ -98,6 +98,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   logEl.querySelectorAll('.choices').forEach((x) => x.remove());
   lastUserAt = Date.now();
   try { brainObserve(text); } catch (_) {}
+  try { if (typeof soiConversation === 'function') soiConversation(text); } catch (_) {}   // ce qu'il dit nourrit la proximité, l'intimité, la confiance (19e)
   const doc = window.__takeDoc ? window.__takeDoc() : null;
   const docBlock = doc ? guardDoc(doc.name + (doc.cut ? ' (début seulement)' : ''), doc.text) : '';
   const meLine = addLog('me', (doc ? '📄 ' + doc.name + ' · ' : '') + text);

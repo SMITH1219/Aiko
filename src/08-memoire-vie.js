@@ -112,7 +112,8 @@ function idlePick() {                     // gestes spontanés pondérés par te
     let pick;
     if (jamais.length && Math.random() < 0.4) pick = jamais[Math.floor(Math.random() * jamais.length)];   // découverte : une zone jamais essayée
     else if (essayes.length) {                                               // sinon : revenir vers ce qu'elle AIME (le plaisir appris pondère)
-      const L2 = essayes.map((k) => [k, Math.max(0.1, 1 + 1.6 * (life.sens[k].pla || 0) - 2 * (life.sens[k].dou || 0))]);
+      const L2 = essayes.map((k) => { const e = life.sens[k], conf = Math.min(1, Math.max(0, (e.n - 1) / 3)), [z, st] = k.split(':'), pc = typeof AikoLearningEngine !== 'undefined' ? AikoLearningEngine.poidsGeste(z, st) : 1;   // un seul essai ne fait pas une préférence (conf = 0 à n = 1)
+        return [k, Math.max(0.05, (1 + conf * (1.6 * (e.pla || 0) - 2 * (e.dou || 0))) * pc)]; });
       let t2 = Math.random() * L2.reduce((a, x) => a + x[1], 0);
       for (const [k, w2] of L2) { t2 -= w2; if (t2 <= 0) { pick = k; break; } }
       pick = pick || L2[0][0];

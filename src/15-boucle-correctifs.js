@@ -217,7 +217,7 @@ function animateFrame() {
     if (b.hips) { b.hips.rotation.y += 0.05 * nat * wv1; b.hips.rotation.z += 0.03 * nat * wv2; b.hips.rotation.x += 0.025 * nat * wv3; b.hips.position.x += 0.012 * nat * wv2; }   // ondulation lente du bassin (en 8), libre et sensuelle
     if (b.chest) { b.chest.rotation.z = -0.07 * nat * sideCur - 0.022 * nat * wv2; b.chest.rotation.y -= 0.03 * nat * wv1; }   // le buste répond en douceur               // le buste compense en sens inverse : épaules légèrement opposées au bassin (ligne en S)
     const shr = up * ((gn === 'shrug' ? 0.24 * ge : 0) - 0.06 * eSad + 0.05 * eSur) + 0.13 * shy + 0.05 * flt * Math.max(0, Math.sin(gt * 1.8));
-    const shRel = -0.035 * nat;                                            // épaules relâchées, basses (pas carrées)
+    const shRel = -0.035 * nat - (typeof SOMA_V !== 'undefined' ? SOMA_V.epaules : 0);   // + tension musculaire (stress) / détente : épaules qui montent ou s'abaissent                                            // épaules relâchées, basses (pas carrées)
     const shBk = (window.__shBack !== undefined ? window.__shBack : 0.16) * (1 - 0.7 * poseCur.lie);   // épaules légèrement tirées en arrière (posture féminine ouverte)
     if (b.lSh) b.lSh.rotation.z = shr - 0.01 * breathSh - shRel;   // les épaules se soulèvent un peu à l'inspiration
     if (b.rSh) b.rSh.rotation.z = -shr + 0.01 * breathSh + shRel;
@@ -293,9 +293,13 @@ function animateFrame() {
       const gPit = (gn === 'nod' ? 0.2 * ge * Math.sin(gt * 10) : 0) + (gn === 'laugh' ? -0.12 * ge : 0) + (gn === 'think' ? -0.07 * ge : 0)
         + (gn === 'lean' ? -0.08 * ge : 0) + (lH ? lH[0] * lw : 0) + 0.16 * shy + 0.07 * flt + (gn === 'hair' ? -0.05 * ge : 0) + 0.13 * eSad - 0.06 * eSur - 0.03 * eHap + 0.05 * eAng;
       const pitch = -mouse.y * 0.16 + Math.sin(tNow * 1.2) * 0.012 + Math.sin(nod * Math.PI) * 0.28 + gPit;
+      let sY = 0, sP = 0, sW = 0;                                       // elle sent son corps : la tête se tourne et s'incline vers sa main (les yeux font le reste)
+      if (typeof SOMA_V !== 'undefined' && SOMA_V.regardCorps > 0.01 && SOMA_V.os && b.hips) { try { const n = vrm.humanoid.getNormalizedBoneNode(SOMA_V.os), h = b.head.getWorldPosition(new THREE.Vector3()), d = n.getWorldPosition(new THREE.Vector3()).sub(h), q = b.hips.getWorldQuaternion(new THREE.Quaternion());
+        const F = new THREE.Vector3(0, 0, 1).applyQuaternion(q), L = new THREE.Vector3(1, 0, 0).applyQuaternion(q), U = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+        sY = clamp(Math.atan2(d.dot(L), d.dot(F)), -0.6, 0.6); sP = clamp(Math.atan2(-d.dot(U), Math.hypot(d.dot(L), d.dot(F))) - 0.15, 0, 0.5); sW = SOMA_V.regardCorps; } catch (_) {} }
       const k = Math.min(1, dt * 6);
-      b.head.rotation.y += (yaw + gYaw - b.head.rotation.y) * k;
-      b.head.rotation.x += (pitch - b.head.rotation.x) * k;
+      b.head.rotation.y += ((yaw + gYaw) * (1 - sW) + sY * sW - b.head.rotation.y) * k;
+      b.head.rotation.x += (pitch * (1 - sW) + sP * sW - b.head.rotation.x) * k;
       const roll = 0.045 * fbm(tNow * 0.14, 1.3)             // légère inclinaison vivante, organique
         + 0.03 * nat * sideCur + (gn === 'tilt' ? 0.17 * ge * shiftDir : 0) + (gn === 'think' ? 0.1 * ge : 0) + (gn === 'shrug' ? 0.07 * ge : 0) + 0.05 * eHap + 0.16 * flt * shiftDir + 0.1 * shy * shiftDir + (gn === 'hair' ? -0.12 * ge : 0) + (lH ? lH[2] * lw : 0);
       b.head.rotation.z += (roll - b.head.rotation.z) * k;
@@ -361,13 +365,14 @@ function animateFrame() {
       else setExpr(emotion, emoShown() * (1 + 0.045 * Math.sin(tNow * 2.7) + 0.025 * Math.sin(tNow * 6.1 + 1)));   // le sommet n'est jamais figé (irrégularité des expressions sincères)
     }
     if (emoPrev) { emoPrevW -= dt / 0.55; if (emoPrevW <= 0 || emoPrev === emotion) { if (emoPrev !== emotion) setExpr(emoPrev, 0); emoPrev = null; } else setExpr(emoPrev, emoPrevW * emoPrevW); }   // fin d'expression en ~0,5 s
+    if (typeof SOMA_V !== 'undefined') { const V = SOMA_V.visage; if (SOMA_V._nom && SOMA_V._nom !== V.nom) setExpr(SOMA_V._nom, 0); if (V.nom) setExpr(V.nom, V.w); SOMA_V._nom = V.nom; }   // visage de fond venu de son état (calculé en 20b)
     // regard : vers la caméra, décalé par le pointeur (repère local de la caméra)
     gazeNext -= dt;
     if (gazeNext <= 0 && !mouthOn) {
       gazeT = 0.8 + Math.random() * 0.9;
       gazeX = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
       gazeY = -0.15 + Math.random() * 0.3;
-      gazeNext = 6 + Math.random() * 9;
+      gazeNext = (6 + Math.random() * 9) * (typeof SOMA_V !== 'undefined' ? SOMA_V.regardRythme : 1);   // tendue : le regard bouge plus souvent ; détendue : moins
       if (blinkT < 0 && Math.random() < 0.35) blinkT = 0;   // un clignement accompagne souvent un grand changement de regard
     }
     if (gazeT > 0) gazeT -= dt;
@@ -379,6 +384,7 @@ function animateFrame() {
     sacT -= dt;
     if (sacT <= 0) { sacT = 0.6 + Math.random() * 2.2; sacX = (Math.random() - 0.5) * 0.09; sacY = (Math.random() - 0.5) * 0.05; }
     lookAtTarget.position.set(mouse.x * 0.5 + gazeCX + sacX, mouse.y * 0.35 + gazeCY + sacY, 0);
+    if (typeof SOMA_V !== 'undefined' && SOMA_V.regardCorps > 0.01 && SOMA_V.os && lookAtTarget.parent) { try { const n = vrm.humanoid.getNormalizedBoneNode(SOMA_V.os); if (n) lookAtTarget.position.lerp(lookAtTarget.parent.worldToLocal(n.getWorldPosition(new THREE.Vector3())), SOMA_V.regardCorps); } catch (_) {} }   // elle regarde la zone que touche sa main
     { const _p = performance.now(); try { touchLiveUpdate(dt, b); } catch (e) { if (window.__tlErr) console.warn('toucher', e); } PERF.cur.toucher += performance.now() - _p; }   // réactions du corps AVANT les gestes : les mains se posent ensuite sur ce corps-là (sinon le bras bougeait sous la main posée)
     LOMBO.d = 0; if (lib && lw > 0) { applyFk(lib, gt, lw * (1 - poseCur.lie), b); try { LOMBO.d = lomboPelvien(lib, gt, lw * (1 - poseCur.lie), b); } catch (_) {} if (lib.ground || (lib.legs && !AIRBORNE.test(gst.name))) groundBody(b, 1 - poseCur.lie, false, !!lib.touch, !!lib.legPlace); applyLib(lib, gt, lw * (1 - poseCur.lie), b); }   // ancrage complet même pendant le fondu : la pose affichée touche le sol (mesuré : -25 mm à l'entrée et à la sortie sinon)
     if (gst && gst.clip) { const cw = ge * (1 - poseCur.lie) * (1 - poseCur.sit); applyClip(gst, cw, b);
@@ -407,6 +413,7 @@ function animateFrame() {
       if (typeof sensTick === 'function') { try { sensTick(dt); } catch (e) { selfRepair('sens', e); } }   // récepteurs → fibres → perception → mémoire → adaptation   // muscles : demandes posturales, volontaires, automatiques ; fatigue ; tonus de la chair
       if (typeof morphoTick === 'function') { try { morphoTick(dt); } catch (e) { selfRepair('morpho', e); } }
       if (window.__cyclePret && typeof cycleTick === 'function') { try { cycleTick(dt); } catch (e) { selfRepair('cycle', e); } }
+      if (typeof vpTick === 'function') { try { vpTick(dt); } catch (e) { selfRepair('vie privée', e); } }   // ses décisions : activités, report, interruption, reprise
       if (typeof vieTick === 'function') vieTick(dt);                       // sa vie autonome dans son monde (ne fait rien hors de la villa)
       if (!gst && (WORLD.x || WORLD.z)) { if (typeof mondeRecentre === 'function') mondeRecentre(WORLD.x, WORLD.z); camFollow.x -= WORLD.x; camFollow.z -= WORLD.z; rig.position.x -= WORLD.x; rig.position.z -= WORLD.z; WORLD.x = WORLD.z = 0; footLockReset(); for (const j of jig) j.prev = null; rig.updateMatrixWorld(true); }
       let fx = WORLD.x, fz = WORLD.z;

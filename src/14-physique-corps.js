@@ -847,7 +847,9 @@ function touchParse(t) {                                   // « caresse-toi le 
 }
 
 /* ================= CAMÉRA INTELLIGENTE : cadre selon ce qu'elle fait (danse = plan large qui tourne, objets/mains = buste, parole = buste) ================= */
-const AUTOCAM = { lastMode: 0, on: store.get('aiko.autocam', '1') !== '0', saved: null, lastUser: 0, mode: '', hold: false, fit: '', t0: 0 };
+const AUTOCAM = { lastMode: 0, on: store.get('aiko.autocam', '0') === '1', saved: null, lastUser: 0, mode: '', hold: false, fit: '', t0: 0 };
+/* Caméra auto : COUPÉE par défaut (elle bougeait toute seule à chaque parole, danse ou bouchée) ; le bouton « Auto » ou « Caméra auto » la rallume.
+   Allumée, elle cadre sans se balancer (les oscillations lentes ont été retirées). Le cadrage « corps entier » au chargement reste. */
 function autoCamUpdate(dt) {
   if (vrm && !AUTOCAM.t0) AUTOCAM.t0 = performance.now();
   if (AUTOCAM.t0 > 0 && performance.now() - AUTOCAM.t0 > 800 && !AUTOCAM.hold && !window.__noautocam) { AUTOCAM.t0 = -1; camFit('corps'); }   // au chargement : elle entière dans l'écran, à la bonne distance
@@ -855,7 +857,7 @@ function autoCamUpdate(dt) {
   const A = AUTOCAM, now = performance.now();
   if (!A.on || LESSON.on || currentPose === 'bed' || document.hidden || !vrm || (typeof PILOTE !== 'undefined' && PILOTE.on)) { CAM.slow = false; return; }   // on la dirige : la caméra de jeu reste derrière elle
   if (A.hold || now - A.lastUser < 9000) { CAM.slow = false; return; }    // dès que l'utilisateur a pris la caméra, elle reste à lui (jusqu'au bouton « Auto »)
-  const g = gst, k = body.k || 1, tt = now / 1000;
+  const g = gst, k = body.k || 1;
   let mode = '';
   if (g && g.clip && !/saut|jump/i.test(g.name)) mode = 'danse';
   else if (g && g.lib && (g.lib.eat || (g.lib.faceSeq && !g.lib.prop))) mode = 'bouche';   // elle mange, lèche, tire la langue : gros plan sur le visage
@@ -867,11 +869,11 @@ function autoCamUpdate(dt) {
   if (!mode) { if (A.saved && now - A.lastMode > 2500) { Object.assign(CAM, A.saved); A.saved = null; A.mode = ''; CAM.slow = true; } return; }
   A.lastMode = now; A.mode = mode; CAM.slow = true;
   const sw = A.saved ? A.saved.yaw : 0;
-  if (mode === 'danse') { CAM.dist = 3.6 * k; CAM.py = -0.3 * k; CAM.px = 0; CAM.pitch = 0.06; CAM.yaw = sw + 0.5 * Math.sin(tt * 0.22); }
+  if (mode === 'danse') { CAM.dist = 3.6 * k; CAM.py = -0.3 * k; CAM.px = 0; CAM.pitch = 0.06; CAM.yaw = sw; }
   else if (mode === 'objet') { CAM.dist = 1.9 * k; CAM.py = -0.02 * k; CAM.px = 0.08 * k; CAM.pitch = 0.04; CAM.yaw = sw + 0.35; }
   else if (mode === 'bouche') { let hy = 0.6 * k; try { hy = vrm.humanoid.getNormalizedBoneNode('head').getWorldPosition(_po).y - target.y; } catch (_) {} CAM.dist = 1.05 * k; CAM.py = hy - 0.07 * k; CAM.px = 0; CAM.pitch = 0.03; CAM.yaw = sw + 0.5; }
-  else if (mode === 'mains') { CAM.dist = 2.0 * k; CAM.py = 0.02 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw + 0.12 * Math.sin(tt * 0.3); }
-  else { CAM.dist = 2.2 * k; CAM.py = 0.1 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw + 0.1 * Math.sin(tt * 0.25); }
+  else if (mode === 'mains') { CAM.dist = 2.0 * k; CAM.py = 0.02 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw; }
+  else { CAM.dist = 2.2 * k; CAM.py = 0.1 * k; CAM.px = 0; CAM.pitch = 0.04; CAM.yaw = sw; }
 }
 ['pointerdown', 'wheel'].forEach((ev) => stage.addEventListener(ev, () => { AUTOCAM.lastUser = performance.now(); AUTOCAM.hold = true; AUTOCAM.saved = null; CAM.slow = false; camBtnSync(); }, { passive: true }));
 /* CADRAGE MESURÉ (recette des caméras de jeu « frame the bounds ») : on lit la boîte de ses os à l'image courante (debout, assise, allongée, en danse),

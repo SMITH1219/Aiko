@@ -143,7 +143,7 @@ function tlFeel(s, A, k, instant) {
   if (!instant) { A.sum.pla += t.pla; A.sum.cha += t.cha; A.sum.dou += t.dou; A.sum.fri += t.fri; A.sum.k++; }
   TLIVE.side = A.p.clone().sub(_bf.anc.head || _bf.anc.sh).dot(_bf.X) >= 0 ? 1 : -1;
   TLIVE.head = /joue|cou|oreille|nuque|tempe|cheveux|machoire|epaule/.test(A.zone) ? 1 : 0;
-  try { if (typeof sensToucher === 'function') sensToucher('toi', A.zone, s); } catch (_) {}
+  try { if (typeof sensToucher === 'function') sensToucher('toi', A.zone, s, A.p); } catch (_) {}   // A.p : point de contact (mamelon, aréole ou reste du sein)
   lastTouch = { zone: A.zone, style: A.style, by: 'toi', t: Date.now(), plaisir: +t.pla.toFixed(2), douleur: +t.dou.toFixed(2), chatouille: +t.cha.toFixed(2), frisson: +t.fri.toFixed(2), force: s.force, vitesse_cm_s: s.vitesse_cm_s };
 }
 /* SON propre toucher, en continu : la vraie vitesse de sa main sur sa peau, l'habituation, et la même couche de réactions que pour le tien */

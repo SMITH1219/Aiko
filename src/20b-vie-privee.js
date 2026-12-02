@@ -1,0 +1,275 @@
+/* ══ SA VIE PERSONNELLE : DÉCISION AUTONOME, ACTIVITÉS PERSONNELLES, AUTO-EXPLORATION (specs « Private autonomy » V1.0 et « Self-exploration » V1.0) ══
+   Branché sur l'existant, sans le remplacer : le moteur de vie (18 : VILLA_ACTIONS, vieFaire, vieFin, besoins), la volonté (20 : heure, ordres),
+   les goûts (20a : registre de préférences, exploration motrice), le soi (19e : variables d'état, régulation, apprentissage, découverte),
+   le toucher de soi (14 : touchPlay → contact réel sur la peau → 14b tlSelfFeel → 19b sensToucher('elle') → 19d vécu → 19e découverte).
+   Désactivé (VP.on = false), l'ancien choix « besoin + hasard » de vieTick reprend exactement comme avant.
+
+   DÉCISION : IA par utilité (Dave Mark, « Infinite Axis Utility System », GDC 2013-2015 ; The Sims) — chaque considération est ramenée
+   entre 0 et 1 puis pondérée ; inertie (on ne change pas d'avis à chaque instant), temps de recharge par activité, bruit borné.
+   « Vouloir » et « aimer » sont séparés (Berridge et Kringelbach) : l'ANTICIPATION vient du goût appris et de la nouveauté avant l'activité,
+   la SATISFACTION vient de ce qui est réellement vécu pendant — les deux peuvent diverger, et c'est la satisfaction qui fait apprendre.
+   Aucune variable ne décide seule : le choix combine besoins, goûts pondérés par leur confiance, habitudes, heure, curiosité, inhibition.
+   L'INTENTION n'existe que par une décision : jamais déduite d'une réponse physiologique (cœur, activation).
+
+   MACHINE À ÉTATS (10 étapes, conditions explicites, journalisées) :
+   disponible → interet (meilleur score ≥ 0,45, elle est libre) → anticipation (intérêt tenu 2 s) → choix (3 s ; reporté si l'inhibition
+   l'emporte) → initialisation (lancement ; échec = événement imprévu) → activite (évaluation continue chaque seconde, adaptation) →
+   fin (achevée, interrompue par elle, limite de durée, ou événement extérieur) → retour (5 s, états vers leur base) → disponible.
+   Elle peut changer d'avis seule (un autre choix dépasse nettement le premier), différer, interrompre, reprendre plus tard.
+
+   CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), activités permises, durée
+   maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
+   max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
+   PÉRIMÈTRE : l'auto-exploration est non sexuelle ; son propre toucher peut aller sur TOUTES les zones du moteur de corps (14) ; seule la liste
+   d'exclusion convenue (AIKO_EXCLUES, 19b) est retirée, sans l'élargir aux zones voisines. */
+const VP_SUR_PLACE = [
+  { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
+  { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
+];
+const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES).filter((z) => !AIKO_EXCLUES.test(z)) : [];   // toutes les zones du moteur de corps (14), sauf la liste d'exclusion
+const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];
+const VP_S = { interet: 0.45, garder: 0.35, changer: 0.15, attente: [20, 45], retour: 5, minAct: 8, ecart: 0.15, tenue: 3 };
+const VP = { on: store.get('aiko.vp', '1') !== '0', mode: store.get('aiko.vp.mode', 'autonome'), permis: null, dureeMax: 240,
+  phase: 'disponible', t: 0, depuis: 0, attente: 15, cand: null, act: null, run: null, ep: null, chg: 0, tEval: 0, tEtat: 0, envieT: 0, finCause: '',
+  report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, graine: 917, libreForce: null, priveForce: null, heureForce: null, ancre: Date.now() };
+try { const m = JSON.parse(store.get('aiko.vp.mem', '{}')); for (const k of ['report', 'interrompues', 'derniers', 'decisions', 'episodes', 'habitudes']) if (m[k]) VP[k] = m[k]; if (m.graine) VP.graine = m.graine; } catch (_) {}
+const vpNow = () => VP.ancre + VP.t * 1000;                                  // SON horloge : une seule pour tout le module (avance avec la simulation)
+const _vpAlea = () => ((VP.graine = (VP.graine * 16807) % 2147483647) / 2147483647);
+const _vpB = (x) => Math.max(0, Math.min(1, x));
+function vpSauver() { try { store.set('aiko.vp.mem', JSON.stringify({ report: VP.report, interrompues: VP.interrompues, derniers: VP.derniers.slice(-12), decisions: VP.decisions.slice(-60), episodes: VP.episodes.slice(-60), habitudes: VP.habitudes, graine: VP.graine })); } catch (_) {} }
+function vpJournal(type, id, detail) { const j = { t: vpNow(), s: +VP.t.toFixed(1), type, id: id || null, phase: VP.phase, detail: detail || '' }; VP.decisions.push(j); if (VP.decisions.length > 120) VP.decisions.shift(); return j; }
+
+/* VARIABLES D'ÉTAT AJOUTÉES AU SOI (valeur de référence, intensité, évolution, facteurs, inhibiteurs, durée au-dessus du seuil, récupération) */
+if (typeof SOI !== 'undefined' && SOI.vars && typeof SoiVar === 'function') {
+  const add = (k, nom, o, inh) => { SOI.vars[k] = SoiVar(nom, o); SOI.vars[k].inhibiteurs = inh; };
+  add('intention', 'intention (seulement par une décision)', { base: 0, tMonte: 1.5, tDescend: 4, vMax: 0.5, influences: ['décision prise'] }, ['interruption', 'report']);
+  add('anticipation', 'anticipation (vouloir)', { base: 0.1, tMonte: 2, tDescend: 20, vMax: 0.3, influences: ['goût appris', 'nouveauté', 'habitude'] }, ['fatigue', 'stress']);
+  add('attention_corps', 'attention portée au corps', { base: 0.2, tMonte: 3, tDescend: 15, vMax: 0.2, influences: ['activité corporelle', 'sensation nouvelle'] }, ['conversation', 'distraction']);
+  add('inhibition', 'inhibition', { base: 0.15, tMonte: 2, tDescend: 30, vMax: 0.25, influences: ['stress', 'fatigue', 'être observée', 'pause'] }, ['confort', 'confiance']);
+  add('envie_poursuivre', 'envie de poursuivre', { base: 0, tMonte: 2, tDescend: 5, vMax: 0.3, influences: ['satisfaction', 'intérêt'] }, ['satiété', 'fatigue']);
+  add('envie_interrompre', 'envie de l\'interrompre', { base: 0, tMonte: 2, tDescend: 5, vMax: 0.3, influences: ['satiété', 'inconfort', 'fatigue', 'événement'] }, ['intérêt']);
+}
+
+/* CONTEXTE ET PRÉFÉRENCES */
+function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !gst && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
+function vpPrive() { if (VP.priveForce != null) return VP.priveForce; try { return Date.now() - lastUserAt > 120000; } catch (_) { return false; } }   // seule : personne ne lui parle depuis 2 min
+function vpHeure() { return VP.heureForce != null ? VP.heureForce : new Date().getHours() + new Date().getMinutes() / 60; }
+function vpCatalogue() { const L = (typeof VILLA_ACTIONS !== 'undefined' && typeof NAV !== 'undefined' && NAV.pret && typeof MONDE !== 'undefined' && MONDE.on) ? VILLA_ACTIONS.map((a) => Object.assign({ type: 'villa' }, a)) : []; return L.concat(VP.mode === 'discrete' ? [] : VP_SUR_PLACE); }
+function vpGout(a) {                                                          // préférence apprise et sa confiance : jamais définitive après une seule expérience
+  try { const d = goutsCharger(), it = d.items[goutsCle('activité', a.nom)]; if (!it) return { v: 0, conf: 0, n: 0, origine: 'inconnue' };
+    const conf = it.n / (it.n + 2), origine = (it.raisons || []).some((r) => r.src === 'naissance') ? 'initiale' : it.n >= 3 ? 'apprise' : 'émergente'; return { v: it.v, conf, n: it.n, origine }; } catch (_) { return { v: 0, conf: 0, n: 0, origine: 'inconnue' }; }
+}
+function vpTendance(a) {                                                      // tendance passagère (non enregistrée) : fatigue, stress, humeur du moment
+  let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {} const hum = typeof VECU !== 'undefined' ? VECU.humeur : 0;
+  return (a.besoin === 'forme' ? -0.5 * Math.max(0, fat - 0.4) : 0) + (a.besoin === 'repos' ? 0.4 * fat : 0) + 0.1 * hum;   // le stress n'enlève pas l'envie : il retient (vpInhibition)
+}
+const vpCreneau = (h) => (h < 6 ? 'nuit' : h < 12 ? 'matin' : h < 18 ? 'apres-midi' : 'soir');
+function vpHabitude(a) { const H = VP.habitudes[a.id], c = H && H[vpCreneau(vpHeure())]; return c && c.n >= 3 && c.bon / c.n >= 0.6 ? Math.min(1, c.n / 6) : 0; }
+function vpNouveaute(a) {
+  if (a.type === 'corps') { const faites = VP_ZONES.filter((z) => Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|'))).length; return 1 - faites / VP_ZONES.length; }
+  if (a.type === 'mouvements') { try { const n = Object.values(goutsCharger().items).filter((it) => it.cat === 'mouvement').length; return Math.max(0, 1 - n / 30); } catch (_) { return 0.5; } }
+  return (VIE.comp[a.id] || 0) ? 0 : 0.6;
+}
+function vpInhibition(a) {                                                    // ce qui retient (séparé de l'envie : une inhibition forte fait différer)
+  let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
+  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (SOI.regul.etat !== 'stable' ? 0.5 : 0) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
+}
+function vpExclue(a) {                                                        // conditions dures : permissions, lieu, moment, anti-boucle, report
+  if (VP.permis && !VP.permis.includes(a.id)) return 'non permise';
+  if (a.prive && !vpPrive()) return 'pas seule';
+  const h = vpHeure(); if ((h >= 23 || h < 6) && a.besoin === 'forme') return 'heure';
+  if (VP.report[a.id] && VP.report[a.id] > vpNow()) return 'différée';
+  const rec = VP.derniers.filter((x) => x.id === a.id && vpNow() - x.t < 600000).length; if (rec >= 2) return 'déjà deux fois en 10 min';
+  if (a.type === 'corps' && SOI.regul.etat === 'pause') return 'pause';
+  return '';
+}
+function vpScore(a) {                                                         // considérations entre 0 et 1, pondérées ; renvoie aussi le détail
+  const ex = vpExclue(a); if (ex) return { id: a.id, s: -1, exclue: ex };
+  const g = vpGout(a), besoin = typeof VIE !== 'undefined' ? (VIE.besoins[a.besoin] || 0) : 0, heure = typeof vieHeure === 'function' && a.type === 'villa' ? vieHeure(a, vpHeure()) : 0;
+  const nouv = vpNouveaute(a), cur = SOI.intime.curiosite, hab = vpHabitude(a), tend = vpTendance(a);
+  const der = VP.derniers.length ? VP.derniers[VP.derniers.length - 1] : null, recharge = der && der.id === a.id && !VP.interrompues[a.id] ? 0.5 * Math.exp(-(vpNow() - der.t) / 900000) : 0;
+  const I = VP.interrompues[a.id], reprise = I && vpNow() - I.t < 1800000 && (I.n || 0) < 2 && I.reste > 0.4 ? 0.15 : 0;
+  const evite = g.v < -0.4 && g.conf > 0.5 ? 0.5 : 0;
+  const parts = { besoin: 0.4 * besoin, gout: 0.35 * g.v * g.conf, curiosite: 0.25 * cur * nouv, habitude: 0.15 * hab, heure: 0.6 * heure, tendance: tend, reprise, recharge: -recharge, evitee: -evite, bruit: 0.12 * (_vpAlea() - 0.5) };
+  const s = Object.values(parts).reduce((x, y) => x + y, 0);
+  return { id: a.id, s: +s.toFixed(3), parts, gout: g, inhibition: +vpInhibition(a).toFixed(2), anticipation: +_vpB(0.35 + 0.4 * g.v * Math.max(g.conf, 0.3) + 0.3 * nouv * cur + 0.15 * hab).toFixed(2) };
+}
+function vpScores() { return vpCatalogue().map(vpScore).sort((x, y) => y.s - x.s); }
+const vpAct = (id) => vpCatalogue().find((a) => a.id === id) || VP_SUR_PLACE.find((a) => a.id === id) || null;
+
+/* ACTIVITÉS SUR PLACE : elle décide quoi faire de son corps à chaque pas, d'après ce qu'elle ressent (pas de séquence fixe) */
+function vpZoneSuivante() {
+  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !SOI_INTERDIT.test(z) && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
+  const jamais = Z.filter((z) => !Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|')));
+  const aimees = Z.filter((z) => Object.entries(SOI.prefs).some(([k, p]) => k.startsWith('elle|' + z + '|') && p.val > 0));
+  const R = VP.run, pool = (R && R.derniereVal < -0.1) || !aimees.length || _vpAlea() < 0.55 * SOI.intime.curiosite ? (jamais.length ? jamais : Z) : aimees;
+  const choix = pool.filter((z) => !R || z !== R.zone); const L = choix.length ? choix : pool; return L.length ? L[Math.floor(_vpAlea() * L.length)] : null;
+}
+function vpPasCorps() {
+  const R = VP.run; let z = R.zone, st = R.style;
+  if (!z || R.pas % 2 === 0 || R.derniereVal < -0.1) { const nz = vpZoneSuivante(); if (!nz) return false; if (R.zone && nz !== R.zone) { R.adaptations++; vpJournal('adaptation', 'corps', R.derniereVal < -0.1 ? 'pas agréable : elle change de zone' : 'elle passe à une autre zone'); } z = R.zone = nz; }
+  st = R.style = R.derniereVal < -0.1 ? 'pose' : VP_STYLES[Math.floor(_vpAlea() * VP_STYLES.length)];
+  R.pas++; R.zones[z] = (R.zones[z] || 0) + 1; if (window.__vpSim) return true;   // tests de logique seulement : décision sans animation
+  for (let essai = 0; essai < 3; essai++) {                                    // geste impossible sur cette zone (ex. plante du pied debout) : elle en choisit une autre
+    if (typeof touchPlay === 'function' && touchPlay(z, st)) return true;
+    (R.impossibles || (R.impossibles = {}))[z] = 1; const nz = vpZoneSuivante(); if (!nz) break; z = R.zone = nz; }
+  return false;
+}
+function vpPasMouvement() {
+  if (window.__vpSim) { VP.run.pas++; VP.run.essais.push('essai ' + VP.run.pas); return true; }   // tests de logique seulement
+  if ((typeof LIB === 'undefined' || !LIB || !LIB.length) && typeof loadLibIndex === 'function') { try { loadLibIndex(); } catch (_) {} return null; }
+  const ch = typeof goutsChoisirExploration === 'function' ? goutsChoisirExploration(_vpAlea) : null; if (!ch || typeof libPlay !== 'function') return false;
+  VP.run.pas++; VP.run.essais.push(ch.q); libPlay(ch.q); try { if (gst) gst.explore = ch.pourquoi; } catch (_) {} return true;
+}
+function vpVecuDepuis(t0, filtre) {                                           // ce qu'elle a réellement ressenti depuis le début (« aimer »)
+  if (filtre === 'corps') { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => m.source === 'elle' && m.t0 >= t0) : []; return ms.length ? ms.reduce((a, m) => a + m.val, 0) / ms.length : null; }
+  try { const v = goutsCharger().vecu.filter((e) => e.cat === 'mouvement' && e.at >= VP.ep.debutReel); return v.length ? v.reduce((a, e) => a + e.obs, 0) / v.length : null; } catch (_) { return null; }
+}
+
+/* ÉTATS */
+function vpEtatsMaj(dt) {
+  const S = SOI.vars, a = VP.act || (VP.cand && vpAct(VP.cand)), sc = VP.scoreCand || 0;
+  soiVarMaj(S.intention, ['choix', 'initialisation', 'activite'].includes(VP.phase) ? 1 : 0, dt, VP.phase === 'activite' ? 'décidée : ' + (a ? a.nom : '') : '');
+  soiVarMaj(S.anticipation, ['interet', 'anticipation', 'choix', 'initialisation'].includes(VP.phase) ? (VP.antCand || 0.3) : S.anticipation.base, dt, VP.phase === 'anticipation' && a ? a.nom : '');
+  soiVarMaj(S.attention_corps, VP.phase === 'activite' && a ? (a.type === 'corps' ? 0.8 : a.type === 'mouvements' ? 0.6 : a.besoin === 'forme' ? 0.45 : 0.25) : 0.2, dt, a && a.type === 'corps' ? 'son corps' : '');
+  soiVarMaj(S.inhibition, vpInhibition(a), dt, '');
+  if (VP.phase === 'activite') { soiVarMaj(S.envie_poursuivre, VP.envieP || 0, dt, ''); soiVarMaj(S.envie_interrompre, VP.envieI || 0, dt, VP.envieIraison || ''); }
+  else { soiVarMaj(S.envie_poursuivre, 0, dt, ''); soiVarMaj(S.envie_interrompre, 0, dt, ''); }
+  S.interet.v = Math.max(S.interet.v, _vpB(sc) * (VP.phase === 'interet' || VP.phase === 'anticipation' ? 1 : 0));
+}
+function vpPasser(ph, detail) { VP.phase = ph; VP.depuis = VP.t; vpJournal(ph, VP.cand || (VP.act && VP.act.id), detail || ''); }
+
+/* BOUCLE : appelée à chaque image (15) ; vpGere() dit à vieTick de ne plus choisir au hasard */
+function vpGere() { return VP.on; }
+function vpTick(dt) { vpDecider(dt); try { vpCorpsVisible(Math.min(dt, 0.5)); } catch (_) {} }   // décision puis sortie structurée pour l'avatar
+function vpDecider(dt) {
+  if (!(dt > 0) || typeof SOI === 'undefined') return; dt = Math.min(dt, 0.5); VP.t += dt;
+  if (!VP.on || VP.mode === 'pause') { if (VP.phase !== 'disponible' && VP.phase !== 'retour') vpStop(VP.on ? 'mode pause' : 'désactivée'); vpEtatsMaj(dt); return; }
+  const P = VP.phase, dur = VP.t - VP.depuis;
+  if (P === 'disponible') {
+    VP.attente -= dt; if (VP.attente > 0 || !vpLibre()) { vpEtatsMaj(dt); return; }
+    if (VP.decisions.filter((j) => j.type === 'choix' && vpNow() - j.t < 600000).length >= 6) { VP.attente = 60; vpJournal('anti-boucle', null, 'trop de décisions en 10 min : elle se pose'); vpEtatsMaj(dt); return; }
+    const L = vpScores(), b = L[0]; if (b && b.s >= VP_S.interet) { VP.cand = b.id; VP.scoreCand = b.s; VP.antCand = b.anticipation; VP.chg = 0; vpPasser('interet', 'envie de : ' + vpAct(b.id).nom); } else VP.attente = 8;
+  } else if (P === 'interet' || P === 'anticipation') {
+    if (!vpLibre()) { vpPasser('retour', 'occupée ailleurs'); VP.cand = null; }
+    else { const L = vpScores(), c = L.find((x) => x.id === VP.cand), b = L[0]; if (c) { VP.scoreCand = c.s; VP.antCand = c.anticipation; }
+      if (!c || c.s < VP_S.garder) { vpJournal('perte_interet', VP.cand, 'l\'envie est passée'); VP.cand = null; vpPasser('retour'); }
+      else if (b.id !== c.id && b.s > c.s + VP_S.changer && VP.chg < 2) { VP.chg++; vpJournal('change_avis', b.id, 'plutôt ' + vpAct(b.id).nom + ' que ' + vpAct(c.id).nom); VP.cand = b.id; VP.scoreCand = b.s; VP.antCand = b.anticipation; VP.depuis = VP.t; }
+      else if (P === 'interet' && dur >= 2) vpPasser('anticipation');
+      else if (P === 'anticipation' && dur >= 3) {
+        if (c.inhibition > c.s) { const m = 120 + 180 * _vpAlea(); VP.report[c.id] = vpNow() + m * 1000; vpJournal('report', c.id, 'elle en a envie mais pas maintenant (' + (c.inhibition > 0.55 && !vpPrive() ? 'pas seule' : SOI.vars.stress.v > 0.4 ? 'tendue' : 'retenue') + ')'); VP.cand = null; vpPasser('retour'); vpSauver(); }
+        else { const a = vpAct(c.id), alt = L.filter((x) => x.s > 0 && x.id !== c.id).slice(0, 2).map((x) => x.id), top = Object.entries(c.parts).filter(([, v]) => v > 0.02).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => k);
+          VP.derniers.push({ id: c.id, t: vpNow() }); if (VP.derniers.length > 12) VP.derniers.shift();
+          VP.choixDetail = { score: c.s, raisons: top, alternatives: alt, anticipation: c.anticipation, gout: c.gout };
+          vpPasser('choix', a.nom + ' — pour : ' + top.join(', ') + (alt.length ? ' ; écartées : ' + alt.join(', ') : '')); }
+      } }
+  } else if (P === 'choix') { if (dur >= 0.5) vpPasser('initialisation'); }
+  else if (P === 'initialisation') {
+    const a = vpAct(VP.cand); let ok = false;
+    if (a) { VP.act = a; VP.finCause = ''; const I = VP.interrompues[a.id], reprise = !!(I && vpNow() - I.t < 1800000);
+      VP.ep = { debut: vpNow(), debutReel: Date.now(), t0: typeof SENS !== 'undefined' ? SENS.t : 0, activite: a.id, nom: a.nom, contexte: Object.assign(soiContexte(), { seule: vpPrive(), creneau: vpCreneau(vpHeure()) }), reprise,
+        motivation_initiale: { score: VP.scoreCand, anticipation: VP.antCand, besoin: +(VIE.besoins[a.besoin] || 0).toFixed(2), motivation: +SOI.intime.motivation.toFixed(2), curiosite: +SOI.intime.curiosite.toFixed(2) }, decision: VP.choixDetail || null, etats: [], interruptions: [], adaptations: 0 };
+      if (reprise) { I.n = (I.n || 0) + 1; vpJournal('reprise', a.id, 'elle reprend ce qu\'elle avait laissé'); }
+      VP.duree = Math.min(VP.dureeMax, a.duree[0] + _vpAlea() * (a.duree[1] - a.duree[0]));
+      if (a.type === 'villa') ok = typeof vieFaire === 'function' && vieFaire(a.id); else { VP.run = { type: a.type, pas: 0, zone: null, style: null, zones: {}, essais: [], derniereVal: 0, adaptations: 0, attente: 0 }; ok = true; } }
+    if (ok) vpPasser('activite', 'début : ' + a.nom); else { vpJournal('imprevu', VP.cand, 'impossible de commencer'); if (VP.cand) VP.report[VP.cand] = vpNow() + 60000; VP.act = null; VP.cand = null; vpPasser('retour'); }
+  } else if (P === 'activite') vpActivite(dt, dur);
+  else if (P === 'retour') { if (dur >= VP_S.retour && SOI.vars.intention.v < 0.1) { VP.phase = 'disponible'; VP.depuis = VP.t; VP.attente = VP_S.attente[0] + _vpAlea() * (VP_S.attente[1] - VP_S.attente[0]); } }
+  vpEtatsMaj(dt);
+}
+function vpActivite(dt, dur) {
+  const a = VP.act, R = VP.run; if (!a) { vpPasser('retour'); return; }
+  let ext = ''; try { if (Date.now() - lastUserAt < 1500 && a.prive) ext = 'on lui parle'; } catch (_) {} if (SOI.regul.etat === 'pause') ext = 'inconfort : pause'; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
+  if (a.type === 'villa' && !VIE.act && dur > 1) { vpFin(VP.finCause || 'achevée'); return; }
+  if (ext) { vpStop(ext); return; }
+  if (R && !gst) { R.attente -= dt; if (R.attente <= 0) { const r = R.type === 'corps' ? vpPasCorps() : vpPasMouvement(); R.attente = r === null ? 1 : 1.2 + 1.5 * _vpAlea(); if (r === false) { vpJournal('imprevu', a.id, 'le geste n\'a pas pu se faire'); vpFin('imprévu'); return; } } }
+  VP.tEval += dt; if (VP.tEval < 1) return; VP.tEval = 0;                    // ÉVALUATION CONTINUE (chaque seconde)
+  const vec = R ? vpVecuDepuis(VP.ep.t0, R.type) : null; if (R && vec != null) R.derniereVal = vec;
+  let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
+  const prog = a.type === 'villa' ? (VIE.phase === 'faire' ? Math.min(1, VIE.t / Math.max(1, VIE.dure || 30)) : 0) : Math.min(1.2, dur / VP.duree);
+  const raisonFat = fat > 0.6;
+  const sat = vec == null ? 0.3 : _vpB(0.5 + vec), interet = _vpB(VP.scoreCand || 0.5);
+  VP.envieP = _vpB(0.45 * interet + 0.45 * sat - 0.3 * fat + (prog < 0.3 ? 0.15 : 0));
+  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3 + 0.8 * SOI.vars.inconfort.v + 0.5 * Math.max(0, fat - 0.5) + (vec != null && vec < -0.15 ? 0.5 : 0));
+  VP.envieIraison = vec != null && vec < -0.15 ? 'ce n\'est pas agréable' : SOI.vars.inconfort.v > 0.3 ? 'gêne' : raisonFat ? 'fatigue' : prog > 0.7 ? 'elle en a eu assez' : '';
+  if (VP.t - VP.tEtat >= 5) { VP.tEtat = VP.t; VP.ep.etats.push({ s: +dur.toFixed(0), satisfaction: +sat.toFixed(2), poursuivre: +VP.envieP.toFixed(2), interrompre: +VP.envieI.toFixed(2), stress: +SOI.vars.stress.v.toFixed(2), coeur: (() => { try { return effortEtat().coeur; } catch (_) { return null; } })() }); if (VP.ep.etats.length > 30) VP.ep.etats.shift(); }
+  VP.envieT = VP.envieI > VP.envieP + VP_S.ecart ? VP.envieT + 1 : 0;
+  if (dur > VP.dureeMax) { vpJournal('limite', a.id, 'durée maximale atteinte'); vpStop('limite de durée'); return; }
+  if (VP.envieT >= VP_S.tenue && dur > VP_S.minAct) { vpJournal('interruption', a.id, 'elle décide d\'arrêter : ' + (VP.envieIraison || 'plus envie')); VP.ep.interruptions.push({ s: +dur.toFixed(0), cause: 'volontaire', raison: VP.envieIraison });
+    if (a.type === 'villa') { VP.finCause = 'interrompue'; if (typeof vieFin === 'function') vieFin(true); } vpFin(prog >= 0.9 ? 'achevée' : 'interrompue'); return; }
+  if (a.type !== 'villa' && dur >= VP.duree && VP.envieP < 0.55) vpFin('achevée');
+}
+function vpStop(raison) {                                                     // arrêt immédiat (demande, événement, mode) — sans débat
+  const a = VP.act; if (a) { if (VP.ep) VP.ep.interruptions.push({ s: +(VP.t - VP.depuis).toFixed(0), cause: 'extérieure', raison }); if (a.type === 'villa' && VIE.act && VIE.act.id === a.id) { VP.finCause = 'arrêtée'; vieFin(true); } vpFin('arrêtée : ' + raison); }
+  else if (VP.phase !== 'disponible') { vpJournal('arret', VP.cand, raison); VP.cand = null; vpPasser('retour'); }
+  VP.attente = Math.max(VP.attente, 30);
+}
+function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
+function vpFin(cause) {
+  const a = VP.act, ep = VP.ep; if (!a || !ep) { VP.act = null; vpPasser('retour'); return; }
+  const R = VP.run, vec = R ? vpVecuDepuis(ep.t0, R.type) : null, duree = Math.round((vpNow() - ep.debut) / 1000);
+  let evalS = vec != null ? vec : null;
+  if (a.type === 'villa') { try { const it = goutsCharger().items[goutsCle('activité', a.nom)]; const r = it && it.raisons[it.raisons.length - 1]; evalS = r && r.at >= ep.debutReel ? r.obs : null; } catch (_) {} }   // la villa a déjà son avis (goutsActivite dans vieFin)
+  const ant = ep.motivation_initiale.anticipation;
+  Object.assign(ep, { fin: vpNow(), duree_s: duree, resultat: cause, evaluation: evalS == null ? null : +evalS.toFixed(2), adaptations: R ? R.adaptations : 0, zones: R && R.type === 'corps' ? R.zones : undefined, essais: R && R.type === 'mouvements' ? R.essais : undefined,
+    ecart_vouloir_aimer: evalS == null ? null : +(_vpB(0.5 + evalS) - ant).toFixed(2), repetition: VP.episodes.filter((e) => e.activite === a.id).length + 1 });
+  if (a.type !== 'villa' && evalS != null && duree >= 5) { try { goutsVivre(a.nom, 'activité', evalS, evalS > 0.3 ? 'ça m\'a fait du bien' : evalS < -0.1 ? 'pas agréable cette fois' : 'sans plus', 'vécu'); } catch (_) {} if (VIE.besoins[a.besoin] != null) VIE.besoins[a.besoin] = Math.max(0, VIE.besoins[a.besoin] - 0.5 * Math.min(1, duree / 30)); }
+  ep.consequence = (() => { const g = vpGout(a); return { gout: +g.v.toFixed(2), confiance: +g.conf.toFixed(2), origine: g.origine }; })();
+  if (evalS != null && evalS > 0.3) SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.3 + 0.4 * evalS);
+  const cr = ep.contexte.creneau, H = VP.habitudes[a.id] || (VP.habitudes[a.id] = {}), c = H[cr] || (H[cr] = { n: 0, bon: 0 }); c.n++; if (evalS != null && evalS > 0.1) c.bon++;
+  if (/interrompue|arrêtée/.test(cause) && !/limite/.test(cause)) {   // une limite de durée n'ouvre pas de reprise (sinon : limite → reprise → limite…)
+    const reste = _vpB((VP.scoreCand || 0) - 0.1); const I = VP.interrompues[a.id] || { n: 0 }; VP.interrompues[a.id] = { t: vpNow(), reste: +reste.toFixed(2), n: I.n || 0 }; }
+  else delete VP.interrompues[a.id];
+  const marquant = ep.repetition <= 2 || (evalS != null && Math.abs(evalS) >= 0.2) || ep.interruptions.length || ep.reprise;
+  if (marquant) { VP.episodes.push(ep); if (VP.episodes.length > 60) VP.episodes.shift(); }
+  vpJournal('fin', a.id, cause + (evalS != null ? ' — ' + (evalS > 0.3 ? 'agréable' : evalS < -0.1 ? 'désagréable' : 'neutre') : '')); vpSauver();
+  VP.act = null; VP.run = null; VP.ep = null; VP.cand = null; VP.envieP = VP.envieI = 0; VP.envieT = 0; vpPasser('retour');
+}
+
+/* LECTURE : pour sa pensée (mots, sans chiffres), pour les tests et le diagnostic */
+function vpPhrase() {
+  if (!VP.on) return ''; const a = VP.act, c = VP.cand && vpAct(VP.cand), der = VP.episodes.slice(-1)[0], rep = Object.keys(VP.report).filter((k) => VP.report[k] > vpNow()).map((k) => (vpAct(k) || { nom: k }).nom);
+  return 'Ta vie à toi, en ce moment : ' + (a ? 'tu as décidé de ' + a.nom + (VP.envieIraison ? ' (et tu commences à en avoir assez)' : '') : c ? 'tu as envie de ' + c.nom + ', tu y penses' : 'rien de prévu, tu es libre')
+    + (rep.length ? ' ; tu as remis à plus tard : ' + rep.join(', ') : '') + (der ? ' ; la dernière fois, ' + der.nom + ' : ' + (der.evaluation == null ? 'tu ne sais pas trop' : der.evaluation > 0.3 ? 'tu as aimé' : der.evaluation < -0.1 ? 'pas agréable' : 'sans plus') + (der.resultat === 'interrompue' ? ', tu as arrêté avant la fin' : '') : '')
+    + '. C\'est toi qui choisis : tu peux changer d\'avis, remettre à plus tard ou arrêter quand tu veux.';
+}
+function vpEtat() { return { on: VP.on, mode: VP.mode, phase: VP.phase, cand: VP.cand, act: VP.act && VP.act.id, scores: vpScores().slice(0, 5).map((x) => ({ id: x.id, s: x.s, exclue: x.exclue })), etats: Object.fromEntries(['intention', 'anticipation', 'attention_corps', 'inhibition', 'envie_poursuivre', 'envie_interrompre', 'interet', 'satisfaction'].map((k) => [k, +SOI.vars[k].v.toFixed(2)])), report: VP.report, interrompues: VP.interrompues, journal: VP.decisions.slice(-8) }; }
+function vpPreferences() {                                                   // registre : initiales / apprises / émergentes / tendances passagères / évitées / habitudes
+  const out = { initiales: [], apprises: [], emergentes: [], evitees: [], tendances: {}, habitudes: {} };
+  for (const a of vpCatalogue()) { const g = vpGout(a); if (g.n) { const e = { id: a.id, valeur: +g.v.toFixed(2), confiance: +g.conf.toFixed(2), experiences: g.n }; (g.origine === 'initiale' ? out.initiales : g.origine === 'apprise' ? out.apprises : out.emergentes).push(e); if (g.v < -0.4 && g.conf > 0.5) out.evitees.push(a.id); }
+    const t = vpTendance(a); if (Math.abs(t) > 0.05) out.tendances[a.id] = +t.toFixed(2); const h = vpHabitude(a); if (h) out.habitudes[a.id] = vpCreneau(vpHeure()); }
+  return out;
+}
+function vpContradictions() {                                                // deux décisions incompatibles en même temps ?
+  const c = []; if (VP.act && VP.act.type === 'villa' && VIE.act && VIE.act.id !== VP.act.id) c.push('deux activités de la maison');
+  if (VP.act && VP.report[VP.act.id] > vpNow() && VP.ep && VP.ep.debut > VP.report[VP.act.id] - 400000) c.push('activité faite alors que reportée');
+  if (VP.act && VP.phase !== 'activite') c.push('activité sans phase activité');
+  if (SOI.vars.intention.v > 0.5 && !['choix', 'initialisation', 'activite'].includes(VP.phase) && VP.t - VP.depuis > 6) c.push('intention sans décision');
+  return c;
+}
+function vpReinitialiser() { Object.assign(VP, { phase: 'disponible', t: 0, ancre: Date.now(), depuis: 0, attente: 0, cand: null, act: null, run: null, ep: null, report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, envieP: 0, envieI: 0, envieT: 0, finCause: '' }); try { store.set('aiko.vp.mem', '{}'); } catch (_) {} }
+(function () {
+  const row = document.querySelector('[data-tab="reglages"]'); if (!row || document.getElementById('btn-vp')) return;
+  const bt = document.createElement('button'); bt.className = 'chip' + (VP.on ? ' on' : ''); bt.type = 'button'; bt.id = 'btn-vp'; bt.textContent = 'Elle décide de ses activités';
+  bt.onclick = () => { VP.on = !VP.on; store.set('aiko.vp', VP.on ? '1' : '0'); bt.classList.toggle('on', VP.on); if (!VP.on) vpStop('désactivée'); showToast(VP.on ? 'Elle choisit elle-même ce qu\'elle fait' : 'Retour au choix simple'); };
+  const ref = document.getElementById('btn-vie'); row.insertBefore(bt, ref ? ref.nextSibling : row.firstChild);
+})();
+
+/* CORPS VISIBLE (sortie structurée pour l'avatar) : l'état interne produit ces valeurs ; la boucle d'affichage (15) les applique sans rien décider.
+   Épaules : tension musculaire du système autonome (trapèzes) moins la détente — ≤ 3° ; regard : intervalle entre les déplacements raccourci par
+   le stress (vigilance), allongé par la détente ; pendant qu'elle sent son corps, le regard va vers la zone que touche sa main (sauf le visage) ;
+   visage de fond : détente ou inquiétude légères (≤ 0,3), seulement quand aucune émotion de conversation ou de toucher n'est affichée. */
+const SOMA_V = { epaules: 0, regardRythme: 1, regardCorps: 0, os: null, visage: { nom: null, w: 0 }, cible: { nom: null, w: 0 } };
+function vpCorpsVisible(dt) {
+  if (typeof SOI === 'undefined' || !(dt > 0)) return SOMA_V; const S = SOI.vars, k = Math.min(1, dt / 1.5);
+  const tension = typeof AUTO !== 'undefined' ? AUTO.tension : 0.24, det = S.detente.v, st = S.stress.v, att = S.attention_corps.v, sat = S.satisfaction.v;
+  SOMA_V.epaules += ((0.12 * (tension - 0.24) - 0.03 * (det - 0.4)) - SOMA_V.epaules) * k;
+  SOMA_V.regardRythme = Math.max(0.35, Math.min(1.5, 1 - 0.6 * st + 0.4 * (det - 0.4)));
+  let os = null; try { const g = gst && String(gst.name || ''); const m = g && /^touch:([a-z]+):/.exec(g); if (m && ZONES[m[1]] && ZONES[m[1]][0] !== 'head' && !/^(joue|front|crane|oreille|oeil|cou|nuque|levre|menton|nez)$/.test(m[1])) { const d = GLIB[g] || {}; os = d.touchHand === 'l' ? 'leftHand' : 'rightHand'; } } catch (_) {}   // elle regarde sa main qui touche (là où est la zone), pas son visage
+  SOMA_V.os = os; SOMA_V.regardCorps += ((os && att > 0.45 ? Math.min(1, (att - 0.4) * 2.5) : 0) - SOMA_V.regardCorps) * Math.min(1, dt * 2);
+  const c = st > 0.35 ? { nom: 'sad', w: Math.min(0.2, 0.3 * (st - 0.35)) } : { nom: 'relaxed', w: Math.max(0, Math.min(0.3, 0.35 * (det - 0.4) + 0.3 * (sat - 0.3))) };
+  let occupe = false; try { occupe = !!emotion || !!(typeof TLIVE !== 'undefined' && TLIVE.face); } catch (_) {} if (occupe) c.w = 0;
+  SOMA_V.cible = c; const V = SOMA_V.visage;
+  if (V.nom && V.nom !== c.nom) { V.w = Math.max(0, V.w - dt / 0.8); if (V.w === 0) V.nom = null; } else { V.nom = c.nom; V.w += (c.w - V.w) * Math.min(1, dt / 2); }
+  return SOMA_V;
+}
