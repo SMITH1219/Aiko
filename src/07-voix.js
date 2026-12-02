@@ -186,11 +186,13 @@ function stopSpeech() {
 }
 
 async function playB64(b64, mime, token) {
+  let bytes;
+  try { const bin = atob(b64); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); } catch (_) { return false; }
+  return playBytes(bytes, mime, token, 1);
+}
+async function playBytes(bytes, mime, token, rate) {                      // un son (octets) : enveloppe des lèvres, lecture ; rate = vitesse voulue par son corps (07a)
   let url;
   try {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     url = URL.createObjectURL(new Blob([bytes], { type: mime || 'audio/mpeg' }));
     buildEnvelope(bytes.buffer.slice(0), url);
   } catch (_) { return false; }
@@ -202,6 +204,7 @@ async function playB64(b64, mime, token) {
   player.onended = () => { if (player.ended) done(); };
   player.onerror = done;
   player.src = url;
+  try { player.preservesPitch = true; player.playbackRate = rate > 0 ? rate : 1; } catch (_) {}
   try { await player.play(); return true; }
   catch (_) { return false; }
 }
@@ -212,8 +215,7 @@ function speakLocal(text, token, est) {
   try {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR';
-    u.rate = 1.02;
-    u.pitch = 1.15;
+    if (typeof voixAppliquer === 'function') voixAppliquer(u); else { u.rate = 1.02; u.pitch = 1.15; }   // son corps module sa voix (07a)
     const vs = synth.getVoices().filter((v) => /^fr/i.test(v.lang || ''));
     if (vs.length) u.voice = vs.find((v) => /fem|denise|julie|c[ée]line|am[ée]lie|audrey|charlotte|lo[iï]s|marie/i.test(v.name)) || vs[0];
     const end = () => { if (token === speakToken) { lipEnd(true); mouthOn = false; clearTimeout(mouthTimer); } };
@@ -232,6 +234,7 @@ function streamBegin() {
   Object.assign(sp, { on: !!voiceOn && !backendOk && (cap.tts ? typeof cap.tts.add === 'function' : !!window.speechSynthesis), token: speakToken, spoken: 0, sent: '', n: 0, lines: {}, pending: 0, played: false, failed: false });
 }
 function streamSay(chunk) {
+  try { if (typeof voixTexte === 'function') chunk = voixTexte(chunk, voixProsodie()); } catch (_) {}   // essoufflée : des pauses entre groupes de souffle (jamais un mot de plus)
   const id = 'c' + (sp.n++), token = sp.token;
   sp.lines[id] = chunk; sp.pending++;
   if (cap.tts) {
@@ -244,7 +247,7 @@ function streamSay(chunk) {
   const synth = window.speechSynthesis;
   try {
     const u = new SpeechSynthesisUtterance(chunk);
-    u.lang = 'fr-FR'; u.rate = 1.02; u.pitch = 1.15;
+    u.lang = 'fr-FR'; if (typeof voixAppliquer === 'function') voixAppliquer(u); else { u.rate = 1.02; u.pitch = 1.15; }
     const vs = synth.getVoices().filter((v) => /^fr/i.test(v.lang || ''));
     if (vs.length) u.voice = vs.find((v) => /fem|denise|julie|c[ée]line|am[ée]lie|audrey|charlotte|lo[iï]s|marie/i.test(v.name)) || vs[0];
     const est = clamp(chunk.length * 65, 1200, 12000);
@@ -282,6 +285,7 @@ function streamEnd(reply) {            // fin de la réponse : dit le reste ; si
 async function speak(text) {
   if (!text) return;
   stopSpeech();
+  try { if (typeof voixTexte === 'function') text = voixTexte(text, voixProsodie()); } catch (_) {}   // le texte DIT (pas l'affiché) : groupes de souffle s'il le faut (07a)
   const token = speakToken;
   const est = clamp(text.length * 65, 1500, 12000);
   lipPrep(text, cap.tts && voiceOn ? 'tts' : 'local');
@@ -315,6 +319,10 @@ async function speak(text) {
         if (data && data.audio && await playB64(data.audio, data.mime, token)) return;
       }
     } catch (_) { /* repli ci-dessous */ }
+    if (token !== speakToken) return;
+  }
+  if (typeof voixNeuronalePossible === 'function' && voixNeuronalePossible()) {   // hors claude.ai, avec la clé Pollinations de la personne : voix neuronale, à la vitesse que veut son corps
+    if (await voixNeuronale(text, token)) return;
     if (token !== speakToken) return;
   }
   speakLocal(text, token, est);
