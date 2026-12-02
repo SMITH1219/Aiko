@@ -17,7 +17,7 @@ function setStatus() {
   el.classList.toggle('backend', backendOk || !!cap.sample || DIRECT);
   $('#mode').textContent = (cap.sample || DIRECT) ? 'Aiko est là — cerveau connecté' : backendOk ? 'Backend connecté'
     : backendSeen ? 'Backend en erreur — nouvelle tentative…'
-    : (vrm ? 'Mode local — réponses pré-écrites' : 'Chargement…');
+    : (vrm ? 'Cerveau local — elle vit, même sans internet' : 'Chargement…');
 }
 async function checkHealth() {
   if (backendOk) return;

@@ -185,7 +185,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const wasOk = backendOk || backendSeen || viaClaude;
   let line = null;                          // ligne du journal remplie au fil de l'eau
   let r;
-  if (viaClaude) {
+  if (navigator.onLine === false) { r = { reply: null, horsLigne: true }; }   // hors connexion : aucun appel réseau — le cortex local vivant répond tout de suite
+  else if (viaClaude) {
     const photo = pendingPhoto; pendingPhoto = null; $('#btn-photo').classList.remove('on'); if (window.__attachChip) window.__attachChip();   // la puce « prête » disparaît une fois l'image ou la vidéo envoyée
     streamBegin();
     let ask = text;
@@ -220,7 +221,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
     if (typeof d.pose === 'string' && POSES[d.pose] && d.pose !== currentPose) setPose(d.pose, true);
     if (d.gesture) playGestures(d.gesture);
     if (Array.isArray(d.outfit)) wrWear(d.outfit);
-  } else if (wasOk) {
+  } else if (wasOk && !r.horsLigne) {
     // Le backend était là et ne répond plus : on le dit, on n'invente pas une réponse à sa place.
     backendOk = false;
     setStatus();
@@ -229,8 +230,10 @@ $('#chat-form').addEventListener('submit', async (e) => {
     addLog('err', 'le cerveau ne répond pas (' + r.error + '). Réessaie.');
     return;
   } else {
-    if (demoLock) {
-      // Gabarit de démo sans cerveau : message technique neutre, ce n'est pas Aiko qui parle.
+    const loc = typeof cerveauLocal === 'function' ? (() => { try { return cerveauLocal(t, text); } catch (e) { selfRepair('cortex local', e); return null; } })() : null;
+    if (loc) { reply = loc.reply; emo = loc.expr; }                              // le cortex local VIVANT d'abord : composé depuis son état réel, même sans internet — l'avatar MakeHuman EST Aiko (base validée), il a droit à sa voix
+    else if (demoLock) {
+      // Question trop ouverte pour le cortex et aucun cerveau connecté : message technique neutre, on n'invente pas.
       counters.demo = (counters.demo || 0) + 1;
       reply = DEMO_REPLIES[(counters.demo - 1) % DEMO_REPLIES.length];
       emo = 'relaxed';
