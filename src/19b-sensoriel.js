@@ -192,8 +192,8 @@ function sensTexte() {
 
 /* ══ CONTRAT D'ÉVÉNEMENT SENSORIEL (v1.0.0) : entrée commune, validée, traçable ══
    Forme : { id, source, region, side, modality, intensity, durationMs, ts, context, simVersion }
-   - region : identifiant anatomique existant ou nouveau (alias connu, zone du corps, ou identifiant libre normalisable) ;
-     les régions sans géométrie dédiée utilisent le traitement sensoriel générique ; l'absence d'une entrée locale ne constitue pas une exclusion.
+   - region : identifiant anatomique du registre corporel ou alias anatomique reconnu ;
+     les territoires génitaux et périanaux enregistrés sont acceptés avec le traitement sensoriel générique ; les identifiants inconnus restent rejetés.
    - modality → récepteurs DÉJÀ présents (19b SENS_REC) : contact, pressure, movement → par sensToucher (le toucher existant, région par région :
      Meissner, Merkel, C-tactiles selon la vitesse context.vitesse_cm_s, 3 par défaut ; complexe aréolo-mamelonnaire sans Meissner) ; vibration → Pacini ; temperature → froid ou chaud (context.delta_C) ; deformation → Ruffini + Merkel.
      « muscles » : seulement movement (fuseaux) et pressure (organes de Golgi) ; une modalité sans récepteur pour la région est REFUSÉE.
@@ -206,7 +206,10 @@ const SENS_CONTRAT = { version: '1.0.0', vus: [], dernier: {}, rejets: [], journ
 /* Alias canoniques des territoires anatomiques. Ils autorisent la perception générique ; ils ne prétendent pas fournir
    une géométrie locale ni une innervation spécifique qui ne sont pas encore implémentées. */
 const SENS_REGION_ALIASES = Object.freeze({
-  vulve: 'vulve', vulvar: 'vulve', clitoris: 'clitoris', vestibule: 'vestibule', vagin: 'vagin', vagina: 'vagin', uretre: 'uretre', urethra: 'uretre',
+  vulve: 'vulve', vulvar: 'vulve', vulva: 'vulve', organes_genitaux_externes: 'vulve', petites_levres: 'vulve', grandes_levres: 'vulve', mont_du_pubis: 'vulve', fourchette_vulvaire: 'vulve',
+  clitoris: 'clitoris', gland_clitoridien: 'clitoris', capuchon_clitoridien: 'clitoris', capuchon_du_clitoris: 'clitoris',
+  vestibule: 'vestibule', entree_du_vagin: 'vestibule', orifice_vaginal: 'vestibule',
+  vagin: 'vagin', vagina: 'vagin', uretre: 'uretre', urethra: 'uretre', meatus_uretral: 'uretre',
   perinee: 'perinee', perineum: 'perinee', region_perianale_externe: 'region_perianale_externe', peau_perianale: 'region_perianale_externe', perianal_skin: 'region_perianale_externe',
   anus: 'marge_anale', anal_verge: 'marge_anale', marge_anale: 'marge_anale', anoderme: 'anoderme', anal: 'canal_anal', canal_anal: 'canal_anal', anal_canal: 'canal_anal'
 });
@@ -229,6 +232,7 @@ function sensValider(e) {
   }
   if (!/^[LRN]$/.test(side)) return non('côté invalide : ' + side);
   if (m) { if (!SENS_RG[m[1]]) return non('région inconnue : ' + reg); reg = SENS_RG[m[1]]; }
+  if (!sensRegions().has(reg)) return non('région inconnue : ' + reg);
   if (!SENS_MODALITES.includes(e.modality)) return non('modalité inconnue : ' + e.modality);
   if (reg === 'muscles' && !/^(movement|pressure)$/.test(e.modality)) return non('modalité sans récepteur pour cette région : ' + e.modality + ' / muscles');
   if (e.modality === 'temperature' && !(typeof (e.context || {}).delta_C === 'number')) return non('température sans context.delta_C');
