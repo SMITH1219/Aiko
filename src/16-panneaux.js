@@ -75,6 +75,8 @@
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
       + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="jamais">Jamais Claude</option></select>'
+      + '<div style="display:flex;gap:8px;margin-bottom:10px"><button id="b-exp" type="button" style="flex:1;padding:8px;border:1px solid #555;border-radius:10px;background:#fff;color:#18101a;font-size:13px">⬇ Exporter les réglages</button><button id="b-imp" type="button" style="flex:1;padding:8px;border:1px solid #555;border-radius:10px;background:#fff;color:#18101a;font-size:13px">⬆ Importer</button></div>'
+      + '<div id="b-imp-zone" style="display:none;margin-bottom:10px"><input id="b-imp-file" type="file" accept=".json,application/json" style="font-size:12px;margin-bottom:6px"><textarea id="b-imp-txt" placeholder="…ou colle ici le texte exporté" style="' + inp + 'height:64px;font-size:12px"></textarea><button id="b-imp-ok" type="button" style="width:100%;padding:8px;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-size:13px">Appliquer</button></div>'
       + '<div style="display:flex;gap:8px"><button id="b-ok" type="button" style="flex:1;padding:10px;border:0;border-radius:10px;background:#d5560f;color:#fff;font-size:14px">Enregistrer</button><button id="b-x" type="button" style="padding:10px 16px;border:0;border-radius:10px;background:#18101a;color:#fff;font-size:14px">Fermer</button></div>';
     ov.appendChild(box); document.body.appendChild(ov);
     const g = (id) => box.querySelector('#' + id);
@@ -98,6 +100,31 @@
       g('b-study').onclick = async () => { g('b-study').disabled = true; g('b-study').textContent = 'Elle étudie…'; await studyOnce(null, true); g('b-stats').innerHTML = stats(); wireCur(); };
     };
     wireCur(); drawExtra();
+    // Export / import des réglages du cerveau (moteurs, clés, mode) : le stockage est propre à chaque adresse
+    // (artefact, github.io, APK) — ce fichier les porte de l'une à l'autre. Les notes de Lexa (aiko.brain) voyagent aussi.
+    const REGL = ['aiko.direct', 'aiko.directOn', 'aiko.engines', 'aiko.polkey', 'aiko.jinakey', 'aiko.cerveau', 'aiko.brain', 'aiko.polModels'];
+    g('b-exp').onclick = async () => {
+      const o = { aiko: 'reglages-cerveau', date: new Date().toISOString(), reglages: {} };
+      try { for (const k of REGL) { const v = localStorage.getItem(k); if (v !== null) o.reglages[k] = v; } } catch (_) {}
+      const txt = JSON.stringify(o, null, 1);
+      let copie = false; try { await navigator.clipboard.writeText(txt); copie = true; } catch (_) {}
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'aiko-reglages-cerveau.json'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); } catch (_) {}
+      showToast(Object.keys(o.reglages).length + ' réglage(s) exporté(s)' + (copie ? ' (fichier + presse-papiers)' : ' (fichier)'));
+    };
+    g('b-imp').onclick = () => { const z = g('b-imp-zone'); z.style.display = z.style.display === 'none' ? 'block' : 'none'; };
+    g('b-imp-file').onchange = () => { const f = g('b-imp-file').files && g('b-imp-file').files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { g('b-imp-txt').value = String(r.result || ''); }; r.readAsText(f); };
+    g('b-imp-ok').onclick = () => {
+      let o = null; try { o = JSON.parse(g('b-imp-txt').value); } catch (_) {}
+      const R = o && o.aiko === 'reglages-cerveau' && o.reglages && typeof o.reglages === 'object' ? o.reglages : null;
+      if (!R) { showToast('Ce n\'est pas un export de réglages Aiko'); return; }
+      let n = 0; try { for (const k of REGL) if (typeof R[k] === 'string') { localStorage.setItem(k, R[k]); n++; } } catch (_) {}
+      try { localStorage.removeItem('aiko.sansClaude'); } catch (_) {}
+      const c2 = directCfg(); g('b-url').value = c2.url; g('b-model').value = c2.model; g('b-key').value = c2.key || '';
+      try { g('b-on').checked = localStorage.getItem('aiko.directOn') === '1'; g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
+      g('b-mode').value = modeCerveau(); drawExtra(); g('b-stats').innerHTML = stats(); wireCur();
+      const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude;
+      try { polDecouvrir(true); } catch (_) {} setStatus(); showToast(n + ' réglage(s) importé(s) et actifs');
+    };
     g('b-x').onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     g('b-ok').onclick = () => {
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
