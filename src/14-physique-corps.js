@@ -500,7 +500,7 @@ function pushOut(tg, rad) {               // repousse une cible de main hors du 
 
 /* ================= OBJETS : elle les prend sur une petite table, les tient dans la main, les utilise, les repose ================= */
 const PROPS = {
-  verre:     { lift: 0.0,  fwd: 0.0 },  tasse: { lift: 0.0, fwd: 0.0 },  bouteille: { lift: 0.03, fwd: 0.0 },
+  verre:     { lift: 0.02, fwd: 0.0 },  tasse: { lift: 0.035, fwd: 0.0 },   // relevés dans la main (14f) : index et pouce passaient AU-DESSUS du bord (mesuré : pulpes à 13-28 mm du verre et de la tasse)  bouteille: { lift: 0.03, fwd: 0.0 },
   telephone: { face: 1, lift: 0.03, fwd: 0.0 },  livre: { face: 1, lift: 0.04, fwd: 0.0 },
   fleur:     { lift: 0.0, fwd: 0.0 },  stylo: { lift: 0.03, fwd: 0.0 },  miroir: { face: 1, lift: 0.07, fwd: 0.0 },
   glace:     { lift: 0.0, fwd: 0.0 },  pomme: { lift: 0.0, fwd: 0.0 },          // aliments : voir « BOUCHE » (lécher, croquer, mâcher)

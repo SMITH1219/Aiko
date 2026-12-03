@@ -22,6 +22,7 @@ function dexPire(b, hk, nor) {
 function dexTick(b, dt, actives) {
   if (!DEX.on || !SURF.ok || !b || !b.lHand) return false; let fait = false;
   for (const hk of ['l', 'r']) {
+    { const h = hk === 'l' ? b.lHand : b.rHand; if (h.getWorldPosition(_dx.P).y < (typeof SQ !== 'undefined' && SQ.uFloor ? SQ.uFloor.value : 0) + 0.25) continue; }   // main près du sol (pompes, roue, à quatre pattes) : c'est l'appui au sol qui la pilote (14 handPlant) — la pousser ici l'enfonçait sous le sol (mesuré : roue, −35 mm)
     const touche = !!(actives && actives[hk]);                                     // main pilotée par un toucher : 14a la pose ; ici on ne fait que la SORTIR si le trajet du geste l'a plantée dans le corps (vu : −60 à −84 mm à l'approche)
     const pire = dexPire(b, hk); DEX.stats[hk] = pire == null ? 1 : pire; if (DEX.dbg) DEX.dbg.push([hk, pire == null ? null : +(pire * 1000).toFixed(1)]);
     if (pire == null || pire > (touche ? -0.012 : DEX.seuil)) continue;
