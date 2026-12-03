@@ -20,9 +20,8 @@
    CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), activités permises, durée
    maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
    max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
-   PÉRIMÈTRE : l'auto-exploration est non sexuelle ; son propre toucher peut aller sur TOUTES les zones du moteur de corps (14) ; seule la liste
-   PÉRIMÈTRE : l'auto-exploration utilise les territoires du moteur de corps. Aucune catégorie anatomique n'est retirée ; une zone
-   devient effectivement manipulable uniquement lorsqu'elle dispose d'une cible corporelle et d'une géométrie raccordées. */
+   PÉRIMÈTRE : aucune catégorie anatomique n'est exclue. Les décisions et préférences viennent d'AIKO ; les mouvements effectivement exécutables
+   restent ceux pour lesquels le moteur possède une cible corporelle, une géométrie et une commande raccordées. */
 const VP_SUR_PLACE = [
   { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
   { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
