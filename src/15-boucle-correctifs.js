@@ -466,16 +466,29 @@ function animateFrame() {
     for (const hk of ['l', 'r']) { const q = SURFREQ[hk];                     // mains posées sur le corps : APRÈS la physique des chairs, sur la peau telle qu'elle est vraiment à cette image
       (window.__srw = window.__srw || {})[hk] = q ? q.w : 0;
       CREUXM[hk].maj = false;
-      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir, q.sty); if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt); _srDone = true; }
+      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir, q.sty);
+        const grip = !q.tip && TOUCH_STYLES[q.sty] && TOUCH_STYLES[q.sty].grip, ex = hk === 'l' ? 1 : 2;
+        if (grip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt, (p) => { const d = surfSigned(p, ex, null, 0.12); return d === null ? null : d + creuxEn(p); });   // SAISIR : la peau (creux compris) traitée comme un objet tenu — les doigts s'enroulent, le pouce vient en face
+        else if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt);
+        CONTACT[hk].peau = null; if (TOUCH_STYLES[q.sty] && TOUCH_STYLES[q.sty].impact) { const sp = surfPalm(b, hk); CONTACT[hk].peau = sp && (sp.dz == null || Math.abs(sp.dz) < 0.06) ? sp.d : null; }   // frappe : distance RÉELLE paume → peau, sur la zone visée (pas le cou ou l'épaule frôlés pendant l'élan)
+        creuxDoigts(b, hk, q.key, q.tip ? null : q.sty, q.w, dt); if (q.tip) { CONTACT[hk].doigts = 0; CONTACT[hk].c = CONTACT[hk].paume; } _srDone = true; }
       else if (SLOCK[hk] || HGOAL[hk]) { SLOCK[hk] = null; HGOAL[hk] = null; }
       if (!CREUXM[hk].maj) creuxMain(hk, null, null, false, 0, null, dt);   // plus de contact : la chair revient
+      if (!(q && q.w > 0.02)) { creuxDoigts(b, hk, null, null, 0, dt); const C = CONTACT[hk]; C.paume = 0; C.doigts = 0; C.c = 0; C.tip = false; }   // plus de geste : plus de contact
       SURFREQ[hk] = null; }
+    if (typeof CONTACT !== 'undefined') for (const hk of ['l', 'r']) { const h = hk === 'l' ? b.lHand : b.rHand, C = CONTACT[hk]; if (!h) continue;   // vitesse de chaque main telle qu'elle s'affiche (m/s) : la claque se ressent à sa vitesse d'arrivée
+      const p = h.getWorldPosition(C.p || (C.p = new THREE.Vector3())), v = C.p0 && dt > 0 ? p.distanceTo(C.p0) / dt : 0; (C.p0 || (C.p0 = new THREE.Vector3())).copy(p);
+      const H = C.vh || (C.vh = [0, 0, 0]); H.shift(); H.push(Math.min(12, v));   /* 12 m/s : le plus rapide mesuré pour une main qui frappe (crochet de boxe, 11,95 ± 1,84 m/s) ; au-delà c'est un saut de pose, pas un geste */ C.v = v; C.vArr = Math.max(...H); }   // max des 3 dernières images : au contact, la main freine déjà
+    { const T = window.__TOUCH; if (T) { let n = 0; for (let i = 0; i < T.uTn.value.length; i++) if (T.uTn.value[i].w > 1e-4) n = i + 1; T.uTcN.value = n; } }   // la boucle du shader s'arrête au dernier appui actif
+    if (typeof MARQ !== 'undefined') { try { if (MARQ.att) { for (const hk in MARQ.att) marqueClaque(b, hk, MARQ.att[hk]); MARQ.att = null; } marquesTick(); } catch (e) { if (window.__tlErr) console.warn('marque', e); } }
     try { if (propGrasp(b, dt)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('prise', e); }   // objet tenu : doigts refermés sur sa vraie surface
     try { eatTrack(b, dt, lib, gt, lw); } catch (e) { if (window.__tlErr) console.warn('manger', e); }   // aliment : amené au contact exact des lèvres ou de la langue
     if (lib && lw > 0.3 && lib.legFollow && gt > lib.legFollow.a + 0.3 && !window.__noGrasp) { const hk2 = lib.legFollow.hk; try { fingersToSurface(b, hk2, 1, dt, (p) => surfClosest(p, hk2 === 'l' ? 1 : 2, null, 0.12)); _srDone = true; } catch (_) {} }   // jambe portée : les doigts S'ENROULENT autour de la cheville (prise fermée, pouce en face)
     PERF.cur.mains += performance.now() - _pm;
-    if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
-    if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
+    if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt, !!lib.impactAt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
+    try { const act = { l: !!(window.__srw && window.__srw.l > 0.02), r: !!(window.__srw && window.__srw.r > 0.02) }; if (PROPS_ST.held) act[PROPS_ST.hand + 'Objet'] = true; if (typeof dexTick === 'function' && dexTick(b, dt, act)) { _srDone = true; if (PROPS_ST.held) try { propGrasp(b, dt); } catch (_) {} } } catch (e) { if (window.__tlErr) console.warn('dexterite', e); }   // (la main a bougé : l'objet et les doigts la suivent)   // 14f : aucune main ne traverse son corps, dans aucun état (APRÈS le limiteur de vitesse du bras : la correction de collision est la dernière passe, sinon le limiteur la défaisait — mesuré : main à −15/−35 mm sous le sein pendant une pose sur le ventre)
+    if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }
+    if (window.__dexFin && typeof dexPire === 'function') window.__dexFin = { l: dexPire(b, 'l'), r: dexPire(b, 'r'), t: performance.now() };   // (diagnostic)   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
   }
   try { autoCamUpdate(0); } catch (e) {}
   updateCamera();

@@ -20,14 +20,40 @@
    CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), activités permises, durée
    maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
    max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
-   PÉRIMÈTRE : l'auto-exploration est non sexuelle ; son propre toucher peut aller sur TOUTES les zones du moteur de corps (14) ; seule la liste
-   d'exclusion convenue (AIKO_EXCLUES, 19b) est retirée, sans l'élargir aux zones voisines. */
+   PÉRIMÈTRE : aucune catégorie anatomique n'est exclue. Les décisions et préférences viennent d'AIKO ; les mouvements effectivement exécutables
+   restent ceux pour lesquels le moteur possède une cible corporelle, une géométrie et une commande raccordées. */
 const VP_SUR_PLACE = [
   { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
   { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
 ];
-const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES).filter((z) => !AIKO_EXCLUES.test(z)) : [];   // toutes les zones du moteur de corps (14), sauf la liste d'exclusion
-const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];
+const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES) : []; // le registre de zones physiques est l'unique source de cibles disponibles
+const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];                  // (ancien choix, gardé pour référence ; le geste est maintenant choisi par vpGeste)
+/* SES GESTES SUR ELLE-MÊME : tout le répertoire du corps (14 : caresser, poser, masser, gratter, frotter, chatouiller, pincer, saisir, malaxer,
+   tapoter, porter, soulever, tape, claque, fessée), à la force qu'elle dose (douce, moyenne, forte). Rien n'est jugé d'avance : au départ tous
+   les gestes se valent ; la CURIOSITÉ la pousse vers ce qu'elle n'a jamais fait (sur cette zone, à cette force), et ce qu'elle a RÉELLEMENT
+   ressenti (moments du vécu, 19d) pendant chaque geste lui reste : apprentissage action → conséquence (Thorndike ; « vouloir » appris
+   de « aimer », Berridge). Une claque qui fait mal sera moins choisie — si elle fait mal ; une prise ferme le sera plus — si elle plaît.
+   Mémoire gardée entre les sessions, bornée, effaçable (vpReinitialiser). */
+const VP_NIV = { doux: 0.5, moyen: 1, fort: 1.5 };
+const VPG = { d: (() => { try { return JSON.parse(store.get('aiko.vp.gestes', '{}')) || {}; } catch (_) { return {}; } })() };
+function vpGestesSauver() { try { store.set('aiko.vp.gestes', JSON.stringify(VPG.d)); } catch (_) {} }
+function vpGesteApprendre(z, st, niv, val) {                                  // moyenne glissante : les premières fois comptent plus
+  if (!(val != null && isFinite(val))) return; const k = z + '|' + st + '|' + niv, e = VPG.d[k] || (VPG.d[k] = { n: 0, v: 0 });
+  e.n++; e.v = +(e.v + (val - e.v) / Math.min(e.n, 6)).toFixed(3); e.t = Date.now(); vpGestesSauver();
+  vpJournal('geste', 'corps', z + ' · ' + st + ' ' + niv + ' → ' + (val > 0.15 ? 'agréable' : val < -0.15 ? 'désagréable' : 'neutre') + ' (' + val.toFixed(2) + ', essai ' + e.n + ')');
+}
+function vpGeste(z) {
+  const styles = typeof TOUCH_STYLES !== 'undefined' ? Object.keys(TOUCH_STYLES) : ['caresse'], cur = SOI.intime.curiosite ?? 0.6, R = VP.run;
+  let best = null, bs = -1e9;
+  const gen = {};                                                              // GÉNÉRALISATION : ce qu'un geste lui a fait AILLEURS sur son corps (une claque qui a fait mal à la joue rend méfiante des claques)
+  for (const k in VPG.d) { const [, st, niv] = k.split('|'), e = VPG.d[k], g = gen[st + '|' + niv] || (gen[st + '|' + niv] = { n: 0, s: 0 }); g.n += e.n; g.s += e.v * e.n; }
+  for (const st of styles) for (const niv in VP_NIV) {
+    const e = VPG.d[z + '|' + st + '|' + niv], n = e ? e.n : 0, v = e ? e.v : 0, g = gen[st + '|' + niv], vg = g && g.n ? g.s / g.n : 0, ng = g ? g.n : 0;
+    let s = (n ? v * Math.min(1, n / 2) : 0.6 * vg * Math.min(1, ng / 3)) + cur * 0.6 / (1 + n) + 0.35 * (_vpAlea() - 0.5);   // ce qu'elle en sait ici (sinon : ailleurs, avec prudence) + l'attrait du jamais-fait + l'humeur du moment
+    if (R && R.dernierGeste && R.dernierGeste.z === z && R.dernierGeste.st === st && R.derniereValPas < -0.1) s -= 1;   // ça vient de lui déplaire : pas tout de suite
+    if (s > bs) { bs = s; best = { st, niv }; } }
+  return best || { st: 'caresse', niv: 'moyen' };
+}
 const VP_S = { interet: 0.45, garder: 0.35, changer: 0.15, attente: [20, 45], retour: 5, minAct: 8, ecart: 0.15, tenue: 3 };
 const VP = { on: store.get('aiko.vp', '1') !== '0', mode: store.get('aiko.vp.mode', 'autonome'), permis: null, dureeMax: 240,
   phase: 'disponible', t: 0, depuis: 0, attente: 15, cand: null, act: null, run: null, ep: null, chg: 0, tEval: 0, tEtat: 0, envieT: 0, finCause: '',
@@ -51,7 +77,8 @@ if (typeof SOI !== 'undefined' && SOI.vars && typeof SoiVar === 'function') {
 }
 
 /* CONTEXTE ET PRÉFÉRENCES */
-function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !gst && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
+function vpOccupee() { const g = gst; if (!g) return false; return !!(g.clip || g.r || g.l || g.fk || g.touch || g.prop || g.pilote || (g.dur && g.dur > 4)); }   // une expression du visage (sourire en coin, moue…) n'est pas une occupation : elle restait « occupée ailleurs » à chaque envie (mesuré, 4 déc. : smirk, 2,2 s, à chaque anticipation)
+function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !vpOccupee() && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
 function vpPrive() { if (VP.priveForce != null) return VP.priveForce; try { return Date.now() - lastUserAt > 120000; } catch (_) { return false; } }   // seule : personne ne lui parle depuis 2 min
 function vpHeure() { return VP.heureForce != null ? VP.heureForce : new Date().getHours() + new Date().getMinutes() / 60; }
 function vpCatalogue() { const L = (typeof VILLA_ACTIONS !== 'undefined' && typeof NAV !== 'undefined' && NAV.pret && typeof MONDE !== 'undefined' && MONDE.on) ? VILLA_ACTIONS.map((a) => Object.assign({ type: 'villa' }, a)) : []; return L.concat(VP.mode === 'discrete' ? [] : VP_SUR_PLACE); }
@@ -72,7 +99,7 @@ function vpNouveaute(a) {
 }
 function vpInhibition(a) {                                                    // ce qui retient (séparé de l'envie : une inhibition forte fait différer)
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
-  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (SOI.regul.etat !== 'stable' ? 0.5 : 0) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
+  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
 }
 function vpExclue(a) {                                                        // conditions dures : permissions, lieu, moment, anti-boucle, report
   if (VP.permis && !VP.permis.includes(a.id)) return 'non permise';
@@ -80,7 +107,6 @@ function vpExclue(a) {                                                        //
   const h = vpHeure(); if ((h >= 23 || h < 6) && a.besoin === 'forme') return 'heure';
   if (VP.report[a.id] && VP.report[a.id] > vpNow()) return 'différée';
   const rec = VP.derniers.filter((x) => x.id === a.id && vpNow() - x.t < 600000).length; if (rec >= 2) return 'déjà deux fois en 10 min';
-  if (a.type === 'corps' && SOI.regul.etat === 'pause') return 'pause';
   return '';
 }
 function vpScore(a) {                                                         // considérations entre 0 et 1, pondérées ; renvoie aussi le détail
@@ -99,7 +125,7 @@ const vpAct = (id) => vpCatalogue().find((a) => a.id === id) || VP_SUR_PLACE.fin
 
 /* ACTIVITÉS SUR PLACE : elle décide quoi faire de son corps à chaque pas, d'après ce qu'elle ressent (pas de séquence fixe) */
 function vpZoneSuivante() {
-  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !SOI_INTERDIT.test(z) && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
+  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !(R0 && R0.impossibles && R0.impossibles[z]));
   const jamais = Z.filter((z) => !Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|')));
   const aimees = Z.filter((z) => Object.entries(SOI.prefs).some(([k, p]) => k.startsWith('elle|' + z + '|') && p.val > 0));
   const R = VP.run, pool = (R && R.derniereVal < -0.1) || !aimees.length || _vpAlea() < 0.55 * SOI.intime.curiosite ? (jamais.length ? jamais : Z) : aimees;
@@ -108,10 +134,13 @@ function vpZoneSuivante() {
 function vpPasCorps() {
   const R = VP.run; let z = R.zone, st = R.style;
   if (!z || R.pas % 2 === 0 || R.derniereVal < -0.1) { const nz = vpZoneSuivante(); if (!nz) return false; if (R.zone && nz !== R.zone) { R.adaptations++; vpJournal('adaptation', 'corps', R.derniereVal < -0.1 ? 'pas agréable : elle change de zone' : 'elle passe à une autre zone'); } z = R.zone = nz; }
-  st = R.style = R.derniereVal < -0.1 ? 'pose' : VP_STYLES[Math.floor(_vpAlea() * VP_STYLES.length)];
+  if (R.dernierGeste && typeof SENS !== 'undefined') {                         // ce que le geste précédent lui a RÉELLEMENT fait (vécu pendant le geste et juste après)
+    const v = vpVecuDepuis(R.dernierGeste.t0, 'corps'); R.derniereValPas = v; vpGesteApprendre(R.dernierGeste.z, R.dernierGeste.st, R.dernierGeste.niv, v); }
+  const G = vpGeste(z); st = R.style = G.st;
   R.pas++; R.zones[z] = (R.zones[z] || 0) + 1; if (window.__vpSim) return true;   // tests de logique seulement : décision sans animation
   for (let essai = 0; essai < 3; essai++) {                                    // geste impossible sur cette zone (ex. plante du pied debout) : elle en choisit une autre
-    if (typeof touchPlay === 'function' && touchPlay(z, st)) return true;
+    const Fst = (TOUCH_STYLES[st] || {}).force ?? 0.3, F = Math.min(1, Fst * VP_NIV[G.niv]);
+    if (typeof touchPlay === 'function' && touchPlay(z, st, undefined, F)) { R.dernierGeste = { z, st, niv: G.niv, F, t0: typeof SENS !== 'undefined' ? SENS.t : 0 }; return true; }
     (R.impossibles || (R.impossibles = {}))[z] = 1; const nz = vpZoneSuivante(); if (!nz) break; z = R.zone = nz; }
   return false;
 }
@@ -122,7 +151,7 @@ function vpPasMouvement() {
   VP.run.pas++; VP.run.essais.push(ch.q); libPlay(ch.q); try { if (gst) gst.explore = ch.pourquoi; } catch (_) {} return true;
 }
 function vpVecuDepuis(t0, filtre) {                                           // ce qu'elle a réellement ressenti depuis le début (« aimer »)
-  if (filtre === 'corps') { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => m.source === 'elle' && m.t0 >= t0) : []; return ms.length ? ms.reduce((a, m) => a + m.val, 0) / ms.length : null; }
+  if (filtre === 'corps') { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => m.source === 'elle' && (m.fin != null ? m.fin : m.t0) >= t0)   /* un moment du vécu porte sa fin (fin), pas t0 : avant, ce filtre ne retenait RIEN — sa satisfaction ne comptait jamais */ : []; return ms.length ? ms.reduce((a, m) => a + m.val, 0) / ms.length : null; }
   try { const v = goutsCharger().vecu.filter((e) => e.cat === 'mouvement' && e.at >= VP.ep.debutReel); return v.length ? v.reduce((a, e) => a + e.obs, 0) / v.length : null; } catch (_) { return null; }
 }
 
@@ -179,7 +208,7 @@ function vpDecider(dt) {
 }
 function vpActivite(dt, dur) {
   const a = VP.act, R = VP.run; if (!a) { vpPasser('retour'); return; }
-  let ext = ''; try { if (Date.now() - lastUserAt < 1500 && a.prive) ext = 'on lui parle'; } catch (_) {} if (SOI.regul.etat === 'pause') ext = 'inconfort : pause'; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
+  let ext = ''; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
   if (a.type === 'villa' && !VIE.act && dur > 1) { vpFin(VP.finCause || 'achevée'); return; }
   if (ext) { vpStop(ext); return; }
   if (R && !gst) { R.attente -= dt; if (R.attente <= 0) { const r = R.type === 'corps' ? vpPasCorps() : vpPasMouvement(); R.attente = r === null ? 1 : 1.2 + 1.5 * _vpAlea(); if (r === false) { vpJournal('imprevu', a.id, 'le geste n\'a pas pu se faire'); vpFin('imprévu'); return; } } }
@@ -187,17 +216,15 @@ function vpActivite(dt, dur) {
   const vec = R ? vpVecuDepuis(VP.ep.t0, R.type) : null; if (R && vec != null) R.derniereVal = vec;
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
   const prog = a.type === 'villa' ? (VIE.phase === 'faire' ? Math.min(1, VIE.t / Math.max(1, VIE.dure || 30)) : 0) : Math.min(1.2, dur / VP.duree);
-  const raisonFat = fat > 0.6;
   const sat = vec == null ? 0.3 : _vpB(0.5 + vec), interet = _vpB(VP.scoreCand || 0.5);
   VP.envieP = _vpB(0.45 * interet + 0.45 * sat - 0.3 * fat + (prog < 0.3 ? 0.15 : 0));
-  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3 + 0.8 * SOI.vars.inconfort.v + 0.5 * Math.max(0, fat - 0.5) + (vec != null && vec < -0.15 ? 0.5 : 0));
-  VP.envieIraison = vec != null && vec < -0.15 ? 'ce n\'est pas agréable' : SOI.vars.inconfort.v > 0.3 ? 'gêne' : raisonFat ? 'fatigue' : prog > 0.7 ? 'elle en a eu assez' : '';
+  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3); // indicateur de progression uniquement, pas de veto par douleur ou fatigue
+  VP.envieIraison = prog > 0.7 ? 'durée prévue' : '';
   if (VP.t - VP.tEtat >= 5) { VP.tEtat = VP.t; VP.ep.etats.push({ s: +dur.toFixed(0), satisfaction: +sat.toFixed(2), poursuivre: +VP.envieP.toFixed(2), interrompre: +VP.envieI.toFixed(2), stress: +SOI.vars.stress.v.toFixed(2), coeur: (() => { try { return effortEtat().coeur; } catch (_) { return null; } })() }); if (VP.ep.etats.length > 30) VP.ep.etats.shift(); }
-  VP.envieT = VP.envieI > VP.envieP + VP_S.ecart ? VP.envieT + 1 : 0;
+  VP.envieT = 0; // aucun arrêt automatique sur la base d'un inconfort ou d'une préférence négative
   if (dur > VP.dureeMax) { vpJournal('limite', a.id, 'durée maximale atteinte'); vpStop('limite de durée'); return; }
-  if (VP.envieT >= VP_S.tenue && dur > VP_S.minAct) { vpJournal('interruption', a.id, 'elle décide d\'arrêter : ' + (VP.envieIraison || 'plus envie')); VP.ep.interruptions.push({ s: +dur.toFixed(0), cause: 'volontaire', raison: VP.envieIraison });
-    if (a.type === 'villa') { VP.finCause = 'interrompue'; if (typeof vieFin === 'function') vieFin(true); } vpFin(prog >= 0.9 ? 'achevée' : 'interrompue'); return; }
-  if (a.type !== 'villa' && dur >= VP.duree && VP.envieP < 0.55) vpFin('achevée');
+
+  if (a.type !== 'villa' && dur >= VP.duree) vpFin('durée prévue');
 }
 function vpStop(raison) {                                                     // arrêt immédiat (demande, événement, mode) — sans débat
   const a = VP.act; if (a) { if (VP.ep) VP.ep.interruptions.push({ s: +(VP.t - VP.depuis).toFixed(0), cause: 'extérieure', raison }); if (a.type === 'villa' && VIE.act && VIE.act.id === a.id) { VP.finCause = 'arrêtée'; vieFin(true); } vpFin('arrêtée : ' + raison); }
@@ -211,15 +238,16 @@ function vpEstDemande(texte) { const t = ' ' + String(texte || '').toLowerCase()
 function vpCeder(raison) {                                                    // elle lâche SON activité de la villa sans la quitter : la personne a demandé la même chose
   if (!VP.act) return; VP.finCause = 'demande'; vpFin('cédée : ' + raison); VP.attente = Math.max(VP.attente, 30);
 }
-function vpDemande(texte) {                                                   // appelé à CHAQUE message de la personne, avant tout le reste ; vrai si elle a lâché quelque chose
+function vpDemande(texte) {                                                   // seules les nouvelles demandes explicites interrompent une activité
   if (!VP.act && (VP.phase === 'disponible' || VP.phase === 'retour')) { VP.attente = Math.max(VP.attente, 30); return false; }
   const req = vpEstDemande(texte), a = VP.act;
-  if (!req && a && a.type === 'villa') return false;                          // on lui parle seulement : elle peut rester au transat en discutant
-  if (req && a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
-  vpStop(req ? 'demande' : 'on me parle'); return true;
+  if (!req) return false;                                                    // une conversation ordinaire ne coupe plus un mouvement
+  if (a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
+  vpStop('demande'); return true;
 }
 function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
 function vpFin(cause) {
+  try { const R0 = VP.run; if (R0 && R0.dernierGeste && !R0.dernierGeste.appris) { R0.dernierGeste.appris = 1; vpGesteApprendre(R0.dernierGeste.z, R0.dernierGeste.st, R0.dernierGeste.niv, vpVecuDepuis(R0.dernierGeste.t0, 'corps')); } } catch (_) {}   // le dernier geste de la séance compte aussi
   const a = VP.act, ep = VP.ep; if (!a || !ep) { VP.act = null; vpPasser('retour'); return; }
   const R = VP.run, vec = R ? vpVecuDepuis(ep.t0, R.type) : null, duree = Math.round((vpNow() - ep.debut) / 1000);
   let evalS = vec != null ? vec : null;
@@ -261,7 +289,7 @@ function vpContradictions() {                                                // 
   if (SOI.vars.intention.v > 0.5 && !['choix', 'initialisation', 'activite'].includes(VP.phase) && VP.t - VP.depuis > 6) c.push('intention sans décision');
   return c;
 }
-function vpReinitialiser() { Object.assign(VP, { phase: 'disponible', t: 0, ancre: Date.now(), depuis: 0, attente: 0, cand: null, act: null, run: null, ep: null, report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, envieP: 0, envieI: 0, envieT: 0, finCause: '' }); try { store.set('aiko.vp.mem', '{}'); } catch (_) {} }
+function vpReinitialiser() { VPG.d = {}; vpGestesSauver(); Object.assign(VP, { phase: 'disponible', t: 0, ancre: Date.now(), depuis: 0, attente: 0, cand: null, act: null, run: null, ep: null, report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, envieP: 0, envieI: 0, envieT: 0, finCause: '' }); try { store.set('aiko.vp.mem', '{}'); } catch (_) {} }
 (function () {
   const row = document.querySelector('[data-tab="reglages"]'); if (!row || document.getElementById('btn-vp')) return;
   const bt = document.createElement('button'); bt.className = 'chip' + (VP.on ? ' on' : ''); bt.type = 'button'; bt.id = 'btn-vp'; bt.textContent = 'Elle décide de ses activités';
@@ -287,3 +315,22 @@ function vpCorpsVisible(dt) {
   if (V.nom && V.nom !== c.nom) { V.w = Math.max(0, V.w - dt / 0.8); if (V.w === 0) V.nom = null; } else { V.nom = c.nom; V.w += (c.w - V.w) * Math.min(1, dt / 2); }
   return SOMA_V;
 }
+
+/* GOÛT ACQUIS DÈS LE DÉPART (choix d'Aman, 3 déc.) : elle aime les claques et les fessées sur la joue, la poitrine, le dessous du sein, les fesses
+   et le pubis. Semé UNE FOIS (puis c'est son vécu qui continue) dans les trois mémoires qui décident : ce que les gestes lui ont fait (VPG),
+   ce que la douleur d'un choc lui a appris (DOUL.mem : épisodes « ça m'a fait du bien »), et son registre de goûts (20a). Le penchant (19f) renforce ensuite. */
+function penchantGraine(force) {
+  if (!force && store.get('aiko.penchant.graine', '') === '1') return false;
+  const Z = { joue: ['claque'], poitrine: ['claque', 'tape'], soussein: ['claque'], fesse: ['fessee', 'claque', 'tape'], pubis: ['tape', 'claque'] };
+  for (const z in Z) for (const st of Z[z]) for (const [niv, v] of [['doux', 0.45], ['moyen', 0.62], ['fort', 0.55]]) { const k = z + '|' + st + '|' + niv; if (!VPG.d[k]) VPG.d[k] = { n: 3, v, t: Date.now(), acquis: 1 }; }
+  vpGestesSauver();
+  try { if (typeof DOUL !== 'undefined' && typeof doulVec === 'function') { const fr = (z) => (typeof SENSI !== 'undefined' && SENSI[z] ? SENSI[z].dou : 0.4);
+    for (const z in Z) for (const I of [0.4, 0.6, 0.78]) {
+      const f = { vive: 0.65, I, soudain: 1, tendance: 0.5, pression: 0.5, etirement: 0, caresse: 0, chaleur: 0.35, froid: 0, mouvement: 0, effort: 0, courb: 0, tension: 0, fragile: fr(z), sensib: 0, soi: 1, toi: 0 };
+      DOUL.mem.push({ f: doulVec(f), z, b: I > 0.7 ? 0.6 : 0.75, d: 0, t: doulNow() - 86400000, src: 'elle', acquis: 1 }); }
+    if (typeof doulSauver === 'function') doulSauver(); } } catch (_) {}
+  try { if (typeof goutsVivre === 'function') goutsVivre('les claques et les fessées', 'corps', 0.8, 'ça m\'a toujours plu : la joue, la poitrine, les fesses, le pubis', 'naissance'); } catch (_) {}
+  store.set('aiko.penchant.graine', '1'); return true;
+}
+try { penchantGraine(); } catch (e) { console.warn('penchant', e); }
+

@@ -24,7 +24,10 @@ async def main():
         await pg.evaluate("()=>{ __T.soiReinitialiser(); __T.vecuReinitialiser(); }")
         # 1 modèle du corps
         c=await pg.evaluate("()=>{ const c=__T.AikoEmbodiedSelf.maj(); const m=c.sensoriel.find(x=>x.territoire==='mamelon'); return {n:c.sensoriel.length, mamelon:m, mob:Object.keys(c.mobilite).length, bio:c.biomecanique.length, exclues:c.limites.exclues, physio:Object.keys(c.physiologie)} }")
-        ok('modèle du corps : territoires avec récepteurs et nerfs (mamelon → T4), mobilité, biomécanique, physiologie, limites', c['n']>15 and c['mamelon'] and (c['mamelon']['nerf'] or '').startswith('T4') and c['mob']>0 and c['bio']>0 and 'coeur' in c['physio'] and len(c['exclues'])==7, json.dumps({k:c[k] for k in ('n','mob','bio','physio')}))
+        ok('modèle du corps : territoires avec récepteurs et nerfs (mamelon → T4), mobilité, biomécanique, physiologie, limites', c['n']>15 and c['mamelon'] and (c['mamelon']['nerf'] or '').startswith('T4') and c['mob']>0 and c['bio']>0 and 'coeur' in c['physio'] and c['exclues']==[] and any(x['territoire']=='vulve' for x in c['sensoriel']) and any(x['territoire']=='canal_anal' for x in c['sensoriel']), json.dumps({k:c[k] for k in ('n','mob','bio','physio')}))
+        # 1b cible corporelle du bas-ventre : registre, commande en langage naturel, capteur et vie autonome
+        p=await pg.evaluate("""()=>{ const d=__T.touchDef('bas_ventre','caresse'); return {zone:__T.ZONES.bas_ventre, sens:__T.SENSI.bas_ventre, def:!!d, anchor:d&&d.touchAnchor, parse:__T.touchParse('caresse ton bas-ventre'), autonome:__T.VP_ZONES.includes('bas_ventre')} }""")
+        ok('bas-ventre : cible de mouvement, sensibilité, commande vocale/texte et registre autonome raccordés', bool(p['zone']) and bool(p['sens']) and p['def'] and p['anchor']=='hips' and p['parse']==['touch:bas_ventre:caresse'] and p['autonome'], json.dumps(p, ensure_ascii=False))
         # 2 apprentissage : jamais d'un événement isolé ; consolidation sur 2 sessions ; journal ; annulation ; versions
         a=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; const out={};
           __mom('cou','toi',{ct:0.45,merkel:0.2}); out.apres1=T.AikoLearningEngine.consolider().length;
@@ -34,15 +37,16 @@ async def main():
           out.revenir=T.soiRevenir(S.versions[S.versions.length-1].n); out.pref_apres_retour=Object.keys(S.prefs); out.journal=S.journal.slice(-3).map(j=>j.type); return out }""")
         ok('apprentissage : un seul événement ne crée aucune préférence ; ni plusieurs dans une seule session ; il faut ≥ 4 expériences sur 2 sessions', a['apres1']==0 and a['meme_session']==0 and 'preference' in a['deux_sessions'], json.dumps({k:a[k] for k in ('apres1','meme_session','deux_sessions','pref')}))
         ok('traçable et réversible : journal, annulation d’un changement, retour à une version antérieure', a['annule'] and a['pref_apres_annul']==[] and a['revenir'] and a['pref_apres_retour']==a['pref'], json.dumps({k:a[k] for k in ('annule','pref_apres_annul','pref_apres_retour','journal')}))
-        # 3 limites et contradictions
-        l=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; for(let s=0;s<2;s++){ S.sessions++; for(let i=0;i<3;i++) __mom('genou','toi',{noci_ad:0.7,merkel:0.5}) } T.AikoLearningEngine.consolider(); return {limites:Object.keys(S.limites), contradictions:T.AikoPreferenceModel.contradictions(), vue:Object.keys(T.AikoPreferenceModel.vue())} }""")
-        ok('limites personnelles apprises de la douleur répétée (pas d’une fois) ; aucune contradiction préférence/limite ; souvenir / hypothèse / durable distincts', any('genou' in k for k in l['limites']) and l['contradictions']==[] and l['vue']==['durables','limites','hypotheses','souvenirs'], json.dumps(l))
-        # 4 autorégulation : pause, confiance qui baisse si on insiste, retour au calme
-        g=await pg.evaluate("""()=>{ const T=__T, S=T.SOI, V=T.VECU; V.confiance=0.6; S.regul.etat='stable'; V.moments.length=0; const c0=V.confiance; const h=[];
-          __mom('bras','toi',{noci_ad:0.8,merkel:0.6}); __pas(4); h.push(S.regul.etat);
-          for(let i=0;i<6;i++){ __mom('bras','toi',{noci_ad:0.6,merkel:0.5}); __pas(10) } h.push(S.regul.etat); const c1=V.confiance;
-          __pas(220); h.push(S.regul.etat); __pas(200); h.push(S.regul.etat); return {etats:h, confiance:[+c0.toFixed(3), +c1.toFixed(3)], journal:S.journal.filter(j=>j.type==='pause').length} }""")
-        ok('autorégulation : inconfort → pause ; on insiste → la confiance baisse ; calme → retour → état stable', g['etats'][0]=='pause' and g['confiance'][1]<g['confiance'][0] and g['etats'][-1]=='stable', json.dumps(g))
+        # 3 ressentis négatifs : préférence mémorisée, jamais limite qui bloque un geste
+        l=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; for(let s=0;s<2;s++){ S.sessions++; for(let i=0;i<3;i++) __mom('genou','toi',{noci_ad:0.7,merkel:0.5}) } T.AikoLearningEngine.consolider(); return {limites:Object.keys(S.limites), prefs:Object.keys(S.prefs), poids:T.AikoLearningEngine.poidsGeste('genou','pince'), contradictions:T.AikoPreferenceModel.contradictions(), vue:Object.keys(T.AikoPreferenceModel.vue())} }""")
+        ok('un ressenti négatif reste une préférence réversible et ne crée aucun veto personnel sur un geste', l['limites']==[] and any('genou' in k for k in l['prefs']) and l['poids']>=0.6 and l['contradictions']==[] and l['vue']==['durables','limites','hypotheses','souvenirs'], json.dumps(l))
+        # 4 la douleur est ressentie et mémorisée mais ne déclenche plus de pause ni de blocage automatique
+        g=await pg.evaluate("""()=>{ const T=__T, S=T.SOI, V=T.VECU; V.confiance=0.6; S.regul.etat='stable'; V.moments.length=0; const c0=V.confiance; const etats=[];
+          __mom('bras','toi',{noci_ad:0.8,merkel:0.6}); __pas(4); etats.push(S.regul.etat);
+          for(let i=0;i<6;i++){ __mom('bras','toi',{noci_ad:0.6,merkel:0.5}); __pas(10); etats.push(S.regul.etat); }
+          T.soiReponse('stop'); __pas(1); etats.push(S.regul.etat);
+          return {etats, confiance:[+c0.toFixed(3), +V.confiance.toFixed(3)], pauses:S.journal.filter(j=>j.type==='pause').length, inconfort:T.AikoSelfRegulation.inconfort()} }""")
+        ok('douleur/blessure : signal sensoriel conservé, mais aucune pause automatique ni pénalité de confiance', all(x=='stable' for x in g['etats']) and abs(g['confiance'][1]-g['confiance'][0])<0.001 and g['pauses']==0 and g['inconfort']>0, json.dumps(g))
         # 5 indépendance : effort ≠ désir ; désir ≠ activation
         d=await pg.evaluate("""()=>{ const T=__T, S=T.SOI, out={}; for(const k in S.vars) if(S.vars[k].base!=null && !S.vars[k].lien) S.vars[k].v=S.vars[k].base; S.regul.etat='stable'; T.VECU.moments.length=0; T.VECU.confiance=0.6; T.EFFORT.force=null; for(let i=0;i<120;i++){ T.effortTick(0.5); __pas(10) } const d0=S.vars.desir.v, a0=T.AUTO.symp, h0=T.effortEtat().coeur;
           T.EFFORT.force=0.7; for(let i=0;i<120;i++){ T.effortTick(0.5); __pas(10) } out.effort={desir:[+d0.toFixed(3), +S.vars.desir.v.toFixed(3)], activation:[+a0.toFixed(3), +T.AUTO.symp.toFixed(3)], coeur:[h0, T.effortEtat().coeur]};
@@ -68,9 +72,9 @@ async def main():
         # 8 découverte du corps : protocole, comparaison avec l'essai précédent
         dc=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; __mom('mollet','elle',{merkel:0.3,ct:0.3}); __mom('mollet','elle',{merkel:0.35,ct:0.4}); const k=Object.keys(S.decouvertes).find(x=>x.includes('mollet')); const E=S.decouvertes[k].essais; return {k, premier:E[0].comparaison, second:E[1].comparaison, champs:Object.keys(E[1])} }""")
         ok('découverte du corps : contexte, état initial, informations, réactions, interprétation, enregistrement, comparaison avec l’essai précédent', dc['premier']=='premier essai' and isinstance(dc['second'],dict) and set(['contexte','etat_initial','informations','reactions','interpretation','comparaison'])<=set(dc['champs']), json.dumps(dc))
-        # 9 intérêts : reliés aux goûts, rien de sexuel
-        it=await pg.evaluate("()=>{ const L=__T.AikoInterestRegistry.liste(); return {n:L.length, hors:L.filter(x=>/sex|érot|porn/i.test(x.cle)).length, ex:L.slice(0,2)} }")
-        ok('registre d’intérêts relié au moteur de goûts (souvenir / hypothèse / durable), aucune entrée sexuelle', it['hors']==0, json.dumps(it)[:200])
+        # 9 intérêts : les thèmes anatomiques ne sont pas filtrés par catégorie
+        it=await pg.evaluate("()=>{ const T=__T; T.goutsVivre('anatomie vulvaire','anatomie',0.8,'lecture clinique','test'); T.goutsVivre('canal anal','anatomie',0.7,'lecture clinique','test'); const L=T.AikoInterestRegistry.liste(); return {vulve:L.some(x=>x.cle.includes('anatomie vulvaire')), anal:L.some(x=>x.cle.includes('canal anal')), n:L.length} }")
+        ok('registre d’intérêts : les sujets anatomiques sont conservés et accessibles à la mémoire des préférences', it['vulve'] and it['anal'], json.dumps(it))
         # 10 persistance après redémarrage
         p0=await pg.evaluate("()=>{ const T=__T, S=T.SOI; T.soiSauver(); T.vecuSauver && T.vecuSauver(); return {prefs:Object.keys(S.prefs), limites:Object.keys(S.limites), journal:S.journal.length, sessions:S.sessions, versions:S.versions.length, prox:+S.intime.proximite.toFixed(3)} }")
         await pg.reload(); await charge(pg)

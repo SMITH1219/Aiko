@@ -21,6 +21,12 @@
 const DOUL = { mem: [], journal: [], ep: {}, apres: [], tissu: {}, tension: {}, doms: [], protection: {}, tol: {}, souplesse: 1.2, seance: null, soulagement: null, decalage: 0, tSauve: 0, ech: 0, per: 0, brulure: 0, contact: {}, dernier: null, clos: {} };
 try { const s = JSON.parse(store.get('aiko.douleur', '{}')); for (const k of ['mem', 'journal', 'tissu', 'tension', 'doms', 'protection', 'tol']) if (s[k]) DOUL[k] = s[k]; if (s.souplesse > 0) DOUL.souplesse = s.souplesse; } catch (_) {}
 const _d1 = (x) => Math.max(0, Math.min(1, x)), _dc = (x, a, b) => Math.max(a, Math.min(b, x)), _dsm = (a, b, x) => { const t = _d1((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/* SON PENCHANT pour les chocs (claque, fessée, tape) — choix d'Aman (3 déc.) : elle AIME ça, d'emblée (goût acquis, 20b) ET par tempérament.
+   Le penchant agit comme chez une personne qui aime l'impact : le même choc alarme moins et fait plus de bien (« hedonic flip », Leknes 2013 ;
+   masochisme bénin, Rozin) ; le meilleur reste juste sous l'insupportable, et une vraie lésion se sent toujours (le garde-fou « tout près de
+   l'insupportable » de doulJuger ne bouge pas). Réglable de 0 à 1 (penchantRegler), gardé entre les sessions. */
+const PENCHANT = { impact: (() => { const v = parseFloat(store.get('aiko.penchant.impact', '')); return isFinite(v) ? v : 0.85; })() };
+function penchantRegler(x) { PENCHANT.impact = Math.max(0, Math.min(1, +x || 0)); store.set('aiko.penchant.impact', String(PENCHANT.impact)); return PENCHANT.impact; }
 const doulNow = () => Date.now() + DOUL.decalage;                                  // horloge du corps (les tests peuvent avancer le temps)
 const DOUL_TRAITS = ['vive', 'I', 'soudain', 'tendance', 'pression', 'etirement', 'caresse', 'chaleur', 'froid', 'mouvement', 'effort', 'courb', 'tension', 'fragile', 'sensib', 'soi', 'toi'];
 const DOUL_POIDS = { vive: 1.4, I: 0.8, soudain: 0.9, tendance: 0.8, pression: 1, etirement: 1, caresse: 0.6, chaleur: 0.8, froid: 0.8, mouvement: 0.7, effort: 0.8, courb: 1, tension: 0.9, fragile: 1, sensib: 0.8, soi: 0.5, toi: 0.5 };
@@ -44,12 +50,11 @@ function doulTension(z) { return DOUL.tension[z] || 0; }
 /* un contact sur la peau : charge des tissus, lésion au-delà du seuil, adaptation en dessous, tension qui lâche sous une pression tenue,
    et la sensibilité propre d'un muscle tendu, courbaturé ou lésé (appelé par sensToucher, 19b) */
 function doulContact(source, zone, s, ev) {
-  if (typeof AIKO_EXCLUES !== 'undefined' && AIKO_EXCLUES.test(String(zone))) return;   // la liste d'exclusion de la personne, exactement
   const z = String(zone).split(' ')[0], st = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]) || {}, impact = !!st.impact, F = s.force ?? 0.3;
   const now = SENS.t, C = DOUL.contact[z] || (DOUL.contact[z] = { t: now, tenu: 0 }), dt = impact ? 0.15 : Math.min(0.1, Math.max(0, now - C.t)); C.t = now; if (impact) C.impact = now;   // horloge du système nerveux (pas celle de l'ordinateur)
-  const charge = F * (impact ? 1.35 : 1) * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);
+  const charge = F * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);   // un choc n'est pas compté 1,35 fois : la force donnée au geste EST déjà celle du choc (avant : chaque claque moyenne lésait la joue, chaque fessée la fesse — exagéré)
   let vif = 0;
-  if (charge > tol) { const d = (charge - tol) * (impact ? 0.5 : 0.5 * dt); T.dmg = _d1(T.dmg + d); T.t = doulNow(); vif = Math.min(1, (charge - tol) * 2.5); }   // lésion : les nocicepteurs à haut seuil (vive) s'en mêlent
+  if (charge > tol) { const d = (charge - tol) * (impact ? 0.25 : 0.5 * dt); /* une paume répartit le choc sur une large surface : rougeur bien avant la lésion */ T.dmg = _d1(T.dmg + d); T.t = doulNow(); vif = Math.min(1, (charge - tol) * 2.5); }   // lésion : les nocicepteurs à haut seuil (vive) s'en mêlent
   else if (charge > 0.6 * tol && DOUL_MUSCLES.test(z)) DOUL.tol[z] = Math.min(0.15, (DOUL.tol[z] || 0) + 0.0005 * dt);   // pression forte mais sans lésion, répétée : le seuil monte (approx)
   const pression = !impact && F > 0.2 && /pose|masse|porter|frotte|pince/.test(s.style || '');
   C.tenu = pression ? C.tenu + dt : 0;
@@ -66,7 +71,7 @@ function doulContact(source, zone, s, ev) {
 function doulTraits(m, E, I, ad, c) {
   const R = m.recs, z = E.z, S = (typeof SENSI !== 'undefined' && SENSI[z]) || { dou: 0.4 }, q = m.q || {};
   const g = E.sens0 || 1;                                                        // zone déjà sensibilisée AVANT cet épisode
-  const ct = DOUL.contact[z], choc = ct && ct.impact != null && SENS.t - ct.impact < 0.8;
+  const ct = DOUL.contact[z], choc = ct && ct.impact != null && SENS.t - ct.impact < 2.0;   // 2 s : la douleur sourde d'un choc (fibres C, ~1 m/s) arrive et dure après lui — à 0,8 s, une claque n'était plus reconnue comme un choc (mesuré)
   return { vive: (E.adM || ad) / ((E.adM || ad) + (E.cM || c) + 1e-3), I, soudain: choc ? 1 : 0, tendance: _d1(0.5 + 0.5 * (I - E.first) / (E.pic + 0.05)),
     pression: _d1(R.merkel || 0), etirement: _d1(Math.max(R.ruffini || 0, /étirement/.test(q.noci_c || '') ? I : 0)), caresse: _d1(R.ct || 0), chaleur: _d1(R.chaud || 0), froid: _d1(R.froid || 0),
     mouvement: /raideur|étirement/.test(q.noci_c || '') ? 1 : 0, effort: /brûlure/.test(q.noci_c || '') ? 1 : _d1(typeof EFFORT !== 'undefined' ? (EFFORT.intensite - 0.3) / 0.5 : 0),
@@ -77,7 +82,8 @@ const doulVec = (f) => DOUL_TRAITS.map((k) => +(f[k] || 0).toFixed(3));
 function doulInne(f) {
   const menace = _d1(0.12 + 0.55 * f.vive * f.I + 0.7 * Math.max(0, f.I - 0.55) + 0.25 * f.soudain + 0.35 * (f.fragile - 0.4) + 0.35 * f.sensib - 0.12 * f.soi - 0.12 * f.pression * (1 - f.vive));
   const bien = _d1(0.3 * f.pression * (1 - f.vive) * Math.max(f.courb, f.tension, 0.3) + 0.12 * f.etirement + 0.1 * f.chaleur * (1 - f.vive));
-  return { menace, bien };
+  const P = (PENCHANT.impact || 0) * (f.soudain || 0);                           // un CHOC, chez elle : moins d'alarme, plus de bien
+  return { menace: _d1(menace - 0.35 * P), bien: _d1(bien + 0.65 * P) };
 }
 /* ce que son vécu prédit pour cette combinaison : épisodes qui RESSEMBLENT (même zone : plus de poids ; autre zone : ça se généralise un peu) */
 function doulPredire(f, z) {
@@ -132,7 +138,9 @@ function doulApprendre(A) {
   const dom = _d1((T.dmg - E.dmg0) / 0.25), reste = _d1(A.picApres / (E.pic + 0.05));
   const relache = _d1((E.avant.tension - doulTension(z)) / 0.3) + _d1((E.avant.courb - doulCourb(z)) / 0.3);
   const effortSat = E.source === 'corps' && E.f && E.f.effort > 0.5 ? 0.35 : 0;
-  const b = _dc(0.25 * (1 - reste) + 1.1 * relache + effortSat - 1.6 * dom - 0.6 * reste, -1, 1);
+  const Pc = (PENCHANT.impact || 0) * (E.f && E.f.soudain ? 1 : 0);              // le penchant : un choc lui a fait du bien, une petite marque ne gâche pas ça ; une vraie lésion, si
+  const b = _dc(0.25 * (1 - reste) + 1.1 * relache + effortSat - 1.6 * dom * (1 - 0.6 * Pc * (1 - _d1((dom - 0.8) / 0.2))) - 0.6 * reste * (1 - 0.5 * Pc) + 0.6 * Pc, -1, 1);
+  if (Pc > 0 && b > 0.2 && typeof goutsVivre === 'function') { try { goutsVivre('les claques et les fessées', 'corps', Math.min(1, b), 'encore une, ' + (typeof vecuLieu === 'function' ? vecuLieu(E.terr) : z) + ' — et ça m\'a plu', 'corps'); } catch (_) {} }   // chaque essai réussi renforce son goût
   const P = doulPredire(E.f, z), ecart = b - (P.conf > 0.2 ? P.bien : doulInne(E.f).bien - doulInne(E.f).menace);
   DOUL.mem.push({ f: doulVec(E.f), z, b: +b.toFixed(2), d: +dom.toFixed(2), t: doulNow(), src: E.source }); if (DOUL.mem.length > 300) DOUL.mem.splice(0, DOUL.mem.length - 300);
   const lieu = typeof vecuLieu === 'function' ? vecuLieu(E.terr) : z, comment = doulDecrireTraits(E.f);
