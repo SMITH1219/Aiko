@@ -150,7 +150,7 @@ function brainMessages(text) {
     + profileText()
     + lifeContext() + toolsPrompt() + brainContext(text);
   const noyau = (() => { try { return typeof identiteNoyau === 'function' ? identiteNoyau() : ''; } catch (_) { return ''; } })();
-  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-24),
+  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-(window.__histN ?? 16)),   // 16 (8 échanges) : avec 24, la liste envoyée au cerveau dépassait 24 messages et le pont de l'appli Claude a planté (« Cannot add property 24, object is not extensible », 4 déc.) — l'historique complet (24) reste gardé et archivé
     ...(noyau ? [{ role: 'user', content: '(' + noyau + ')' }, { role: 'assistant', content: 'Oui — je suis moi, toujours. [expr:neutral]' }] : []), { role: 'user', content: text }];   // ré-ancrage : les petits moteurs suivent surtout la FIN du contexte
 }
 /* Parler comme une vraie personne : retire de SES réponses les tics d'assistante qui passent encore (quel que soit le moteur),

@@ -9,10 +9,22 @@
       le bout des doigts : pince pouce-index, l'objet posé contre la pulpe, les autres doigts repliés. */
 const DEX = { on: !window.__noDex, marge: 0.004, seuil: 0.006, stats: { l: 0, r: 0 }, dbg: null };
 const _dx = { P: new THREE.Vector3(), N: new THREE.Vector3(), o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], pole: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3() };
+/* DEDANS OU DEHORS, pour de vrai : parité des intersections d'un rayon avec la peau (bras de la main exclu). Le signe donné par la normale
+   du point le plus proche se trompe dans les creux (nuque, aisselle, pli du coude, cou) : une main dans l'air y était comptée « 12 cm dedans »
+   (audit du 4 déc.). Deux rayons (+x, +y) : si les deux disent dehors, c'est dehors. */
+const _dxRay = new THREE.Ray(), _dxDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)];
+function surfDedans(p, excl) {
+  if (!SURF.bvh) return true; let votes = 0;
+  for (const d of _dxDirs) { _dxRay.origin.copy(p); _dxRay.direction.copy(d); let n = 0;
+    const hits = SURF.bvh.raycast(_dxRay, THREE.DoubleSide); for (const h of hits) { const t = h.faceIndex; if (t != null && SURF.part && (SURF.part[t] & (excl === 3 ? 3 : excl))) continue; n++; }
+    if (n & 1) votes++; }
+  return votes === 2;
+}
 /* la pire distance (m) d'un point de la main à la peau ; null = tout est loin */
 function dexPire(b, hk, nor) {
   const hand = hk === 'l' ? b.lHand : b.rHand, set = b.hand && b.hand[hk], excl = hk === 'l' ? 1 : 2; if (!hand || !set) return null;
-  let pire = 1; const test = (p, r) => { const d = surfSigned(p, excl, _dx.o, 0.12); if (d !== null) { const e = d + creuxEn(p) - r; if (e < pire) { pire = e; if (nor) nor.copy(_dx.o.normal); } } };
+  let pire = 1; const test = (p, r) => { let d = surfSigned(p, excl, _dx.o, 0.12); if (d !== null) { if (d < -0.006 && !surfDedans(p, excl)) d = -d;   // « dedans » d'après la normale mais dehors d'après les rayons : c'est un creux du corps, pas une traversée
+    const e = d + creuxEn(p) - r; if (e < pire) { pire = e; if (nor) nor.copy(_dx.o.normal); } } };
   if (palmPoint(b, hk, hand, _dx.P, _dx.N)) test(_dx.P, 0);
   hand.getWorldPosition(_dx.P); test(_dx.P, 0.012);                                          // dos du poignet / de la main
   if (rawPalmFrame(b, hk, _dx.f, _dx.n)) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) { if (!set[f]) continue; const n = fingerPoints(set, f, hand, _dx.n, _dx.pts); for (let i = 0; i < n; i++) test(_dx.pts[i].p, _dx.pts[i].r); }

@@ -798,6 +798,13 @@ function touchDef(zone, style, hand, force) {
     head: [0.03, 0, (zone === 'joue' ? 0.12 : 0.02) * side], face: feel.face, sense };
   for (const h2 of (deux ? ['l', 'r'] : [hk])) {
     def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.9, Z[0], o], [dur - 1.3, Z[0], o], [dur, 'sh', [0.2, -0.4, 0.05]]];
+    /* 14f — APPROCHE PAR L'EXTÉRIEUR : la ligne droite du repos (à côté de la hanche) à la zone traversait le corps sur la plupart des zones
+       (audit du 4 déc., 576 gestes : 174 passages à plus de 8 mm dans la chair, jusqu'à 12 cm — nuque, tempe, aisselle, reins, coude). La main
+       passe maintenant par un point à 14 cm de la zone, VERS L'EXTÉRIEUR (direction « out » de la zone, sinon celle de son décalage par rapport à
+       l'ancre, relevée de 4 cm), à l'aller et au retour : elle arrive et repart par le dehors, comme un vrai bras. */
+    if (!window.__noDehors) { const ou = opt.out ? opt.out.slice() : [o[0], o[1], o[2]]; if (opt.out && Z[1][0] < 0 && (hk === 'l' || deux)) ou[0] = -ou[0]; const L = Math.hypot(ou[0], ou[1], ou[2]) || 1;
+      const ap = [o[0] + ou[0] / L * 0.14, o[1] + ou[1] / L * 0.14 + 0.04, o[2] + ou[2] / L * 0.14];
+      def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.6, Z[0], ap], [0.95, Z[0], o], [dur - 1.3, Z[0], o], [dur - 1.0, Z[0], ap], [dur, 'sh', [0.2, -0.4, 0.05]]]; }
     // Vers le visage, le cou ou l'épaule, la ligne droite depuis la hanche traversait sa propre poitrine (mesuré : cible jusqu'à 15 cm sous la peau, puis sauts de 10 cm
     // quand elle était ramenée « au plus près »). La main passe donc par un point DEVANT la poitrine, à l'aller comme au retour, comme un vrai bras.
     if (/levre|bouche|epaule/.test(zone) && !window.__noDevant) {   // zones où le gain est mesuré (le front se dégradait : doigts à −8 mm)
