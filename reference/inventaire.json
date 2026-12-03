@@ -20,16 +20,6 @@
   "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
  },
  {
-  "chemin": "build.py",
-  "octets": 5870,
-  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
- },
- {
-  "chemin": "build.py",
-  "octets": 5870,
-  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
- },
- {
   "chemin": "build_villa.py",
   "octets": 39749,
   "sha256": "25ca0eae7b5c673994fc6dbbeb7d10369e67829fc93956fbeca6f26db3ff2767"
@@ -53,16 +43,6 @@
   "chemin": "icon-512.png",
   "octets": 49219,
   "sha256": "ec8b7125520a3218a6efbfaea814def81eda58362f353e7501a1aa54b4ce4671"
- },
- {
-  "chemin": "index.html",
-  "octets": 1720059,
-  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
- },
- {
-  "chemin": "index.html",
-  "octets": 1720059,
-  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
  },
  {
   "chemin": "index.html",
@@ -395,16 +375,6 @@
   "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
  },
  {
-  "chemin": "src/04-peau-corps.js",
-  "octets": 188213,
-  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
- },
- {
-  "chemin": "src/04-peau-corps.js",
-  "octets": 188213,
-  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
- },
- {
   "chemin": "src/05-silhouette-garderobe.js",
   "octets": 18207,
   "sha256": "df9c1d096b2951bdf584a0f8c08ac07d02e6e137f1338fb493b5c4f5fc2ea432"
@@ -658,16 +628,6 @@
   "chemin": "src/99-fin.html",
   "octets": 26,
   "sha256": "fc837380d9f5351ff0a5776c8e1f523bb2107106f2ac860e0e76535377ec5b78"
- },
- {
-  "chemin": "sw.js",
-  "octets": 5152,
-  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
- },
- {
-  "chemin": "sw.js",
-  "octets": 5152,
-  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
  },
  {
   "chemin": "sw.js",
