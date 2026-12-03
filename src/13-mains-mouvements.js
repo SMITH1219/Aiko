@@ -112,6 +112,7 @@ function restoreMoves() { for (const m of life.moves || []) if (m && m.name && m
 restoreMoves();
 function directGesture(t) {          // repère un geste, une pose ou un mouvement nommé dans la phrase (le plus long gagne)
   const n = ' ' + _nrm(t).replace(/[^a-z0-9']+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  { const tp0 = touchParse(t); if (tp0) return tp0[0]; }   // un toucher demandé (verbe + zone, ou « …-toi une claque ») passe avant le filtre des phrases longues
   const short = n.trim().split(' ').length <= 3;   // « twerk », « le grand écart » : un nom de geste seul est une demande
   if (!short && !/(fais|refais|montre|danse|mets|pose|prends|va |vas |viens|essaie|encore|allez|stp|s'il|peux|veux|bouge|tourne|cambre|penche|allonge|accroupi|assieds|leve|deshabille|devoile|exhibe|effeuill|strip|bois|boire|lis |lire|ecris|ecrire|caresse|touche|tapote|masse|frotte|sens |maquille|appelle)/.test(n)) return null;
   { const tp = touchParse(t); if (tp) return tp[0]; }

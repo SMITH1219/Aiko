@@ -891,11 +891,17 @@ function touchPlay(zone, style, hand, force) {
   const d = touchDef(zone, style, hand, force); if (!d) return false;
   const name = 'touch:' + zone + ':' + style + (hand ? ':' + hand : ''); GLIB[name] = d; return playGesture(name);
 }
-function touchParse(t) {                                   // « caresse-toi le ventre », « touche ta joue », « tapote tes cuisses »
-  const n = ' ' + _nrm(t).replace(/[^a-z0-9']+/g, ' ').replace(/\s+/g, ' ') + ' '; let verb = null, zone = null;
-  for (const k in TOUCH_VERB) if (n.includes(' ' + k + ' ') || n.includes(' ' + k + 'toi ') || n.includes(' ' + k + '-toi ')) { verb = TOUCH_VERB[k]; break; }
+const ZONE_FR2 = { sein: 'poitrine', nichon: 'poitrine', nichons: 'poitrine', teton: 'poitrine', tetons: 'poitrine', mamelon: 'poitrine', mamelons: 'poitrine', visage: 'joue', figure: 'joue', cul: 'fesse', derriere: 'fesse', posterieur: 'fesse', fessier: 'fesse', fessiers: 'fesse', mollet: 'mollet', mollets: 'mollet', aisselle: 'aisselle', aisselles: 'aisselle', aine: 'aine', coude: 'coude', coudes: 'coude', pieds: 'cheville', genoux: 'genou', 'plante du pied': 'plante', 'plante des pieds': 'plante', 'interieur de la cuisse': 'cuisseint', 'interieur des cuisses': 'cuisseint', 'entre les cuisses': 'cuisseint', 'bas du dos': 'reins', 'haut du dos': 'dos', 'sous le sein': 'soussein', 'sous les seins': 'soussein' };
+const TOUCH_VERB2 = { fesser: 'fessee', fessees: 'fessee', claques: 'claque', claquer: 'claque', gifles: 'claque', gifler: 'claque', frappe: 'claque', frappes: 'claque', frapper: 'claque', tapes: 'tape', taper: 'tape', pince: 'pince', pinces: 'pince', pincer: 'pince', caresser: 'caresse', touches: 'pose', toucher: 'pose', masses: 'masse', masser: 'masse', frottes: 'frotte', frotter: 'frotte', tapotes: 'tapote', tapoter: 'tapote', palper: 'malaxer', petrir: 'malaxer', effleures: 'caresse', chatouiller: 'chatouille', gratter: 'gratte' };
+const TOUCH_DET = /^(ta|la|les|sa|ses|tes|ma|mes|une|un|le|mon|ton|son|de|du|des|sur|chaque|l|d)$/;
+function touchParse(t) {                                   // « caresse-toi le ventre », « touche ta joue », « mets-toi une claque », « une fessée », « caresse ta fesse » (fesse = zone, pas le verbe)
+  const n = ' ' + _nrm(t).replace(/[^a-z0-9']+/g, ' ').replace(/'/g, ' ').replace(/\s+/g, ' ').trim() + ' ', mots = n.trim().split(' '); let verb = null, zone = null, zl = 0;
+  const a = (k) => n.includes(' ' + k + ' ') || n.includes(' ' + k + 'toi ');
+  for (const T of [TOUCH_VERB, TOUCH_VERB2]) { if (verb) break; for (const k in T) { if (k === 'fesse') continue; const kn = _nrm(k); if (a(kn)) { verb = T[k]; break; } } }
+  if (!verb) { const i = mots.indexOf('fesse'); if (i >= 0 && !(i > 0 && TOUCH_DET.test(mots[i - 1]))) verb = 'fessee'; else if (mots.indexOf('fessetoi') >= 0) verb = 'fessee'; }   // « fesse-toi », « fesse la » ; « ta fesse » est une zone
   if (!verb) return null;
-  for (const k in ZONE_FR) if (n.includes(' ' + _nrm(k) + ' ')) { zone = ZONE_FR[k]; break; }
+  for (const T of [ZONE_FR, ZONE_FR2]) for (const k in T) { const kn = _nrm(k).replace(/-/g, ' '); if (kn.length <= zl) continue; if (kn === 'fesse' && verb === 'fessee' && !/ (ta|la|sa|une|chaque|ma|sur la) fesse /.test(n)) continue; if (kn === 'main' && / (ta|la|sa|une) main | (deux|les|tes) mains /.test(n) && !/ (sur|dans) (ta|la|sa) main /.test(n)) continue; if (n.includes(' ' + kn + ' ')) { zone = T[k]; zl = kn.length; } }
+  if (!zone && / (toi|te|t) |toi /.test(n)) zone = verb === 'fessee' || verb === 'tape' ? 'fesse' : verb === 'claque' ? (/ gifl/.test(n) ? 'joue' : 'fesse') : null;   // une fessée, une claque sans lieu : la fesse ; une gifle : la joue
   return zone ? ['touch:' + zone + ':' + verb] : null;
 }
 
