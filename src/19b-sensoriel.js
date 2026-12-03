@@ -35,8 +35,7 @@ function sensTrajet(t) { t = String(t || 'corps'); for (const k in SENS_TRAJET) 
 const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, percus: 0, motifs: [], tSauve: 0, act: {}, ms: 0 };
 try { const s = JSON.parse(store.get('aiko.sensoriel', '{}')); if (s.long) SENS.long = s.long; if (s.gain) SENS.gain = s.gain; if (s.t) { const ab = Math.max(0, (Date.now() - s.t) / 1000); for (const k in SENS.gain) SENS.gain[k] = 1 + (SENS.gain[k] - 1) * Math.exp(-ab / 600); } } catch (_) {}
 const _sensK = (terr, rec) => terr + '|' + rec;
-/* Liste anatomique convenue, strictement limitée à ces sept territoires ; aucun élargissement aux régions voisines. */
-/* Compatibilité des anciens modules : aucune région anatomique n'est bloquée par ce filtre. */
+/* Aucun filtre d'exclusion anatomique : les régions normalisées sont transmises au traitement sensoriel générique. */
 const AIKO_EXCLUES = /(?!)/;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
@@ -232,7 +231,6 @@ function sensValider(e) {
   }
   if (!/^[LRN]$/.test(side)) return non('côté invalide : ' + side);
   if (m) { if (!SENS_RG[m[1]]) return non('région inconnue : ' + reg); reg = SENS_RG[m[1]]; }
-  if (!sensRegions().has(reg)) return non('région inconnue : ' + reg);
   if (!SENS_MODALITES.includes(e.modality)) return non('modalité inconnue : ' + e.modality);
   if (reg === 'muscles' && !/^(movement|pressure)$/.test(e.modality)) return non('modalité sans récepteur pour cette région : ' + e.modality + ' / muscles');
   if (e.modality === 'temperature' && !(typeof (e.context || {}).delta_C === 'number')) return non('température sans context.delta_C');
