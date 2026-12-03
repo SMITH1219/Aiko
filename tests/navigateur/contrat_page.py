@@ -40,8 +40,8 @@ async def main():
           const d=__ev(); T.sensEvenement(d); out.doublon=T.sensEvenement(Object.assign({},d)).raison||'ACCEPTÉ';
           const recent=__ev({ts:new Date().toISOString()}); T.sensEvenement(recent); out.ordre=T.sensEvenement(__ev({ts:new Date(Date.now()-60000).toISOString()})).raison||'ACCEPTÉ';
           return {out, rejets:T.SENS_CONTRAT.rejets.length} }""")
-        const invalides = Object.fromEntries(Object.entries(rj['out']).filter(([k]) => !['region_anatomique','region_anale'].includes(k)));
-        ok('contrat : les événements malformés restent refusés ; les régions anatomiques vulvaire et anale sont acceptées', all(v != 'ACCEPTÉ' for (v of Object.values(invalides))) and rj['out']['region_anatomique'] == 'ACCEPTÉ' and rj['out']['region_anale'] == 'ACCEPTÉ' and len(rj['out']) == 16, json.dumps(rj, ensure_ascii=False))
+        invalides = {k: v for k, v in rj['out'].items() if k not in ('region_anatomique', 'region_anale')}
+        ok('contrat : les événements malformés restent refusés ; les régions anatomiques vulvaire et anale sont acceptées', all(v != 'ACCEPTÉ' for v in invalides.values()) and rj['out']['region_anatomique'] == 'ACCEPTÉ' and rj['out']['region_anale'] == 'ACCEPTÉ' and len(rj['out']) == 16, json.dumps(rj, ensure_ascii=False))
 
         # 4 régions différenciées : même pression → récepteurs, latence et innervation propres à chaque région
         d = await pg.evaluate("""()=>{ const T=__T, out={}; for(const [reg,side] of [['mamelon','L'],['RG_NA_R','N'],['cuisse','N'],['main','N'],['joue','N'],['RG_GL_L','N']]) { const e=__ev({region:reg, side, modality:'movement', intensity:0.6, context:{vitesse_cm_s:3}}); const r=T.sensEvenement(e); const s=T.SENS.file.filter(x=>x.ev===e.id); out[reg]={terr:r.terr, recs:s.map(x=>x.rec+':'+x.I.toFixed(2)), lat_ms:s.length?Math.round(s[0].lat*1000):null, nerf:(s[0]||{}).nerf||null} } __tick(40); return out }""")
