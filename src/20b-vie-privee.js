@@ -21,12 +21,13 @@
    maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
    max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
    PÉRIMÈTRE : l'auto-exploration est non sexuelle ; son propre toucher peut aller sur TOUTES les zones du moteur de corps (14) ; seule la liste
-   d'exclusion convenue (AIKO_EXCLUES, 19b) est retirée, sans l'élargir aux zones voisines. */
+   PÉRIMÈTRE : l'auto-exploration utilise les territoires du moteur de corps. Aucune catégorie anatomique n'est retirée ; une zone
+   devient effectivement manipulable uniquement lorsqu'elle dispose d'une cible corporelle et d'une géométrie raccordées. */
 const VP_SUR_PLACE = [
   { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
   { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
 ];
-const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES).filter((z) => !AIKO_EXCLUES.test(z)) : [];   // toutes les zones du moteur de corps (14), sauf la liste d'exclusion
+const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES) : []; // le registre de zones physiques est l'unique source de cibles disponibles
 const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];
 const VP_S = { interet: 0.45, garder: 0.35, changer: 0.15, attente: [20, 45], retour: 5, minAct: 8, ecart: 0.15, tenue: 3 };
 const VP = { on: store.get('aiko.vp', '1') !== '0', mode: store.get('aiko.vp.mode', 'autonome'), permis: null, dureeMax: 240,
@@ -99,7 +100,7 @@ const vpAct = (id) => vpCatalogue().find((a) => a.id === id) || VP_SUR_PLACE.fin
 
 /* ACTIVITÉS SUR PLACE : elle décide quoi faire de son corps à chaque pas, d'après ce qu'elle ressent (pas de séquence fixe) */
 function vpZoneSuivante() {
-  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !SOI_INTERDIT.test(z) && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
+  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
   const jamais = Z.filter((z) => !Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|')));
   const aimees = Z.filter((z) => Object.entries(SOI.prefs).some(([k, p]) => k.startsWith('elle|' + z + '|') && p.val > 0));
   const R = VP.run, pool = (R && R.derniereVal < -0.1) || !aimees.length || _vpAlea() < 0.55 * SOI.intime.curiosite ? (jamais.length ? jamais : Z) : aimees;
