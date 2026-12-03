@@ -33,14 +33,15 @@ async def main():
         ok('modalités → récepteurs existants : contact/pression/mouvement par le toucher existant (Meissner, Merkel, C-tactiles selon la vitesse), vibration→Pacini, froid/chaud, déformation→Ruffini+Merkel, muscles→fuseau/Golgi', 'meissner' in m['contact/ventre'] and 'merkel' in m['pressure/ventre'] and 'ct' in m['movement/ventre'] and m['vibration/ventre'] == ['pacini'] and m['temperature-4/ventre'] == ['froid'] and m['temperature3/ventre'] == ['chaud'] and m['deformation/ventre'] == ['ruffini', 'merkel'] and m['movement/muscles'] == ['fuseau'] and m['pressure/muscles'] == ['golgi'], json.dumps(m, ensure_ascii=False))
 
         # 3 refus explicites (jamais de conversion silencieuse)
-        rj = await pg.evaluate("""()=>{ const T=__T, cas={ champ_manquant:(()=>{const e=__ev(); delete e.modality; return e})(), version:__ev({simVersion:'2.0.0'}), region_inconnue:__ev({region:'aile'}), region_exclue:__ev({region:'vulve'}), cote:__ev({side:'X'}),
+        rj = await pg.evaluate("""()=>{ const T=__T, cas={ champ_manquant:(()=>{const e=__ev(); delete e.modality; return e})(), version:__ev({simVersion:'2.0.0'}), region_inconnue:__ev({region:'aile'}), region_anatomique:__ev({region:'vulve'}), region_anale:__ev({region:'canal anal'}), cote:__ev({side:'X'}),
             modalite:__ev({modality:'odeur'}), muscles_temperature:__ev({region:'muscles', modality:'temperature', context:{delta_C:2}}), temperature_sans_delta:__ev({modality:'temperature'}), intensite:__ev({intensity:1.5}), duree:__ev({durationMs:-1}),
             horodatage:__ev({ts:'hier'}), futur:__ev({ts:new Date(Date.now()+60000).toISOString()}), alias_inconnu:__ev({region:'RG_ZZ'}) };
           const out={}; for(const k in cas) { const r=T.sensEvenement(cas[k]); out[k]=r.ok?'ACCEPTÉ':r.raison }
           const d=__ev(); T.sensEvenement(d); out.doublon=T.sensEvenement(Object.assign({},d)).raison||'ACCEPTÉ';
           const recent=__ev({ts:new Date().toISOString()}); T.sensEvenement(recent); out.ordre=T.sensEvenement(__ev({ts:new Date(Date.now()-60000).toISOString()})).raison||'ACCEPTÉ';
           return {out, rejets:T.SENS_CONTRAT.rejets.length} }""")
-        ok('refus explicites : champ manquant, version, région inconnue, région exclue, côté, modalité, modalité sans récepteur, température sans écart, intensité, durée, horodatage, futur, alias inconnu, doublon, ordre', all(v != 'ACCEPTÉ' for v in rj['out'].values()) and len(rj['out']) == 15, json.dumps(rj, ensure_ascii=False))
+        invalides = {k: v for k, v in rj['out'].items() if k not in ('region_anatomique', 'region_anale')}
+        ok('contrat : les événements malformés restent refusés ; les régions anatomiques vulvaire et anale sont acceptées', all(v != 'ACCEPTÉ' for v in invalides.values()) and rj['out']['region_anatomique'] == 'ACCEPTÉ' and rj['out']['region_anale'] == 'ACCEPTÉ' and len(rj['out']) == 16, json.dumps(rj, ensure_ascii=False))
 
         # 4 régions différenciées : même pression → récepteurs, latence et innervation propres à chaque région
         d = await pg.evaluate("""()=>{ const T=__T, out={}; for(const [reg,side] of [['mamelon','L'],['RG_NA_R','N'],['cuisse','N'],['main','N'],['joue','N'],['RG_GL_L','N']]) { const e=__ev({region:reg, side, modality:'movement', intensity:0.6, context:{vitesse_cm_s:3}}); const r=T.sensEvenement(e); const s=T.SENS.file.filter(x=>x.ev===e.id); out[reg]={terr:r.terr, recs:s.map(x=>x.rec+':'+x.I.toFixed(2)), lat_ms:s.length?Math.round(s[0].lat*1000):null, nerf:(s[0]||{}).nerf||null} } __tick(40); return out }""")

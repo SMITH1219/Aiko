@@ -6,7 +6,7 @@
    chatouilles), avec adaptation sensorielle (un toucher qui dure ou qui se répète fait moins d'effet), puis ses réactions :
    visage, frisson, rire et retrait, sursaut, tête qui vient au-devant de la caresse, regard. Elle retient ce qu'elle aime
    venant de TOI (life.sens « toi>zone:style ») et peut le dire.
-   Seules les zones de la liste d'Aman (zoneListeJS, 04 : vulve, région périanale) ne déclenchent rien ; tout le reste, périnée et mont du pubis compris, répond. */
+   Les surfaces du bassin sont classées comme territoires corporels génériques ou anatomiques ; aucune région n'est rejetée par une exclusion de catégorie. La précision dépend des repères 3D réellement disponibles. */
 const TLIVE = { temp: 31, selfOn: false, mode: 0, act: null, last: null, glance: 0, react: { pla: 0, cha: 0, dou: 0, fri: 0 }, flinch: null, face: null, side: 0, head: 0, spoken: 0, hab: {} };
 const _tl = { ray: new THREE.Ray(), v: new THREE.Vector3(), n: new THREE.Vector3(), m3: new THREE.Matrix3(), ndc: new THREE.Vector2(), rc: new THREE.Raycaster() };
 const TL_MODES = ['', '✋', '🤏'];
@@ -43,21 +43,21 @@ function tlZone(hit) {
   if (/Head|Orbicularis/.test(bone)) {
     const hr = _tl.n.copy(p).sub(_bf.anc.head), hx = hr.dot(_bf.hX), hy = hr.dot(_bf.hY), hz = hr.dot(_bf.hZ); let best = null, bd = 1e9;
     for (const [zn, m] of HEAD_MARKS) for (const sx of (m[0] ? [1, -1] : [1])) { const d = (hx - m[0] * sx) ** 2 + (hy - m[1]) ** 2 + (hz - m[2]) ** 2; if (d < bd) { bd = d; best = zn; } }
-    return best; }
+    return best || 'peau'; }
   if (/Neck/.test(bone)) return nz > 0.15 ? 'cou' : 'nuque';
   if (/Shoulder$/.test(bone)) return 'epaule';
   if (/Spine2/.test(bone)) {
     const ush = _tl.n.copy(p).sub(_bf.anc.sh).dot(_bf.Y);                 // bas du cou (pondéré au buste) : au-dessus de la ligne des épaules, près de l'axe
     if (ush > -0.02 && Math.abs(lx) < 0.075) return nz < 0 ? 'nuque' : 'cou';
-    if (nz < -0.35) return 'dos'; const z = nearest(['sh']); return z === 'bras' ? 'epaule' : z; }
+    if (nz < -0.35) return 'dos'; const z = nearest(['sh']); return z === 'bras' ? 'epaule' : (z || 'peau'); }
   if (/Spine1?$/.test(bone)) { if (nz < -0.35) return ly > 0.2 ? 'dos' : 'reins'; if (Math.abs(nx) > 0.65) return 'taille'; return 'ventre'; }
-  if (/Hips/.test(bone) && ly > 0.07) { if (nz < -0.35) return 'reins'; if (Math.abs(nx) > 0.6) return 'taille'; return 'ventre'; }   // haut du bassin : c'est la taille (vu : la taille lue comme « hanche »)
+  if (/Hips/.test(bone) && ly > 0.07) { if (nz < -0.35) return 'reins'; if (Math.abs(nx) > 0.6) return 'taille'; return 'ventre'; }
+  if (/Hips/.test(bone) && ly > 0.01 && ly <= 0.07 && nz > 0.1 && Math.abs(lx) < 0.09) return 'bas_ventre';   // haut du bassin : c'est la taille (vu : la taille lue comme « hanche »)
   if (/Hips/.test(bone)) {
-    { const I = SURF.idx, t = hit.tri, R = SURF.rest; if (R && I && t >= 0 && I[t * 3 + 2] < (SURF.h ? SURF.h.n0 : SURF.nv)) {   // la LISTE, exactement (zoneListeJS, 04) : avant, deux boîtes larges bloquaient aussi le périnée et le bas du mont
-        let x = 0, y = 0, zz = 0; for (let j = 0; j < 3; j++) { const v = I[t * 3 + j]; x += R[v * 3] / 3; y += R[v * 3 + 1] / 3; zz += R[v * 3 + 2] / 3; }
-        if (typeof zoneListeJS === 'function' && zoneListeJS(x, y, zz) > 0.5) return null;
-        if (ly < -0.06 && Math.abs(lx) < 0.06 && Math.abs(ny) > 0.55) return 'perinee'; } }   // dessous, entre les cuisses, hors de la liste
-    if (nz < -0.2) return 'fesse';
+    // Les points médians du bassin sont des territoires corporels valides, pas des zones interdites.
+    // La classification reste clinique/générique : le modèle ne prétend pas identifier chaque structure sous-jacente.
+    if (nz < -0.2) return Math.abs(lx) < 0.022 && ly < -0.07 ? 'region_perianale_externe' : 'fesse';
+    if (Math.abs(lx) < 0.045 && ly < -0.06) return 'perinee';
     if (Math.abs(nx) > 0.6) return 'hanche';
     if (Math.abs(lx) < 0.06 && ly < -0.005) return 'pubis';                            // mont du pubis (entre la zone de la liste, plus bas, et le ventre) : avant, lu « aine » ou « ventre »
     return ly < -0.01 ? 'aine' : 'ventre'; }
@@ -67,7 +67,8 @@ function tlZone(hit) {
   if (/ForeArm/.test(bone)) { const hb = side > 0 ? b.rHand : b.lHand; return hb && hb.getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.06 ? 'poignet' : 'avantbras'; }
   if (/(^|[^e])Arm$/.test(bone) && !/ForeArm/.test(bone)) { const ab = side > 0 ? b.rArm : b.lArm; const near = ab && ab.getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.1; return near && (inward > 0.25 || ny < -0.45) ? 'aisselle' : 'bras'; }
   if (/Hand/.test(bone)) return 'main';
-  return null;
+  // Tout point de peau non classé reste perceptible sous le territoire générique « peau ».
+  return 'peau';
 }
 /* THERMORÉCEPTION : densité des points de froid/chaud (visage et lèvres très denses, tronc moyen, extrémités moins) ; la peau est à ~33 °C.
    Une main froide fait frissonner (et sursauter au premier contact), une main chaude détend ; on s'y habitue en quelques secondes (adaptation thermique). */

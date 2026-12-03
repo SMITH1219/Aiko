@@ -102,9 +102,9 @@ async def main():
           T.DOUL.tension.epaule=0.75; let vb=null; for(let k=0;k<160;k++){ T.sensToucher('toi','epaule',T.touchSense('epaule','pose',0.6,0)); T.sensTick(0.05); const x=T.doulVisage('epaule','toi'); if(x&&x.I>0.2) vb=x; } const motsBien=T.doulRessenti('epaule','toi'); __pas(200);
           let vm=null; for(let k=0;k<30;k++){ T.sensToucher('toi','genou',T.touchSense('genou','pince',0.95,0)); T.sensTick(0.05); const x=T.doulVisage('genou','toi'); if(x) vm=x; } const motsMal=T.doulRessenti('genou','toi'); __pas(200);
           for(let k=0;k<30;k++){ T.sensToucher('toi','vulve',T.touchSense('vulve','pince',0.95,0)); T.sensTick(0.05); }
-          return {visage_bien:vb, visage_mal:vm, mots_bien:motsBien, mots_mal:motsMal, exclue:!!T.DOUL.tissu.vulve} }""")
-        ok('visage et parole : massage connu → visage détendu (pas de colère) et « un mal qui te fait du bien » ; pincement du genou → crispé et « un mal qui blesse » ; zone exclue : aucun calcul',
-           v['visage_bien'] and v['visage_bien']['classe'] == 'bien' and v['visage_mal'] and v['visage_mal']['classe'] == 'blesse' and 'fait du bien' in v['mots_bien'] and 'blesse' in v['mots_mal'] and not v['exclue'], json.dumps(v, ensure_ascii=False))
+          return {visage_bien:vb, visage_mal:vm, mots_bien:motsBien, mots_mal:motsMal, tissu_vulve:!!T.DOUL.tissu.vulve} }""")
+        ok('visage et parole : réactions à la douleur cohérentes ; les territoires anatomiques reconnus alimentent aussi le modèle tissulaire',
+           v['visage_bien'] and v['visage_bien']['classe'] == 'bien' and v['visage_mal'] and v['visage_mal']['classe'] == 'blesse' and 'fait du bien' in v['mots_bien'] and 'blesse' in v['mots_mal'] and v['tissu_vulve'], json.dumps(v, ensure_ascii=False))
 
         # 11 persistance + pensée
         p = await pg.evaluate("""()=>{ const T=__T; T.doulTick(31); const s=JSON.parse(localStorage.getItem('aiko.douleur')||'{}'); return {mem:(s.mem||[]).length, journal:(s.journal||[]).length, etat:T.doulEtat()} }""")

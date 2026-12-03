@@ -6,7 +6,7 @@
    bornée et réversible. Sa pensée ne reçoit qu'une SYNTHÈSE courte, jamais les signaux bruts.
    Vitesses de conduction (manuels de neuroanatomie) : Ia 70-120 m/s, Ib / Aβ 60-80 m/s, Aδ 5-20 m/s, C 0,5-2 m/s.
    Ce qui est documenté est marqué « doc » ; les choix de modèle sont marqués « approx » (approximation de simulation, pas une mesure).
-   Les zones génitale et anale n'ont pas de récepteurs ici (limite du projet, comme le toucher). */
+   Les territoires sans cartographie locale dédiée utilisent provisoirement les récepteurs cutanés génériques ; leur innervation fine reste à documenter.
 const SENS_FIBRES = { Ia: 95, Ib: 70, Abeta: 55, Adelta: 12, C: 1.0, CT: 1.0, visc: 1.5, vest: 50 };   // m/s (milieu des plages)
 const SENS_REC = [   // id, type, modalité, fibre, adaptation (s ; 0 = lente), seuil (0-1), destination, certitude
   ['meissner', 'corpuscule de Meissner (RA1)', 'contact léger, glissement', 'Abeta', 0.05, 0.04, 'cortex somatosensoriel S1', 'doc'],
@@ -27,17 +27,20 @@ const SENS_REC = [   // id, type, modalité, fibre, adaptation (s ; 0 = lente), 
 const SENS_RI = Object.fromEntries(SENS_REC.map((r) => [r.id, r]));
 // trajet jusqu'au cerveau (m), par territoire : approximation sur une adulte d'1,65 m (tête courte, pied le plus long)
 const SENS_TRAJET = { tete: 0.12, visage: 0.12, levres: 0.12, cou: 0.25, nuque: 0.25, epaule: 0.45, bras: 0.6, avantbras: 0.75, main: 0.9, poitrine: 0.5, dos: 0.55, ventre: 0.65, taille: 0.65, reins: 0.7,
-  fesse: 0.85, hanche: 0.85, pubis: 0.8, aine: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85 };
+  fesse: 0.85, hanche: 0.85, pubis: 0.8, aine: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85,
+  // Estimation générique commune aux territoires pelviens non cartographiés ; pas une mesure d'innervation individuelle.
+  vulve: 0.8, clitoris: 0.8, vestibule: 0.8, vagin: 0.8, uretre: 0.8, perinee: 0.8, region_perianale_externe: 0.8, marge_anale: 0.8, anoderme: 0.8, canal_anal: 0.8 };
 function sensTrajet(t) { t = String(t || 'corps'); for (const k in SENS_TRAJET) if (t.indexOf(k) === 0) return SENS_TRAJET[k];
   if (/joue|front|nez|oeil|tempe|menton|machoire|oreille|cheveux|crane/.test(t)) return 0.12; if (/sein|soussein|mamelon|areole/.test(t)) return 0.5; if (/aissel/.test(t)) return 0.5; if (/plante|orteil/.test(t)) return 1.6; if (/poignet/.test(t)) return 0.85; return 0.8; }
 const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, percus: 0, motifs: [], tSauve: 0, act: {}, ms: 0 };
 try { const s = JSON.parse(store.get('aiko.sensoriel', '{}')); if (s.long) SENS.long = s.long; if (s.gain) SENS.gain = s.gain; if (s.t) { const ab = Math.max(0, (Date.now() - s.t) / 1000); for (const k in SENS.gain) SENS.gain[k] = 1 + (SENS.gain[k] - 1) * Math.exp(-ab / 600); } } catch (_) {}
 const _sensK = (terr, rec) => terr + '|' + rec;
 /* Liste anatomique convenue, strictement limitée à ces sept territoires ; aucun élargissement aux régions voisines. */
-const AIKO_EXCLUES = /^(?:vulve|vagin|clitoris|r[ée]gion p[ée]rianale externe|marge anale|anoderme|canal anal)(?:\s|$)/i;
+/* Compatibilité des anciens modules : aucune région anatomique n'est bloquée par ce filtre. */
+const AIKO_EXCLUES = /(?!)/;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
-  const R = SENS_RI[rec]; if (!R || !(I > 0) || AIKO_EXCLUES.test(String(terr))) return null;
+  const R = SENS_RI[rec]; if (!R || !(I > 0)) return null;
   const lat = sensTrajet(terr) / R.v + 0.005;   // + ~5 ms de synapses
   const s = { source, terr: String(terr), rec, I: Math.min(1, I), q: qualite || R.modalite, t0: SENS.t, arr: SENS.t + lat, lat }; if (ev) s.ev = ev;   // ev : identifiant de l'événement d'origine (traçabilité)
   { const nv = sensInnervation(terr); if (nv) s.nerf = nv.racines; }
@@ -202,20 +205,28 @@ function sensTexte() {
    Trace en trois niveaux distincts : l'événement brut (SENS_CONTRAT.journal), le signal traité (SENS.file / SENS.imm, champ ev),
    l'expérience représentée (moment du vécu, champ ev). */
 const SENS_CONTRAT = { version: '1.0.0', vus: [], dernier: {}, rejets: [], journal: [], acceptes: 0 };
-const SENS_EXCLUES = AIKO_EXCLUES;
+/* Alias canoniques des territoires anatomiques. Ils autorisent la perception générique ; ils ne prétendent pas fournir
+   une géométrie locale ni une innervation spécifique qui ne sont pas encore implémentées. */
+const SENS_REGION_ALIASES = Object.freeze({
+  vulve: 'vulve', vulvar: 'vulve', clitoris: 'clitoris', vestibule: 'vestibule', vagin: 'vagin', vagina: 'vagin', uretre: 'uretre', urethra: 'uretre',
+  perinee: 'perinee', perineum: 'perinee', region_perianale_externe: 'region_perianale_externe', peau_perianale: 'region_perianale_externe', perianal_skin: 'region_perianale_externe',
+  anus: 'marge_anale', anal_verge: 'marge_anale', marge_anale: 'marge_anale', anoderme: 'anoderme', anal: 'canal_anal', canal_anal: 'canal_anal', anal_canal: 'canal_anal'
+});
+const SENS_ZONES_ANATOMIQUES = new Set(Object.values(SENS_REGION_ALIASES));
+const SENS_EXCLUES = AIKO_EXCLUES; // alias historique, toujours non bloquant
 const SENS_RG = { RG_CH: 'poitrine', RG_TS: 'sein', RG_AP: 'areole', RG_NA: 'mamelon', RG_AB: 'ventre', RG_FL: 'taille', RG_HP: 'hanche', RG_GL: 'fesse', RG_TH: 'cuisse', RG_SK: 'peau', RG_MS: 'muscles' };
 const SENS_MODALITES = ['contact', 'pressure', 'movement', 'vibration', 'temperature', 'deformation'];
-function sensRegions() { const R = new Set(['sein', 'areole', 'mamelon', 'peau', 'muscles']); try { for (const k in ZONES) R.add(k); } catch (_) {} try { for (const [k] of HEAD_MARKS) R.add(k); } catch (_) {} return R; }
+function sensRegions() { const R = new Set(['sein', 'areole', 'mamelon', 'peau', 'muscles', ...SENS_ZONES_ANATOMIQUES]); try { for (const k in ZONES) R.add(k); } catch (_) {} try { for (const [k] of HEAD_MARKS) R.add(k); } catch (_) {} return R; }
 function sensValider(e) {
   const non = (r) => ({ ok: false, raison: r });
   if (!e || typeof e !== 'object') return non('événement absent ou malformé');
   for (const c of ['id', 'source', 'region', 'modality', 'intensity', 'durationMs', 'ts', 'simVersion']) if (e[c] == null || e[c] === '') return non('champ manquant : ' + c);
   const v = String(e.simVersion).match(/^(\d+)\.(\d+)\.(\d+)$/); if (!v) return non('version illisible : ' + e.simVersion); if (v[1] !== SENS_CONTRAT.version.split('.')[0]) return non('version incompatible : ' + e.simVersion + ' (attendu ' + SENS_CONTRAT.version + ')');
   if (!/^(toi|elle|environnement|muscles|effort)$/.test(e.source)) return non('source inconnue : ' + e.source);
-  let reg = String(e.region), m = /^(RG_[A-Z]{2})(?:_([LR]))?$/.exec(reg); const side = m && m[2] ? m[2] : e.side == null ? 'N' : String(e.side);
+  let reg = String(e.region).trim(), m = /^(RG_[A-Z]{2})(?:_([LR]))?$/.exec(reg); const side = m && m[2] ? m[2] : e.side == null ? 'N' : String(e.side);
+  if (!m) { const rk = reg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s-]+/g, '_'); if (SENS_REGION_ALIASES[rk]) reg = SENS_REGION_ALIASES[rk]; }
   if (!/^[LRN]$/.test(side)) return non('côté invalide : ' + side);
   if (m) { if (!SENS_RG[m[1]]) return non('région inconnue : ' + reg); reg = SENS_RG[m[1]]; }
-  if (SENS_EXCLUES.test(reg)) return non('région hors périmètre : ' + reg);
   if (!sensRegions().has(reg)) return non('région inconnue : ' + reg);
   if (!SENS_MODALITES.includes(e.modality)) return non('modalité inconnue : ' + e.modality);
   if (reg === 'muscles' && !/^(movement|pressure)$/.test(e.modality)) return non('modalité sans récepteur pour cette région : ' + e.modality + ' / muscles');

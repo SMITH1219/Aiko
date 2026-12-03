@@ -6,7 +6,7 @@
    life.sens (apprentissage du toucher), EFFORT / MUSC / CYCLE (physiologie), ROM (limites articulaires), idlePick (gestes spontanés).
    Règles : une préférence n'est JAMAIS tirée d'un événement isolé (≥ 4 expériences, sur ≥ 2 journées ou sessions, de même signe) ;
    chaque changement durable est journalisé et réversible ; les dimensions intimes sont indépendantes et ne se déduisent pas de la
-   physiologie ; le « désir » est affectif (envie de proximité, de continuer) ; les zones de la liste exclue n'entrent nulle part.
+   physiologie ; aucune région n'est exclue par catégorie anatomique ; les limites personnelles restent apprises, explicites et réversibles.
    Les coefficients sont des choix de modèle (approx), traçables dans le journal. */
 const SOI = { intime: { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }, prefs: {}, limites: {}, journal: [], exp: [], decouvertes: {},
   regul: { etat: 'stable', depuis: 0, raison: '', calme: 0 }, motiv: { courante: 'disponible', depuis: 0, scores: {} }, sessions: 0, jours: [], t: 0, tSauve: 0, tCons: 0, graine: 7, carte: null, tCarte: -99 };
@@ -29,9 +29,9 @@ const AikoEmbodiedSelf = {
       morphologie: (() => { try { return { taille_m: +(body.height || 0).toFixed(2), maillage_sommets: vrm ? (() => { let n = 0; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') n = o.geometry.attributes.position.count; }); return n; })() : 0 }; } catch (_) { return {}; } })(),
       mobilite: typeof ROM !== 'undefined' ? Object.fromEntries(Object.entries(ROM).map(([k, v]) => [k, { torsion_rad: v[0], flexion_rad: v[1] }])) : {},
       biomecanique: typeof MUSC_DEF !== 'undefined' ? MUSC_DEF.map((d) => d[0]) : [],
-      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null })),
+      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null, cartographie: (typeof SENS_ZONES_ANATOMIQUES !== 'undefined' && SENS_ZONES_ANATOMIQUES.has(t)) ? 'générique — innervation et récepteurs locaux à documenter' : 'territoire existant' })),
       physiologie: physio,
-      limites: { exclues: ['vulve', 'vagin', 'clitoris', 'région périanale externe', 'marge anale', 'anoderme', 'canal anal'], articulaires: typeof ROM !== 'undefined' ? Object.keys(ROM) : [], personnelles: Object.keys(SOI.limites) },
+      limites: { exclues: [], articulaires: typeof ROM !== 'undefined' ? Object.keys(ROM) : [], personnelles: Object.keys(SOI.limites) },
       relations: { 'mamelon, aréole': 'nerf intercostal T4 (T3, T5)', sein: 'T2-T6, supraclaviculaires', 'réflexe aréolaire': 'toucher / froid → muscles lisses' },
     };
     return SOI.carte;
@@ -160,10 +160,8 @@ const AikoMotivationEngine = {
   },
 };
 
-/* 9. DÉCOUVERTE DU CORPS (protocole en 8 étapes) : sur les structures autorisées, à chaque première expérience d'une zone et d'un type */
-const SOI_INTERDIT = AIKO_EXCLUES;                                             // la liste convenue, exactement (19b)
+/* 9. DÉCOUVERTE DU CORPS : toute région sensorielle reconnue peut alimenter son apprentissage ; pas de blocage par catégorie anatomique. */
 function soiDecouverte(mo, e) {
-  if (SOI_INTERDIT.test(mo.terr)) return null;
   const k = e.cle, D = SOI.decouvertes[k] || (SOI.decouvertes[k] = { essais: [] });
   const prec = D.essais.length ? D.essais[D.essais.length - 1] : null;
   const essai = { t: Date.now(), contexte: e.contexte, etat_initial: e.initial, informations: e.sensoriel, reactions: e.reponse, interpretation: e.interpretation,
@@ -294,8 +292,8 @@ const AikoPsychophysiology = {
   etat() { return Object.fromEntries(Object.entries(SOI.vars).map(([k, V]) => [k, { valeur: +V.v.toFixed(3), echelle: V.echelle, seuil: V.seuil, au_dessus_du_seuil_s: +V.au_dessus_s.toFixed(1), contexte: V.contexte, influences: V.influences, retour: V.retour, montee_s: V.tMonte, descente_s: V.tDescend }])); },
 };
 
-/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts existant (20a) ;
-   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare */
+/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts (20a), sans exclusion de domaine ;
+   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare. */
 const AikoInterestRegistry = {
   liste() { const d = typeof goutsCharger === 'function' ? goutsCharger() : null; if (!d || !d.items) return [];
     return Object.entries(d.items).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },

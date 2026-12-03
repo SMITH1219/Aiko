@@ -99,12 +99,9 @@ function NAC_COUL() { return window.__nacV2 ? NAC_COUL_V2 : NAC_CONST(NAC_COUL_V
 function NAC_NORM() { return window.__nacV2 ? NAC_NORM_V2 : NAC_CONST(NAC_NORM_V3); }
 /* Détail de peau sur TOUT le corps (le visage avait déjà ses taches de rousseur) : grain de beauté rares, taches de rousseur en semis
    irréguliers, marbrure de couleur très douce. Calculé dans le repère de repos du corps : chaque tache reste à sa place quand elle bouge.
-   Partout, aréoles comprises, sauf les zones de la liste d'Aman (zoneListe) ; uFreck/uMole/uMot à 0 = comme avant. */
-/* ZONES DE LA LISTE (vulve, région périanale externe ; le reste de la liste est interne) — seules zones exclues, nulle part ailleurs.
-   Repère de repos du corps d'origine. Région périanale externe : peau à moins de 5 cm de la marge anale (définition clinique) ; marge relevée
-   sur ce maillage (22 : 0, 163, -92 mm modèle = 0 ; 0,1955 ; -0,110). Vulve (lèvres, clitoris, vestibule) : de la fourchette (z ≈ -0,06,
-   fin du périnée plat) jusqu'au niveau du centre de la symphyse (y ≈ 0,30 = 255 mm modèle, relevée en 22) — LE MONT DU PUBIS N'EN FAIT PLUS PARTIE
-   (3 déc., Aman : la zone montait jusqu'en haut du mont, y 0,33-0,35, au-delà de sa liste). Demi-largeur 4,5 cm en bas → ~8 cm en haut — approx. */
+   Partout sur le maillage, y compris les zones pelviennes externes ; uFreck/uMole/uMot à 0 = comme avant. */
+/* Repères historiques du masque de relief, conservés uniquement pour documenter la correction morphologique de 14 :
+   région périanale externe et région vulvaire du corps d'origine ; ces coordonnées ne filtrent plus le shader de peau. */
 const ZONE_LISTE_GLSL = `float zoneListe(vec3 p) {
   float pa = 1.0 - smoothstep(0.063, 0.072, distance(p, vec3(0.0, 0.1955, -0.110)));
   float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
@@ -123,7 +120,7 @@ function zoneListeJS(x, y, z) {
 const PEAU_L = { uAmbK: { value: window.__ambK ?? 0.82 }, uDirK: { value: window.__dirK ?? 1.08 } };
 const PEAU_Q = { uFreck: { value: window.__freck ?? 0.55 }, uMole: { value: window.__mole ?? 0.8 }, uMot: { value: window.__mot ?? 1.0 } };
 const PEAU_Q_GLSL = `  {
-    float ex_ = vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
+    float ex_ = vMons.z > 0.1 ? 0.259 : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
     if (ex_ > 0.001) {
       float n1_ = vn3(vRest * 160.0), n2_ = vn3(vRest * 370.0 + 17.0), zo_ = smoothstep(0.30, 0.80, vn3(vRest * 7.0 + 3.0));
       float fr_ = smoothstep(0.74, 0.92, n1_ * 0.55 + n2_ * 0.45) * (0.35 + 0.65 * zo_);
@@ -180,7 +177,7 @@ const PEAU_R_GLSL = `  if (uRelief > 0.001) {
       vec2 d = ap - ab * t; float zc = mix(A.z, B.z, t);
       h_ += B.w * exp(-dot(d, d) / (2.0 * A.w * A.w)) * smoothstep(zc - 0.045, zc - 0.02, pr_.z);
     }
-    h_ *= uRelief * uRk * (vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0);   // même intensité qu'avant ; seules les zones de la liste sont exclues
+    h_ *= uRelief * uRk * (vMons.z > 0.1 ? 0.259 : 1.0);   // même intensité qu'avant ; seules les zones de la liste sont exclues
     vec3 sx_ = dFdx(-vViewPosition), sy_ = dFdy(-vViewPosition), r1_ = cross(sy_, normal), r2_ = cross(normal, sx_);
     float det_ = dot(sx_, r1_); vec3 g_ = sign(det_) * (dFdx(h_) * r1_ + dFdy(h_) * r2_);
     normal = normalize(abs(det_) * normal - g_);

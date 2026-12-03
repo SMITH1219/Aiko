@@ -6,7 +6,8 @@
       avec un ressort amorti propre à chaque tissu (même principe que la poitrine et les fesses, déjà calées sur des mesures).
    3) MATÉRIAUX PAR RÉGION : fréquence propre, amortissement, amplitude maximale et part adipeuse, indépendants et modifiables.
    Tout est 0 au repos : aucune forme ne change tant que rien ne bouge (proportions et géométrie validées intactes).
-   Seules exclusions : les zones de la liste d'Aman (zoneListe, 04 : vulve, région périanale externe). Valeurs « approx » : choix de simulation, pas des mesures. */
+   Aucune région anatomique n'est exclue par catégorie. Les atténuations locales autour des ouvertures sont des protections de topologie,
+   pas des interdictions de mouvement. Valeurs « approx » : choix de simulation, pas des mesures. */
 const MORPHO_MAT = {   // f : fréquence propre (Hz), z : amortissement (fraction du critique), max : amplitude maxi (m), adipeux : part de graisse (0-1)
   ventre:  { f: 4.5, z: 0.28, max: 0.010, adipeux: 0.7, source: 'approx (graisse abdominale sous-cutanée, ordre de grandeur de la poitrine 3,5 Hz)' },
   cuisse:  { f: 5.5, z: 0.30, max: 0.008, adipeux: 0.6, source: 'approx (face interne et arrière des cuisses)' },
@@ -23,9 +24,7 @@ const MORPHO_SERRE = { ventre: /^(bas_(legging|jean|short)|maillot_|robe_moulant
 const MORPHO_TONUS = 0.15;   // activation maxi de la station debout tranquille (mesurée < 0,15 par le test des muscles) : le maillage est sculpté avec ce tonus, seul l'effort au-delà change la forme — approx
 const MORPHO = { on: false, uVet: { value: 1 }, uMus: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uJig: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uFesS: { value: new THREE.Vector2() }, uOuv: { value: new THREE.Vector4() }, uOuv2: { value: new THREE.Vector4() }, ouv: 0, ouvX: 0, ouvV: 0, chocs: 0, uMk: { value: 1 },
   r: { ventre: null, cuisseL: null, cuisseR: null, fesseL: null, fesseR: null }, act: new Float32Array(8), ms: 0, histo: [], mesh: null, os: null, vet: -1, vetN: 0, file: [], grille: null };
-/* Zones de la liste, version « bord doux » pour la CHAIR seulement : même cœur exactement figé que zoneListe (max avec elle), mais la transition passe de ~9 mm
-   à ~45 mm. Un bord raide face à des déplacements de 25 mm pliait la chair voisine en blocs (vu en gros plan) ; un bord large la laisse se raccorder en pente douce.
-   Les règles de toucher et tout le reste gardent zoneListe inchangée. */
+/* Fonctions historiques de raccord de zone conservées pour les morphes locaux de stabilité ; elles ne filtrent plus l'activation générale du corps. */
 const ZONE_DOUCE_GLSL = ZONE_LISTE_GLSL + `float zoneDouce(vec3 p) {
   float pa = 1.0 - smoothstep(0.060, 0.15, distance(p, vec3(0.0, 0.1955, -0.110)));
   float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
@@ -33,14 +32,14 @@ const ZONE_DOUCE_GLSL = ZONE_LISTE_GLSL + `float zoneDouce(vec3 p) {
   return max(zoneListe(p), max(pa, vu));
 }
 `;
-const MORPHO_GLSL_TETE = ZONE_DOUCE_GLSL + 'uniform vec4 uMus[2]; uniform vec3 uJig[5]; uniform vec2 uFesS; uniform vec4 uOuv; uniform vec4 uOuv2; uniform float uVet; attribute float aMorph;\n';   // aMorph = 1 sur le corps d'origine (0 sur les autres maillages de peau) ; sur un vêtement : sa part de suivi
+const MORPHO_GLSL_TETE = 'uniform vec4 uMus[2]; uniform vec3 uJig[5]; uniform vec2 uFesS; uniform vec4 uOuv; uniform vec4 uOuv2; uniform float uVet; attribute float aMorph;\n';   // aMorph = 1 sur le corps d'origine (0 sur les autres maillages de peau) ; sur un vêtement : sa part de suivi
 const MORPHO_GLSL_VET = 'attribute vec3 aPC; attribute vec3 aNC;\n';
 /* Zones calculées dans le repère de repos du corps (vêtement : position et normale du point de peau le plus proche) ; déplacement appliqué APRÈS le skinning,
    en mètres dans le monde : la peau et le tissu qui la couvre reçoivent exactement le même déplacement, quels que soient leurs poids d'os.
    uMus : gonflement (m) le long de la normale ; uJig : déplacement de la chair (m, monde). */
 function morphoGLSL(vet) { return `
   {
-    ${vet ? 'vec3 p_ = aPC, n_ = aNC; float ex_ = aMorph * uVet;' : 'vec3 p_ = position, n_ = normal; float ex_ = aMorph * (1.0 - zoneDouce(position));'}
+    ${vet ? 'vec3 p_ = aPC, n_ = aNC; float ex_ = aMorph * uVet;' : 'vec3 p_ = position, n_ = normal; float ex_ = aMorph;'}
     if (ex_ > 0.0) {
     float ax_ = abs(p_.x), s_ = sign(p_.x);
     #define G_(x) exp(-(x) * (x))
@@ -83,15 +82,15 @@ function morphoPatch(sh) {
   sh.vertexShader = MORPHO_GLSL_TETE + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + MORPHO_GLSL);   // juste après le skinning, avant les creux de contact (siège, toucher, sol)
 }
 /* vêtements : repère de repos propre à chaque pièce (quantification) → repère du corps, par les matrices de liaison du bassin (même squelette) ;
-   puis, pour chaque sommet, le point de peau le plus proche (grille de 2,5 cm) : sa position, sa normale, et son exclusion (zones de la liste seulement),
-   atténuée avec la distance (tissu à plus de ~4 cm de la peau : ne suit pas). Une pièce par image, pour ne pas figer l'affichage. */
+   chaque sommet suit le point de peau le plus proche, sans filtre de catégorie anatomique, avec atténuation selon la distance.
+   Une pièce par image, pour ne pas figer l'affichage. */
 const MORPHO_PROCHE = [0.025, 0.055];   // distance tissu - sommet de peau le plus proche (unités du maillage ≈ 2-4,4 cm, espacement des sommets compris) : suit entièrement / plus du tout — approx
 function morphoGrille() {
   if (MORPHO.grille) return MORPHO.grille;
   const g = MORPHO.mesh.geometry, P = g.attributes.position, c = 0.03, H = new Map();
   for (let i = 0; i < P.count; i++) { const k = Math.floor(P.getX(i) / c) + ',' + Math.floor(P.getY(i) / c) + ',' + Math.floor(P.getZ(i) / c); let L = H.get(k); if (!L) H.set(k, L = []); L.push(i); }
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const ex = new Float32Array(P.count); for (let i = 0; i < P.count; i++) ex[i] = 1 - zoneListeJS(P.getX(i), P.getY(i), P.getZ(i));
+  const ex = new Float32Array(P.count); ex.fill(1);
   return (MORPHO.grille = { c, H, ex, sm });
 }
 function morphoVetements() {
