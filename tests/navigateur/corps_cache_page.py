@@ -23,7 +23,12 @@ EMPREINTE = """()=>{ const T=__T, v=T.vrmRef(); let a=0x811c9dc5,b=0x1234567; co
   a=0x811c9dc5; b=0x1234567; h(ob); const obj=a.toString(36)+b.toString(36);
   a=0x811c9dc5; b=0x1234567; for(const k of Object.keys(window).filter(k=>k.startsWith('__')&&!k.startsWith('__dbg')&&!['__T','__t','__lt','__freeze','__aq','__camFill','__hemi','__rim','__scene','__key','__fill','__sun','__amb'].includes(k)).sort()){ let s; try{ s=JSON.stringify(window[k],(kk,x)=>ArrayBuffer.isView(x)?Array.from(x):(x&&x.isVector3?x.toArray():x)) }catch(_){ s='[non sérialisable]' } txt(k); txt(s===undefined?'u':s.slice(0,20000)); (window.__dbgW=window.__dbgW||{})[k]=(s===undefined?'u':s).slice(0,160) }
   const win=a.toString(36)+b.toString(36);
-  return {dbgW:window.__dbgW, jean:window.__dbgJean, mode:T.CORPS.cache, geo, obj, win, parMaillage, etapes:T.CORPS.etapes, total:T.CORPS.total, mode:T.CORPS.cache, cache:{tEmpreinte:T.CORPS_CACHE.tEmpreinte, tLecture:T.CORPS_CACHE.tLecture, hits:T.CORPS_CACHE.hits, calculs:T.CORPS_CACHE.calculs, ecrits:T.CORPS_CACHE.ecrits, refus:T.CORPS_CACHE.refus, erreurs:T.CORPS_CACHE.erreurs}} }"""
+  const R=T.rendererRef(), cam=new T.THREE.PerspectiveCamera(30, R.domElement.width/R.domElement.height, 0.05, 50); const vh=v.scene; vh.updateMatrixWorld(true);
+  const bx=new T.THREE.Box3(); vh.traverse(o=>{ if(o.isMesh&&/^Body/.test(o.name)){ o.geometry.computeBoundingBox(); bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)) } }); const ctr=bx.getCenter(new T.THREE.Vector3());
+  const img=(px,py,pz)=>{ cam.position.set(ctr.x+px, ctr.y+py, ctr.z+pz); cam.lookAt(ctr); cam.updateMatrixWorld(); R.render(T.sceneRef?T.sceneRef():vh, cam); const c=document.createElement('canvas'); c.width=R.domElement.width; c.height=R.domElement.height; const x=c.getContext('2d'); x.drawImage(R.domElement,0,0); const d=x.getImageData(0,0,c.width,c.height).data; let h=0x811c9dc5, nz=0; for(let i=0;i<d.length;i+=4){ h=Math.imul(h^(d[i]|(d[i+1]<<8)|(d[i+2]<<16)),16777619)>>>0; if(d[i]+d[i+1]+d[i+2]>30) nz++ } return h.toString(36)+':'+nz };
+  const S=T.sceneRef(), cache=[]; const garde=new Set(); vh.traverseAncestors(x=>garde.add(x)); S.traverse(o=>{ if(o===S||garde.has(o)||o.isLight) return; let dans=false; o.traverseAncestors(x=>{ if(x===vh) dans=true }); if(o===vh||dans) return; if(o.visible&&(o.isMesh||o.isGroup||o.isPoints||o.isLine||o.isSprite)){ cache.push(o); o.visible=false } });   // Aiko et les lumières seules (la villa arrive à des moments variables)
+  const fond=S.background; S.background=null; const image=[img(0,0.1,2.2), img(0,0.25,-2.2), img(1.6,0,1.2)].join('|'); S.background=fond; for(const o of cache) o.visible=true;
+  return {image, dbgW:window.__dbgW, jean:window.__dbgJean, mode:T.CORPS.cache, geo, obj, win, parMaillage, etapes:T.CORPS.etapes, total:T.CORPS.total, mode:T.CORPS.cache, cache:{tEmpreinte:T.CORPS_CACHE.tEmpreinte, tLecture:T.CORPS_CACHE.tLecture, hits:T.CORPS_CACHE.hits, calculs:T.CORPS_CACHE.calculs, ecrits:T.CORPS_CACHE.ecrits, refus:T.CORPS_CACHE.refus, erreurs:T.CORPS_CACHE.erreurs}} }"""
 async def main():
     async with async_playwright() as pw:
         br = await pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
@@ -48,7 +53,7 @@ async def main():
         ok('C cache plein : les 6 étapes rejouées, aucun calcul, aucune erreur', C['cache']['hits'] == 6 and C['cache']['calculs'] == 0 and not C['cache']['erreurs'], json.dumps([C['mode'], C['cache']], ensure_ascii=False))
         diff = [k for k in A['parMaillage'] if A['parMaillage'].get(k) != C['parMaillage'].get(k)]; diffAB = [k for k in A['parMaillage'] if A['parMaillage'].get(k) != B['parMaillage'].get(k)]
         ok('GÉOMÉTRIE identique au bit près (tous maillages, attributs, index, formes, groupes, userData) : A = B = C', A['geo'] == B['geo'] == C['geo'], json.dumps({'A': A['geo'], 'B': B['geo'], 'C': C['geo'], 'A_vs_C': diff[:8], 'A_vs_B': diffAB[:8]}, ensure_ascii=False))
-        ok('OBJETS DU CORPS identiques (AREO, MONS, TETON, SEIN_LOD, FESSE_BR, CUISSES, VENTRE) : A = B = C', A['obj'] == B['obj'] == C['obj'], [A['obj'], B['obj'], C['obj']])
+        ok('OBJETS DU CORPS identiques (AREO, LIS, MONS, TETON, SEIN_LOD, FESSE_BR, CUISSES, VENTRE) : A = B = C', A['obj'] == B['obj'] == C['obj'], [A['obj'], B['obj'], C['obj']])
         ok('RÉGLAGES window.__* identiques : A = B = C', A['win'] == B['win'] == C['win'], [A['win'], B['win'], C['win']])
         tA = dict(A['etapes']); tC = {k.replace(' (rejeu)', ''): v for k, v in C['etapes']}
         lourds = ['pubis', 'poitrine', 'fesses', 'cuisses', 'ventre', 'sillon']
@@ -56,6 +61,7 @@ async def main():
         ok('temps des 6 étapes lourdes : calcul vs rejeu', sC < sA, json.dumps({'calcul_ms': sA, 'rejeu_ms': sC, 'detail_calcul': {k: tA.get(k) for k in lourds}, 'detail_rejeu': {k: tC.get(k) for k in lourds}, 'prep_totale': [A['total'], C['total']], 'empreinte_ms': C['cache'].get('tEmpreinte'), 'lecture_ms': C['cache'].get('tLecture')}, ensure_ascii=False))
         print('WIN B≠C', {k:(B['dbgW'].get(k),C['dbgW'].get(k)) for k in set(B['dbgW'])|set(C['dbgW']) if B['dbgW'].get(k)!=C['dbgW'].get(k)})
         print('JEAN A', json.dumps(A['jean'])); print('JEAN B', json.dumps(B['jean'])); print('JEAN C', json.dumps(C['jean']))
+        print('ℹ image (informatif, pas un critère : textures et lumières arrivent à des moments variables ; B, calculé sans rejeu, s écarte autant que C) :', [A['image'], B['image'], C['image']])
         ok('D : un réglage différent → recalcul (jamais un corps rejoué pour d\'autres réglages)', D['mode'].startswith('calculé') and D['cache']['hits'] == 0, json.dumps([D['mode'], D['cache']], ensure_ascii=False))
         pz = await ctxBC.new_page(); await pz.goto('http://127.0.0.1:%d/manifest.webmanifest' % PORT)
         nb = await pz.evaluate("()=>new Promise(r=>{ const q=indexedDB.open('aiko-corps'); q.onsuccess=()=>{ const c=q.result.transaction('etapes').objectStore('etapes').count(); c.onsuccess=()=>r(c.result) } })")

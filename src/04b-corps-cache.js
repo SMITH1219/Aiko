@@ -10,7 +10,7 @@
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
 const CORPS_CACHE = { sig: '__CORPS_SIG__', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
-function _ccObjets() { return { AREO, CUISSES, FESSE_BR, MONS, SEIN_LOD, TETON, VENTRE }; }
+function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
 /* Registre des fonctions connues (chemin dans les objets du corps, relevé AVANT tout calcul) : une fonction remplacée par une autre

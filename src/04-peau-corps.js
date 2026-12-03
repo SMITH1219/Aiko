@@ -1499,10 +1499,14 @@ async function corpsEtape(nom, f) {
   const t = performance.now();
   try { return await f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
 }
+/* Ce qui déplace Aiko dans le monde (placement dans le hall quand la villa arrive…) attend la fin de la préparation de son corps :
+   certaines étapes (sillon, plan du milieu) lisent des positions dans le monde ; un déplacement au milieu les fausserait.
+   Mesuré : la villa la plaçait à 1,2 m pendant la préparation dès qu'elle tardait un peu (téléphone lent) → sillon calculé décalé. */
+function apresCorps(f) { if (!CORPS.prep) { f(); return; } (CORPS.apres = CORPS.apres || []).push(f); }
 function onLoaded(gltf, label, isDemo) {
   CORPS.prep = true; CORPS.etapes = []; CORPS.t = performance.now();
   onLoadedCorps(gltf, label, isDemo).catch((e) => { console.error(e); loaderFail('La préparation de son corps a échoué. Réessaie.'); })
-    .finally(() => { CORPS.prep = false; CORPS.total = Math.round(performance.now() - CORPS.t); });
+    .finally(() => { CORPS.prep = false; CORPS.total = Math.round(performance.now() - CORPS.t); const l = CORPS.apres || []; CORPS.apres = []; for (const f of l) { try { f(); } catch (e) { console.warn('après le corps', e); } } });
 }
 async function onLoadedCorps(gltf, label, isDemo) {
   let next = gltf.userData && gltf.userData.vrm;

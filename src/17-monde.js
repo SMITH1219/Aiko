@@ -26,7 +26,7 @@ if (window.__mF) MONDE_CH.f = window.__mF; if (window.__mS != null) MONDE_CH.s =
 async function mondePlan(o, plan) {
   const G = MONDE.group; MONDE.plan = plan; try { stool.material.visible = false; bedMesh.material.visible = false; } catch (_) {}   // tabouret et lit d'origine : remplacés par les vrais meubles de la maison
   try { navBuild(plan); } catch (e) { console.warn('navigation', e); }
-  if (plan.depart && !MONDE._depart) { MONDE._depart = true; try { navDeplace(plan.depart.x, plan.depart.z); } catch (_) {} }   // elle commence dans le hall (le point d'origine du plan peut être près d'un mur)
+  if (plan.depart && !MONDE._depart) { MONDE._depart = true; const dep = () => { try { navDeplace(plan.depart.x, plan.depart.z); } catch (_) {} }; if (typeof apresCorps === 'function') apresCorps(dep); else dep(); }   // jamais au milieu de la préparation de son corps   // elle commence dans le hall (le point d'origine du plan peut être près d'un mur)
   const cielMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: {},
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying vec3 vD; void main(){ float h = clamp(vD.y, -0.2, 1.0); vec3 hor = vec3(0.80, 0.88, 0.95), zen = vec3(0.24, 0.50, 0.86), sol = vec3(0.62, 0.66, 0.62); vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, sol, clamp(-h * 6.0, 0.0, 1.0)); gl_FragColor = vec4(c, 1.0); }' });
