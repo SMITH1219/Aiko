@@ -192,9 +192,8 @@ function sensTexte() {
 
 /* ══ CONTRAT D'ÉVÉNEMENT SENSORIEL (v1.0.0) : entrée commune, validée, traçable ══
    Forme : { id, source, region, side, modality, intensity, durationMs, ts, context, simVersion }
-   - region : identifiant EXISTANT du corps (zones du moteur de corps 14 : ZONES, repères du visage 14b : HEAD_MARKS, territoires du sein 19b :
-     sein / areole / mamelon), ou alias de région RG_* (poitrine, sein, aréole, mamelon, ventre, flanc → taille, hanche, fesse, cuisse, peau, muscles) ;
-     aucun registre parallèle, aucun renommage. Les structures exclues de la liste convenue sont refusées, sans élargir l'exclusion aux voisines.
+   - region : identifiant anatomique existant ou nouveau (alias connu, zone du corps, ou identifiant libre normalisable) ;
+     les régions sans géométrie dédiée utilisent le traitement sensoriel générique ; l'absence d'une entrée locale ne constitue pas une exclusion.
    - modality → récepteurs DÉJÀ présents (19b SENS_REC) : contact, pressure, movement → par sensToucher (le toucher existant, région par région :
      Meissner, Merkel, C-tactiles selon la vitesse context.vitesse_cm_s, 3 par défaut ; complexe aréolo-mamelonnaire sans Meissner) ; vibration → Pacini ; temperature → froid ou chaud (context.delta_C) ; deformation → Ruffini + Merkel.
      « muscles » : seulement movement (fuseaux) et pressure (organes de Golgi) ; une modalité sans récepteur pour la région est REFUSÉE.
@@ -223,10 +222,13 @@ function sensValider(e) {
   const v = String(e.simVersion).match(/^(\d+)\.(\d+)\.(\d+)$/); if (!v) return non('version illisible : ' + e.simVersion); if (v[1] !== SENS_CONTRAT.version.split('.')[0]) return non('version incompatible : ' + e.simVersion + ' (attendu ' + SENS_CONTRAT.version + ')');
   if (!/^(toi|elle|environnement|muscles|effort)$/.test(e.source)) return non('source inconnue : ' + e.source);
   let reg = String(e.region).trim(), m = /^(RG_[A-Z]{2})(?:_([LR]))?$/.exec(reg); const side = m && m[2] ? m[2] : e.side == null ? 'N' : String(e.side);
-  if (!m) { const rk = reg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s-]+/g, '_'); if (SENS_REGION_ALIASES[rk]) reg = SENS_REGION_ALIASES[rk]; }
+  if (!m) {
+    const rk = reg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!/^[a-z][a-z0-9_]{0,79}$/.test(rk)) return non('identifiant de région invalide : ' + e.region);
+    reg = SENS_REGION_ALIASES[rk] || rk;
+  }
   if (!/^[LRN]$/.test(side)) return non('côté invalide : ' + side);
   if (m) { if (!SENS_RG[m[1]]) return non('région inconnue : ' + reg); reg = SENS_RG[m[1]]; }
-  if (!sensRegions().has(reg)) return non('région inconnue : ' + reg);
   if (!SENS_MODALITES.includes(e.modality)) return non('modalité inconnue : ' + e.modality);
   if (reg === 'muscles' && !/^(movement|pressure)$/.test(e.modality)) return non('modalité sans récepteur pour cette région : ' + e.modality + ' / muscles');
   if (e.modality === 'temperature' && !(typeof (e.context || {}).delta_C === 'number')) return non('température sans context.delta_C');
