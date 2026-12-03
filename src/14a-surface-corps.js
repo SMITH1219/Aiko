@@ -301,7 +301,7 @@ function marqueClaque(b, hk, F) {
   const nom = surfTriBone(o.tri), tete = SURF.h && SURF.idx[o.tri * 3] >= SURF.h.n0;   // visage : il a SON squelette (mesh « Body ») — l'os homonyme du corps ne le suit pas
   const sk = tete ? SURF.h.mesh.skeleton : SKIN.mesh && SKIN.mesh.skeleton; const os = sk && sk.getBoneByName(nom); if (!os) return;
   os.updateWorldMatrix(true, false); const loc = (p) => os.worldToLocal(p.clone());
-  const t0 = performance.now() / 1000, add = (a, c, r, k) => { MARQ.segs.push({ os, a: loc(a), b: loc(c), r, F: F * k, t0 }); };
+  const t0 = performance.now() / 1000, add = (a, c, r, k) => { MARQ.segs.push({ os, a: loc(a), b: loc(c), r, F: F * k, t0, z: (typeof lastTouch !== 'undefined' && lastTouch && Date.now() - lastTouch.t < 4000) ? lastTouch.zone : '' }); };
   add(o.point, o.point, 0.034, 1);                                         // la paume
   const pts = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 }));
   for (const f of ['Index', 'Middle', 'Ring', 'Little']) { if (!set[f]) continue; const n = fingerPoints(set, f, hand, N, pts); if (n < 2) continue;
