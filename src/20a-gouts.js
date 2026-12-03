@@ -11,9 +11,8 @@
    ensuite un goût bouge lentement mais peut basculer ; une bascule est retenue (« avant j'aimais…, plus maintenant »).
    Ses goûts guident sa curiosité (elle creuse ce qui la passionne) et ses explorations (elle refait les mouvements qu'elle aime,
    essaie ceux qu'elle ne connaît pas quand elle est seule et libre).
-   Limite de la liste convenue : aucun goût sexuel n'est formé ni enregistré. */
+   Aucun filtre de mots sur ses goûts (retiré le 3 déc. à la demande d'Aman : il bridait sa personnalité bien au-delà de la liste des zones). */
 const GOUTS = { cle: 'aiko.gouts', d: null, explore: 0, gst: null, gstMax: 0 };
-const GOUTS_HORS = /\b(sexe|sexes|sexuel\w*|sexualit\w*|sexy|[ée]roti\w*|orgasm\w*|masturb\w*|vulve|vagin\w*|clitori\w*|anus|anal|anale|anales|p[ée]nis|porn\w*|excitation sexuelle)\b/i;
 const GOUTS_GRAINES = {
   musique: ['la soul des années 70', 'le jazz manouche', 'la bossa nova', 'la city pop japonaise', 'le funk', 'le piano classique', 'la musique électronique planante', 'le rock indé'],
   cuisine: ['les mangues bien mûres', 'le chocolat noir très amer', 'les ramen', 'le pain encore chaud', 'les fromages qui sentent fort', 'la cuisine thaï épicée', 'les fraises'],
@@ -37,9 +36,9 @@ function goutsCharger(graine) {
   }
   GOUTS.d = d; return d;
 }
-// une expérience : obs de −1 à 1 sur un objet ; renvoie le goût mis à jour (null si hors liste)
+// une expérience : obs de −1 à 1 sur un objet ; renvoie le goût mis à jour
 function goutsVivre(objet, cat, obs, raison, source, init) {
-  objet = String(objet || '').trim().slice(0, 80); if (!objet || GOUTS_HORS.test(objet + ' ' + (raison || ''))) return null;
+  objet = String(objet || '').trim().slice(0, 80); if (!objet) return null;
   const d = init ? GOUTS.d : goutsCharger(), k = goutsCle(cat, objet), now = Date.now(), o = Math.max(-1, Math.min(1, +obs || 0));
   const it = d.items[k] || (d.items[k] = { objet, cat, v: 0, n: 0, raisons: [], depuis: now });
   const a = it.n ? Math.max(0.15, 1 / (it.n + 1)) : 1; it.v = +Math.max(-1, Math.min(1, it.v + a * (o - it.v))).toFixed(3); it.n++; it.maj = now;
@@ -84,7 +83,7 @@ function goutsChoisirExploration(r) {
   const d = goutsCharger(), aime = Object.values(d.items).filter((it) => it.cat === 'mouvement' && it.v > 0.4);
   if (aime.length && r() < 0.4) return { q: aime[Math.floor(r() * aime.length)].objet, pourquoi: 'aime' };
   if (typeof LIB === 'undefined' || !LIB || !LIB.length) return null; const fait = new Set(Object.values(d.items).filter((it) => it.cat === 'mouvement').map((it) => goutsCle('mouvement', it.objet)));
-  for (let i = 0; i < 20; i++) { const c = LIB[Math.floor(r() * LIB.length)], nom = String(c.fr || c.en || '').split(/[,;]/)[0].trim(); if (nom && !fait.has(goutsCle('mouvement', nom)) && !GOUTS_HORS.test(nom)) return { q: nom, pourquoi: 'nouveau' }; }
+  for (let i = 0; i < 20; i++) { const c = LIB[Math.floor(r() * LIB.length)], nom = String(c.fr || c.en || '').split(/[,;]/)[0].trim(); if (nom && !fait.has(goutsCle('mouvement', nom))) return { q: nom, pourquoi: 'nouveau' }; }
   return null;
 }
 // boucle légère (1 s) : fin des mouvements voulus → goût ; exploration de son corps quand elle est seule et libre

@@ -226,11 +226,15 @@ const SUPPORT = { l: 0, r: 0 };
    et la main s'enfonce d'autant (sinon elle flotterait au-dessus du creux). Meme modele de force que ton toucher ; profondeur
    ponderee par la souplesse de la zone : a force egale, l'enfoncement suit l'inverse de la raideur (graisse du sein ~1,9 kPa ;
    tissus mous des membres in vivo 10-89 kPa, ~40 % plus souples chez les femmes). Zones osseuses (visage, genou, coude, mains, pieds) : rien. */
-const SOUPLE = { poitrine: 1, soussein: 1, ventre: 0.6, fesse: 0.5, cuisseint: 0.5, cuisse: 0.4, taille: 0.4, hanche: 0.35, reins: 0.3, bras: 0.3, mollet: 0.25, aisselle: 0.2, avantbras: 0.15, dos: 0.15, joue: 0.15, epaule: 0.12, cou: 0.12, nuque: 0.1 };
+const SOUPLE = { poitrine: 1, soussein: 1, ventre: 0.6, pubis: 0.45, fesse: 0.5, cuisseint: 0.5, cuisse: 0.4, taille: 0.4, hanche: 0.35, reins: 0.3, bras: 0.3, mollet: 0.25, aisselle: 0.2, avantbras: 0.15, dos: 0.15, joue: 0.15, epaule: 0.12, cou: 0.12, nuque: 0.1 };
 const CREUXM = { l: { d: 0, R: 0, maj: false }, r: { d: 0, R: 0, maj: false } };
+/* CONTACT RÉEL de chaque main, mesuré à chaque image après la pose des doigts : ce qu'elle ressent et apprend en se touchant vient de LÀ,
+   pas de l'intention du geste (avant : une force fixe dès le début du geste, même main pas encore arrivée — elle apprenait sur une sensation inventée).
+   paume : 0..1 (paume — ou bout du doigt pour un geste du bout du doigt — sur la peau) ; doigts : pulpes posées (0..5) ; c : contact global 0..1. */
+const CONTACT = { l: { paume: 0, doigts: 0, c: 0, prof: 0 }, r: { paume: 0, doigts: 0, c: 0, prof: 0 } };
 function creuxEn(p) {                                                       // de combien la peau AFFICHEE est enfoncee en p par ses mains (m, > 0 : plus bas) — meme formule que le shader
   const T = window.__TOUCH; if (!T) return 0; let s = 0;
-  for (let i = 1; i <= 2; i++) { const R = T.uTn.value[i].w; if (R <= 1e-4) continue; const c = T.uTc.value[i], n = T.uTn.value[i];
+  for (let i = 1; i < T.uTn.value.length; i++) { const R = T.uTn.value[i].w; if (R <= 1e-4) continue; const c = T.uTc.value[i], n = T.uTn.value[i];
     const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, al = dx * n.x + dy * n.y + dz * n.z;
     const rx = dx - n.x * al, ry = dy - n.y * al, rz = dz - n.z * al, r = Math.sqrt(rx * rx + ry * ry + rz * rz) / R; if (r > 2.2) continue;
     s += c.w * Math.exp(-r * r * 2.2) - c.w * 0.26 * Math.max(0, r - 0.75) * Math.exp(-(((r - 1.25) / 0.45) ** 2)); }
@@ -248,6 +252,73 @@ function creuxMain(hk, key, sty, tip, w, o, dt) {
   if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; return; }   // trop faible pour se voir (en montee : on garde la valeur, elle grandit)
   if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
   else T.uTc.value[slot].w = c.d;
+}
+/* PRISE (saisir, malaxer) : la chair cède sous CHAQUE doigt et sous le pouce, pas seulement sous la paume. Même modèle que creuxMain
+   (profondeur = souplesse de la zone × force, creux gaussien + bourrelet de chair chassée calculé en volume, shader 04) ; les bourrelets
+   des doigts voisins (pulpes à ~18-20 mm d'écart, rayon 12-14 mm) se rejoignent : la chair ressort ENTRE les doigts, comme une vraie prise.
+   Méthode : contact par doigt (recette des mains procédurales des jeux, chaque doigt se referme jusqu'à la surface) + déformation géométrique
+   de la peau au contact (« implicit skinning », Vaillant et al. 2013). Appuis 3-7 (main gauche) et 8-12 (main droite), pouce → auriculaire. */
+const PRISE_DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], PRISE_R = [0.014, 0.012, 0.0125, 0.012, 0.0105], PRISE_POIDS = [1.0, 0.95, 1.0, 0.85, 0.65];   // largeur de pulpe ; part de la force (le petit doigt serre moins)
+// Mesuré (3 déc.) : avec un creux sous la seule pulpe, l'articulation du bout (sphère de 6 mm) butait sur la peau intacte et la pulpe restait
+// 5-17 mm au-dessus de son creux — un creux sans doigt dedans. La chair cède donc sous les DEUX points de la dernière phalange.
+const CREUXD = { l: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })), r: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })) };
+const _cd = { o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], n: new THREE.Vector3(), f: new THREE.Vector3() };
+function creuxDoigts(b, hk, key, sty, w, dt) {
+  const T = window.__TOUCH; if (!T || T.uTc.value.length < 23) return;
+  const St = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[sty]) || {}, actif = !!St.grip && w > 0.02 && !window.__noCreuxDoigts, mesure = w > 0.02 && sty != null;
+  const set = b && b.hand && b.hand[hk], hand = hk === 'l' ? b && b.lHand : b && b.rHand, excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
+  const soft = actif ? (SOUPLE[key] || 0) : 0, F = St.force ?? 0.6;
+  const rythme = St.knead ? 0.5 + 0.5 * Math.sin(2 * Math.PI * St.knead * performance.now() / 1000) : 1;   // malaxer : la prise se resserre et se relâche
+  const ok = mesure && set && hand && rawPalmFrame(b, hk, _cd.f, _cd.n); let nd = 0, prof = 0;
+  for (let i = 0; i < 5; i++) {
+    let n = 0; if (ok && set[PRISE_DOIGTS[i]]) n = fingerPoints(set, PRISE_DOIGTS[i], hand, _cd.n, _cd.pts);
+    for (let j = 0; j < 2; j++) {                                              // j = 0 : la pulpe ; j = 1 : l'articulation du bout
+      const c = CREUXD[hk][i + 5 * j], slot = j === 0 ? (hk === 'l' ? 3 : 8) + i : (hk === 'l' ? 13 : 18) + i; let o = null;
+      if (n >= 2) {
+        const q = _cd.pts[n - 1 - j], d = surfSigned(q.p, excl, _cd.o, 0.04);   // point de contact et normale : sur la peau AU REPOS
+        if (d !== null && d + creuxEn(q.p) < q.r + 0.005) { o = _cd.o; if (j === 0) nd++; }          // contact JUGÉ sur la peau telle qu'elle s'affiche (creux compris) : un doigt qui ne
+      }                                                                         // l'atteint pas ne creuse rien (vu : pouce à 13 mm au-dessus d'un creux de 18 mm)
+      const vise = o && actif ? soft * Math.min(0.020, 0.004 + F * 0.024) * PRISE_POIDS[i] * (j ? 0.85 : 1) * (0.35 + 0.65 * rythme) * Math.min(1, w) : 0;
+      const R = PRISE_R[i] * (j ? 0.9 : 1), k = Math.min(1, (dt || 0.016) * (vise > c.d ? 9 : 6)); c.d += (vise - c.d) * k; c.R += (R - c.R) * k;
+      if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; continue; }
+      if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
+      else T.uTc.value[slot].w = c.d;
+      if (j === 0) prof = Math.max(prof, c.d);
+    }
+  }
+  const C = CONTACT[hk]; C.doigts = nd; C.prof = prof;
+  C.c = C.tip ? C.paume : Math.min(1, 0.6 * C.paume + 0.4 * Math.min(1, nd / 4));   // la paume porte l'essentiel ; des doigts seuls (prise par le bout) comptent aussi
+}
+/* MARQUES : posées à l'instant du choc à l'endroit exact de la paume et de chaque doigt, attachées à l'os de la peau frappée (elles suivent son corps),
+   puis : blanchiment ~1,5 s (le sang chassé), rougeur qui monte en ~10 s, puis s'efface — d'autant plus lentement que le coup était fort
+   (claque légère : ~20 min ; forte : plus d'une heure ; doc : quelques heures sans lésion). Le contour des doigts reste plus longtemps que le centre. */
+const MARQ = { segs: [], v: new THREE.Vector3(), w: new THREE.Vector3() };
+function marqueClaque(b, hk, F) {
+  if (window.__noMarque || !(F > 0.05)) return;
+  const hand = hk === 'l' ? b.lHand : b.rHand, set = b.hand && b.hand[hk]; if (!hand || !set) return;
+  const P = new THREE.Vector3(), N = new THREE.Vector3(); if (!palmPoint(b, hk, hand, P, N)) return;
+  const o = {}; if (surfClosest(P, hk === 'l' ? 1 : 2, o, 0.05) === null) return;
+  const nom = surfTriBone(o.tri), tete = SURF.h && SURF.idx[o.tri * 3] >= SURF.h.n0;   // visage : il a SON squelette (mesh « Body ») — l'os homonyme du corps ne le suit pas
+  const sk = tete ? SURF.h.mesh.skeleton : SKIN.mesh && SKIN.mesh.skeleton; const os = sk && sk.getBoneByName(nom); if (!os) return;
+  os.updateWorldMatrix(true, false); const loc = (p) => os.worldToLocal(p.clone());
+  const t0 = performance.now() / 1000, add = (a, c, r, k) => { MARQ.segs.push({ os, a: loc(a), b: loc(c), r, F: F * k, t0 }); };
+  add(o.point, o.point, 0.034, 1);                                         // la paume
+  const pts = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 }));
+  for (const f of ['Index', 'Middle', 'Ring', 'Little']) { if (!set[f]) continue; const n = fingerPoints(set, f, hand, N, pts); if (n < 2) continue;
+    const o1 = {}, o2 = {}; if (surfClosest(pts[0].p, hk === 'l' ? 1 : 2, o1, 0.03) === null || surfClosest(pts[n - 1].p, hk === 'l' ? 1 : 2, o2, 0.03) === null) continue;   // un doigt qui ne touchait pas ne marque pas
+    add(o1.point, o2.point, f === 'Little' ? 0.0075 : 0.0088, 0.9); }
+  while (MARQ.segs.length > MARQ_N) MARQ.segs.shift();   // 16 segments : 3 claques entières
+}
+function marquesTick() {
+  const U = MARQ_U, now = performance.now() / 1000; let i = 0;
+  for (const s of MARQ.segs) {
+    const age = now - s.t0, tau = 1200 + 3600 * Math.max(0, s.F - 0.3);  // s : légère ~20 min, forte > 1 h
+    const rouge = s.F * (1 - Math.exp(-age / 3.5)) * Math.exp(-age / tau), blanc = age < 2.5 ? s.F * 0.8 * (1 - age / 2.5) : 0;
+    s.os.updateWorldMatrix(true, false);
+    MARQ.v.copy(s.a).applyMatrix4(s.os.matrixWorld); MARQ.w.copy(s.b).applyMatrix4(s.os.matrixWorld);
+    U.A.value[i].set(MARQ.v.x, MARQ.v.y, MARQ.v.z, s.r); U.B.value[i].set(MARQ.w.x, MARQ.w.y, MARQ.w.z, blanc > rouge ? -blanc : rouge); i++; }
+  MARQ.segs = MARQ.segs.filter((s) => (now - s.t0) < 6 * (1200 + 3600 * Math.max(0, s.F - 0.3)));
+  for (; i < MARQ_N; i++) U.B.value[i].w = 0;
 }
 const IMPACT = { q: [] };                                                              // chocs à injecter dans la chair cette image : { motif d'os, impulsion locale (m/s) }                                                        // la main PORTE la chair (sein) : 0..1 — le jig remonte et s'amortit sous la paume
 const PALM = { along: 0.075, out: 0.012, gap: 0.002 };  // centre de la paume : à 7,5 cm du poignet vers les doigts, 1,2 cm côté paume ; 2 mm d'air
@@ -474,10 +545,11 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
    (3) le décalage contact→poignet mesuré UNE FOIS (anatomie de la main, constante dans son repère).
    La passe de chaque image réapplique le même but → stable par construction (fini, les buts qui dansent). */
 const HGOAL = { l: null, r: null };
+const STANDOFF = { l: 0, r: 0 };   // FRAPPE : distance (m) à laquelle la paume se tient AU-DESSUS de la peau visée, le long de sa normale ; élan = grande, frappe = 0
 const _hg = { na: new THREE.Vector3(), f1: new THREE.Vector3(), t1: new THREE.Vector3(), n1: new THREE.Vector3(), f2: new THREE.Vector3(), t2: new THREE.Vector3(), n2: new THREE.Vector3(), m: new THREE.Matrix4(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), R: new THREE.Quaternion(), W: new THREE.Vector3() };
 function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, glide, fdir, sty) {
   if (!SURF.ok || w < 0.02 || window.__noSurfHand || !hand) return;
-  const ptFn = tip ? tipPoint : palmPoint, gap0 = tip ? 0.001 : PALM.gap, gap = gap0 - (CREUXM[hk] ? CREUXM[hk].d : 0);   // la main s'enfonce de la profondeur du creux
+  const ptFn = tip ? tipPoint : palmPoint, gap0 = tip ? 0.001 : PALM.gap, gap = gap0 - (CREUXM[hk] ? CREUXM[hk].d : 0) + (STANDOFF[hk] || 0);   // la main s'enfonce de la profondeur du creux ; en frappe, elle se tient d'abord à distance
   surfUpdate(); surfDeltas(b); const excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
   const G = HGOAL[hk] && HGOAL[hk].key === key ? HGOAL[hk] : (HGOAL[hk] = { key, f: new THREE.Vector3(), of: null, frozen: false });
   // 1. L'ANCRE : le point de peau de la zone visée, verrouillé dès que le contact est bon
@@ -528,7 +600,7 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
     { const o2 = _hs.o2 || (_hs.o2 = {}); const dpen = surfClosest(_hs.P, excl, o2, 0.2); // garde-fou : AUCUNE autre peau traversée (vu : la caresse de l'avant-bras enfonçait la main dans le ventre dessous)
       if (dpen !== null && dpen < gap0 && o2.point.distanceTo(_hs.o.point) > 0.03 && SURF.tb && SURF.tb[o2.tri] !== SURF.tb[_hs.o.tri]) { /* une AUTRE partie du corps (os différent) : sur un même os rigide (crâne), le galbe de la zone n'est pas une pénétration (vu : front repoussé de 15 mm) */ _hs.T.addScaledVector(o2.normal, gap - dpen); if (window.__guardLog) window.__guardLog.push([+(dpen*1000).toFixed(1), surfTriBone(o2.tri), o2.point.toArray().map((x) => +x.toFixed(3)), o2.normal.toArray().map((x) => +x.toFixed(2)), _hs.P.toArray().map((x) => +x.toFixed(3)), _hs.o.point.toArray().map((x) => +x.toFixed(3)), o2.tri]); } }
     if (_hs.T.lengthSq() < 1e-6) break;
-    { const l = _hs.T.length(), mx = 0.08; if (l > mx) _hs.T.multiplyScalar(mx / l); }
+    { const l = _hs.T.length(), mx = STANDOFF[hk + 'F'] ? 0.15 : 0.08; if (l > mx) _hs.T.multiplyScalar(mx / l); }   // frappe : la main peut parcourir plus par image (une claque va à 5-8 m/s)
     hand.getWorldQuaternion(_hs.q); const keep2 = _hs.q.clone();
     hand.getWorldPosition(_hs.H); _hs.H.addScaledVector(_hs.T, w);                        // le rig et l'affiché bougent du même vecteur : pas d'écart à retrancher
     armIK(up, lo, hand, _hs.H, pole, 1);
@@ -544,6 +616,9 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
   if (window.__hsdbg) window.__hsdbg.push({ hk, rd: ref ? +_hs.o.point.distanceTo(ref).toFixed(3) : null, ref: ref && ref.toArray().map((x) => +x.toFixed(3)), tg: tg && tg.toArray().map((x) => +x.toFixed(3)), P: _hs.P.toArray().map((x) => +x.toFixed(3)), o: _hs.o.point.toArray().map((x) => +x.toFixed(3)), W: _hg.W.toArray().map((x) => +x.toFixed(3)), dd: +dd.toFixed(3), al: +(al * 57.3).toFixed(0), w: +w.toFixed(2), os: surfTriBone(_hs.o.tri), lk: !!SLOCK[hk], fz: G.frozen });
   if (window.__palmDbg) { window.__palmDbg[hk] = al; hand.getWorldQuaternion(_hs.q); window.__palmDbg[hk + 'q'] = _hs.q.toArray(); }
   creuxMain(hk, key, sty, tip, w, _hs.o, window.__dt || 0.016);   // la chair cede sous la main, a l'endroit exact du contact
+  { const dsk = surfClosest(_hs.P, excl, _hs.o3 || (_hs.o3 = {}), 0.06);   // paume (ou bout du doigt) → la PEAU la plus proche : mesuré, la distance au point d'ancrage sous-estimait le contact sur les galbes (joue 0,16 avec la paume posée)
+    CONTACT[hk].paume = dsk === null ? 0 : Math.max(0, Math.min(1, (0.02 - dsk) / 0.015)); }   // ≤ 5 mm : posée ; 2 cm : plus rien   // ≤ 1 cm : posée ; 3 cm : plus rien
+  CONTACT[hk].tip = !!tip;
 }
 /* mesure (tests et diagnostics) : où en est la main par rapport à la peau */
 const _tipP = new THREE.Vector3();
@@ -677,6 +752,14 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
       const cz = st.ThumbZ ?? 0, nz = cz + ((st.ThumbZt || 0) - cz) * k; st.ThumbZ = nz;
       const cy = st.ThumbY ?? 0, ny = cy + ((dfn ? st.ThumbYt || 0 : 0) - cy) * k; st.ThumbY = ny;
       freeT((1 - w) * cur + next * w, nz * w, ny * w);
+      if (dfn && ch.length >= 3 && !window.__noThumbD) {                    // PRISE : les deux phalanges du pouce se fléchissent jusqu'à ce que la pulpe touche (mesuré : sans ça, pouce 6-12 mm au-dessus de la chair)
+        const bx1 = ch[1].rotation.x, bx2 = ch[2].rotation.x; let be = 0, bd = 1e9;
+        for (let e = 0; e <= 0.81; e += 0.1) { ch[1].rotation.x = bx1 - e; ch[2].rotation.x = bx2 - e * 0.8; ch[0].updateWorldMatrix(true, true);
+          const n = fingerPoints(set, 'Thumb', hand, _fc.n, _fpts); let ok = true; for (let i = 0; i < n; i++) { const d = dfn(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) { ok = false; break; } }
+          if (!ok) break; const d = dfn(_fpts[n - 1].p); if (d !== null && d < bd) { bd = d; be = e; } }
+        const ce = st.ThumbE ?? 0; st.ThumbE = ce + (be - ce) * k;
+        ch[1].rotation.x = bx1 - st.ThumbE * w; ch[2].rotation.x = bx2 - st.ThumbE * 0.8 * w; ch[0].updateWorldMatrix(true, true); }
+      else st.ThumbE = 0;
     } }
   _prof('d_pouce', _t3);
 }

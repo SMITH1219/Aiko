@@ -68,9 +68,9 @@ async def main():
         # 8 découverte du corps : protocole, comparaison avec l'essai précédent
         dc=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; __mom('mollet','elle',{merkel:0.3,ct:0.3}); __mom('mollet','elle',{merkel:0.35,ct:0.4}); const k=Object.keys(S.decouvertes).find(x=>x.includes('mollet')); const E=S.decouvertes[k].essais; return {k, premier:E[0].comparaison, second:E[1].comparaison, champs:Object.keys(E[1])} }""")
         ok('découverte du corps : contexte, état initial, informations, réactions, interprétation, enregistrement, comparaison avec l’essai précédent', dc['premier']=='premier essai' and isinstance(dc['second'],dict) and set(['contexte','etat_initial','informations','reactions','interpretation','comparaison'])<=set(dc['champs']), json.dumps(dc))
-        # 9 intérêts : reliés aux goûts, rien de sexuel
-        it=await pg.evaluate("()=>{ const L=__T.AikoInterestRegistry.liste(); return {n:L.length, hors:L.filter(x=>/sex|érot|porn/i.test(x.cle)).length, ex:L.slice(0,2)} }")
-        ok('registre d’intérêts relié au moteur de goûts (souvenir / hypothèse / durable), aucune entrée sexuelle', it['hors']==0, json.dumps(it)[:200])
+        # 9 intérêts : reliés aux goûts (aucun filtre de mots : retiré le 3 déc.)
+        it=await pg.evaluate("()=>{ const L=__T.AikoInterestRegistry.liste(); return {n:L.length, ok:L.every(x=>x.cle&&x.categorie!==undefined&&x.confiance), ex:L.slice(0,2)} }")
+        ok('registre d’intérêts relié au moteur de goûts (souvenir / hypothèse / durable)', it['ok'], json.dumps(it)[:200])
         # 10 persistance après redémarrage
         p0=await pg.evaluate("()=>{ const T=__T, S=T.SOI; T.soiSauver(); T.vecuSauver && T.vecuSauver(); return {prefs:Object.keys(S.prefs), limites:Object.keys(S.limites), journal:S.journal.length, sessions:S.sessions, versions:S.versions.length, prox:+S.intime.proximite.toFixed(3)} }")
         await pg.reload(); await charge(pg)

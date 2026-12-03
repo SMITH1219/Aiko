@@ -6,7 +6,7 @@
    chatouilles), avec adaptation sensorielle (un toucher qui dure ou qui se répète fait moins d'effet), puis ses réactions :
    visage, frisson, rire et retrait, sursaut, tête qui vient au-devant de la caresse, regard. Elle retient ce qu'elle aime
    venant de TOI (life.sens « toi>zone:style ») et peut le dire.
-   Les zones génitale et anale ne déclenchent rien (limite fixée pour ce projet). */
+   Seules les zones de la liste d'Aman (zoneListeJS, 04 : vulve, région périanale) ne déclenchent rien ; tout le reste, périnée et mont du pubis compris, répond. */
 const TLIVE = { temp: 31, selfOn: false, mode: 0, act: null, last: null, glance: 0, react: { pla: 0, cha: 0, dou: 0, fri: 0 }, flinch: null, face: null, side: 0, head: 0, spoken: 0, hab: {} };
 const _tl = { ray: new THREE.Ray(), v: new THREE.Vector3(), n: new THREE.Vector3(), m3: new THREE.Matrix3(), ndc: new THREE.Vector2(), rc: new THREE.Raycaster() };
 const TL_MODES = ['', '✋', '🤏'];
@@ -53,9 +53,13 @@ function tlZone(hit) {
   if (/Spine1?$/.test(bone)) { if (nz < -0.35) return ly > 0.2 ? 'dos' : 'reins'; if (Math.abs(nx) > 0.65) return 'taille'; return 'ventre'; }
   if (/Hips/.test(bone) && ly > 0.07) { if (nz < -0.35) return 'reins'; if (Math.abs(nx) > 0.6) return 'taille'; return 'ventre'; }   // haut du bassin : c'est la taille (vu : la taille lue comme « hanche »)
   if (/Hips/.test(bone)) {
-    if (nz < -0.2) return Math.abs(lx) < 0.022 && ly < -0.07 ? null : 'fesse';          // sillon fessier bas : rien (zone anale)
-    if (Math.abs(lx) < 0.045 && ly < -0.06) return null;                               // zone génitale : rien
+    { const I = SURF.idx, t = hit.tri, R = SURF.rest; if (R && I && t >= 0 && I[t * 3 + 2] < (SURF.h ? SURF.h.n0 : SURF.nv)) {   // la LISTE, exactement (zoneListeJS, 04) : avant, deux boîtes larges bloquaient aussi le périnée et le bas du mont
+        let x = 0, y = 0, zz = 0; for (let j = 0; j < 3; j++) { const v = I[t * 3 + j]; x += R[v * 3] / 3; y += R[v * 3 + 1] / 3; zz += R[v * 3 + 2] / 3; }
+        if (typeof zoneListeJS === 'function' && zoneListeJS(x, y, zz) > 0.5) return null;
+        if (ly < -0.06 && Math.abs(lx) < 0.06 && Math.abs(ny) > 0.55) return 'perinee'; } }   // dessous, entre les cuisses, hors de la liste
+    if (nz < -0.2) return 'fesse';
     if (Math.abs(nx) > 0.6) return 'hanche';
+    if (Math.abs(lx) < 0.06 && ly < -0.005) return 'pubis';                            // mont du pubis (entre la zone de la liste, plus bas, et le ventre) : avant, lu « aine » ou « ventre »
     return ly < -0.01 ? 'aine' : 'ventre'; }
   if (/UpLeg/.test(bone)) { if (inward > 0.45) return 'cuisseint'; return 'cuisse'; }
   if (/(Left|Right)Leg$/.test(bone)) { const kb = side > 0 ? b.rLowLeg : b.lLowLeg; return kb && rawOf(kb).getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.075 ? 'genou' : 'mollet'; }
@@ -67,7 +71,7 @@ function tlZone(hit) {
 }
 /* THERMORÉCEPTION : densité des points de froid/chaud (visage et lèvres très denses, tronc moyen, extrémités moins) ; la peau est à ~33 °C.
    Une main froide fait frissonner (et sursauter au premier contact), une main chaude détend ; on s'y habitue en quelques secondes (adaptation thermique). */
-const THERMO = { levres: 1, joue: 0.95, front: 0.9, nez: 0.85, oeil: 0.9, tempe: 0.85, menton: 0.8, machoire: 0.8, oreille: 0.75, cou: 0.85, nuque: 0.8, poitrine: 0.85, soussein: 0.85, ventre: 0.9, taille: 0.8, reins: 0.75, dos: 0.7, aisselle: 0.8, cuisseint: 0.8, aine: 0.8 };
+const THERMO = { levres: 1, joue: 0.95, front: 0.9, nez: 0.85, oeil: 0.9, tempe: 0.85, menton: 0.8, machoire: 0.8, oreille: 0.75, cou: 0.85, nuque: 0.8, poitrine: 0.85, soussein: 0.85, ventre: 0.9, pubis: 0.85, taille: 0.8, reins: 0.75, dos: 0.7, aisselle: 0.8, cuisseint: 0.8, aine: 0.8 };
 function tlTemp(zone, held) {
   const th = THERMO[zone] ?? 0.6, d = TLIVE.temp - 33, ad = Math.exp(-held / 4);   // ad : adaptation (1 au contact → ~0 après une dizaine de secondes)
   return { fri: d < -4 ? th * Math.min(1, -d / 15) * ad : 0, pla: d > 1 ? th * 0.3 * Math.min(1, d / 5) * ad : 0, choc: d < -9 && held < 0.15 ? th * Math.min(1, -d / 18) : 0 };
@@ -230,7 +234,7 @@ function tlLearn(A) {
     const r = await askClaude('(Ce n\'est pas elle qui parle : elle vient de TE toucher — ' + A.style + ' sur ' + (ZONE_LABEL[A.zone] || A.zone) + ' ; tu as ressenti : ' + q + '. Réagis en UNE phrase courte, à l\'oral, avec ton vrai ressenti — un rire, un soupir, une protestation ou une demande — sans répéter les chiffres.)', () => {}, null, true);
     setThinking(false); if (r && r.reply) sayAsAiko(r); } catch (_) { setThinking(false); } })();
 }
-const ZONE_LABEL = { cuisseint: 'l\'intérieur de ta cuisse', aine: 'ton aine', soussein: 'le dessous de ton sein', avantbras: 'ton avant-bras', plante: 'la plante de ton pied', dos: 'ton dos', mollet: 'ton mollet' };
+const ZONE_LABEL = { cuisseint: 'l\'intérieur de ta cuisse', aine: 'ton aine', pubis: 'ton pubis', perinee: 'ton périnée', soussein: 'le dessous de ton sein', avantbras: 'ton avant-bras', plante: 'la plante de ton pied', dos: 'ton dos', mollet: 'ton mollet' };
 
 document.querySelectorAll('[data-handtemp]').forEach((c) => c.addEventListener('click', () => {   // température de ta main (le ressenti au contact en dépend)
   TLIVE.temp = +c.dataset.handtemp; document.querySelectorAll('[data-handtemp]').forEach((x) => x.classList.toggle('on', x === c)); }));

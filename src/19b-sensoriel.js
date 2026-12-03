@@ -27,7 +27,7 @@ const SENS_REC = [   // id, type, modalité, fibre, adaptation (s ; 0 = lente), 
 const SENS_RI = Object.fromEntries(SENS_REC.map((r) => [r.id, r]));
 // trajet jusqu'au cerveau (m), par territoire : approximation sur une adulte d'1,65 m (tête courte, pied le plus long)
 const SENS_TRAJET = { tete: 0.12, visage: 0.12, levres: 0.12, cou: 0.25, nuque: 0.25, epaule: 0.45, bras: 0.6, avantbras: 0.75, main: 0.9, poitrine: 0.5, dos: 0.55, ventre: 0.65, taille: 0.65, reins: 0.7,
-  fesse: 0.85, hanche: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85 };
+  fesse: 0.85, hanche: 0.85, pubis: 0.8, aine: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85 };
 function sensTrajet(t) { t = String(t || 'corps'); for (const k in SENS_TRAJET) if (t.indexOf(k) === 0) return SENS_TRAJET[k];
   if (/joue|front|nez|oeil|tempe|menton|machoire|oreille|cheveux|crane/.test(t)) return 0.12; if (/sein|soussein|mamelon|areole/.test(t)) return 0.5; if (/aissel/.test(t)) return 0.5; if (/plante|orteil/.test(t)) return 1.6; if (/poignet/.test(t)) return 0.85; return 0.8; }
 const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, percus: 0, motifs: [], tSauve: 0, act: {}, ms: 0 };
@@ -161,6 +161,7 @@ function sensToucher(source, zone, s, point, ev) {
     return zone;
   }
   sensEntree(source, zone, 'meissner', Math.min(1, 0.2 + v / 30) * (v > 0.5 ? 1 : 0.4), 'contact', ev);
+  { const St = typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]; if ((St && St.impact) || v > 60) sensEntree(source, zone, 'pacini', Math.min(1, F * 1.1 + (St && St.impact ? 0.2 : 0)), 'choc', ev); }   // un choc (claque, tape) : les corpuscules de Pacini, faits pour ça (doc) — avant, une claque ne les excitait pas
   sensEntree(source, zone, 'merkel', F, 'pression', ev);
   if (v >= 1 && v <= 10) sensEntree(source, zone, 'ct', Math.max(0, 1 - Math.abs(Math.log(v / 3)) / 1.5) * 0.8, 'caresse lente', ev);   // optimum 1-10 cm/s (Löken 2009)
   if (s.douleur > 0.05) { const vif = /pince|tape|claque|fessee|tapote/.test(s.style || ''), sourd = /masse|pose|porter|frotte/.test(s.style || '');   // coup ou pincement : surtout Aδ (vive) ; pression profonde : surtout C (sourde)

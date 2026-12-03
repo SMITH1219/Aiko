@@ -240,15 +240,21 @@ const SOI_IMPULS = { stress: 0, satisfaction: 0, interet: 0 };                 /
 
 /* Système nerveux autonome (AikoAutonomicController) : tonus sympathique / parasympathique → cœur, souffle, tension musculaire, perfusion
    périphérique, conductance de la peau (niveau tonique + réponses phasiques), récupération */
-const AUTO = { symp: 0.15, para: 0.5, scl: 12, scr: [], tension: 0.2, perfusion: 1, dfc: 0, dfr: 0 };
+const AUTO = { symp: 0.15, sympEmo: 0.175, para: 0.5, scl: 12, scr: [], tension: 0.2, perfusion: 1, dfc: 0, dfr: 0 };
 const AikoAutonomicController = {
   tick(dt) {
     const S = SOI.vars, stress = S.stress.v, det = S.detente.v, eff = (() => { try { return EFFORT.intensite || 0; } catch (_) { return 0; } })();
     const cs = Math.min(1, 0.1 + 0.75 * stress + 0.25 * (typeof VECU !== 'undefined' ? VECU.eveil - 0.25 : 0) + 0.55 * eff), cp = Math.max(0, Math.min(1, 0.35 + 0.55 * det - 0.4 * stress - 0.3 * eff));   // l'exercice active fortement le sympathique
     AUTO.symp += (cs - AUTO.symp) * (1 - Math.exp(-dt / (cs > AUTO.symp ? 2.5 : 25)));   // le sympathique monte vite et redescend lentement
     AUTO.para += (cp - AUTO.para) * (1 - Math.exp(-dt / (cp > AUTO.para ? 20 : 6)));
-    AUTO.dfc = 28 * Math.max(0, AUTO.symp - 0.15) - 8 * Math.max(0, AUTO.para - 0.5);           // décalage du cœur visé (battements/min), appliqué par le moteur d'effort
-    AUTO.dfr = 7 * Math.max(0, AUTO.symp - 0.15) - 2 * Math.max(0, AUTO.para - 0.5);
+    /* Décalage du cœur et du souffle visés, appliqué par le moteur d'effort (19) : il ne vient QUE de l'émotion, et vaut 0 quand elle est calme.
+       Avant : calculé sur l'activation complète, effort compris (déjà compté par le moteur d'effort → compté deux fois), avec un zéro à 0,15
+       sous l'état calme réel (stress de base 0,1 → 0,175) : debout au repos +2,5 battements et +0,6 respiration/min (mesuré), souffle « inchangé » faux.
+       L'activation complète (AUTO.symp, effort compris) reste celle de la tension musculaire, de la peau et de l'état affiché. */
+    const ce = Math.min(1, 0.1 + 0.75 * stress + 0.25 * (typeof VECU !== 'undefined' ? VECU.eveil - 0.25 : 0));
+    AUTO.sympEmo += (ce - AUTO.sympEmo) * (1 - Math.exp(-dt / (ce > AUTO.sympEmo ? 2.5 : 25)));
+    AUTO.dfc = 28 * Math.max(0, AUTO.sympEmo - 0.175) - 8 * Math.max(0, AUTO.para - 0.5);
+    AUTO.dfr = 7 * Math.max(0, AUTO.sympEmo - 0.175) - 2 * Math.max(0, AUTO.para - 0.5);
     AUTO.tension = 0.15 + 0.6 * AUTO.symp; AUTO.perfusion = 1 - 0.35 * AUTO.symp + 0.15 * (AUTO.para - 0.5);   // vasoconstriction cutanée au stress
     const sclC = 12 + 18 * AUTO.symp; AUTO.scl += (sclC - AUTO.scl) * (1 - Math.exp(-dt / 30));
     AUTO.scr = AUTO.scr.filter((r) => SENS.t - r.t0 < 25);
@@ -288,11 +294,11 @@ const AikoPsychophysiology = {
   etat() { return Object.fromEntries(Object.entries(SOI.vars).map(([k, V]) => [k, { valeur: +V.v.toFixed(3), echelle: V.echelle, seuil: V.seuil, au_dessus_du_seuil_s: +V.au_dessus_s.toFixed(1), contexte: V.contexte, influences: V.influences, retour: V.retour, montee_s: V.tMonte, descente_s: V.tDescend }])); },
 };
 
-/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts existant (20a), qui exclut déjà tout le registre sexuel ;
+/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts existant (20a) ;
    rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare */
 const AikoInterestRegistry = {
   liste() { const d = typeof goutsCharger === 'function' ? goutsCharger() : null; if (!d || !d.items) return [];
-    return Object.entries(d.items).filter(([k]) => !(typeof GOUTS_HORS !== 'undefined' && GOUTS_HORS.test(k))).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
+    return Object.entries(d.items).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
 };
 
 /* Préférences (AikoPreferenceModel) : souvenir (une expérience), hypothèse (2-3 expériences cohérentes), préférence durable (consolidée) */

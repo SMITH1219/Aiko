@@ -29,7 +29,7 @@ const MORPHO = { on: false, uVet: { value: 1 }, uMus: { value: [new THREE.Vector
 const ZONE_DOUCE_GLSL = ZONE_LISTE_GLSL + `float zoneDouce(vec3 p) {
   float pa = 1.0 - smoothstep(0.060, 0.15, distance(p, vec3(0.0, 0.1955, -0.110)));
   float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
-  float vu = (1.0 - smoothstep(w, w + 0.045, abs(p.x))) * smoothstep(-0.12, -0.06, p.z) * smoothstep(0.11, 0.17, p.y) * (1.0 - smoothstep(0.33, 0.40, p.y));
+  float vu = (1.0 - smoothstep(w, w + 0.045, abs(p.x))) * smoothstep(-0.12, -0.06, p.z) * smoothstep(0.11, 0.17, p.y) * (1.0 - smoothstep(0.30, 0.36, p.y));   // haut au niveau de la symphyse (le mont du pubis n'est plus dans la liste, 3 déc.)
   return max(zoneListe(p), max(pa, vu));
 }
 `;
@@ -209,7 +209,6 @@ function morphoTick(dt) {
     MORPHO.uJig.value[i].copy(st.x).multiplyScalar(g); MORPHO.uFesS.value[ax] = st.x.dot(_mS) * g; }
   MORPHO.uOuv.value.set(lat.x, lat.y, lat.z, window.__noouv ? 0 : MORPHO.ouvX);
   if (O.hips) { O.hips.getWorldQuaternion(_mQ); _mF.set(0, 0, 1).applyQuaternion(_mQ); MORPHO.uOuv2.value.set(_mF.x, _mF.y, _mF.z, window.__noouv ? 0 : Math.max(0, MORPHO.ouvX) * (window.__ouvfond ?? 1.6)); }
-  if (typeof LIS !== 'undefined' && LIS.uGapW) LIS.uGapW.value = window.__noouv ? 0 : Math.max(0, MORPHO.ouvX);   // demi-largeur de l'ouverture (m) pour l'occlusion du sillon (04)
   if (window.__morphoHisto && MORPHO.histo.length < 900) MORPHO.histo.push([+(R.ventre && R.ventre.x ? R.ventre.x.length() * 1000 : 0).toFixed(2), +(R.cuisseL && R.cuisseL.x ? R.cuisseL.x.length() * 1000 : 0).toFixed(2)]);
   MORPHO.ms = performance.now() - t0;
 }

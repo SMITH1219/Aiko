@@ -663,6 +663,7 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
   mollet: ['mlD', [0, 0, 0], [1, 2], [1, -0.6, -0.2], { hand: 'r', seat: 'genou' }],   // assise, genou droit relevé, la main sur le mollet
   coude: ['cdL', [0, 0.02, -0.01], [0, 1], [1, -0.8, 0.3], { hand: 'r' }],             // coude gauche, bras présenté comme pour l'avant-bras
   dos: ['hips', [0.08, 0.24, -0.135], [0, 1], [1, -0.4, -1]],                          // milieu du dos : la main passe derrière, plus haut que les reins
+  pubis: ['hips', [0.0, window.__pubY ?? -0.005, 0.115], [0, 1], [1, -0.5, 0.15], { out: [0, -0.15, 1] }],   // mont du pubis : paume centrée vers y repos ≈ 0,33 (mesuré), AU-DESSUS de la zone de la liste (qui s'arrête à 0,30-0,32)
   aine: ['hips', [0.105, -0.07, 0.1], [0, 1], [1, -0.3, 0.2], { out: [0.35, -0.45, 1] }],   // pli de l'aine (entre la cuisse et le ventre, sur le côté)   // intérieur de la cuisse : assise au sol, jambes un peu ouvertes, main droite à mi-cuisse   // la plante regarde vers la GAUCHE : c'est la main gauche qui la touche, la droite tient le pied
   // aisselle : nerf intercostobrachial, peau fine, zone chatouilleuse n°1 — la main droite croise vers l'aisselle GAUCHE, le bras gauche se lève (main derrière la tête) pour l'exposer
   // aisselle et fesse recalées sur CE corps (sculpté plus fort que celui pour lequel les décalages avaient été écrits) : les anciens points
@@ -685,7 +686,7 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
 };
 const TOUCH_STYLES = { caresse: { shape: 'main-detendue', r: 0.025, fr: 1.5, force: 0.08 }, tapote: { shape: 'main-detendue', r: 0.012, fr: 11, force: 0.25 }, pose: { shape: 'main-detendue', r: 0, fr: 0, force: 0.15 }, masse: { shape: 'asl-bent-5', r: 0.018, fr: 5, force: 0.55 },
   gratte: { shape: 'asl-bent-5', r: 0.015, fr: 13, force: 0.35 }, frotte: { shape: 'main-detendue', r: 0.02, fr: 6.5, force: 0.45 }, chatouille: { shape: 'asl-bent-5', r: 0.013, fr: 16, force: 0.12 },
-  pince: { shape: 'pinch', r: 0, fr: 0, force: 0.7 }, porter: { shape: 'main-detendue', r: 0, fr: 0, force: 0.3 }, lever: { shape: 'tasse', r: 0, fr: 0, force: 0.25 }, fessee: { shape: 'main-detendue', r: 0, fr: 0, force: 0.85, impact: 1 }, claque: { shape: 'main-detendue', r: 0, fr: 0, force: 0.8, impact: 1 }, tape: { shape: 'main-detendue', r: 0, fr: 0, force: 0.45, impact: 1 } };    // force : 0,08 = effleurement, 0,55 = massage appuyé, 1 = coup. claque/fessée/gifle/coup : actions d'impact, à part (vitesse + choc)
+  pince: { shape: 'pinch', r: 0, fr: 0, force: 0.7 }, saisir: { shape: 'tasse', r: 0, fr: 0, force: 0.6, grip: 1 }, malaxer: { shape: 'tasse', r: 0, fr: 0, force: 0.65, grip: 1, knead: 0.8 }, porter: { shape: 'main-detendue', r: 0, fr: 0, force: 0.3 }, lever: { shape: 'tasse', r: 0, fr: 0, force: 0.25 }, fessee: { shape: 'main-detendue', r: 0, fr: 0, force: 0.85, impact: 1 }, claque: { shape: 'main-detendue', r: 0, fr: 0, force: 0.8, impact: 1 }, tape: { shape: 'main-detendue', r: 0, fr: 0, force: 0.45, impact: 1 } };    // force : 0,08 = effleurement, 0,55 = massage appuyé, 1 = coup. claque/fessée/gifle/coup : actions d'impact, à part (vitesse + choc)
 /* Sensibilité du corps, zone par zone, d'après les mesures publiées : acuité tactile (discrimination de deux points : lèvres 2-4 mm,
    doigts 2-8 mm, paume 8-12 mm, front ~15 mm, avant-bras ~35 mm, dos ~39 mm, mollet ~45 mm — le visage et les mains sentent tout,
    le dos presque rien) ; plaisir (cartes des zones érogènes, ~800 à 700 personnes interrogées : poitrine en tête hors organes, puis lèvres,
@@ -702,7 +703,7 @@ const SENSI = {
   reins: { tact: 0.25, pla: 0.65, cha: 0.3, dou: 0.3 }, cuisse: { tact: 0.3, pla: 0.8, cha: 0.5, dou: 0.4 }, genou: { tact: 0.3, pla: 0.2, cha: 0.6, dou: 0.5 },
   bras: { tact: 0.35, pla: 0.45, cha: 0.3, dou: 0.3 }, avantbras: { tact: 0.35, pla: 0.45, cha: 0.35, dou: 0.3 }, poignet: { tact: 0.6, pla: 0.4, cha: 0.4, dou: 0.4 },
   main: { tact: 0.9, pla: 0.4, cha: 0.5, dou: 0.5 }, pied: { tact: 0.7, pla: 0.5, cha: 1.0, dou: 0.6 }, plante: { tact: 0.75, pla: 0.5, cha: 1.0, dou: 0.6 }, coude: { tact: 0.2, pla: 0.2, cha: 0.3, dou: 0.45 }, dos: { tact: 0.25, pla: 0.55, cha: 0.3, dou: 0.3 }, mollet: { tact: 0.3, pla: 0.35, cha: 0.35, dou: 0.35 },
-  cuisseint: { tact: 0.45, pla: 0.85, cha: 0.55, dou: 0.45 }, aine: { tact: 0.45, pla: 0.8, cha: 0.6, dou: 0.45 }, aisselle: { tact: 0.4, pla: 0.4, cha: 0.95, dou: 0.4 },   /* intérieur des cuisses, aine : parmi les zones les plus citées dans les cartes de plaisir (Turnbull 2014, Nummenmaa 2016) ; peau fine, chatouilleuse */
+  cuisseint: { tact: 0.45, pla: 0.85, cha: 0.55, dou: 0.45 }, aine: { tact: 0.45, pla: 0.8, cha: 0.6, dou: 0.45 }, pubis: { tact: 0.5, pla: 0.75, cha: 0.3, dou: 0.5 }, perinee: { tact: 0.55, pla: 0.7, cha: 0.3, dou: 0.55 },   /* pubis : coussin graisseux sur l'os, très innervé (approx, voisin de l'aine) */ aisselle: { tact: 0.4, pla: 0.4, cha: 0.95, dou: 0.4 },   /* intérieur des cuisses, aine : parmi les zones les plus citées dans les cartes de plaisir (Turnbull 2014, Nummenmaa 2016) ; peau fine, chatouilleuse */
 };
 /* Ce que ça lui fait, comme chez un humain : chaque canal dépend de la zone, de la manière, de la FORCE et de la VITESSE.
    - plaisir : maximal pour un effleurement LENT (1-10 cm/s, pic ~3 cm/s — fibres CT de la peau), sur une zone qui s'y prête ; trop fort ou trop vite = plus rien
@@ -716,7 +717,7 @@ function touchSense(zone, style, force, vReal) {   // vReal : vitesse RÉELLE du
   const plaisir = S.pla * Math.max(style === 'pose' ? 0.25 : 0, lent) * Math.max(0, 1 - Math.pow(F / 0.6, 2));
   const seuil = 0.45 - 0.25 * S.dou;                                                // zone fragile = seuil bas
   const douleur = F > seuil ? S.dou * Math.min(1, Math.pow((F - seuil) / (1 - seuil), 1.6)) : 0;
-  const chatouille = S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
+  const chatouille = St.impact ? 0 : S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);   // un choc ne chatouille pas (la vitesse d'une claque n'est pas celle d'un effleurement)        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
   const frisson = plaisir > 0.45 && /nuque|cou|oreille|bras|avantbras|crane|cheveux|reins/.test(zone) ? Math.min(1, plaisir + 0.2) : 0;
   return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S, style };
 }
@@ -729,8 +730,8 @@ function touchFeel(zone, style) {                 // réaction au toucher : la z
   if (style === 'gratte') return { face: ['neutral', 0.4], feel: 'soulagement', S };
   return { face: ['relaxed', 0.6], feel: 'neutre', S };
 }
-const ZONE_FR = { oeil: 'oeil', yeux: 'oeil', paupiere: 'oeil', 'paupière': 'oeil', nez: 'nez', narine: 'nez', oreille: 'oreille', oreilles: 'oreille', front: 'front', tempe: 'tempe', tempes: 'tempe', crane: 'crane', 'crâne': 'crane', 'tête': 'crane', tete: 'crane', machoire: 'machoire', 'mâchoire': 'machoire', reins: 'reins', dos: 'reins', 'avant-bras': 'avantbras', avantbras: 'avantbras', 'sous-sein': 'soussein', soussein: 'soussein', poignet: 'poignet', main: 'main', joue: 'joue', joues: 'joue', menton: 'menton', levres: 'levres', 'lèvres': 'levres', bouche: 'levres', cou: 'cou', nuque: 'nuque', cheveux: 'cheveux', epaule: 'epaule', 'épaule': 'epaule', epaules: 'epaule', poitrine: 'poitrine', seins: 'poitrine', ventre: 'ventre', taille: 'taille', hanche: 'hanche', hanches: 'hanche', fesse: 'fesse', fesses: 'fesse', croupe: 'fesse', cuisse: 'cuisse', cuisses: 'cuisse', genou: 'genou', cheville: 'cheville', chevilles: 'cheville', pied: 'cheville', bras: 'bras' };
-const TOUCH_VERB = { fesse: 'fessee', fessee: 'fessee', 'fessée': 'fessee', claque: 'claque', gifle: 'claque', tape: 'tape', caresse: 'caresse', caresses: 'caresse', touche: 'pose', pose: 'pose', tapote: 'tapote', frotte: 'frotte', frottetoi: 'frotte', masse: 'masse', effleure: 'caresse', serre: 'pose', gratte: 'gratte', grattes: 'gratte', chatouille: 'chatouille', chatouilles: 'chatouille' };
+const ZONE_FR = { pubis: 'pubis', 'mont du pubis': 'pubis', oeil: 'oeil', yeux: 'oeil', paupiere: 'oeil', 'paupière': 'oeil', nez: 'nez', narine: 'nez', oreille: 'oreille', oreilles: 'oreille', front: 'front', tempe: 'tempe', tempes: 'tempe', crane: 'crane', 'crâne': 'crane', 'tête': 'crane', tete: 'crane', machoire: 'machoire', 'mâchoire': 'machoire', reins: 'reins', dos: 'reins', 'avant-bras': 'avantbras', avantbras: 'avantbras', 'sous-sein': 'soussein', soussein: 'soussein', poignet: 'poignet', main: 'main', joue: 'joue', joues: 'joue', menton: 'menton', levres: 'levres', 'lèvres': 'levres', bouche: 'levres', cou: 'cou', nuque: 'nuque', cheveux: 'cheveux', epaule: 'epaule', 'épaule': 'epaule', epaules: 'epaule', poitrine: 'poitrine', seins: 'poitrine', ventre: 'ventre', taille: 'taille', hanche: 'hanche', hanches: 'hanche', fesse: 'fesse', fesses: 'fesse', croupe: 'fesse', cuisse: 'cuisse', cuisses: 'cuisse', genou: 'genou', cheville: 'cheville', chevilles: 'cheville', pied: 'cheville', bras: 'bras' };
+const TOUCH_VERB = { fesse: 'fessee', fessee: 'fessee', 'fessée': 'fessee', claque: 'claque', gifle: 'claque', tape: 'tape', caresse: 'caresse', caresses: 'caresse', touche: 'pose', pose: 'pose', tapote: 'tapote', frotte: 'frotte', frottetoi: 'frotte', masse: 'masse', effleure: 'caresse', serre: 'saisir', serres: 'saisir', presse: 'saisir', saisis: 'saisir', saisir: 'saisir', attrape: 'saisir', attrapes: 'saisir', empoigne: 'saisir', agrippe: 'saisir', tiens: 'saisir', malaxe: 'malaxer', malaxes: 'malaxer', malaxer: 'malaxer', petris: 'malaxer', 'pétris': 'malaxer', palpe: 'malaxer', gratte: 'gratte', grattes: 'gratte', chatouille: 'chatouille', chatouilles: 'chatouille' };
 function legPlaceApply(def, gt, w, b) {   // appelé AVANT le calcul des ancres : sinon la plante était lue sur la pose d'avant l'IK (normale à l'envers, vu)
   if (def.legPlace && b.rUpLeg && b.rLowLeg && b.rFoot && b.lUpLeg && b.lLowLeg) {   // DEMI-TAILLEUR : la cheville droite se POSE sur la cuisse gauche (IK, recette « poser un pied » des jeux), genou ouvert vers l'extérieur
     const lw = Math.max(0, Math.min(1, (gt - 0.4) / 0.9, (def.dur - 0.5 - gt) / 0.9)) * w;
@@ -775,16 +776,29 @@ function touchDef(zone, style, hand, force) {
   if (Z[0] === 'cdL') {                                                      // COUDE : avant-bras levé, main vers le menton, coude PORTÉ EN AVANT de la poitrine — présenté comme l'avant-bras
     // (le long du buste), la main droite devait traverser les seins pour l'atteindre : doigts à −40/−60 mm, mesuré
     def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'sh', [-0.04, 0.12, 0.33]], [dur - 1.2, 'sh', [-0.04, 0.12, 0.33]], [dur, 'sh', [0.2, -0.4, 0.05]]]; def.lPole = [1, -1, 0.35]; }
+  def.touchForce = force != null ? +force : (St.force ?? 0.2);              // la force CHOISIE (elle dose son geste) : c'est elle que le contact transmet
   lastTouch = { zone, style, t: Date.now(), ...sense };
   if (sense.douleur > 0.15) def.flinch = { t: 0.95, amp: Math.min(1, 0.25 + sense.douleur) };   // plus ça fait mal, plus le sursaut est fort
   if (St.impact) {                                                           // IMPACT (fessée, claque) : la main part en arrière, frappe VITE, repart — et la chair encaisse le choc
     def.dur = 3.4;
     for (const h2 of (deux ? ['l', 'r'] : [hk])) {
       const lift = o.slice(); lift[1] += 0.16; lift[0] += 0.10;              // armé : main levée en retrait au-dessus de la zone
-      def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.55, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [def.dur, 'sh', [0.2, -0.4, 0.05]]];
+      { const L = Math.hypot(o[0], o[1], o[2]) || 1;
+        if (Z[0] !== 'head') for (let i = 0; i < 3; i++) lift[i] += o[i] / L * 0.12;
+        else for (let i = 0; i < 3; i++) lift[i] = o[i] + o[i] / L * (window.__liftT ?? 0.16) + (i === 1 ? 0.04 : 0); }   // visage : armée DE CÔTÉ, hors du crâne (16 cm au-dessus, la paume entrait de 4 cm dans la tête, mesuré)   // + 12 cm VERS L'EXTÉRIEUR de la peau : un vrai élan (avant, sur la cuisse l'élan longeait l'os : paume qui descendait à 0,6 m/s, mesuré)
+      const pv = window.__pv || [0.16, -0.22, 0.36];                          // point DEVANT la poitrine (même passage que pour la bouche) : l'élan vers le visage traversait le buste (paume à −3,6 cm dans le corps, mesuré)
+      def[h2] = Z[0] === 'head' ? [[0, 'sh', [0.2, -0.4, 0.05]], [0.3, 'sh', pv], [0.55, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [1.5, 'sh', pv], [def.dur, 'sh', [0.2, -0.4, 0.05]]]   // visage : l'élan d'origine (mesuré ~6,8 m/s)
+        : [[0, 'sh', [0.2, -0.4, 0.05]], [0.5, Z[0], lift], [0.7, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [def.dur, 'sh', [0.2, -0.4, 0.05]]];   // armé, tenu un instant, puis la frappe d'un coup (0,12 s)
       def[h2 + 'Hand'] = [[0, 'open'], [0.4, 'main-detendue'], [def.dur - 1.0, 'open']];
     }
-    def.touchWin = [0.72, 1.05];                                             // le contact de surface n'agit qu'à la frappe
+    /* LA FRAPPE EST GUIDÉE PAR LA PEAU, pas par des points fixes : de l'élan au choc, la paume est tenue face à la zone, à une distance qui
+       fond d'un coup (18 cm → 0 en 0,12 s), le long de la normale de la peau — trajectoire droite, aucune traversée, arrivée au bon endroit.
+       (Mesuré avant : les points d'animation visaient le poignet, la paume entrait de 3-4 cm dans la tête pendant l'élan, puis le solveur de
+       contact, enclenché tard, la ramenait d'un saut de 15-20 cm — vitesse lue 12 m/s, choc faux.) */
+    def.touchWin = [window.__tw0 ?? 0.5, 1.05];
+    { const fk = Math.max(0.5, Math.min(1.5, force != null ? +force / (St.force || 0.8) : 1)), Dn = 0.14 + 0.08 * fk, Tn = 0.09 - 0.03 * fk;   // plus elle veut frapper fort, plus l'élan est ample et la frappe brève
+      def.standoff = [[0.5, Dn], [0.80 - Tn, Dn], [0.80, 0], [0.97, 0], [1.05, 0.10]];   // force du style : 22 cm en 0,06 s, en accélérant (≈ 7 m/s d'arrivée, profil u²)
+      def.vFrappe = 2 * Dn / Tn; }
     def.impactAt = 0.82; def.impactForce = St.force * (force != null ? +force / St.force : 1);
     def.flinch = { t: 0.86, amp: Math.min(1.3, 0.45 + sense.douleur + St.force * 0.4) };
   }
@@ -1093,19 +1107,32 @@ function applyLib(def, gt, w, b) {
       hand.rotation.set(twAll * 0.35 * w, dev * w, fl * w);
     }
     if (SURF.xb) SURF.xb[hk] = tsw > 0 && !!def.touchXB;
+    if (typeof STANDOFF !== 'undefined') { let so = 0; const K = def.standoff; if (K && tsw > 0) { so = K[K.length - 1][1]; for (let i = 0; i < K.length - 1; i++) if (gt <= K[i + 1][0]) { const a = K[i], c = K[i + 1], u = Math.max(0, Math.min(1, (gt - a[0]) / (c[0] - a[0]))); so = a[1] + (c[1] - a[1]) * u * u; break; } if (gt < K[0][0]) so = K[0][1]; } STANDOFF[hk] = so; STANDOFF[hk + 'F'] = !!(K && tsw > 0); }   // u² : la paume accélère jusqu'au choc
     if (tsw > 0) { SURFREQ[hk] = { up, lo, hand, w: tsw * tsw * (3 - 2 * tsw) * w, pole: _bf.pl.clone(), tip: def.touchTip, key: def.touchZone || def.name || 'touch', tg: (_bf.zo[hk] && _bf.zo[hk].point.clone()) || tg0.clone(), pref: tgREF, ref: zref, glide: def.touchGlide, sty: def.touchStyle, fdir: def.touchFdir ? new THREE.Vector3().addScaledVector(_bf.X, def.touchFdir[0] * side).addScaledVector(_bf.Y, def.touchFdir[1]).addScaledVector(_bf.Z, def.touchFdir[2]).normalize() : null }; TOUCHW[hk] = tsw;
       if (tsw > 0.9 && def.touchZone && !TOUCH_STYLES[def.touchStyle]?.impact && _bf.zo[hk] && typeof tlSelfFeel === 'function') {   // ressenti CONTINU : vitesse réelle du point de contact sur la peau
         const zp = _bf.zo[hk].point, kp = '_zp' + hk, kv = '_v' + hk, dts = Math.max(1e-3, _simDt || 0.016);
         const vi = def[kp] ? Math.min(60, zp.distanceTo(def[kp]) / dts * 100) : 0; (def[kp] || (def[kp] = new THREE.Vector3())).copy(zp);
         def[kv] = (def[kv] || 0) + (vi - (def[kv] || 0)) * Math.min(1, dts * 6);
-        tlSelfFeel(def.touchZone, def.touchStyle, (TOUCH_STYLES[def.touchStyle] || {}).force ?? 0.2, def[kv], dts, side); }
+        const cc = (typeof CONTACT !== 'undefined' && !window.__feelIntent) ? CONTACT[hk].c : 1;   // ce que sa main TOUCHE VRAIMENT (14a, mesuré à l'image précédente)
+        if (cc > 0.05) tlSelfFeel(def.touchZone, def.touchStyle, (def.touchForce ?? (TOUCH_STYLES[def.touchStyle] || {}).force ?? 0.2) * cc, def[kv], dts, side); }
       else if (tsw < 0.5) def['_zp' + hk] = null;
       if (tsw < 0.1) def._felt = 0;
       if (tsw > 0.9 && !def._felt) { def._felt = 1; lastTouch = { zone: def.touchZone, style: def.touchStyle, t: Date.now(), ...def.sense }; if (typeof sensLearn === 'function') sensLearn(def.touchZone, def.touchStyle, def.sense); }   // le ressenti naît quand le toucher S'ACCOMPLIT (à chaque fois, pas à la création du geste)
-      if (def.impactAt && gt < def.impactAt - 0.3) def['imp' + hk] = 0;                        // nouveau passage du geste (les defs sont en cache) : réarmer le choc
-      if (def.impactAt && !def['imp' + hk] && gt >= def.impactAt) { def['imp' + hk] = 1;        // CHOC dans la chair, une seule fois, à l'instant de la frappe
-        const pat = /fesse/.test(def.touchZone) ? (hk === 'l' ? /^LeftButtock/ : /^RightButtock/) : /poitrine|soussein/.test(def.touchZone) ? (hk === 'l' ? /^LeftBreast/ : /^RightBreast/) : null;
-        if (pat && _bf.zo[hk]) { const dir = _bf.zo[hk].normal.clone().negate(); IMPACT.q.push({ pat, v: dir.multiplyScalar(0.9 * (def.impactForce || 0.8)) }); } }
+      if (def.impactAt && typeof CONTACT !== 'undefined') def['_hs' + hk] = CONTACT[hk].vArr || 0;   // vitesse d'arrivée de sa main, mesurée sur la main AFFICHÉE (15)
+      if (def.impactAt && gt < def.impactAt - 0.3) { def['imp' + hk] = 0; def._claque = null; }   // nouveau passage du geste (les defs sont en cache) : réarmer le choc
+      /* LE CHOC A LIEU QUAND LA PAUME TOUCHE VRAIMENT (contact mesuré par la pose sur la peau, 14a), pas à une heure fixe : une main qui manque
+         ne fait rien ressentir ni bouger ; une main qui arrive fait ressentir un choc proportionné à sa vitesse réelle. */
+      if (def.impactAt && !def['imp' + hk] && gt >= def.impactAt - 0.1) {
+        const pk = typeof CONTACT !== 'undefined' ? CONTACT[hk].peau : 0, pc = pk == null ? 0 : Math.max(0, Math.min(1, (0.025 - pk) / 0.015)), vh = def['_hs' + hk] || 0;   // paume à ≤ 1 cm de la peau = touchée
+        if (pc > 0.3 || gt > def.impactAt + 0.25) { def['imp' + hk] = 1;
+          if (pc > 0.3 && def.touchZone && !window.__noClaqueSens) {
+            const F = Math.min(1, (def.impactForce || 0.8) * Math.min(1, vh / 1.0));   // la force qu'elle a donnée au geste — si la main arrive vraiment en frappant (≥ 1 m/s mesuré) ; une main qui arrive doucement ne fait qu'un contact
+            def._claque = { v: +vh.toFixed(2), contact: +pc.toFixed(2), F: +F.toFixed(2), t: +gt.toFixed(2) };
+            if (typeof tlSelfFeel === 'function') tlSelfFeel(def.touchZone, def.touchStyle, F, vh * 100, 0.15, side);   // ses sens → douleur/plaisir → ce qu'elle en apprend
+            if (typeof MARQ !== 'undefined') (MARQ.att || (MARQ.att = {}))[hk] = F;   // la marque de sa main, posée après la pose finale de la main (15)
+            const pat = /fesse/.test(def.touchZone) ? (hk === 'l' ? /^LeftButtock/ : /^RightButtock/) : /poitrine|soussein/.test(def.touchZone) ? (hk === 'l' ? /^LeftBreast/ : /^RightBreast/) : null;
+            if (pat && _bf.zo[hk]) { const dir = _bf.zo[hk].normal.clone().negate(); IMPACT.q.push({ pat, v: dir.multiplyScalar(0.9 * F) }); } }   // l'onde dans la chair : à la force RÉELLE du choc
+          else def._claque = { rate: 1, v: +vh.toFixed(2), contact: +pc.toFixed(2) }; } }
       if (!window.__nosup && /soussein|poitrine/.test(def.touchZone || '') && /porter|pose|masse/.test(def.touchStyle || '')) SUPPORT[hk] = tsw * (TOUCH_STYLES[def.touchStyle] ? Math.min(1, TOUCH_STYLES[def.touchStyle].force * 2.4) : 0.5); }   // tg : le point VISÉ (la zone), pas « la peau la plus proche »   // demande gardée : posée APRÈS la physique des chairs (la peau bouge encore : poitrine, tête…)
   }
   if (def.legFollow && gt > def.legFollow.a && b.rUpLeg && b.rLowLeg && b.rFoot) {     // CHAÎNE FERMÉE : la cheville tenue SUIT la main qui la porte
@@ -1341,9 +1368,13 @@ function jigUpdate(dt) {
    Quand le calcul du bras change brutalement de solution d'une image à l'autre (mesuré : jusqu'à 178° en une image à l'approche des lèvres ou de l'épaule),
    le bras rejoint la nouvelle position à vitesse humaine au lieu de s'y téléporter. Au contact (mouvement lent), ce garde-fou ne fait rien. */
 const _arl = { prev: {}, on: false, q: new THREE.Quaternion() };
-function armRateLimit(b, dt) {
+/* FRAPPE (claque, fessée, tape) : un bras qui frappe va bien plus vite qu'un bras qui se pose. Mesures publiées : coup de poing, épaule jusqu'à
+   ~1070 °/s (18,7 rad/s) et coude 651 ± 357 °/s ; lancer, extension du coude ~1530-1630 °/s (27-28 rad/s) ; poignet isolé jusqu'à 50 rad/s.
+   À 12,6 rad/s, sa main n'atteignait jamais la joue (7-15 cm au moment du choc, mesuré) ; à ces valeurs, paume sur la joue à ~6 m/s. */
+const ARL_FRAPPE = { rArm: 18.7, lArm: 18.7, rLowArm: 24, lLowArm: 24, rHand: 30, lHand: 30 };
+function armRateLimit(b, dt, frappe) {
   if (window.__noArmLimit) { _arl.on = false; return false; }
-  let mod = false; const lim = { rArm: 12.6, lArm: 12.6, rLowArm: 12.6, lLowArm: 12.6, rHand: 21, lHand: 21 }, h = Math.min(0.05, Math.max(dt || 0, 1 / 240));
+  let mod = false; const lim = frappe ? ARL_FRAPPE : { rArm: 12.6, lArm: 12.6, rLowArm: 12.6, lLowArm: 12.6, rHand: 21, lHand: 21 }, h = Math.min(0.05, Math.max(dt || 0, 1 / 240));
   for (const k in lim) { const bn = b[k]; if (!bn) continue; const p = _arl.prev[k] || (_arl.prev[k] = new THREE.Quaternion());
     if (_arl.on) { const mx = lim[k] * h; if (p.angleTo(bn.quaternion) > mx) { _arl.q.copy(bn.quaternion); bn.quaternion.copy(p).rotateTowards(_arl.q, mx); mod = true; } }
     p.copy(bn.quaternion); }
