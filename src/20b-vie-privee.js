@@ -77,7 +77,8 @@ if (typeof SOI !== 'undefined' && SOI.vars && typeof SoiVar === 'function') {
 }
 
 /* CONTEXTE ET PRÉFÉRENCES */
-function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !gst && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
+function vpOccupee() { const g = gst; if (!g) return false; return !!(g.clip || g.r || g.l || g.fk || g.touch || g.prop || g.pilote || (g.dur && g.dur > 4)); }   // une expression du visage (sourire en coin, moue…) n'est pas une occupation : elle restait « occupée ailleurs » à chaque envie (mesuré, 4 déc. : smirk, 2,2 s, à chaque anticipation)
+function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !vpOccupee() && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
 function vpPrive() { if (VP.priveForce != null) return VP.priveForce; try { return Date.now() - lastUserAt > 120000; } catch (_) { return false; } }   // seule : personne ne lui parle depuis 2 min
 function vpHeure() { return VP.heureForce != null ? VP.heureForce : new Date().getHours() + new Date().getMinutes() / 60; }
 function vpCatalogue() { const L = (typeof VILLA_ACTIONS !== 'undefined' && typeof NAV !== 'undefined' && NAV.pret && typeof MONDE !== 'undefined' && MONDE.on) ? VILLA_ACTIONS.map((a) => Object.assign({ type: 'villa' }, a)) : []; return L.concat(VP.mode === 'discrete' ? [] : VP_SUR_PLACE); }
