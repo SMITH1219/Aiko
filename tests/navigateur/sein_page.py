@@ -11,7 +11,7 @@ CORPS="""()=>{ const T=__T; let w=null; T.vrmRef().scene.traverse(o=>{ if(o.isSk
 async def charge(br, init=''):
     pg=await br.new_page(viewport={'width':400,'height':480}); pg.set_default_timeout(600000); errs=[]; cons=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:200])); pg.on('console', lambda m: cons.append(m.text[:200]) if m.type=='error' else None)
-    await pg.add_init_script("try{localStorage.clear();localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}"+init)
+    await pg.add_init_script("try{localStorage.clear();localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){};window.__noSeinLod=1;"+init)   # on mesure le maillage affiné (le niveau de détail de loin le remplace selon la caméra et le moment)
     await pg.goto('http://127.0.0.1:%d/_test.html'%PORT)
     for _ in range(150):
         await pg.wait_for_timeout(1000)

@@ -1497,7 +1497,7 @@ const CORPS = { prep: false, etapes: [], t: 0, total: 0 };
 const _corpsPause = () => new Promise((r) => { if (window.scheduler && typeof window.scheduler.yield === 'function') window.scheduler.yield().then(r, r); else setTimeout(r, 0); });
 async function corpsEtape(nom, f) {
   const t = performance.now();
-  try { return f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
+  try { return await f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
 }
 function onLoaded(gltf, label, isDemo) {
   CORPS.prep = true; CORPS.etapes = []; CORPS.t = performance.now();
@@ -1591,12 +1591,15 @@ async function onLoadedCorps(gltf, label, isDemo) {
   await corpsEtape('peau', () => { applyShape(); setRealistic(!!vrm.isGlb); applyTint(); });
   await corpsEtape('vêtements', () => { if (wrSetup(vrm.scene)) $('#row-tint').hidden = true; });
   await corpsEtape('correctifs', () => { try { correctivesSetup(); } catch (_) {} try { romSetup(vrm.scene); } catch (_) {} });
-  await corpsEtape('pubis', () => monsSetup());
-  { const t = performance.now(); await areolaSetup(); CORPS.etapes.push(['poitrine', Math.round(performance.now() - t)]); await _corpsPause(); }
-  await corpsEtape('fesses', () => { try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } });
-  await corpsEtape('cuisses', () => { try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } });
-  await corpsEtape('ventre', () => { try { ventreSetup(); } catch (e) { console.warn('ventre', e); } });
-  await corpsEtape('sillon', () => cleftSetup());
+  // étapes lourdes : rejouées d'un bloc depuis le cache du corps calculé quand rien n'a changé (04b), calculées sinon
+  CORPS.cache = await corpsChaine([
+    ['pubis', () => monsSetup()],
+    ['poitrine', () => areolaSetup()],
+    ['fesses', () => { try { fesseBresilienneSetup(); } catch (e) { console.warn('fesses', e); } }],
+    ['cuisses', () => { try { cuissesSetup(); } catch (e) { console.warn('cuisses', e); } }],
+    ['ventre', () => { try { ventreSetup(); } catch (e) { console.warn('ventre', e); } }],
+    ['sillon', () => cleftSetup()],
+  ], _corpsPause);
   await corpsEtape('cuir chevelu et sourcils', () => { scalpSetup(); browSetup(); });
   await corpsEtape('formes du fessier', () => { try { if (typeof gluteLisser === 'function' && typeof MORPHO !== 'undefined' && MORPHO.mesh) gluteLisser(MORPHO.mesh); } catch (e) { console.warn('lissage forme fessier', e); } });   // formes « écartées / serrées » adoucies + correctif de pose (14)
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
