@@ -696,7 +696,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
   else if (freeAll(0.85)) g = dfn ? 0.85 : 0.3;                            // objet tenu : rien ne bloque → la main se referme (sur la peau : main détendue)
   else g = maxFree(freeAll, -0.15, 0.85, 0.0625, st._gr);
   st._gr = g; _prof('d_groupe', _t1);
-  const gc = st._g ?? 0.25; st._g = g < gc && !dfn ? g : gc + (g - gc) * k;   // sur la peau : le repli commun redescend tout de suite quand un doigt bute (sinon la fenêtre de chaque doigt reste trop haute : petit doigt à −19 mm dans le dos, vu)
+  const gc = st._g ?? 0.25; st._g = g < gc ? g : gc + (g - gc) * k;   // (objet aussi, 14f : un doigt qui bute se déplie tout de suite — vu : −16 mm dans le verre pendant qu'il s'incline)   // sur la peau : le repli commun redescend tout de suite quand un doigt bute (sinon la fenêtre de chaque doigt reste trop haute : petit doigt à −19 mm dans le dos, vu)
   // 2. petit ajustement PAR doigt autour du groupe : chacun vient au contact de son côté du galbe
   const _t2 = _RT();
   for (const f of F4) {
@@ -707,7 +707,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
     else target = maxFree((t) => freeF(f, t), lo0, hi0, 0.012, st[f + 'r']);
     st[f + 'r'] = target;
     if (window.__fdbg) window.__fdbg[hk + f] = [+st._g.toFixed(2), +lo0.toFixed(2), +hi0.toFixed(2), +target.toFixed(2), freeF(f, lo0), freeF(f, hi0)];
-    const cur = st[f] ?? st._g, next = target < cur && !dfn ? target : cur + (target - cur) * k; st[f] = next;   // sur la peau : le doigt BLOQUÉ se déplie tout de suite (la chair le repousse) ; il ne se replie qu'en douceur — un lissage symétrique le laissait 5-6 images DANS la peau quand la main glisse vers un relief (vu : −20 mm)
+    const cur = st[f] ?? st._g, next = target < cur ? target : cur + (target - cur) * k; st[f] = next;   // sur la peau : le doigt BLOQUÉ se déplie tout de suite (la chair le repousse) ; il ne se replie qu'en douceur — un lissage symétrique le laissait 5-6 images DANS la peau quand la main glisse vers un relief (vu : −20 mm)
     // 2 bis. le BOUT vient se poser : si une phalange intermédiaire touche déjà (pli, galbe concave), seules les deux dernières phalanges
     // se fléchissent encore jusqu'au contact de la pulpe — comme une vraie main (vu : majeur sous le sein, pulpe à 6-7 mm)
     const ch2 = set[f]; let dx = 0;
@@ -716,7 +716,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
         if (RIG) { const r = rigFingerFree(hk, f, ch2, DST, NEED); if (r !== null) return r; }
         const n = fingerPoints(set, f, hand, _fc.n, _fpts); for (let i = 0; i < n; i++) { const d = DST(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) return false; } return true; };
       if (tryD(0)) { if (tryD(0.7)) dx = 0.7; else dx = maxFree(tryD, 0, 0.7, 0.044, st[f + 'Dr']); } st[f + 'Dr'] = dx; }
-    const cd = st[f + 'D'] ?? 0, nd = dx < cd && !dfn ? dx : cd + (dx - cd) * k; st[f + 'D'] = nd;
+    const cd = st[f + 'D'] ?? 0, nd = dx < cd ? dx : cd + (dx - cd) * k; st[f + 'D'] = nd;
     fingerSetCurl(set, f, sg, (1 - w) * cur + next * w, false);
     if (ch2 && ch2.length >= 3 && nd > 1e-3) { ch2[1].rotation.z += sg * nd * w; ch2[2].rotation.z += sg * nd * 0.8 * w; ch2[0].updateWorldMatrix(true, true); }
   }
@@ -749,10 +749,11 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
         if (!freeT(-0.6, 0.9)) { for (let it = 0; it < 6; it++) { const m = (lo2 + hi2) / 2; if (freeT(-0.6, m)) lo2 = m; else hi2 = m; } st.ThumbZt = lo2; } else st.ThumbZt = 0.9; }
       else { target = -maxFree((x) => freeT(-x), -0.55, 0.85, 0.022, st.ThumbR !== undefined ? -st.ThumbR : undefined); st.ThumbR = target; }   // le PLUS POSÉ qui reste libre (x petit) : même recherche, axe retourné
       if (!dfn && target !== -0.6) st.ThumbZt = 0;
-      const cur = st.ThumbX ?? 0, next = target > cur && !dfn ? target : cur + (target - cur) * k; st.ThumbX = next;   // pouce bloqué : il se lève tout de suite, se repose en douceur
+      const cur = st.ThumbX ?? 0, next = target > cur ? target : cur + (target - cur) * k; st.ThumbX = next;   // pouce bloqué : il se lève tout de suite, se repose en douceur
       const cz = st.ThumbZ ?? 0, nz = cz + ((st.ThumbZt || 0) - cz) * k; st.ThumbZ = nz;
       const cy = st.ThumbY ?? 0, ny = cy + ((dfn ? st.ThumbYt || 0 : 0) - cy) * k; st.ThumbY = ny;
       freeT((1 - w) * cur + next * w, nz * w, ny * w);
+      if (dfn && w > 0.99 && !freeT((1 - w) * cur + next * w, nz * w, ny * w)) { st.ThumbZ = st.ThumbZt || 0; st.ThumbY = st.ThumbYt || 0; st.ThumbX = target; freeT(target, st.ThumbZ, st.ThumbY); }   // objet : la pose LISSÉE traversait l'objet (vu : pouce à −19 mm dans la bouteille) → la pose libre trouvée, tout de suite
       if (dfn && ch.length >= 3 && !window.__noThumbD) {                    // PRISE : les deux phalanges du pouce se fléchissent jusqu'à ce que la pulpe touche (mesuré : sans ça, pouce 6-12 mm au-dessus de la chair)
         const bx1 = ch[1].rotation.x, bx2 = ch[2].rotation.x; let be = 0, bd = 1e9;
         for (let e = 0; e <= 0.81; e += 0.1) { ch[1].rotation.x = bx1 - e; ch[2].rotation.x = bx2 - e * 0.8; ch[0].updateWorldMatrix(true, true);

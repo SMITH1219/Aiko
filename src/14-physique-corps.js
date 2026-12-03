@@ -531,7 +531,7 @@ function buildProp(name) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   return g;
 }
-const PROPS_ST = { mesh: null, name: '', table: null, held: false, vis: 0, hand: 'r' };
+const PROPS_ST = { mesh: null, name: '', table: null, held: false, vis: 0, hand: 'r' }; let _pgP = null;
 const _pv = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), X: new THREE.Vector3(), Z: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
 function propTable() {
   if (PROPS_ST.table) return PROPS_ST.table;
@@ -585,14 +585,44 @@ const PROP_SDF = {
   bouteille: (p) => Math.max(Math.hypot(p.x, p.z) - 0.034, Math.abs(p.y) - 0.085),
   telephone: (p) => _sdfBox(p, 0.036, 0.075, 0.0045), livre: (p) => _sdfBox(p, 0.075, 0.105, 0.013),
   glace: (p) => Math.max(Math.hypot(p.x, p.z) - (0.003 + (p.y + 0.055) / 0.11 * 0.021), Math.abs(p.y) - 0.055),   // le cornet (c'est lui qu'elle tient)
-  pomme: (p) => Math.hypot(p.x, p.y / 0.93, p.z) - 0.034 };
+  pomme: (p) => Math.hypot(p.x, p.y / 0.93, p.z) - 0.034,
+  // objets fins (14f) : tige de la fleur, corps du stylo, manche du miroir — tenus par le bout des doigts (pince pouce-index)
+  fleur: (p) => Math.max(Math.hypot(p.x, p.z) - 0.004, Math.abs(p.y - 0.02) - 0.13),
+  stylo: (p) => Math.max(Math.hypot(p.x, p.z) - 0.006, Math.abs(p.y) - 0.08),
+  miroir: (p) => Math.min(Math.max(Math.hypot(p.x, p.z) - 0.009, Math.abs(p.y) - 0.05), Math.max(Math.hypot(p.x, p.y - 0.09) - 0.055, Math.abs(p.z) - 0.004)) };
+const PROP_PINCE = { fleur: 1, stylo: 1, miroir: 1 };   // tenus en pince : l'axe de l'objet passe entre la pulpe du pouce et celle de l'index
 const PROP_SHIFT = { telephone: 0.05, livre: 0.04 }, PROP_LONG = { telephone: 1 };
-const PROP_R = { verre: 0.032, tasse: 0.036, bouteille: 0.034, telephone: 0.0045, livre: 0.013, glace: 0.0135, pomme: 0.034 };
+const PROP_R = { verre: 0.032, tasse: 0.036, bouteille: 0.034, telephone: 0.0045, livre: 0.013, glace: 0.0135, pomme: 0.034, fleur: 0.004, stylo: 0.006, miroir: 0.009 };
+/* 14f : avec la main OUVERTE (doigts dépliés : la pose la plus sûre), aucune articulation ni pulpe ne doit être dans l'objet ; sinon l'objet est
+   écarté de la paume d'autant, le long de la normale de la paume (3 cm au plus). Les doigts se referment ensuite sur sa surface. */
+function propDegager(b, hk, hand, S, f, n, inv) {
+  const set = b.hand && b.hand[hk]; if (!set) return 0; const sg = hk === 'r' ? -1 : 1, fd = new THREE.Vector3(), nn = new THREE.Vector3(); if (!rawPalmFrame(b, hk, fd, nn)) return 0;
+  const pts = _pgP || (_pgP = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 }))), tmp = new THREE.Vector3(), sauve = [];
+  for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) { if (!set[fg]) continue; for (const j of set[fg]) sauve.push([j, j.quaternion.clone()]); if (fg === 'Thumb') { set.Thumb[0].rotation.set(0.55, 0, 0); set.Thumb[0].updateWorldMatrix(false, true); } else fingerSetCurl(set, fg, sg, -0.15, false); }
+  let pen = 0;
+  for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) { if (!set[fg]) continue; const k = fingerPoints(set, fg, hand, nn, pts); for (let i = 0; i < k; i++) { const d = f(tmp.copy(pts[i].p).applyMatrix4(inv)) - pts[i].r - 0.001; if (d < -pen) pen = -d; } }
+  for (const [j, q] of sauve) j.quaternion.copy(q); for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) if (set[fg] && set[fg][0]) set[fg][0].updateWorldMatrix(false, true);
+  if (pen > 0.0005) { pen = Math.min(0.03, pen); S.mesh.position.addScaledVector(n, pen); S.mesh.updateMatrixWorld(true); inv.copy(S.mesh.matrixWorld).invert(); }
+  S.degage = +(pen * 1000).toFixed(1); return pen;
+}
 function propGrasp(b, dt) {                         // passe différée (après la physique) : sur la main AFFICHÉE
   const S = PROPS_ST; if (!S.held || !S.mesh || !PROP_SDF[S.name] || window.__noGrasp) return false;
   const hk = S.hand, hand = hk === 'l' ? b.lHand : b.rHand; surfPropagate(b);
   const P = new THREE.Vector3(), N = new THREE.Vector3(); if (!palmPoint(b, hk, hand, P, N)) return false;
   const def = PROPS[S.name] || {};
+  if (PROP_PINCE[S.name]) {                         // PINCE (14f) : l'objet se place entre la pulpe du pouce et celle de l'index, dans l'axe de la pince, puis les doigts se referment sur sa vraie forme
+    const set = b.hand && b.hand[hk]; if (!set || !set.Index || !set.Thumb) return false;
+    const fd = new THREE.Vector3(), nn = new THREE.Vector3(); rawPalmFrame(b, hk, fd, nn);
+    const pts = _pgP || (_pgP = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 })));
+    const ni = fingerPoints(set, 'Index', hand, nn, pts), pi = pts[ni - 1].p.clone(); const nt = fingerPoints(set, 'Thumb', hand, nn, pts), pt = pts[nt - 1].p.clone();
+    const mid = pi.clone().add(pt).multiplyScalar(0.5), ecart = pi.distanceTo(pt);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(S.mesh.quaternion);   // orientation voulue (tilt du geste) gardée, seule la position suit la pince
+    const ax = up.clone().addScaledVector(fd, -up.dot(fd)); if (ax.lengthSq() < 1e-4) ax.copy(nn); ax.normalize();   // l'axe de l'objet en travers de la pince (pas le long des doigts)
+    S.mesh.position.copy(mid).addScaledVector(up, (def.lift || 0) * 0.5);
+    S.mesh.updateMatrixWorld(true); const inv1 = S.mesh.matrixWorld.clone().invert(), f1 = PROP_SDF[S.name], tmp1 = new THREE.Vector3();
+    fingersToSurface(b, hk, 1, dt, (p) => f1(tmp1.copy(p).applyMatrix4(inv1)));
+    PROPS_ST.pince = { ecart: +(ecart * 1000).toFixed(1) };
+    return true; }
   if (def.face) {                                   // objet PLAT (téléphone, livre) : orienté PAR LA MAIN — dos contre la paume, longueur en travers de la paume (les doigts enveloppent un bord, le pouce l'autre), écran tourné vers elle
     const fd = new THREE.Vector3(), nn = new THREE.Vector3(); rawPalmFrame(b, hk, fd, nn);
     const tt = new THREE.Vector3().crossVectors(nn, fd).normalize(); if (tt.y < 0) tt.negate();   // en travers de la paume, vers le haut
@@ -601,12 +631,14 @@ function propGrasp(b, dt) {                         // passe différée (après 
     S.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, yy, zz));
     S.mesh.position.copy(P).addScaledVector(nn, PROP_R[S.name] + 0.004).addScaledVector(fd, window.__propSh ?? PROP_SHIFT[S.name] ?? 0);   // décalé vers les doigts : le bord passe sous la 2e phalange, les doigts s'enroulent autour (centré : les doigts se refermaient dans le vide au-delà du bord, vu)
     S.mesh.updateMatrixWorld(true); const inv0 = S.mesh.matrixWorld.clone().invert(), f0 = PROP_SDF[S.name], tmp0 = new THREE.Vector3();
+    propDegager(b, hk, hand, S, f0, nn, inv0);
     fingersToSurface(b, hk, 1, dt, (p) => f0(tmp0.copy(p).applyMatrix4(inv0)));
     return true; }
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(S.mesh.quaternion);
   const n2 = N.clone().addScaledVector(up, -N.dot(up)); if (n2.lengthSq() < 1e-4) return false; n2.normalize();   // la paume regarde l'axe de l'objet
   S.mesh.position.copy(P).addScaledVector(n2, PROP_R[S.name] + 0.006).addScaledVector(up, (def.lift || 0) * 0.5);
   S.mesh.updateMatrixWorld(true); const inv = S.mesh.matrixWorld.clone().invert(), f = PROP_SDF[S.name], tmp = new THREE.Vector3();
+  propDegager(b, hk, hand, S, f, n2, inv);                                      // 14f : l'objet s'écarte de la paume jusqu'à ce qu'aucune articulation ne soit DANS l'objet (mesuré : pouce 25 mm dans la bouteille)
   fingersToSurface(b, hk, 1, dt, (p) => f(tmp.copy(p).applyMatrix4(inv)));
   return true;
 }
