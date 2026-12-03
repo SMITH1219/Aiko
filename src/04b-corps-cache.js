@@ -85,7 +85,7 @@ function _ccReleve() {   // état « avant » : références et versions (three 
     for (const k of Object.keys(g.attributes)) at[k] = [g.attributes[k], _ccVer(g.attributes[k])];
     for (const k of Object.keys(g.morphAttributes)) mo[k] = g.morphAttributes[k].map((x) => [x, _ccVer(x)]);
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x && [x, x.version, x.onBeforeCompile, x.customProgramCacheKey]);
-    return { m, g, at, mo, ix: g.index ? [g.index, g.index.version] : null, mats, ud: Object.keys(m.userData).map((k) => [k, m.userData[k]]) };
+    return { m, g, at, mo, ix: g.index ? [g.index, g.index.version] : null, mats, ud: Object.keys(m.userData).map((k) => [k, m.userData[k]]), rap: [m.onBeforeRender, m.onAfterRender, m.onBeforeShadow, m.onAfterShadow] };
   });
 }
 function _ccAttr(a, avant) {
@@ -103,6 +103,7 @@ function _ccCapture(rel, winAvant, retour) {
   rel.forEach((r, i) => {
     const m = r.m, g = m.geometry;
     if (g !== r.g) throw new Error('géométrie remplacée (' + m.name + ')');
+    if ([m.onBeforeRender, m.onAfterRender, m.onBeforeShadow, m.onAfterShadow].some((f, j) => f !== r.rap[j])) throw new Error('calcul de rendu installé (' + m.name + ') : à faire hors de la chaîne');   // le cache ne rejoue que des données (ex. plan du milieu du sillon)
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x && [x, x.version, x.onBeforeCompile, x.customProgramCacheKey]);
     if (mats.length !== r.mats.length || mats.some((x, j) => x && (x[0] !== r.mats[j][0] || x[1] !== r.mats[j][1] || x[2] !== r.mats[j][2] || x[3] !== r.mats[j][3]))) throw new Error('matériau touché (' + m.name + ')');
     const ch = {};

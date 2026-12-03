@@ -33,10 +33,8 @@ function sensTrajet(t) { t = String(t || 'corps'); for (const k in SENS_TRAJET) 
 const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, percus: 0, motifs: [], tSauve: 0, act: {}, ms: 0 };
 try { const s = JSON.parse(store.get('aiko.sensoriel', '{}')); if (s.long) SENS.long = s.long; if (s.gain) SENS.gain = s.gain; if (s.t) { const ab = Math.max(0, (Date.now() - s.t) / 1000); for (const k in SENS.gain) SENS.gain[k] = 1 + (SENS.gain[k] - 1) * Math.exp(-ab / 600); } } catch (_) {}
 const _sensK = (terr, rec) => terr + '|' + rec;
-/* LISTE D'EXCLUSION CONVENUE (unique, utilisée partout) : vulve, vagin, clitoris, région périanale, marge anale, anoderme, canal anal — rien d'autre.
-   Seuls les synonymes de ces mêmes structures sont reconnus (sexe = vulve ; anus = marge anale) ; les zones voisines restent dans le périmètre
-   (poitrine, seins, mamelons, aréoles, fesses, sillon fessier, aine, intérieur des cuisses, bas-ventre, périnée hors marge anale…). */
-const AIKO_EXCLUES = /^(vulve|sexe|vagin|clitoris|r[ée]gion p[ée]rianale|p[ée]rianale?|peau p[ée]rianale|marge anale|anus|anoderme|canal anal)(\s|$)/i;
+/* Liste anatomique convenue, strictement limitée à ces sept territoires ; aucun élargissement aux régions voisines. */
+const AIKO_EXCLUES = /^(?:vulve|vagin|clitoris|r[ée]gion p[ée]rianale externe|marge anale|anoderme|canal anal)(?:\s|$)/i;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
   const R = SENS_RI[rec]; if (!R || !(I > 0) || AIKO_EXCLUES.test(String(terr))) return null;
