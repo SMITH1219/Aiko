@@ -6,7 +6,7 @@
    life.sens (apprentissage du toucher), EFFORT / MUSC / CYCLE (physiologie), ROM (limites articulaires), idlePick (gestes spontanés).
    Règles : une préférence n'est JAMAIS tirée d'un événement isolé (≥ 4 expériences, sur ≥ 2 journées ou sessions, de même signe) ;
    chaque changement durable est journalisé et réversible ; les dimensions intimes sont indépendantes et ne se déduisent pas de la
-   aucune région anatomique n'est exclue par catégorie ; les limites personnelles restent apprises, explicites et réversibles.
+   physiologie ; aucune région n'est exclue par catégorie anatomique ; les limites personnelles restent apprises, explicites et réversibles.
    Les coefficients sont des choix de modèle (approx), traçables dans le journal. */
 const SOI = { intime: { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }, prefs: {}, limites: {}, journal: [], exp: [], decouvertes: {},
   regul: { etat: 'stable', depuis: 0, raison: '', calme: 0 }, motiv: { courante: 'disponible', depuis: 0, scores: {} }, sessions: 0, jours: [], t: 0, tSauve: 0, tCons: 0, graine: 7, carte: null, tCarte: -99 };
@@ -161,7 +161,6 @@ const AikoMotivationEngine = {
 };
 
 /* 9. DÉCOUVERTE DU CORPS : toute région sensorielle reconnue peut alimenter son apprentissage ; pas de blocage par catégorie anatomique. */
-const SOI_INTERDIT = AIKO_EXCLUES;                                             // la liste convenue, exactement (19b)
 function soiDecouverte(mo, e) {
   const k = e.cle, D = SOI.decouvertes[k] || (SOI.decouvertes[k] = { essais: [] });
   const prec = D.essais.length ? D.essais[D.essais.length - 1] : null;
