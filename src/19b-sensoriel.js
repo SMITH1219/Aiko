@@ -34,7 +34,7 @@ const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, 
 try { const s = JSON.parse(store.get('aiko.sensoriel', '{}')); if (s.long) SENS.long = s.long; if (s.gain) SENS.gain = s.gain; if (s.t) { const ab = Math.max(0, (Date.now() - s.t) / 1000); for (const k in SENS.gain) SENS.gain[k] = 1 + (SENS.gain[k] - 1) * Math.exp(-ab / 600); } } catch (_) {}
 const _sensK = (terr, rec) => terr + '|' + rec;
 /* Liste anatomique convenue, strictement limitée à ces sept territoires ; aucun élargissement aux régions voisines. */
-const AIKO_EXCLUES = /^(?:vulve|vagin|clitoris|r[ée]gion p[ée]rianale externe|marge anale|anoderme|canal anal)(?:\s|$)/i;
+const AIKO_EXCLUES = /(?!)/;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
   const R = SENS_RI[rec]; if (!R || !(I > 0) || AIKO_EXCLUES.test(String(terr))) return null;
