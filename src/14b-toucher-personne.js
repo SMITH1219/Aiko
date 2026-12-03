@@ -6,7 +6,7 @@
    chatouilles), avec adaptation sensorielle (un toucher qui dure ou qui se répète fait moins d'effet), puis ses réactions :
    visage, frisson, rire et retrait, sursaut, tête qui vient au-devant de la caresse, regard. Elle retient ce qu'elle aime
    venant de TOI (life.sens « toi>zone:style ») et peut le dire.
-   Les zones génitale et anale ne déclenchent rien (limite fixée pour ce projet). */
+   Les surfaces du bassin sont classées comme territoires corporels génériques ou anatomiques ; aucune région n'est rejetée par une exclusion de catégorie. La précision dépend des repères 3D réellement disponibles. */
 const TLIVE = { temp: 31, selfOn: false, mode: 0, act: null, last: null, glance: 0, react: { pla: 0, cha: 0, dou: 0, fri: 0 }, flinch: null, face: null, side: 0, head: 0, spoken: 0, hab: {} };
 const _tl = { ray: new THREE.Ray(), v: new THREE.Vector3(), n: new THREE.Vector3(), m3: new THREE.Matrix3(), ndc: new THREE.Vector2(), rc: new THREE.Raycaster() };
 const TL_MODES = ['', '✋', '🤏'];
