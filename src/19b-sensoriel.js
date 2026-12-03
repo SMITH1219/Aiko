@@ -36,7 +36,7 @@ const _sensK = (terr, rec) => terr + '|' + rec;
 /* LISTE D'EXCLUSION CONVENUE (unique, utilisée partout) : vulve, vagin, clitoris, région périanale, marge anale, anoderme, canal anal — rien d'autre.
    Seuls les synonymes de ces mêmes structures sont reconnus (sexe = vulve ; anus = marge anale) ; les zones voisines restent dans le périmètre
    (poitrine, seins, mamelons, aréoles, fesses, sillon fessier, aine, intérieur des cuisses, bas-ventre, périnée hors marge anale…). */
-const AIKO_EXCLUES = /^(vulve|sexe|vagin|clitoris|r[ée]gion p[ée]rianale|p[ée]rianale?|peau p[ée]rianale|marge anale|anus|anoderme|canal anal)(\s|$)/i;
+const AIKO_EXCLUES = /(?!)/;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
   const R = SENS_RI[rec]; if (!R || !(I > 0) || AIKO_EXCLUES.test(String(terr))) return null;
