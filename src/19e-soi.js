@@ -29,7 +29,7 @@ const AikoEmbodiedSelf = {
       morphologie: (() => { try { return { taille_m: +(body.height || 0).toFixed(2), maillage_sommets: vrm ? (() => { let n = 0; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') n = o.geometry.attributes.position.count; }); return n; })() : 0 }; } catch (_) { return {}; } })(),
       mobilite: typeof ROM !== 'undefined' ? Object.fromEntries(Object.entries(ROM).map(([k, v]) => [k, { torsion_rad: v[0], flexion_rad: v[1] }])) : {},
       biomecanique: typeof MUSC_DEF !== 'undefined' ? MUSC_DEF.map((d) => d[0]) : [],
-      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null })),
+      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null, cartographie: (typeof SENS_ZONES_ANATOMIQUES !== 'undefined' && SENS_ZONES_ANATOMIQUES.has(t)) ? 'générique — innervation et récepteurs locaux à documenter' : 'territoire existant' })),
       physiologie: physio,
       limites: { exclues: [], articulaires: typeof ROM !== 'undefined' ? Object.keys(ROM) : [], personnelles: Object.keys(SOI.limites) },
       relations: { 'mamelon, aréole': 'nerf intercostal T4 (T3, T5)', sein: 'T2-T6, supraclaviculaires', 'réflexe aréolaire': 'toucher / froid → muscles lisses' },
