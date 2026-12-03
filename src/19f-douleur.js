@@ -44,7 +44,6 @@ function doulTension(z) { return DOUL.tension[z] || 0; }
 /* un contact sur la peau : charge des tissus, lésion au-delà du seuil, adaptation en dessous, tension qui lâche sous une pression tenue,
    et la sensibilité propre d'un muscle tendu, courbaturé ou lésé (appelé par sensToucher, 19b) */
 function doulContact(source, zone, s, ev) {
-  if (typeof AIKO_EXCLUES !== 'undefined' && AIKO_EXCLUES.test(String(zone))) return;   // la liste d'exclusion de la personne, exactement
   const z = String(zone).split(' ')[0], st = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]) || {}, impact = !!st.impact, F = s.force ?? 0.3;
   const now = SENS.t, C = DOUL.contact[z] || (DOUL.contact[z] = { t: now, tenu: 0 }), dt = impact ? 0.15 : Math.min(0.1, Math.max(0, now - C.t)); C.t = now; if (impact) C.impact = now;   // horloge du système nerveux (pas celle de l'ordinateur)
   const charge = F * (impact ? 1.35 : 1) * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);
