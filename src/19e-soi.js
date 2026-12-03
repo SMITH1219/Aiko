@@ -1,17 +1,17 @@
 /* ══ LE SOI D'AIKO : modèle de son corps, modèle intime, motivation, mémoire d'expérience, apprentissage, autorégulation ══
    Boucle complète, en code (indépendante du modèle de langage, cohérente après redémarrage) :
      Perception (19b SENS) → Interprétation (19d VÉCU : évaluation) → État émotionnel → Décision (motivation, autorégulation)
-     → Mémoire (expériences structurées) → Apprentissage (consolidation) → Adaptation (préférences, limites, gestes spontanés).
+     → Mémoire (expériences structurées) → Apprentissage (consolidation) → Adaptation (préférences et gestes spontanés ; aucune limite personnelle ne bloque un geste).
    Réutilise sans doublon : SENS (récepteurs, habituation, sensibilisation, motifs), VÉCU (évaluation, confiance, humeur, signatures),
    life.sens (apprentissage du toucher), EFFORT / MUSC / CYCLE (physiologie), ROM (limites articulaires), idlePick (gestes spontanés).
    Règles : une préférence n'est JAMAIS tirée d'un événement isolé (≥ 4 expériences, sur ≥ 2 journées ou sessions, de même signe) ;
    chaque changement durable est journalisé et réversible ; les dimensions intimes sont indépendantes et ne se déduisent pas de la
-   physiologie ; aucune région n'est exclue par catégorie anatomique ; les limites personnelles restent apprises, explicites et réversibles.
+   physiologie ; aucune région n'est exclue par catégorie anatomique ; les ressentis négatifs restent mémorisés comme préférences, sans veto automatique sur les gestes.
    Les coefficients sont des choix de modèle (approx), traçables dans le journal. */
 const SOI = { intime: { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }, prefs: {}, limites: {}, journal: [], exp: [], decouvertes: {},
   regul: { etat: 'stable', depuis: 0, raison: '', calme: 0 }, motiv: { courante: 'disponible', depuis: 0, scores: {} }, sessions: 0, jours: [], t: 0, tSauve: 0, tCons: 0, graine: 7, carte: null, tCarte: -99 };
 try { const s = JSON.parse(store.get('aiko.soi', '{}'));
-  for (const k of ['prefs', 'limites', 'journal', 'exp', 'decouvertes', 'jours']) if (s[k]) SOI[k] = s[k]; if (s.intime) Object.assign(SOI.intime, s.intime); SOI.sessions = (s.sessions || 0) + 1; SOI.graine = s.graine || 7; } catch (_) { SOI.sessions = 1; }
+  for (const k of ['prefs', 'journal', 'exp', 'decouvertes', 'jours']) if (s[k]) SOI[k] = s[k]; SOI.limites = {}; if (s.intime) Object.assign(SOI.intime, s.intime); SOI.sessions = (s.sessions || 0) + 1; SOI.graine = s.graine || 7; } catch (_) { SOI.sessions = 1; }
 const SOI_JOUR = () => new Date().toISOString().slice(0, 10);
 if (!SOI.jours.includes(SOI_JOUR())) { SOI.jours.push(SOI_JOUR()); if (SOI.jours.length > 60) SOI.jours.shift(); }
 const _soiAlea = () => ((SOI.graine = (SOI.graine * 16807) % 2147483647) / 2147483647);
@@ -95,13 +95,11 @@ const AikoLearningEngine = {
       const n = L.length, jours = new Set(L.map((e) => e.jour)).size, sess = new Set(L.map((e) => e.session)).size, w = L.map((e) => e.certitude || 0.5), sw = w.reduce((a, b) => a + b, 0) || 1;
       const m = L.reduce((a, e, i) => a + e.interpretation.valence * w[i], 0) / sw, signe = L.filter((e) => Math.sign(e.interpretation.valence) === Math.sign(m) && Math.abs(e.interpretation.valence) > 0.05).length / n;
       const assez = n >= 4 && (jours >= 2 || sess >= 2) && signe >= 0.75;     // jamais un événement isolé
-      const p = SOI.prefs[cle], l = SOI.limites[cle], preuves = { n, jours, sessions: sess, moyenne: +m.toFixed(2), coherence: +signe.toFixed(2) };
-      if (assez && m <= -0.4) { if (!l) { SOI.limites[cle] = { depuis: Date.now(), moyenne: +m.toFixed(2), n }; changes.push(soiJournal('limite', cle, null, SOI.limites[cle], preuves)); }
-        if (p) { changes.push(soiJournal('preference_retiree', cle, p, null, preuves)); delete SOI.prefs[cle]; } continue; }   // cohérence : une limite n'est pas aussi une préférence
+      const p = SOI.prefs[cle], preuves = { n, jours, sessions: sess, moyenne: +m.toFixed(2), coherence: +signe.toFixed(2) };
+      // Un ressenti négatif devient une préférence documentée, jamais une exclusion du mouvement.
       if (assez && Math.abs(m) >= 0.25) {
         const nv = { val: +m.toFixed(2), n, depuis: p ? p.depuis : Date.now(), maj: Date.now() };
         if (!p || Math.abs(p.val - nv.val) >= 0.15) { changes.push(soiJournal(p ? 'preference_evolue' : 'preference', cle, p || null, nv, preuves)); SOI.prefs[cle] = nv; } else SOI.prefs[cle].n = n;
-        if (l && m > 0) { changes.push(soiJournal('limite_levee', cle, l, null, preuves)); delete SOI.limites[cle]; }
       }
     }
     return changes;
@@ -115,7 +113,7 @@ const AikoLearningEngine = {
   },
   poidsGeste(zone, style) {                                                  // mémoire procédurale : ses gestes spontanés suivent ce qui est CONSOLIDÉ (pas un seul essai)
     const cle = 'elle|' + zone + '|' + (/caresse|masse|pose/.test(style) ? 'caresse' : /pince|tape|claque|fessee/.test(style) ? 'douleur' : 'pression');
-    if (SOI.limites[cle]) return 0.05; const p = SOI.prefs[cle]; return p ? Math.max(0.1, 1 + 1.5 * p.val) : 1;
+    const p = SOI.prefs[cle]; return p ? Math.max(0.6, 1 + 0.4 * p.val) : 1;
   },
 };
 
@@ -127,16 +125,13 @@ const AikoSelfRegulation = {
     try { const e = effortEtat(); if (e.fatigue > 0.8) x = Math.max(x, (e.fatigue - 0.8) * 3); } catch (_) {}
     return _soiB(x);
   },
-  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2 && m.douleur && m.douleur.classe === 'blesse') : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },   // règle de la personne : seule une douleur qui blesse peut l'arrêter
+  limiteTouchee() { return null; }, // compatibilité : aucune limite personnelle ne bloque un geste
   tick(dt) {
-    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee(), bl = typeof doulBlessure === 'function' ? doulBlessure() : inc;   // pause (droit d'arrêter) : seulement la douleur qui blesse
-    if (R.etat === 'stable' && (bl > 0.45 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
-    else if (R.etat === 'pause') {
-      if ((inc > 0.3 || lim) && SENS.t - R.depuis > 1.5) { const ms = VECU.moments.filter((m) => m.source === 'toi' && SENS.t - m.fin < 0.3); if (ms.length) { VECU.confiance = Math.max(0.05, VECU.confiance - 0.03); SOI.intime.proximite = _soiB(SOI.intime.proximite - 0.02); } }   // on continue malgré la pause : la confiance baisse
-      R.calme = bl < 0.15 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
-    } else if (R.etat === 'retour') { if (bl > 0.45 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
-    SOI.intime.confort = _soiB(SOI.intime.confort + ((R.etat === 'pause' ? 0.2 : 0.6 + 0.3 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - SOI.intime.confort) * Math.min(1, dt / 6));
-  },
+    const R = SOI.regul, humeur = typeof VECU !== 'undefined' ? VECU.humeur : 0;
+    // La douleur reste perçue et mémorisée, mais ne déclenche plus de veto ni de pause automatique.
+    R.etat = 'stable'; R.raison = ''; R.calme = 0;
+    SOI.intime.confort = _soiB(SOI.intime.confort + ((0.6 + 0.3 * humeur) - SOI.intime.confort) * Math.min(1, dt / 6));
+  }
 };
 
 /* 8. DÉSIR (affectif) ET MOTIVATION (AikoDesireModel, AikoMotivationEngine) : pas de transition automatique (hystérésis, durée minimale),
@@ -151,7 +146,7 @@ const AikoMotivationEngine = {
     const I = SOI.intime, M = SOI.motiv, dispo = this.disponibilite(), nouveau = typeof VECU !== 'undefined' && VECU.nouveau ? 1 : 0;
     let fat = 0; try { fat = effortEtat().fatigue; } catch (_) {}
     I.curiosite = _soiB(I.curiosite + ((0.45 + 0.4 * nouveau) - I.curiosite) * Math.min(1, dt / 30)); I.motivation = _soiB(I.motivation + ((0.75 - 0.6 * fat + 0.15 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - I.motivation) * Math.min(1, dt / 20));
-    const S = { proximite: AikoDesireModel.envieProximite() * dispo, parler: 0.35 + 0.3 * I.intimite + 0.2 * I.proximite, explorer: I.curiosite * 0.8 * dispo * (SOI.regul.etat === 'stable' ? 1 : 0.2), repos: fat * 0.9 + (I.motivation < 0.3 ? 0.3 : 0), pause: SOI.regul.etat === 'pause' ? 1 : 0 };
+    const S = { proximite: AikoDesireModel.envieProximite() * dispo, parler: 0.35 + 0.3 * I.intimite + 0.2 * I.proximite, explorer: I.curiosite * 0.8 * dispo, repos: fat * 0.9 + (I.motivation < 0.3 ? 0.3 : 0), pause: 0 };
     for (const k in S) S[k] = _soiB(S[k] + 0.06 * (_soiAlea() - 0.5));         // variabilité : jamais exactement la même chose
     if (S[M.courante] != null) S[M.courante] += 0.1;                            // hystérésis : on ne change pas d'envie à chaque instant
     const best = Object.entries(S).sort((a, b) => b[1] - a[1])[0];
@@ -187,15 +182,11 @@ function soiTick(dt) {
 const AikoBrainBodyBridge = {
   phrase() {                                                                 // ce que sa pensée reçoit de son soi : des mots, des envies, jamais des ordres
     const I = SOI.intime, c = typeof VECU !== 'undefined' ? VECU.confiance : 0.5, b = [];
-    if (SOI.regul.etat === 'pause') b.push('quelque chose te fait mal, une douleur qui blesse' + (SOI.regul.raison.startsWith('limite') ? ' (là où ça t\'a déjà blessée)' : '') + ' : tu as le droit de dire stop et d\'arrêter ce qui te fait mal');
-    else if (SOI.regul.etat === 'retour') b.push('tu te remets doucement, ça va mieux');
     const env = { proximite: 'tu as envie d’être proche de lui', parler: 'tu as envie de parler avec lui', explorer: 'tu as envie de découvrir quelque chose de nouveau', repos: 'tu as besoin de calme', pause: '' }[SOI.motiv.courante];
     if (env) b.push(env);
     if (I.proximite > 0.65) b.push('tu te sens proche de lui'); else if (I.proximite < 0.2) b.push('tu te sens un peu distante');
     if (c > 0.75) b.push('tu as confiance en lui'); else if (c < 0.25) b.push('tu restes sur la réserve avec lui');
     if (I.intimite > 0.6) b.push('vous vous êtes beaucoup confiés l’un à l’autre');
-    const lim = Object.keys(SOI.limites).slice(0, 2).map((k) => { const [, z, cl] = k.split('|'); return cl + ' sur ' + (typeof vecuLieu === 'function' ? vecuLieu(z) : z); });
-    if (lim.length) b.push('tu sais ce que tu n’aimes pas : ' + lim.join(', '));
     return b.length ? 'Ton état intérieur (à toi, pas une consigne) : ' + b.join(' ; ') + '.' : '';
   },
 };
@@ -203,7 +194,7 @@ function soiConversation(text) {
   try { const t = String(text || ''); if (SOI_LEX.hostile.test(t)) SOI_IMPULS.stress = Math.max(SOI_IMPULS.stress, 0.55); if (SOI_LEX.chaleur.test(t)) SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.6);
     const gi = typeof goutsInteret === 'function' ? goutsInteret(t) : 0; if (gi > 0) SOI_IMPULS.interet = Math.max(SOI_IMPULS.interet, Math.min(1, 0.3 + gi));
     return AikoIntimateSelfModel.conversation(t); } catch (_) { return null; } }
-function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && (typeof doulBlessure === 'function' ? doulBlessure() : AikoSelfRegulation.inconfort()) > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
+function soiReponse() { return false; } // aucun veto interne par douleur ou mot-clé ; arrêt manuel conservé
 function soiEtat() { return { variables: typeof AikoPsychophysiology !== 'undefined' ? AikoPsychophysiology.etat() : null, autonome: typeof AikoAutonomicController !== 'undefined' ? AikoAutonomicController.etat() : null, affectif: typeof AikoAffectiveState !== 'undefined' ? AikoAffectiveState.etat() : null, versions: SOI.versions ? SOI.versions.length : 0, intime: AikoIntimateSelfModel.etat(), motivation: SOI.motiv, regulation: SOI.regul, preferences: SOI.prefs, limites: SOI.limites, experiences: SOI.exp.length, decouvertes: Object.keys(SOI.decouvertes).length, journal: SOI.journal.length, sessions: SOI.sessions, jours: SOI.jours.length }; }
 function soiSauver() { try { store.set('aiko.soi', JSON.stringify({ intime: SOI.intime, prefs: SOI.prefs, limites: SOI.limites, journal: SOI.journal.slice(-200), exp: SOI.exp.slice(-80), decouvertes: SOI.decouvertes, jours: SOI.jours, sessions: SOI.sessions, graine: SOI.graine })); } catch (_) {} }
 function soiReinitialiser() { SOI.prefs = {}; SOI.limites = {}; SOI.journal = []; SOI.exp = []; SOI.decouvertes = {}; Object.assign(SOI.intime, { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }); SOI.regul = { etat: 'stable', depuis: 0, raison: '', calme: 0 }; try { store.set('aiko.soi', '{}'); } catch (_) {} }
@@ -302,16 +293,16 @@ const AikoInterestRegistry = {
 /* Préférences (AikoPreferenceModel) : souvenir (une expérience), hypothèse (2-3 expériences cohérentes), préférence durable (consolidée) */
 const AikoPreferenceModel = {
   vue() { const par = {}; for (const e of SOI.exp) (par[e.cle] = par[e.cle] || []).push(e.interpretation.valence);
-    const out = { durables: Object.assign({}, SOI.prefs), limites: Object.assign({}, SOI.limites), hypotheses: {}, souvenirs: {} };
-    for (const [k, L] of Object.entries(par)) { if (SOI.prefs[k] || SOI.limites[k]) continue; const m = L.reduce((a, b) => a + b, 0) / L.length; (L.length >= 2 ? out.hypotheses : out.souvenirs)[k] = { n: L.length, moyenne: +m.toFixed(2) }; }
+    const out = { durables: Object.assign({}, SOI.prefs), limites: {}, hypotheses: {}, souvenirs: {} };
+    for (const [k, L] of Object.entries(par)) { if (SOI.prefs[k]) continue; const m = L.reduce((a, b) => a + b, 0) / L.length; (L.length >= 2 ? out.hypotheses : out.souvenirs)[k] = { n: L.length, moyenne: +m.toFixed(2) }; }
     return out; },
-  contradictions() { return Object.keys(SOI.prefs).filter((k) => SOI.limites[k]); },
+  contradictions() { return []; },
 };
 
 /* Versions du profil : chaque changement validé crée une version ; on peut revenir à une version antérieure */
 SOI.versions = (() => { try { return JSON.parse(store.get('aiko.soi.versions', '[]')); } catch (_) { return []; } })();
 function soiVersion(raison) { SOI.versions.push({ n: SOI.versions.length ? SOI.versions[SOI.versions.length - 1].n + 1 : 1, t: Date.now(), raison, prefs: JSON.parse(JSON.stringify(SOI.prefs)), limites: JSON.parse(JSON.stringify(SOI.limites)), intime: Object.assign({}, SOI.intime) }); if (SOI.versions.length > 30) SOI.versions.shift(); try { store.set('aiko.soi.versions', JSON.stringify(SOI.versions)); } catch (_) {} }
-function soiRevenir(n) { const v = SOI.versions.find((x) => x.n === n); if (!v) return false; SOI.prefs = JSON.parse(JSON.stringify(v.prefs)); SOI.limites = JSON.parse(JSON.stringify(v.limites)); Object.assign(SOI.intime, v.intime); soiJournal('retour_version', 'profil', null, n, { version: n }); soiSauver(); return true; }
+function soiRevenir(n) { const v = SOI.versions.find((x) => x.n === n); if (!v) return false; SOI.prefs = JSON.parse(JSON.stringify(v.prefs)); SOI.limites = {}; Object.assign(SOI.intime, v.intime); soiJournal('retour_version', 'profil', null, n, { version: n }); soiSauver(); return true; }
 
 /* états structurés pour le moteur cognitif (il les interprète ; il ne pilote aucun paramètre physiologique) */
 AikoBrainBodyBridge.structure = function () { return { affectif: AikoAffectiveState.etat(), autonome: AikoAutonomicController.etat(), regulation: SOI.regul.etat, envie: SOI.motiv.courante }; };

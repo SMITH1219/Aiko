@@ -98,7 +98,7 @@ function vpNouveaute(a) {
 }
 function vpInhibition(a) {                                                    // ce qui retient (séparé de l'envie : une inhibition forte fait différer)
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
-  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (SOI.regul.etat !== 'stable' ? 0.5 : 0) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
+  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
 }
 function vpExclue(a) {                                                        // conditions dures : permissions, lieu, moment, anti-boucle, report
   if (VP.permis && !VP.permis.includes(a.id)) return 'non permise';
@@ -106,7 +106,6 @@ function vpExclue(a) {                                                        //
   const h = vpHeure(); if ((h >= 23 || h < 6) && a.besoin === 'forme') return 'heure';
   if (VP.report[a.id] && VP.report[a.id] > vpNow()) return 'différée';
   const rec = VP.derniers.filter((x) => x.id === a.id && vpNow() - x.t < 600000).length; if (rec >= 2) return 'déjà deux fois en 10 min';
-  if (a.type === 'corps' && SOI.regul.etat === 'pause') return 'pause';
   return '';
 }
 function vpScore(a) {                                                         // considérations entre 0 et 1, pondérées ; renvoie aussi le détail
@@ -125,7 +124,7 @@ const vpAct = (id) => vpCatalogue().find((a) => a.id === id) || VP_SUR_PLACE.fin
 
 /* ACTIVITÉS SUR PLACE : elle décide quoi faire de son corps à chaque pas, d'après ce qu'elle ressent (pas de séquence fixe) */
 function vpZoneSuivante() {
-  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
+  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !(R0 && R0.impossibles && R0.impossibles[z]));
   const jamais = Z.filter((z) => !Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|')));
   const aimees = Z.filter((z) => Object.entries(SOI.prefs).some(([k, p]) => k.startsWith('elle|' + z + '|') && p.val > 0));
   const R = VP.run, pool = (R && R.derniereVal < -0.1) || !aimees.length || _vpAlea() < 0.55 * SOI.intime.curiosite ? (jamais.length ? jamais : Z) : aimees;
@@ -208,7 +207,7 @@ function vpDecider(dt) {
 }
 function vpActivite(dt, dur) {
   const a = VP.act, R = VP.run; if (!a) { vpPasser('retour'); return; }
-  let ext = ''; try { if (Date.now() - lastUserAt < 1500 && a.prive) ext = 'on lui parle'; } catch (_) {} if (SOI.regul.etat === 'pause') ext = 'inconfort : pause'; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
+  let ext = ''; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
   if (a.type === 'villa' && !VIE.act && dur > 1) { vpFin(VP.finCause || 'achevée'); return; }
   if (ext) { vpStop(ext); return; }
   if (R && !gst) { R.attente -= dt; if (R.attente <= 0) { const r = R.type === 'corps' ? vpPasCorps() : vpPasMouvement(); R.attente = r === null ? 1 : 1.2 + 1.5 * _vpAlea(); if (r === false) { vpJournal('imprevu', a.id, 'le geste n\'a pas pu se faire'); vpFin('imprévu'); return; } } }
@@ -216,17 +215,15 @@ function vpActivite(dt, dur) {
   const vec = R ? vpVecuDepuis(VP.ep.t0, R.type) : null; if (R && vec != null) R.derniereVal = vec;
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
   const prog = a.type === 'villa' ? (VIE.phase === 'faire' ? Math.min(1, VIE.t / Math.max(1, VIE.dure || 30)) : 0) : Math.min(1.2, dur / VP.duree);
-  const raisonFat = fat > 0.6;
   const sat = vec == null ? 0.3 : _vpB(0.5 + vec), interet = _vpB(VP.scoreCand || 0.5);
   VP.envieP = _vpB(0.45 * interet + 0.45 * sat - 0.3 * fat + (prog < 0.3 ? 0.15 : 0));
-  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3 + 0.8 * SOI.vars.inconfort.v + 0.5 * Math.max(0, fat - 0.5) + (vec != null && vec < -0.15 ? 0.5 : 0));
-  VP.envieIraison = vec != null && vec < -0.15 ? 'ce n\'est pas agréable' : SOI.vars.inconfort.v > 0.3 ? 'gêne' : raisonFat ? 'fatigue' : prog > 0.7 ? 'elle en a eu assez' : '';
+  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3); // indicateur de progression uniquement, pas de veto par douleur ou fatigue
+  VP.envieIraison = prog > 0.7 ? 'durée prévue' : '';
   if (VP.t - VP.tEtat >= 5) { VP.tEtat = VP.t; VP.ep.etats.push({ s: +dur.toFixed(0), satisfaction: +sat.toFixed(2), poursuivre: +VP.envieP.toFixed(2), interrompre: +VP.envieI.toFixed(2), stress: +SOI.vars.stress.v.toFixed(2), coeur: (() => { try { return effortEtat().coeur; } catch (_) { return null; } })() }); if (VP.ep.etats.length > 30) VP.ep.etats.shift(); }
-  VP.envieT = VP.envieI > VP.envieP + VP_S.ecart ? VP.envieT + 1 : 0;
+  VP.envieT = 0; // aucun arrêt automatique sur la base d'un inconfort ou d'une préférence négative
   if (dur > VP.dureeMax) { vpJournal('limite', a.id, 'durée maximale atteinte'); vpStop('limite de durée'); return; }
-  if (VP.envieT >= VP_S.tenue && dur > VP_S.minAct) { vpJournal('interruption', a.id, 'elle décide d\'arrêter : ' + (VP.envieIraison || 'plus envie')); VP.ep.interruptions.push({ s: +dur.toFixed(0), cause: 'volontaire', raison: VP.envieIraison });
-    if (a.type === 'villa') { VP.finCause = 'interrompue'; if (typeof vieFin === 'function') vieFin(true); } vpFin(prog >= 0.9 ? 'achevée' : 'interrompue'); return; }
-  if (a.type !== 'villa' && dur >= VP.duree && VP.envieP < 0.55) vpFin('achevée');
+
+  if (a.type !== 'villa' && dur >= VP.duree) vpFin('durée prévue');
 }
 function vpStop(raison) {                                                     // arrêt immédiat (demande, événement, mode) — sans débat
   const a = VP.act; if (a) { if (VP.ep) VP.ep.interruptions.push({ s: +(VP.t - VP.depuis).toFixed(0), cause: 'extérieure', raison }); if (a.type === 'villa' && VIE.act && VIE.act.id === a.id) { VP.finCause = 'arrêtée'; vieFin(true); } vpFin('arrêtée : ' + raison); }
@@ -240,12 +237,12 @@ function vpEstDemande(texte) { const t = ' ' + String(texte || '').toLowerCase()
 function vpCeder(raison) {                                                    // elle lâche SON activité de la villa sans la quitter : la personne a demandé la même chose
   if (!VP.act) return; VP.finCause = 'demande'; vpFin('cédée : ' + raison); VP.attente = Math.max(VP.attente, 30);
 }
-function vpDemande(texte) {                                                   // appelé à CHAQUE message de la personne, avant tout le reste ; vrai si elle a lâché quelque chose
+function vpDemande(texte) {                                                   // seules les nouvelles demandes explicites interrompent une activité
   if (!VP.act && (VP.phase === 'disponible' || VP.phase === 'retour')) { VP.attente = Math.max(VP.attente, 30); return false; }
   const req = vpEstDemande(texte), a = VP.act;
-  if (!req && a && a.type === 'villa') return false;                          // on lui parle seulement : elle peut rester au transat en discutant
-  if (req && a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
-  vpStop(req ? 'demande' : 'on me parle'); return true;
+  if (!req) return false;                                                    // une conversation ordinaire ne coupe plus un mouvement
+  if (a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
+  vpStop('demande'); return true;
 }
 function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
 function vpFin(cause) {
