@@ -25,6 +25,9 @@ async def main():
         # 1 modèle du corps
         c=await pg.evaluate("()=>{ const c=__T.AikoEmbodiedSelf.maj(); const m=c.sensoriel.find(x=>x.territoire==='mamelon'); return {n:c.sensoriel.length, mamelon:m, mob:Object.keys(c.mobilite).length, bio:c.biomecanique.length, exclues:c.limites.exclues, physio:Object.keys(c.physiologie)} }")
         ok('modèle du corps : territoires avec récepteurs et nerfs (mamelon → T4), mobilité, biomécanique, physiologie, limites', c['n']>15 and c['mamelon'] and (c['mamelon']['nerf'] or '').startswith('T4') and c['mob']>0 and c['bio']>0 and 'coeur' in c['physio'] and c['exclues']==[] and any(x['territoire']=='vulve' for x in c['sensoriel']) and any(x['territoire']=='canal_anal' for x in c['sensoriel']), json.dumps({k:c[k] for k in ('n','mob','bio','physio')}))
+        # 1b cible corporelle du bas-ventre : registre, commande en langage naturel, capteur et vie autonome
+        p=await pg.evaluate("""()=>{ const d=__T.touchDef('bas_ventre','caresse'); return {zone:__T.ZONES.bas_ventre, sens:__T.SENSI.bas_ventre, def:!!d, anchor:d&&d.touchAnchor, parse:__T.touchParse('caresse ton bas-ventre'), autonome:__T.VP_ZONES.includes('bas_ventre')} }""")
+        ok('bas-ventre : cible de mouvement, sensibilité, commande vocale/texte et registre autonome raccordés', bool(p['zone']) and bool(p['sens']) and p['def'] and p['anchor']=='hips' and p['parse']==['touch:bas_ventre:caresse'] and p['autonome'], json.dumps(p, ensure_ascii=False))
         # 2 apprentissage : jamais d'un événement isolé ; consolidation sur 2 sessions ; journal ; annulation ; versions
         a=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; const out={};
           __mom('cou','toi',{ct:0.45,merkel:0.2}); out.apres1=T.AikoLearningEngine.consolider().length;
