@@ -479,6 +479,7 @@ function animateFrame() {
     if (typeof CONTACT !== 'undefined') for (const hk of ['l', 'r']) { const h = hk === 'l' ? b.lHand : b.rHand, C = CONTACT[hk]; if (!h) continue;   // vitesse de chaque main telle qu'elle s'affiche (m/s) : la claque se ressent à sa vitesse d'arrivée
       const p = h.getWorldPosition(C.p || (C.p = new THREE.Vector3())), v = C.p0 && dt > 0 ? p.distanceTo(C.p0) / dt : 0; (C.p0 || (C.p0 = new THREE.Vector3())).copy(p);
       const H = C.vh || (C.vh = [0, 0, 0]); H.shift(); H.push(Math.min(12, v));   /* 12 m/s : le plus rapide mesuré pour une main qui frappe (crochet de boxe, 11,95 ± 1,84 m/s) ; au-delà c'est un saut de pose, pas un geste */ C.v = v; C.vArr = Math.max(...H); }   // max des 3 dernières images : au contact, la main freine déjà
+    { const T = window.__TOUCH; if (T) { let n = 0; for (let i = 0; i < T.uTn.value.length; i++) if (T.uTn.value[i].w > 1e-4) n = i + 1; T.uTcN.value = n; } }   // la boucle du shader s'arrête au dernier appui actif
     if (typeof MARQ !== 'undefined') { try { if (MARQ.att) { for (const hk in MARQ.att) marqueClaque(b, hk, MARQ.att[hk]); MARQ.att = null; } marquesTick(); } catch (e) { if (window.__tlErr) console.warn('marque', e); } }
     try { if (propGrasp(b, dt)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('prise', e); }   // objet tenu : doigts refermés sur sa vraie surface
     try { eatTrack(b, dt, lib, gt, lw); } catch (e) { if (window.__tlErr) console.warn('manger', e); }   // aliment : amené au contact exact des lèvres ou de la langue

@@ -319,6 +319,7 @@ function marquesTick() {
     U.A.value[i].set(MARQ.v.x, MARQ.v.y, MARQ.v.z, s.r); U.B.value[i].set(MARQ.w.x, MARQ.w.y, MARQ.w.z, blanc > rouge ? -blanc : rouge); i++; }
   MARQ.segs = MARQ.segs.filter((s) => (now - s.t0) < 6 * (1200 + 3600 * Math.max(0, s.F - 0.3)));
   for (; i < MARQ_N; i++) U.B.value[i].w = 0;
+  U.N.value = MARQ.segs.length;
 }
 const IMPACT = { q: [] };                                                              // chocs à injecter dans la chair cette image : { motif d'os, impulsion locale (m/s) }                                                        // la main PORTE la chair (sein) : 0..1 — le jig remonte et s'amortit sous la paume
 const PALM = { along: 0.075, out: 0.012, gap: 0.002 };  // centre de la paume : à 7,5 cm du poignet vers les doigts, 1,2 cm côté paume ; 2 mm d'air
