@@ -29,11 +29,11 @@ async def main():
         a = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps','mouvements']}); window.__nogest=1; const i=__jusqua('activite',80); return {i, act:T.VP.act&&T.VP.act.id, etapes:[...new Set(T.VP.decisions.map(j=>j.type))], choix:(T.VP.decisions.find(j=>j.type==='choix')||{}).detail} }""")
         ok('initiative spontanée : sans commande, intérêt → anticipation → choix → activité, avec ses raisons', a['i'] > 0 and a['act'] and all(x in a['etapes'] for x in ['interet', 'anticipation', 'choix', 'activite']), json.dumps(a, ensure_ascii=False))
 
-        # 2 choix contextualisé : pas seule → aucune activité personnelle ; la nuit → aucune activité sportive
-        c = await pg.evaluate("""()=>{ const T=__T; __base({priveForce:false}); const pasSeule=T.vpScores().filter(x=>x.id==='corps'||x.id==='mouvements').map(x=>x.exclue);
-          __base({heureForce:2}); const nuit=T.vpScores().filter(x=>x.id==='mouvements').map(x=>x.exclue); __base({}); const seule=T.vpScores().filter(x=>x.id==='corps').map(x=>x.exclue||'ok');
-          __base({priveForce:false}); const i=__jusqua('activite',60); return {pasSeule, nuit, seule, choisi_pas_seule:T.VP.act&&T.VP.act.id, i} }""")
-        ok('choix selon le contexte : pas seule → activités personnelles exclues ; la nuit → pas d’activité sportive ; seule → permise', c['pasSeule'] == ['pas seule', 'pas seule'] and c['nuit'] == ['pas seule'] or (c['nuit'] and c['nuit'][0] in ('heure',)), json.dumps(c, ensure_ascii=False))
+        # 2 aucune exclusion automatique selon la présence de quelqu'un ou l'heure
+        c = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps','mouvements'],priveForce:false}); const pasSeule=T.vpScores().filter(x=>x.id==='corps'||x.id==='mouvements').map(x=>x.exclue||'');
+          __base({permis:['corps','mouvements'],heureForce:2,priveForce:false}); const nuit=T.vpScores().filter(x=>x.id==='corps'||x.id==='mouvements').map(x=>x.exclue||'');
+          return {pasSeule, nuit, styles:T.VP_STYLES} }""")
+        ok('exploration corporelle : ni la présence d’autrui ni l’heure ne créent de blocage ; les styles non-impact disponibles sont proposés', c['pasSeule']==['',''] and c['nuit']==['',''] and ['tapote','gratte','frotte','chatouille','pince'].every(x=>c['styles'].includes(x)), json.dumps(c, ensure_ascii=False))
 
         # 3 préférences : une seule expérience ne décide rien ; plusieurs, si ; une activité détestée devient évitée ; initiale / apprise / émergente
         p = await pg.evaluate("""()=>{ const T=__T; __base({}); const a=T.VP_SUR_PLACE[0]; const s0=T.vpScore(a).parts.gout;
@@ -43,10 +43,10 @@ async def main():
           return {s0:+s0.toFixed(3), s1:+s1.toFixed(3), conf1:+conf1.toFixed(2), s5:+s5.toFixed(3), conf5:+conf5.toFixed(2), evitees:reg.evitees, apprises:reg.apprises.map(x=>x.id), evitee_part:T.vpScore(b).parts.evitee} }""")
         ok('préférences : une expérience isolée pèse peu (confiance 1/3), cinq expériences pèsent ; une activité détestée et confirmée devient « évitée »', p['s1'] < 0.12 and p['s5'] > p['s1'] * 1.8 and 'mouvements' in p['evitees'] and p['evitee_part'] < 0, json.dumps(p))
 
-        # 4 report : envie, mais inhibition plus forte → remis à plus tard, puis exclu tant que le report dure
-        r = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps']}); __jusqua('anticipation',40); T.SOI.regul.etat='retour'; T.SOI.vars.stress.v=0.9; __pas(8);
-          const rep=T.VP.decisions.find(j=>j.type==='report'); T.SOI.regul.etat='stable'; T.SOI.vars.stress.v=0.1; return {report:!!rep, detail:rep&&rep.detail, exclue:T.vpScores().find(x=>x.id==='corps').exclue, act:T.VP.act} }""")
-        ok('report : elle en a envie mais quelque chose la retient → elle remet à plus tard, et ne le refait pas tant que le report dure', r['report'] and r['exclue'] == 'différée' and not r['act'], json.dumps(r, ensure_ascii=False))
+        # 4 stress et fatigue restent mesurés mais ne servent pas de veto automatique
+        r = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps']}); __jusqua('anticipation',40); T.SOI.vars.stress.v=0.9; T.EFFORT.fatigue=0.95; __pas(8);
+          return {report:T.VP.decisions.some(j=>j.type==='report'), phase:T.VP.phase, act:T.VP.act&&T.VP.act.id, inhibition:T.vpScores().find(x=>x.id==='corps').inhibition, exclue:T.vpScores().find(x=>x.id==='corps').exclue} }""")
+        ok('stress, fatigue et inhibition : mesurés sans empêcher le démarrage d’une activité corporelle', not r['report'] and r['phase']=='activite' and r['act']=='corps' and not r['exclue'], json.dumps(r, ensure_ascii=False))
 
         # 5 douleur, blessure et fatigue ne déclenchent plus d'arrêt automatique
         it = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps']}); T.VIE.besoins.detente=1; __jusqua('activite',60); T.VP.duree=999;
@@ -85,13 +85,12 @@ async def main():
         hb = await pg.evaluate("""()=>{ const T=__T; __base({}); const a=T.VP_SUR_PLACE[0]; const s0=T.vpScore(a).parts.habitude; T.VP.habitudes.corps={'apres-midi':{n:5,bon:5}}; const s1=T.vpScore(a).parts.habitude; T.VP.habitudes.corps={'apres-midi':{n:5,bon:1}}; const s2=T.vpScore(a).parts.habitude; return {aucune:s0, bonne:+s1.toFixed(3), mauvaise:s2} }""")
         ok('historique : une habitude agréable dans ce créneau augmente l’envie, une mauvaise n’en crée pas', hb['aucune'] == 0 and hb['bonne'] > 0 and hb['mauvaise'] == 0, json.dumps(hb))
 
-        # 10 anti-boucle + aucune contradiction sur une longue simulation aléatoire
-        lb = await pg.evaluate("""()=>{ const T=__T; __base({}); let contra=[], r=7; const al=()=>((r=(r*16807)%2147483647)/2147483647);
+        # 10 répétition libre + aucune contradiction sur une longue simulation aléatoire
+        lb = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps']}); const now=T.VP.ancre+T.VP.t*1000; T.VP.derniers=[{id:'corps',t:now},{id:'corps',t:now},{id:'corps',t:now}]; const repetition=T.vpScore(T.VP_SUR_PLACE[0]).exclue||'';
+          __base({}); let contra=[], r=7; const al=()=>((r=(r*16807)%2147483647)/2147483647);
           for(let i=0;i<3000;i++){ if(i%40===0){ T.VP.libreForce=al()<0.8; T.VP.priveForce=al()<0.7; T.SOI.vars.stress.v=al()*0.6 } T.vpTick(0.5); const c=T.vpContradictions(); if(c.length) contra.push(i+':'+c.join('/')); }
-          const ch=T.VP.decisions.filter(j=>j.type==='choix'); const parId={}; for(const j of ch) parId[j.id]=(parId[j.id]||0)+1;
-          let rafale=0; for(let i=0;i<ch.length;i++){ const n=ch.filter(x=>x.id===ch[i].id && x.s>=ch[i].s && x.s-ch[i].s<600).length; rafale=Math.max(rafale,n) }
-          return {contradictions:contra.slice(0,5), choix:ch.length, parId, max_meme_en_10min:rafale, types:[...new Set(T.VP.decisions.map(j=>j.type))]} }""")
-        ok('aucune décision contradictoire sur 25 min simulées ; jamais plus de 2 fois la même activité en 10 min', not lb['contradictions'] and lb['choix'] >= 3 and lb['max_meme_en_10min'] <= 2, json.dumps(lb, ensure_ascii=False))
+          const ch=T.VP.decisions.filter(j=>j.type==='choix'); return {contradictions:contra.slice(0,5), choix:ch.length, repetition, types:[...new Set(T.VP.decisions.map(j=>j.type))]} }""")
+        ok('aucune décision contradictoire ; trois répétitions récentes ne bloquent pas la catégorie corporelle', not lb['contradictions'] and lb['choix'] >= 3 and not lb['repetition'], json.dumps(lb, ensure_ascii=False))
 
         # 11 épisode complet en mémoire (contexte, motivation, décision, états, durée, résultat, évaluation, répétitions, conséquences)
         m = await pg.evaluate("""()=>{ const T=__T; __base({permis:['corps']}); __jusqua('activite',60); T.VP.duree=12; let k=0; while(T.VP.phase==='activite' && k<120){ __pas(1); k++ } const ep=T.VP.episodes[T.VP.episodes.length-1]; T.vpSauver(); return ep ? Object.keys(ep) : [] }""")
