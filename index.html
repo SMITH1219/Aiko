@@ -2245,6 +2245,19 @@ function fesseBresilienneSetup() {
     deplacement_max_mm: mmv(maxDep), sommets_perianaux_deplaces: perianal, triangles_retournes: inv, sommets_bouges: W.reduce((a, w) => a + (w > 0), 0), vetements, vetements_ignores: ignores };
   FESSE_BR.fait = true;
 }
+/* Plan du milieu du sillon, recalculé à CHAQUE image depuis l'os du bassin (contact des deux parois, 04 ; ouverture, 19c).
+   Installé à chaque lancement, HORS de la chaîne mise en cache : rejouée depuis le cache (04b), l'étape « sillon » restaure ses données
+   mais ne réinstallait pas ce calcul → plan figé à « désactivé » (w = 99), contact coupé dès le 2e lancement (mesuré). Le décalage du vrai milieu
+   (LIS.oMid, mesuré par cleftSetup) fait partie des données mémorisées. */
+function sillonPlanSetup() {
+  let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps' && o.geometry.attributes.aPack) m = o; });
+  if (!m || !bones.hips || m.userData.__planMid) return false;
+  m.userData.__planMid = true;
+  const hp = bones.hips, inv = new THREE.Matrix4(), q = new THREE.Quaternion(), p0 = new THREE.Vector3(), n0 = new THREE.Vector3(), avant = m.onBeforeRender;
+  m.onBeforeRender = function (...a) { try { avant.apply(this, a); } catch (_) {}
+    try { const oC = (LIS.oMid && LIS.oMid.decalage) || 0; hp.getWorldPosition(p0); hp.getWorldQuaternion(q); n0.set(1, 0, 0).applyQuaternion(q); inv.copy(m.matrixWorld).invert(); p0.applyMatrix4(inv); n0.transformDirection(inv); LIS.uMid.value.set(n0.x, n0.y, n0.z, n0.dot(p0) + (window.__nooMid ? 0 : oC)); } catch (_) {} };
+  return true;
+}
 function cleftSetup() {
   try {
     let m = null; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') m = o; });
@@ -2266,7 +2279,7 @@ function cleftSetup() {
       for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, V); V.applyMatrix4(m.matrixWorld).sub(H); const lat = Math.abs(V.dot(side)), back = -V.dot(f), y = V.y;
         Cn[i] = Math.sign(P.getX(i) || 1) * (1 - sm(0.035, 0.065, lat)) * sm(-0.02, 0.02, back) * sm(-0.30, -0.20, y) * (1 - sm(0.02, 0.08, y)); }
       packSet(m.geometry, 3, Cn);
-      const hp = bones.hips, inv = new THREE.Matrix4(), q = new THREE.Quaternion(), p0 = new THREE.Vector3(), n0 = new THREE.Vector3(), avant = m.onBeforeRender;
+      const hp = bones.hips, inv = new THREE.Matrix4(), q = new THREE.Quaternion(), p0 = new THREE.Vector3(), n0 = new THREE.Vector3();
       // Le plan passe par le VRAI milieu du corps : l'os du bassin est décalé de quelques mm (mesuré : la paroi gauche « traversait » de 5 à 15 mm debout,
       // la droite jamais → le contact aplatissait sans cesse la paroi gauche). Décalage moyen des sommets de la ligne médiane (x de repos ≈ 0), mesuré une fois.
       let oC = 0;
@@ -2274,8 +2287,7 @@ function cleftSetup() {
         let sm_ = 0, nm_ = 0; const L = new THREE.Vector3(), Wv = new THREE.Vector3();
         for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 0.0015 && P.getZ(i) < -0.08 && P.getY(i) > 0.05 && P.getY(i) < 0.45) { m.getVertexPosition(i, Wv); L.copy(Wv); sm_ += n0.dot(L) - n0.dot(p0); nm_++; }
         if (nm_ > 5) oC = sm_ / nm_; LIS.oMid = { decalage: +oC.toFixed(5), n: nm_ }; } catch (_) {}
-      m.onBeforeRender = function (...a) { try { avant.apply(this, a); } catch (_) {}
-        try { hp.getWorldPosition(p0); hp.getWorldQuaternion(q); n0.set(1, 0, 0).applyQuaternion(q); inv.copy(m.matrixWorld).invert(); p0.applyMatrix4(inv); n0.transformDirection(inv); LIS.uMid.value.set(n0.x, n0.y, n0.z, n0.dot(p0) + (window.__nooMid ? 0 : oC)); } catch (_) {} };
+      // le calcul du plan à chaque image n'est PAS installé ici : cette étape est rejouée depuis le cache du corps (04b), qui ne restaure que des données ; voir sillonPlanSetup()
     }
     // Bassin, fesses, entrejambe : la texture d'origine se raccorde mal sur la ligne du milieu (coupure d'éclairage, rouge) ;
     // la peau y prend une couleur continue, fondue sur les bords de la zone.
@@ -2740,6 +2752,7 @@ async function onLoadedCorps(gltf, label, isDemo) {
     ['ventre', () => { try { ventreSetup(); } catch (e) { console.warn('ventre', e); } }],
     ['sillon', () => cleftSetup()],
   ], _corpsPause);
+  await corpsEtape('plan du milieu', () => { try { sillonPlanSetup(); } catch (e) { console.warn('plan du milieu', e); } });   // à chaque lancement, cache ou pas
   await corpsEtape('cuir chevelu et sourcils', () => { scalpSetup(); browSetup(); });
   await corpsEtape('formes du fessier', () => { try { if (typeof gluteLisser === 'function' && typeof MORPHO !== 'undefined' && MORPHO.mesh) gluteLisser(MORPHO.mesh); } catch (e) { console.warn('lissage forme fessier', e); } });   // formes « écartées / serrées » adoucies + correctif de pose (14)
   if (typeof anatInit === 'function') { if (window.requestIdleCallback) requestIdleCallback(() => anatInit(), { timeout: 6000 }); else setTimeout(anatInit, 1500); }   // anatomie pelvienne interne : construite au premier moment libre après le corps (≈ 0,3 s de calcul), cachée par défaut
@@ -2841,7 +2854,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: '683d02da3603', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: '202373c9153c', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];

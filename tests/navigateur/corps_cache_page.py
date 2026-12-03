@@ -44,7 +44,10 @@ async def main():
                 for _ in range(60):
                     await pg.wait_for_timeout(500)
                     if await pg.evaluate("__T.CORPS_CACHE.ecrits >= 1 || Object.keys(__T.CORPS_CACHE.refus).length > 0"): break
-            e = await pg.evaluate(EMPREINTE); e['errs'] = errs; await pg.close(); return e
+            e = await pg.evaluate(EMPREINTE); e['errs'] = errs
+            # calcul fait à chaque image (pas des données) : le plan du milieu du sillon doit suivre le bassin, cache ou pas (w = 99 = figé/désactivé)
+            e['plan'] = await pg.evaluate("()=>{ const T=__T; T.renderer.render(T.scene,T.camRef()); const u=window.__LIS.uMid.value; return [+u.w.toFixed(4), !!(T.vrmRef().scene.getObjectByName('Body_corps')||{userData:{}}).userData.__planMid]; }")
+            await pg.close(); return e
         ctxA = ctx; ctx = await br.new_context(viewport={'width': 400, 'height': 760}); ctxBC = ctx
         ctx = ctxA; A = await charge(False)
         ctx = ctxBC; await ctx.new_page(); B = await charge(True, True); C = await charge(True); D = await charge(True, False, 'window.__testReglage=2;')   # B, C, D : même navigateur (le cache IndexedDB passe de B à C)
@@ -66,6 +69,7 @@ async def main():
         pz = await ctxBC.new_page(); await pz.goto('http://127.0.0.1:%d/manifest.webmanifest' % PORT)
         nb = await pz.evaluate("()=>new Promise(r=>{ const q=indexedDB.open('aiko-corps'); q.onsuccess=()=>{ const c=q.result.transaction('etapes').objectStore('etapes').count(); c.onsuccess=()=>r(c.result) } })")
         ok('ménage : au plus 2 corps mémorisés (B, puis D)', nb == 2, nb)
+        ok('plan du milieu du sillon vivant après rejeu (calcul par image réinstallé, contact actif) : A, B, C', all(x['plan'][0] < 9 and x['plan'][1] for x in (A, B, C)), [A['plan'], B['plan'], C['plan']])
         ok('aucune erreur de page', not (A['errs'] or B['errs'] or C['errs'] or D['errs']), [A['errs'], B['errs'], C['errs']])
         print('RESULTAT', sum(R), '/', len(R)); await br.close()
 asyncio.run(main())

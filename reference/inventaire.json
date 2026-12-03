@@ -16,8 +16,8 @@
  },
  {
   "chemin": "build.py",
-  "octets": 5870,
-  "sha256": "c71bb53aafa39084615ae2ce563108b4b08cca1a3147b8cefb9cda1ecb833879"
+  "octets": 6254,
+  "sha256": "6f584728d201ad7822f552bddb1064042fe03b99756d2fcde82eacec247fbd88"
  },
  {
   "chemin": "build_villa.py",
@@ -46,8 +46,8 @@
  },
  {
   "chemin": "index.html",
-  "octets": 1720059,
-  "sha256": "a6f0683cda72e4c24d194a1bb08cb3a0338fda6b923cd5ecdcd41f6058ed45bd"
+  "octets": 1741746,
+  "sha256": "6354f1d099fb9f0fc2e5111779d39feed9cefb65a8465a0bad9713873959638c"
  },
  {
   "chemin": "lib/b/00.json",
@@ -371,8 +371,13 @@
  },
  {
   "chemin": "src/04-peau-corps.js",
-  "octets": 188213,
-  "sha256": "7a5d61c150e3fb16efd704a2ce0bf83d353d18e762c86e210ce4b6b661259033"
+  "octets": 190174,
+  "sha256": "8907290e592ea3030145d3f5e27d1caac8e0f3c4c0afc5a41f51764f37a3dfd9"
+ },
+ {
+  "chemin": "src/04b-corps-cache.js",
+  "octets": 19582,
+  "sha256": "2382d8fe24931563c0c5507f3e28e0d4c54e28064589958030d1be80e5d6da5e"
  },
  {
   "chemin": "src/05-silhouette-garderobe.js",
@@ -531,8 +536,8 @@
  },
  {
   "chemin": "src/17-monde.js",
-  "octets": 27678,
-  "sha256": "49d04602214d8e29a562f560dfb0d384af7abf1659fe6f665d21b70cbacd4312"
+  "octets": 27822,
+  "sha256": "a9391c87411e9b2f386cc96a63460230c122ce6fba9509f6bfb16b3a65622c7e"
  },
  {
   "chemin": "src/18-navigation.js",
@@ -632,7 +637,7 @@
  {
   "chemin": "sw.js",
   "octets": 5152,
-  "sha256": "b83100ed9fe442c0a3d8b000e47b8bfb2eea8a08b30ab7b3bd1bb59b86c84bd4"
+  "sha256": "7890a4f93813e1cc75c735347ff0f2bc7557dd379a3eb01985cb9eb29c4c324f"
  },
  {
   "chemin": "sw.src.js",
@@ -685,6 +690,11 @@
   "sha256": "1aa04fc83821b7354b247a6380b66a0b7e4b8a9f704d4c399b2144b3bb8b9b0a"
  },
  {
+  "chemin": "tests/navigateur/corps_cache_page.py",
+  "octets": 11369,
+  "sha256": "23068a8e491d37ec4425b2c9a4290f1dd7ef118cf61635b23aa9da02beccce62"
+ },
+ {
   "chemin": "tests/navigateur/douleur_page.py",
   "octets": 15030,
   "sha256": "f6e9969e3183e4ec27a97a92249418e211e1fee6bebfe1e247837da52f86d9f0"
@@ -716,8 +726,8 @@
  },
  {
   "chemin": "tests/navigateur/sein_page.py",
-  "octets": 11506,
-  "sha256": "d87a0954917592716c65cee2bf712904e385062b18beabae07b57309e227b025"
+  "octets": 11635,
+  "sha256": "915d3d0473a636cb13ed42c1f5591c3c891d0cecebf25a269eed5e1ea7105583"
  },
  {
   "chemin": "tests/navigateur/selfie_page.py",
