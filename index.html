@@ -1634,6 +1634,59 @@ function seinDefroisser(m, centres, axes) {
   res.apres = L.length; if (res.passes) resculptNormals(m, wAll);
   return res;
 }
+/* Anneau « bord d'implant » : le maillage d'origine a, juste au-delà de l'aréole (≈ 65 à 75 mm du mamelon, surtout dessous et sur
+   les côtés), une bande plate ou creuse prise entre deux zones bombées (courbure moyenne mesurée : -30 dans l'aréole, +8 à 70 mm,
+   -30 à 85 mm) : on voit un cercle, comme le bord d'une prothèse. Un sein naturel a une courbure qui varie sans à-coup.
+   Lissage de Taubin (λ/μ, Taubin 1995) : un pas qui lisse puis un pas qui regonfle, pour que le volume ne fonde pas.
+   Chaque point ne bouge que selon la normale de la peau (la texture ne glisse pas), dans un anneau de 50 à 125 mm autour du
+   mamelon (bords fondus larges : un bord net recréerait un cercle), face avant seulement, loin du sillon. Aréole, mamelon, sillon et pli sous le sein ne sont pas touchés.
+   window.__anneauIt = 0 rend l'ancienne forme. Renvoie, par sommet, le poids à donner au recalcul des normales. */
+async function seinAnneauLisser(m, liste) {   // async : pause toutes les 150 itérations (≈ 0,5 s de calcul au total, jamais d'un bloc)
+  const g = m.geometry, P = g.attributes.position, NA = g.attributes.normal, I = g.index.array, n = P.count, it = window.__anneauIt ?? 600, EXT = window.__anneauExt ?? 0;
+  const wN = new Float32Array(n), res = { it, depl: 0, points: 0 };
+  if (!it || liste.length !== 2) { res.wN = wN; return res; }
+  const key = new Int32Array(n), map = new Map();
+  for (let i = 0; i < n; i++) { const q = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4); let id = map.get(q); if (id === undefined) { id = map.size; map.set(q, id); } key[i] = id; }
+  const U = map.size, X = new Float64Array(U * 3), W = new Float32Array(U), Nw = new Float32Array(U * 3);
+  for (let i = 0; i < n; i++) { const q = key[i] * 3; X[q] = P.getX(i); X[q + 1] = P.getY(i); X[q + 2] = P.getZ(i); Nw[q] += NA.getX(i); Nw[q + 1] += NA.getY(i); Nw[q + 2] += NA.getZ(i); }
+  const S = TETON.S, c0 = liste[0].c, c1 = liste[1].c, mx = (c0.x + c1.x) / 2, my = (c0.y + c1.y) / 2, mz = (c0.z + c1.z) / 2;
+  let lx = c1.x - c0.x, ly = c1.y - c0.y, lz = c1.z - c0.z; const ll = Math.hypot(lx, ly, lz) || 1; lx /= ll; ly /= ll; lz /= ll;
+  // au-dessus et sur les côtés, la zone va jusqu'au bord du sein (+ ext) : le galbe y finissait en arête nette sur le torse (le « cercle » vu
+  // à ~10 cm du mamelon) ; dessous, elle s'arrête avant le pli sous le sein, qui reste tel quel
+  const poids = (x, y, z, nx, ny, nz, r0, r1, r2, r3, ext = 0) => { let w = 0;
+    for (const { c, A } of liste) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, h = dx * A.x + dy * A.y + dz * A.z; if (h < -0.24 || h > 0.03) continue;
+      const rx = dx - h * A.x, ry = dy - h * A.y, rz = dz - h * A.z, r = Math.hypot(rx, ry, rz), nl = Math.hypot(nx, ny, nz) || 1, e = ext * S(-0.35, 0.25, ry / (r || 1));
+      w = Math.max(w, S(r0, r1, r) * (1 - S(r2 + e, r3 + e, r)) * S(-0.05, 0.25, (nx * A.x + ny * A.y + nz * A.z) / nl)); }
+    return w * S(0.03, 0.06, Math.abs((x - mx) * lx + (y - my) * ly + (z - mz) * lz)); };
+  const Wv = new Float32Array(U);   // regonflage : bosse douce centrée à 85 mm (là où l'épaulement a été abaissé), pente nulle aux deux bords
+  for (let q = 0; q < U; q++) { const k = 3 * q; W[q] = poids(X[k], X[k + 1], X[k + 2], Nw[k], Nw[k + 1], Nw[k + 2], 0.045, 0.055, 0.110, 0.125, EXT); Wv[q] = poids(X[k], X[k + 1], X[k + 2], Nw[k], Nw[k + 1], Nw[k + 2], 0.050, 0.085, 0.085, 0.120, EXT); if (W[q] > 0) res.points++; }
+  const Z = new Uint8Array(U), nb = new Map();
+  for (let t = 0; t < I.length; t += 3) { const a = key[I[t]], b = key[I[t + 1]], c = key[I[t + 2]]; if (W[a] > 0 || W[b] > 0 || W[c] > 0) { Z[a] = Z[b] = Z[c] = 1; } }
+  const lien = (a, b) => { if (a === b || !Z[a]) return; let s = nb.get(a); if (!s) nb.set(a, s = new Set()); s.add(b); };
+  for (let t = 0; t < I.length; t += 3) { const a = key[I[t]], b = key[I[t + 1]], c = key[I[t + 2]]; lien(a, b); lien(a, c); lien(b, a); lien(b, c); lien(c, a); lien(c, b); }
+  const nrm = new Float64Array(U * 3), X0 = X.slice(), L = new Float64Array(U * 3);
+  const normales = () => { nrm.fill(0);
+    for (let t = 0; t < I.length; t += 3) { const a = key[I[t]], b = key[I[t + 1]], c = key[I[t + 2]]; if (!(W[a] > 0 || W[b] > 0 || W[c] > 0)) continue;
+      const ux = X[3 * b] - X[3 * a], uy = X[3 * b + 1] - X[3 * a + 1], uz = X[3 * b + 2] - X[3 * a + 2], vx = X[3 * c] - X[3 * a], vy = X[3 * c + 1] - X[3 * a + 1], vz = X[3 * c + 2] - X[3 * a + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx; for (const q of [a, b, c]) { nrm[3 * q] += fx; nrm[3 * q + 1] += fy; nrm[3 * q + 2] += fz; } } };
+  for (let k = 0; k < it; k++) {
+    if (k && k % 150 === 0) await _corpsPause();
+    if (k % 8 === 0) normales();
+    for (const [a, s] of nb) { let x = 0, y = 0, z = 0; for (const b of s) { x += X[3 * b]; y += X[3 * b + 1]; z += X[3 * b + 2]; } const c = s.size; L[3 * a] = x / c - X[3 * a]; L[3 * a + 1] = y / c - X[3 * a + 1]; L[3 * a + 2] = z / c - X[3 * a + 2]; }
+    for (const [a, s] of nb) { if (!(W[a] > 0)) continue; let x = 0, y = 0, z = 0; for (const b of s) { x += L[3 * b]; y += L[3 * b + 1]; z += L[3 * b + 2]; } const c = s.size;
+      const bx = x / c - L[3 * a], by = y / c - L[3 * a + 1], bz = z / c - L[3 * a + 2], nl = Math.hypot(nrm[3 * a], nrm[3 * a + 1], nrm[3 * a + 2]); if (nl < 1e-12) continue;
+      const nx = nrm[3 * a] / nl, ny = nrm[3 * a + 1] / nl, nz = nrm[3 * a + 2] / nl, d = (bx * nx + by * ny + bz * nz) * 0.2 * W[a];
+      X[3 * a] -= d * nx; X[3 * a + 1] -= d * ny; X[3 * a + 2] -= d * nz; }
+  }
+  // volume rendu : le lissage creuse un peu (≈ 25 cm³ par sein) ; la zone est regonflée d'autant, en douceur, le long de la normale
+  const volume = () => { normales(); let dV = 0, sA = 0; for (let q = 0; q < U; q++) { if (!(W[q] > 0)) continue; const dx = X[3 * q] - X0[3 * q], dy = X[3 * q + 1] - X0[3 * q + 1], dz = X[3 * q + 2] - X0[3 * q + 2]; dV += (dx * nrm[3 * q] + dy * nrm[3 * q + 1] + dz * nrm[3 * q + 2]) / 6; sA += Wv[q] * Math.hypot(nrm[3 * q], nrm[3 * q + 1], nrm[3 * q + 2]) / 6; } return [dV, sA]; };
+  for (let pas = 0; pas < 3; pas++) { const [dV, sA] = volume(); if (pas === 0) res.dV0_cm3 = Math.round(dV * 1e7) / 10; if (!(sA > 0)) break; const o = -dV / sA;
+    for (let q = 0; q < U; q++) { if (!(W[q] > 0)) continue; const nl = Math.hypot(nrm[3 * q], nrm[3 * q + 1], nrm[3 * q + 2]); if (nl < 1e-12) continue; const f = o * Wv[q] / nl; X[3 * q] += f * nrm[3 * q]; X[3 * q + 1] += f * nrm[3 * q + 1]; X[3 * q + 2] += f * nrm[3 * q + 2]; } }
+  res.dV_cm3 = Math.round(volume()[0] * 1e7) / 10;
+  for (let q = 0; q < U; q++) res.depl = Math.max(res.depl, Math.hypot(X[3 * q] - X0[3 * q], X[3 * q + 1] - X0[3 * q + 1], X[3 * q + 2] - X0[3 * q + 2]));
+  for (let i = 0; i < n; i++) { const q = key[i] * 3; if (W[key[i]] > 0) P.setXYZ(i, X[q], X[q + 1], X[q + 2]); wN[i] = poids(X[q], X[q + 1], X[q + 2], Nw[q], Nw[q + 1], Nw[q + 2], 0.030, 0.040, 0.145, 0.160, EXT); }
+  P.needsUpdate = true; res.depl_mm = Math.round(res.depl * 1e4) / 10; res.wN = wN; return res;
+}
 const SEIN_LOD = { n0: 0, index0: null, fin: null, gros: null, actif: 'fin', t: 0 };   // niveau de détail : maillage fin de près, normal de loin
 function seinRaffiner(m, centres) {
   const g = m.geometry, n0 = g.attributes.position.count;
@@ -1723,9 +1776,11 @@ async function areolaSetup() {   // async : pauses entre ses calculs lourds (apl
         try { seinRaffiner(m, [L(best[0][1]), L(best[1][1])]); P = m.geometry.attributes.position; } catch (e) { console.warn('affinage', e); }   // les sommets d'origine gardent leur numéro
         await _corpsPause();
         try { const N2 = m.geometry.attributes.normal; v2 = tetonsV3(P, N2, [best[0][1], best[1][1]], (i, v) => v.set(P.getX(i), P.getY(i), P.getZ(i)), axes);
+          let anneau = null; try { await _corpsPause(); anneau = await seinAnneauLisser(m, TETON.liste); window.__anneau = { it: anneau.it, points: anneau.points, depl_mm: anneau.depl_mm, dV0_cm3: anneau.dV0_cm3, dV_cm3: anneau.dV_cm3 }; } catch (e) { console.warn('anneau du sein', e); }
           // éclairage recalculé sur la VRAIE géométrie sculptée (maillage fin : normales lisses et justes ; les normales « de profil » supposaient
           // une peau perpendiculaire à l'axe, fausse à 25-30° au pied du mamelon — vu : halo pâle autour du pied)
           const wN = new Float32Array(P.count); for (const { c, A } of TETON.liste) for (let i = 0; i < P.count; i++) { const dx = P.getX(i) - c.x, dy = P.getY(i) - c.y, dz = P.getZ(i) - c.z, h = dx * A.x + dy * A.y + dz * A.z; if (h < -0.08 || h > 0.04) continue; const r = Math.hypot(dx - h * A.x, dy - h * A.y, dz - h * A.z); if (r < 0.075) wN[i] = Math.max(wN[i], 1 - TETON.S(0.060, 0.075, r)); }
+          if (anneau) for (let i = 0; i < P.count; i++) wN[i] = Math.max(wN[i], anneau.wN[i]);
           resculptNormals(m, wN); } catch (e) { console.warn('tétons', e); }
       } else { try { v2 = tetonsV2(m, P, [best[0][1], best[1][1]]); } catch (e) { console.warn('tétons', e); } } }
     if (!v2) { const inv = new THREE.Matrix3().getNormalMatrix(m.matrixWorld).invert(), N = f.clone().applyMatrix3(inv).normalize();
@@ -2864,7 +2919,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: '34068f52f243', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: '0ac8c6d7bd5b', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
