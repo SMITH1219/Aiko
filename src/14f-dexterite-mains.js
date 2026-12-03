@@ -22,7 +22,7 @@ function dexPire(b, hk, nor) {
 function dexTick(b, dt, actives) {
   if (!DEX.on || !SURF.ok || !b || !b.lHand) return false; let fait = false;
   for (const hk of ['l', 'r']) {
-    { const h = hk === 'l' ? b.lHand : b.rHand; if (h.getWorldPosition(_dx.P).y < (typeof SQ !== 'undefined' && SQ.uFloor ? SQ.uFloor.value : 0) + 0.25) continue; }   // main près du sol (pompes, roue, à quatre pattes) : c'est l'appui au sol qui la pilote (14 handPlant) — la pousser ici l'enfonçait sous le sol (mesuré : roue, −35 mm)
+    { const h = hk === 'l' ? b.lHand : b.rHand; if (h.getWorldPosition(_dx.P).y < (typeof SQ !== 'undefined' && SQ.uFloor ? SQ.uFloor.value : 0) + 0.10) continue; }   // main près du sol (pompes, roue, à quatre pattes) : c'est l'appui au sol qui la pilote (14 handPlant) — la pousser ici l'enfonçait sous le sol (mesuré : roue, −35 mm)
     const touche = !!(actives && actives[hk]);                                     // main pilotée par un toucher : 14a la pose ; ici on ne fait que la SORTIR si le trajet du geste l'a plantée dans le corps (vu : −60 à −84 mm à l'approche)
     const pire = dexPire(b, hk); DEX.stats[hk] = pire == null ? 1 : pire; if (DEX.dbg) DEX.dbg.push([hk, pire == null ? null : +(pire * 1000).toFixed(1)]);
     if (pire == null || pire > (touche ? -0.012 : DEX.seuil)) continue;
@@ -37,14 +37,14 @@ function dexTick(b, dt, actives) {
       // à la pose d'avant si aucune n'améliore ; 4 passes au plus.
       const Q = _dx.Q || (_dx.Q = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]), BQ = _dx.BQ || (_dx.BQ = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]);
       const dirs = _dx.dirs || (_dx.dirs = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
-      for (let it = 0; it < 4; it++) { const d = dexPire(b, hk, _dx.n); if (d == null || d > -0.012) break;
+      for (let it = 0; it < 6; it++) { const d = dexPire(b, hk, _dx.n); if (d == null || d > -0.012) break;
         surfPropagate(b); Q[0].copy(up.quaternion); Q[1].copy(lo.quaternion); Q[2].copy(hand.quaternion); hand.getWorldQuaternion(_dx.q || (_dx.q = new THREE.Quaternion()));
         dirs[0].copy(_dx.n); b.hips.getWorldPosition(_dx.P); wpos(hand, _dx.f).sub(_dx.P); _dx.f.y = 0; dirs[1].copy(_dx.f).normalize();   // 1 : loin de l'axe du corps, à l'horizontale
         dirs[2].copy(dirs[1]).multiplyScalar(0.7).addScaledVector(dirs[0], 0.7).normalize(); dirs[3].set(0, 0, 0).addScaledVector(dirs[1], 0.8); dirs[3].y = -0.6; dirs[3].normalize();   // 2 : entre les deux ; 3 : vers l'extérieur et le bas
         let best = d, bi = -1;
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 8; k++) {                                            // 4 directions × 2 amplitudes (entière, moitié : une main très enfoncée ne ressort souvent pas d'un coup — l'IK ne suit pas)
           up.quaternion.copy(Q[0]); lo.quaternion.copy(Q[1]); hand.quaternion.copy(Q[2]); up.updateWorldMatrix(false, true);
-          wpos(hand, _dx.P).addScaledVector(dirs[k], -d + DEX.marge + 0.004); { const dd = _NRD.get(hand); if (dd) _dx.P.sub(dd); }
+          wpos(hand, _dx.P).addScaledVector(dirs[k & 3], (-d + DEX.marge + 0.004) * (k < 4 ? 1 : 0.5)); { const dd = _NRD.get(hand); if (dd) _dx.P.sub(dd); }
           armIK(up, lo, hand, _dx.P, _dx.pole, 1); hand.parent.getWorldQuaternion(_dx.pq || (_dx.pq = new THREE.Quaternion())); hand.quaternion.copy(_dx.pq.invert().multiply(_dx.q)); hand.updateWorldMatrix(false, true);
           const e = dexPire(b, hk); const v = e == null ? 1 : e; if (v > best + 0.001) { best = v; bi = k; BQ[0].copy(up.quaternion); BQ[1].copy(lo.quaternion); BQ[2].copy(hand.quaternion); } }
         if (bi < 0) { up.quaternion.copy(Q[0]); lo.quaternion.copy(Q[1]); hand.quaternion.copy(Q[2]); up.updateWorldMatrix(false, true); break; }
