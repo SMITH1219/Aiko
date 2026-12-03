@@ -1173,12 +1173,12 @@ function makePores() {
   roughTex = tex(ri);
   return tex(img);
 }
-const SKIN_WRAP = 'float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG_ = 0.0; float brZ_ = 0.0; float arZ_ = 0.0; float nipZ_ = 0.0; float fesZ_ = 0.0;\n' + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+const SKIN_WRAP = 'uniform float uFesOmb; uniform float uFesWrap; float hz_ = 1.0; vec3 ngG_ = vec3( 0.0, 0.0, 1.0 ); float zcG_ = 0.0; float brZ_ = 0.0; float arZ_ = 0.0; float nipZ_ = 0.0; float fesZ_ = 0.0; float fesW_ = 0.0;\n' + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
   `vec3 nS = normalize( geometryNormal - nDet_ );   // normale SANS les pores mais AVEC tous les reliefs du shader (aréoles, pubis…)
 	float ndlB = dot( geometryNormal, directLight.direction ), ndlR = dot( nS, directLight.direction );
 	vec3 ndlW = uSSS > 0.5 ? vec3( ndlR, mix( ndlR, ndlB, 0.55 ), ndlB ) : vec3( ndlB );   // Penner / FaceWorks : le rouge diffuse loin et ignore les pores, le bleu les suit
-	vec3 wrapW = uWrap * ( uSSS > 0.5 ? mix( 0.7, 2.6, vCurv ) : 1.0 ) * ( 1.0 + 0.55 * brZ_ );   // plus la peau est courbée (doigts, oreilles, nez, bord des seins), plus la lumière déborde dans l'ombre
+	vec3 wrapW = uWrap * ( uSSS > 0.5 ? mix( 0.7, 2.6, vCurv ) : 1.0 ) * ( 1.0 + 0.55 * brZ_ ) + vec3( fesW_ );   // fesses : la lumière déborde loin dans le côté sombre (pas d'ombre, le volume reste lisible)   // plus la peau est courbée (doigts, oreilles, nez, bord des seins), plus la lumière déborde dans l'ombre
 	vec3 irrW = clamp( ( ndlW + wrapW ) / ( 1.0 + wrapW ), 0.0, 1.0 );
 	irrW *= irrW * ( 3.0 - 2.0 * irrW ) * 0.35 + 0.65;            // terminateur adouci, sans perdre d'énergie dans la lumière
 	irrW *= directLight.color;
@@ -1196,7 +1196,7 @@ const SKIN_TONE = 0xeed0bb;   // « entre les deux » (choix d'Aman, 2 déc.) : 
 
 // Chair qui s'écrase au contact du sol : un point de peau qui passerait sous le sol y est posé, et la chair
 // déborde un peu sur les côtés (fesses et cuisses assises ou allongées, genoux, hanches).
-const LIS = { uMid: { value: new THREE.Vector4(1, 0, 0, 99) }, SIL: { value: window.__sil ?? 1.0 }, FESR: { value: window.__fesr ?? 1.0 }, uGapW: { value: 0 }, LIS: { value: window.__lis ?? 1.0 }, uHC: { value: new THREE.Vector2(0, 0) }, WET: { value: window.__wet ?? 1.0 } };   // WET : bord humide des paupières et coin rose de l'œil (caroncule)   // lisière : petits cheveux fins sous le bord de la coiffure ; centre de la tête (repère du maillage)
+const LIS = { uMid: { value: new THREE.Vector4(1, 0, 0, 99) }, SIL: { value: window.__sil ?? 1.0 }, FESR: { value: window.__fesr ?? 1.0 }, uFesOmb: { value: window.__fesomb ?? 1.0 }, uFesWrap: { value: window.__feswrap ?? 1.2 }, LIS: { value: window.__lis ?? 1.0 }, uHC: { value: new THREE.Vector2(0, 0) }, WET: { value: window.__wet ?? 1.0 } };   // WET : bord humide des paupières et coin rose de l'œil (caroncule)   // lisière : petits cheveux fins sous le bord de la coiffure ; centre de la tête (repère du maillage)
 window.__LIS = LIS;   // accès de mesure (plan du milieu, réglages du sillon)
 const HAIR_COL = { value: new THREE.Color(0.20, 0.13, 0.09) };   // cuir chevelu couvert (lu sur la texture des cheveux)
 const SKIN_AVG = { value: new THREE.Color(0.86, 0.66, 0.56) };
@@ -1235,22 +1235,20 @@ function NAC_COUL() { return window.__nacV2 ? NAC_COUL_V2 : NAC_CONST(NAC_COUL_V
 function NAC_NORM() { return window.__nacV2 ? NAC_NORM_V2 : NAC_CONST(NAC_NORM_V3); }
 /* Détail de peau sur TOUT le corps (le visage avait déjà ses taches de rousseur) : grain de beauté rares, taches de rousseur en semis
    irréguliers, marbrure de couleur très douce. Calculé dans le repère de repos du corps : chaque tache reste à sa place quand elle bouge.
-   Partout, aréoles comprises, sauf les zones de la liste d'Aman (zoneListe) ; uFreck/uMole/uMot à 0 = comme avant. */
-/* ZONES DE LA LISTE (vulve, région périanale externe ; le reste de la liste est interne) — seules zones exclues, nulle part ailleurs.
-   Repère de repos du corps d'origine. Région périanale externe : peau à moins de 5 cm de la marge anale (définition clinique) ; marge relevée
-   sur ce maillage (22 : 0, 163, -92 mm modèle = 0 ; 0,1955 ; -0,110). Vulve (mont du pubis, lèvres, clitoris, vestibule) : de la fourchette
-   (z ≈ -0,06, fin du périnée plat) au haut du mont (y ≈ 0,33, ~3 cm au-dessus de la symphyse relevée en 22), demi-largeur 4,5 cm en bas → 8,5 cm en haut — approx. */
+   Partout sur le maillage, y compris les zones pelviennes externes ; uFreck/uMole/uMot à 0 = comme avant. */
+/* Repères historiques du masque de relief, conservés uniquement pour documenter la correction morphologique de 14 :
+   région périanale externe et région vulvaire du corps d'origine ; ces coordonnées ne filtrent plus le shader de peau. */
 const ZONE_LISTE_GLSL = `float zoneListe(vec3 p) {
   float pa = 1.0 - smoothstep(0.063, 0.072, distance(p, vec3(0.0, 0.1955, -0.110)));
   float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
-  float vu = (1.0 - smoothstep(w, w + 0.01, abs(p.x))) * smoothstep(-0.07, -0.06, p.z) * smoothstep(0.15, 0.17, p.y) * (1.0 - smoothstep(0.33, 0.35, p.y));
+  float vu = (1.0 - smoothstep(w, w + 0.01, abs(p.x))) * smoothstep(-0.07, -0.06, p.z) * smoothstep(0.15, 0.17, p.y) * (1.0 - smoothstep(0.30, 0.32, p.y));
   return max(pa, vu);
 }
 `;
 function zoneListeJS(x, y, z) {
   const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const pa = 1 - sm(0.063, 0.072, Math.hypot(x, y - 0.1955, z + 0.110)), w = 0.045 + 0.04 * sm(0.2, 0.33, y);
-  const vu = (1 - sm(w, w + 0.01, Math.abs(x))) * sm(-0.07, -0.06, z) * sm(0.15, 0.17, y) * (1 - sm(0.33, 0.35, y));
+  const vu = (1 - sm(w, w + 0.01, Math.abs(x))) * sm(-0.07, -0.06, z) * sm(0.15, 0.17, y) * (1 - sm(0.30, 0.32, y));
   return Math.max(pa, vu);
 }
 // Lumière de la PEAU seulement (la maison garde son éclairage) : moins de lumière d'ambiance uniforme, un peu plus de lumière directe —
@@ -1258,7 +1256,7 @@ function zoneListeJS(x, y, z) {
 const PEAU_L = { uAmbK: { value: window.__ambK ?? 0.82 }, uDirK: { value: window.__dirK ?? 1.08 } };
 const PEAU_Q = { uFreck: { value: window.__freck ?? 0.55 }, uMole: { value: window.__mole ?? 0.8 }, uMot: { value: window.__mot ?? 1.0 } };
 const PEAU_Q_GLSL = `  {
-    float ex_ = vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
+    float ex_ = vMons.z > 0.1 ? 0.259 : 1.0;   // corps d'origine (vMons.z > 0,1) : 0,259 = intensité validée (l'ancien masque la réduisait à ce niveau partout) ; plus aucune exclusion hors liste
     if (ex_ > 0.001) {
       float n1_ = vn3(vRest * 160.0), n2_ = vn3(vRest * 370.0 + 17.0), zo_ = smoothstep(0.30, 0.80, vn3(vRest * 7.0 + 3.0));
       float fr_ = smoothstep(0.74, 0.92, n1_ * 0.55 + n2_ * 0.45) * (0.35 + 0.65 * zo_);
@@ -1315,7 +1313,7 @@ const PEAU_R_GLSL = `  if (uRelief > 0.001) {
       vec2 d = ap - ab * t; float zc = mix(A.z, B.z, t);
       h_ += B.w * exp(-dot(d, d) / (2.0 * A.w * A.w)) * smoothstep(zc - 0.045, zc - 0.02, pr_.z);
     }
-    h_ *= uRelief * uRk * (vMons.z > 0.1 ? 0.259 * (1.0 - zoneListe(vRest)) : 1.0);   // même intensité qu'avant ; seules les zones de la liste sont exclues
+    h_ *= uRelief * uRk * (vMons.z > 0.1 ? 0.259 : 1.0);   // même intensité qu'avant ; seules les zones de la liste sont exclues
     vec3 sx_ = dFdx(-vViewPosition), sy_ = dFdy(-vViewPosition), r1_ = cross(sy_, normal), r2_ = cross(normal, sx_);
     float det_ = dot(sx_, r1_); vec3 g_ = sign(det_) * (dFdx(h_) * r1_ + dFdy(h_) * r2_);
     normal = normalize(abs(det_) * normal - g_);
@@ -1327,12 +1325,22 @@ const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash
   uSeat: { value: new THREE.Vector4(0, 0, 0, 0) }, uSeatR: { value: new THREE.Vector3(0.26, 0, 0) } };
 // Contact : la chair se creuse sous le doigt ou la paume, et un bourrelet se forme autour (le volume ne disparait pas).
 // uTc = centre du contact en monde (xyz) + profondeur en m (w) ; uTn = direction d'enfoncement (xyz) + rayon en m (w).
+// 23 appuis : 0 = ton doigt, 1-2 = ses paumes, 3-7 / 8-12 = pulpe des doigts de sa main gauche / droite (pouce → auriculaire),
+// 13-17 / 18-22 = l'articulation du bout de ces mêmes doigts : dans une prise, toute la dernière phalange enfonce la chair, pas un point.
 // Rayon a 0 : aucun effet, donc tout fonctionne comme avant tant que personne ne touche.
-const TOUCH = { uTc: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
+/* MARQUE D'UNE CLAQUE (14a la pose, ici on la peint) — ce que la médecine légale décrit d'une gifle (doc) : sous la paume et les doigts, le sang
+   est chassé sur le côté — le point d'impact reste pâle un instant — et s'accumule AUX BORDS du contact : les doigts se dessinent en contour rouge
+   (empreinte « négative », pétéchies au bord si le coup est fort), en rayons qui divergent ; une claque sans lésion des vaisseaux s'efface en quelques heures.
+   30 segments (paume + 4 doigts par claque, 6 claques), en espace MONDE, calculé PAR SOMMET (varying vMk ; par fragment, la boucle faisait durer la compilation du shader 30 min sous SwiftShader, mesuré) : A = début (xyz) + rayon (w), B = fin (xyz) + intensité (w > 0 : rougeur ;
+   w < 0 : blanchiment des premières secondes). Intensité 0 : aucun effet. */
+const MARQ_N = 16, MARQ_U = { N: { value: 0 }, A: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0.01)) }, B: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+const MARQ_GLSL = 'varying vec3 vMk;\n';
+const MARQ_VERT = 'uniform vec4 uMkA[' + MARQ_N + ']; uniform vec4 uMkB[' + MARQ_N + '];\nuniform int uMkN;\nvec3 marques_(vec3 pv) { vec3 m = vec3(0.0); for (int i = 0; i < ' + MARQ_N + '; i++) { if (i >= uMkN) break; float w = uMkB[i].w; if (abs(w) < 0.003) continue; vec3 a = uMkA[i].xyz, ab = uMkB[i].xyz - a; float t = clamp(dot(pv - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0); float x = length(pv - (a + ab * t)) / uMkA[i].w; if (x > 1.6) continue; float coeur = 1.0 - smoothstep(0.25, 1.15, x), bord = exp(-pow((x - 1.0) / 0.18, 2.0)); if (w > 0.0) { m.x = max(m.x, w * coeur); m.y = max(m.y, w * w * bord); } else m.z = max(m.z, -w * coeur); } if (m.x + m.y > 0.0) { vec3 q = floor(pv * 900.0); float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453), g = fract(sin(dot(floor(pv * 160.0), vec3(39.3, 11.7, 83.1))) * 43758.5453); m.xy *= 0.72 + 0.28 * g + 0.18 * (h - 0.5); } return m; }\n';
+const MARQ_APPLY = '{ vec3 mk_ = vMk; if (mk_.x + mk_.y + mk_.z > 0.002) { float r_ = clamp(0.62 * mk_.x + 0.75 * mk_.y, 0.0, 0.9); material.diffuseColor *= mix(vec3(1.0), vec3(0.97, 0.46, 0.44), r_); material.diffuseColor = mix(material.diffuseColor, material.diffuseColor * vec3(1.10, 1.06, 1.05), mk_.z); } }\n';
+const TOUCH = { uTcN: { value: 0 }, uTc: { value: Array.from({ length: 23 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: Array.from({ length: 23 }, () => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
 window.__TOUCH = TOUCH;
-// Sillon : l'assombrissement et la teinte sombre peints ont été retirés (demande d'Aman, effet jugé mauvais). À la place, une occlusion de sillon en V CALCULÉE :
-// la part de ciel vue depuis un point au fond d'une rainure de demi-largeur w à la profondeur d vaut w / √(w² + d²). d vient de la profondeur de repos (vCleft, 45 mm au plus),
-// w de l'ouverture réelle à l'instant (uGapW, 19c). Fermé : un trait fin ; ouvert : les parois s'éclairent, seul le fond reste sombre. Elle ne commence qu'à mi-profondeur.
+// Fesses : AUCUNE ombre (demande d'Aman, 3 déc.) — ni assombrissement peint, ni occlusion de sillon, ni ombre portée de la lumière (skinShadow → 1
+// sur la zone, uFesOmb), ni teinte sombre du pli, et le côté opposé à la lumière éclairci (fesW_, uFesWrap) ; la texture y est repeinte.
 function squashPatch(sh) {
   Object.assign(sh.uniforms, SQ);
   Object.assign(sh.uniforms, TOUCH);
@@ -1342,7 +1350,7 @@ function squashPatch(sh) {
   Object.assign(sh.uniforms, MONS);
   sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR; Object.assign(sh.uniforms, PEAU_Q, PEAU_R, PEAU_L);
   sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; uniform float SKD; uniform float SEINS; uniform vec2 ZCC; uniform float ACOL; uniform float FESR; uniform float LIS; uniform vec2 uHC; varying float vLis; uniform float WET; varying float vWet; varying float vCar; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
-    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  { vec3 Db_ = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rb_ = length(Db_) / uAR; brZ_ = (1.0 - smoothstep(2.4, 3.3, rb_)) * SEINS; arZ_ = (1.0 - smoothstep(0.55, 0.75, rb_)) * SEINS; } if (SKD > 0.0) { float kV = SKD * (1.0 - 0.6 * smoothstep(0.64, 0.70, vRest.y)); { vec3 Dv = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rv = length(Dv) / uAR; float zone = smoothstep(0.85, 1.2, rv) * (1.0 - smoothstep(2.2, 3.0, rv)) * (0.55 + 0.45 * smoothstep(-0.3, 0.6, Dv.y / max(length(Dv), 1e-5))); if (zone > 0.01) { float c1 = 1.0 - abs(vn3(vRest * 34.0 + 3.1) * 2.0 - 1.0), c2 = 1.0 - abs(vn3(vRest * 71.0 + 9.7) * 2.0 - 1.0); float vein = max(smoothstep(0.94, 0.985, c1), 0.6 * smoothstep(0.955, 0.99, c2)) * zone * kV; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.90, 0.95, 1.03), vein); } } }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  if (vLis > 0.001 && LIS > 0.0) { float hl_ = vLis - 0.05; float bandL_ = smoothstep(-0.0125, -0.0065, hl_) * (1.0 - smoothstep(0.001, 0.004, hl_)); if (bandL_ > 0.0) { float thL_ = atan(vRest.x - uHC.x, vRest.z - uHC.y); float uu_ = thL_ * 0.1 / 0.00060 + 6.0 * (vn3(vec3(vRest.y * 140.0, thL_ * 30.0, 2.0)) - 0.5); float ci_ = floor(uu_); float hs_ = fract(sin(ci_ * 12.9898) * 43758.5453), hs2_ = fract(sin(ci_ * 78.233 + 1.3) * 43758.5453); float dens_ = mix(0.16, 0.92, smoothstep(-0.0115, 0.0, hl_)); float st_ = -0.0115 + 0.0105 * hs2_; float on_ = step(hs_, dens_) * smoothstep(st_, st_ + 0.0015, hl_); float fwU_ = fwidth(uu_); float wd_ = 0.12 + 0.10 * hs2_; float strand_ = (1.0 - smoothstep(wd_, wd_ + fwU_ * 1.2 + 0.02, abs(fract(uu_) - 0.5))) * on_ * (1.0 - smoothstep(0.6, 1.5, fwU_)); float far_ = smoothstep(0.6, 1.5, fwU_) * dens_ * 0.75 * smoothstep(-0.009, 0.0, hl_); float aH_ = clamp(max(strand_ * 0.88, far_), 0.0, 1.0) * bandL_ * LIS; diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * smoothstep(-0.006, 0.0, hl_) * LIS), uHair * (0.85 + 0.3 * hs_), aH_); } }\n  if (WET > 0.0) { if (vCar > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.43, 0.42) * (0.75 + 0.5 * vn3(vRest * 900.0)) * max(0.35, dot(diffuseColor.rgb, vec3(0.6))), clamp(vCar, 0.0, 1.0) * 0.6 * WET); if (vWet > 0.01) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.95, 0.84, 0.82), clamp(vWet, 0.0, 1.0) * WET); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (FESR > 0.0) { fesZ_ = smoothstep(-0.06, -0.13, vRest.z) * smoothstep(-0.19, -0.11, vRest.y) * (1.0 - smoothstep(0.16, 0.26, vRest.y)) * FESR; if (fesZ_ > 0.001) { float lo_ = vn3(vRest * 9.0 + 4.0) - 0.5, mi_ = vn3(vRest * 31.0 + 1.7) - 0.5; float pli_ = 1.0 - smoothstep(-0.150, -0.105, vRest.y); float cote_ = smoothstep(0.06, 0.13, abs(vRest.x)); vec3 tv_ = vec3(1.0 + 0.050 * lo_ + 0.030 * mi_, 1.0 + 0.034 * lo_ + 0.016 * mi_, 1.0 + 0.042 * lo_); tv_ *= mix(vec3(1.0), vec3(1.035, 1.025, 1.03), (1.0 - cote_) * (1.0 - pli_)); tv_ *= mix(vec3(1.0), vec3(1.0, 0.93, 0.93), pli_ * 0.8); tv_ *= mix(vec3(1.0), vec3(1.01, 0.985, 0.97), cote_); diffuseColor.rgb *= mix(vec3(1.0), tv_, fesZ_); } }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  { vec3 Db_ = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rb_ = length(Db_) / uAR; brZ_ = (1.0 - smoothstep(2.4, 3.3, rb_)) * SEINS; arZ_ = (1.0 - smoothstep(0.55, 0.75, rb_)) * SEINS; } if (SKD > 0.0) { float kV = SKD * (1.0 - 0.6 * smoothstep(0.64, 0.70, vRest.y)); { vec3 Dv = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rv = length(Dv) / uAR; float zone = smoothstep(0.85, 1.2, rv) * (1.0 - smoothstep(2.2, 3.0, rv)) * (0.55 + 0.45 * smoothstep(-0.3, 0.6, Dv.y / max(length(Dv), 1e-5))); if (zone > 0.01) { float c1 = 1.0 - abs(vn3(vRest * 34.0 + 3.1) * 2.0 - 1.0), c2 = 1.0 - abs(vn3(vRest * 71.0 + 9.7) * 2.0 - 1.0); float vein = max(smoothstep(0.94, 0.985, c1), 0.6 * smoothstep(0.955, 0.99, c2)) * zone * kV; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.90, 0.95, 1.03), vein); } } }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  if (vLis > 0.001 && LIS > 0.0) { float hl_ = vLis - 0.05; float bandL_ = smoothstep(-0.0125, -0.0065, hl_) * (1.0 - smoothstep(0.001, 0.004, hl_)); if (bandL_ > 0.0) { float thL_ = atan(vRest.x - uHC.x, vRest.z - uHC.y); float uu_ = thL_ * 0.1 / 0.00060 + 6.0 * (vn3(vec3(vRest.y * 140.0, thL_ * 30.0, 2.0)) - 0.5); float ci_ = floor(uu_); float hs_ = fract(sin(ci_ * 12.9898) * 43758.5453), hs2_ = fract(sin(ci_ * 78.233 + 1.3) * 43758.5453); float dens_ = mix(0.16, 0.92, smoothstep(-0.0115, 0.0, hl_)); float st_ = -0.0115 + 0.0105 * hs2_; float on_ = step(hs_, dens_) * smoothstep(st_, st_ + 0.0015, hl_); float fwU_ = fwidth(uu_); float wd_ = 0.12 + 0.10 * hs2_; float strand_ = (1.0 - smoothstep(wd_, wd_ + fwU_ * 1.2 + 0.02, abs(fract(uu_) - 0.5))) * on_ * (1.0 - smoothstep(0.6, 1.5, fwU_)); float far_ = smoothstep(0.6, 1.5, fwU_) * dens_ * 0.75 * smoothstep(-0.009, 0.0, hl_); float aH_ = clamp(max(strand_ * 0.88, far_), 0.0, 1.0) * bandL_ * LIS; diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * smoothstep(-0.006, 0.0, hl_) * LIS), uHair * (0.85 + 0.3 * hs_), aH_); } }\n  if (WET > 0.0) { if (vCar > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.43, 0.42) * (0.75 + 0.5 * vn3(vRest * 900.0)) * max(0.35, dot(diffuseColor.rgb, vec3(0.6))), clamp(vCar, 0.0, 1.0) * 0.6 * WET); if (vWet > 0.01) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.95, 0.84, 0.82), clamp(vWet, 0.0, 1.0) * WET); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (FESR > 0.0) { fesZ_ = smoothstep(-0.06, -0.13, vRest.z) * smoothstep(-0.19, -0.11, vRest.y) * (1.0 - smoothstep(0.16, 0.26, vRest.y)) * FESR; if (fesZ_ > 0.001) { float lo_ = vn3(vRest * 9.0 + 4.0) - 0.5, mi_ = vn3(vRest * 31.0 + 1.7) - 0.5; float pli_ = 1.0 - smoothstep(-0.150, -0.105, vRest.y); float cote_ = smoothstep(0.06, 0.13, abs(vRest.x)); vec3 tv_ = vec3(1.0 + 0.050 * lo_ + 0.030 * mi_, 1.0 + 0.034 * lo_ + 0.016 * mi_, 1.0 + 0.042 * lo_); tv_ *= mix(vec3(1.0), vec3(1.035, 1.025, 1.03), (1.0 - cote_) * (1.0 - pli_)); tv_ *= mix(vec3(1.0), vec3(1.01, 0.985, 0.97), cote_); diffuseColor.rgb *= mix(vec3(1.0), tv_, fesZ_); } }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (fesZ_ > 0.001) { float fp2_ = length(fwidth(vRest)); float hf_ = 0.000030 * (vn3(vRest * 900.0) - 0.5) * (1.0 - smoothstep(0.0012, 0.003, fp2_ * 0.9)) + 0.000018 * (vn3(vRest * 2600.0) - 0.5) * (1.0 - smoothstep(0.0005, 0.0012, fp2_)) - 0.000025 * step(0.93, fract(sin(dot(floor(vRest * 1500.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * (1.0 - smoothstep(0.12, 0.34, length(fract(vRest * 1500.0) - 0.5))) * (1.0 - smoothstep(0.0004, 0.0009, fp2_)); hf_ *= fesZ_; vec3 sxf_ = dFdx(-vViewPosition), syf_ = dFdy(-vViewPosition); vec3 R1f_ = cross(syf_, normal), R2f_ = cross(normal, sxf_); float detf_ = dot(sxf_, R1f_); vec3 gf_ = sign(detf_) * (dFdx(hf_) * R1f_ + dFdy(hf_) * R2f_); float glf_ = length(gf_), gmf_ = abs(detf_) * 0.5; if (glf_ > gmf_) gf_ *= gmf_ / glf_; normal = normalize(abs(detf_) * normal - gf_); roughnessFactor = min(1.0, roughnessFactor * (1.0 + 0.18 * fesZ_ + 0.10 * fesZ_ * (vn3(vRest * 60.0) - 0.5))); }\n  roughnessFactor = mix(roughnessFactor, 0.09, clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * 0.92 * WET);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float dB_ = min(distance(vRest, uNL), distance(vRest, uNR)); float zb_ = (1.0 - smoothstep(0.20, 0.32, dB_)) * uSeinMat; if (zb_ > 0.0) { float bas_ = max(0.0, dot(normal, normalize((viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz))); totalEmissiveRadiance += diffuseColor.rgb * uSkinAvg * ' + (window.__seinRebond ?? 0.6).toFixed(3) + ' * zb_ * bas_ * bas_; } }')   // rebond chaud de la peau sous les seins (le ventre et le torse éclairés renvoient leur lumière dans le pli) : pli ombré, jamais noir
@@ -1353,8 +1361,7 @@ function squashPatch(sh) {
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0)) * (1.0 - 0.35 * brZ_) * (1.0 - 0.55 * arZ_);');
-  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uGapW;\nvoid main() {');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[3]; uniform vec4 uTn[3];\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[23]; uniform vec4 uTn[23]; uniform int uTcN;\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   if (abs(aPack.w) > 0.001 && uMid.w < 9.0 && SIL > 0.0) { float sC_ = sign(aPack.w), dC_ = dot(uMid.xyz, transformed) - uMid.w, pC_ = sC_ * dC_; if (pC_ < 0.0008) transformed += uMid.xyz * sC_ * (0.0008 - pC_) * abs(aPack.w) * SIL; }   // contact des deux fesses : elles s appuient l une contre l autre au plan du milieu du bassin, jamais l une dans l autre
   vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vLis = aPack.x; vWet = aPack.y; vCar = aPack.z; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
@@ -1382,7 +1389,7 @@ function squashPatch(sh) {
       }
     }
     bool tch = false;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 23; i++) { if (i >= uTcN) break;   // uTcN : nombre d'appuis actifs (0 presque tout le temps : la boucle ne coûte rien)   // 0 : ton doigt ; 1-2 : ses paumes ; 3-12 : pulpe de chacun de ses doigts ; 13-22 : leur dernière articulation (prise)
       float R = uTn[i].w;
       if (R <= 0.0001) continue;
       vec3 d3 = wp.xyz - uTc[i].xyz;
@@ -1398,6 +1405,7 @@ function squashPatch(sh) {
       tch = true;
     }
     if (tch) transformed = (inverse(modelMatrix) * wp).xyz;
+    vMk = marques_(wp.xyz);
   }`);
   sh.vertexShader = 'uniform vec3 uNL; uniform vec3 uNR; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uErec;\n#define SEIN_FORME_ ' + (window.__seinReflexeForme ? 1 : 0) + '\n' + sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n' + SEIN_REFLEXE_GLSL);
 }
@@ -2420,14 +2428,14 @@ function skinUpgrade() {
       envMapIntensity: window.__envSkin ?? 0.68, side: old.side,   // moins de lumière d'ambiance uniforme : la forme se lit par la lumière principale (avant 0,75 : corps aplati, épaules surexposées)
     });
     m.userData.skin = true;
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_WRAP); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '{ float cv_ = clamp(vCleft, 0.0, 1.0), d_ = cv_ * 0.045, w_ = 0.0015 + uGapW, ao_ = w_ / sqrt(w_ * w_ + d_ * d_); outgoingLight *= mix(1.0, ao_, 0.55 * smoothstep(0.2, 0.7, cv_) * FESR); }\n#include <opaque_fragment>'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#ifdef USE_CLEARCOAT\n { float zf_ = smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y)); material.roughness = min(1.0, material.roughness * (1.0 + 0.2 * zf_)); }\n material.clearcoat *= 1.0 - 0.75 * nipZ_; material.clearcoat *= 1.0 - 0.85 * fesZ_; material.clearcoat *= 1.0 - clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.6 * clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.40 * fesZ_;\n { float wt_ = clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * WET; material.clearcoat = max(material.clearcoat, 0.9 * wt_); material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.035, wt_); }\n material.clearcoat *= mix(1.0, ZCC.x, smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y))) * mix(1.0, ZCC.y, smoothstep(0.64, 0.70, vRest.y));\n #endif\n#include <lights_fragment_begin>'); sh.uniforms.ZCC = ZCC;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '{ float zc_ = ( 1.0 - smoothstep( 0.07, 0.10, abs( vRest.x ) ) ) * ( 1.0 - smoothstep( 0.30, 0.34, vRest.y ) ) * step( 0.12, vRest.y ); if ( length( vNg ) > 0.5 ) { vec3 vd_ = normalize( vViewPosition ), ng_ = normalize( vNg ) * faceDirection, r_ = reflect( -vd_, normal ); hz_ = saturate( 1.0 + uHzK * dot( r_, ng_ ) ); hz_ = mix( 1.0, hz_ * hz_, zc_ ); float dn_ = dot( ng_, normalize( ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz ) ); hz_ *= mix( 1.0, uSoK, zc_ * smoothstep( 0.15, 0.65, dn_ ) ); ngG_ = ng_; zcG_ = zc_; } if ( zc_ > 0.0 ) { vec3 dnx_ = dFdx( normal ), dny_ = dFdy( normal ); float va_ = dot( dnx_, dnx_ ) + dot( dny_, dny_ ); float a2_ = material.roughness * material.roughness + zc_ * min( uSaaK * va_, 0.6 ); material.roughness = min( sqrt( a2_ ), 1.0 ); } }\n#include <lights_fragment_begin>');   // zc_ : limité à l'entrejambe et la vulve (bande du milieu, sous le bassin)
+    m.onBeforeCompile = (sh) => { sh.uniforms.uMkA = MARQ_U.A; sh.uniforms.uMkB = MARQ_U.B; sh.uniforms.uMkN = MARQ_U.N; sh.vertexShader = MARQ_VERT + 'varying vec3 vMk;\n' + sh.vertexShader; sh.fragmentShader = MARQ_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', MARQ_APPLY + '#include <lights_fragment_begin>'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_WRAP); sh.fragmentShader = sh.fragmentShader; sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#ifdef USE_CLEARCOAT\n { float zf_ = smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y)); material.roughness = min(1.0, material.roughness * (1.0 + 0.2 * zf_)); }\n material.clearcoat *= 1.0 - 0.75 * nipZ_; material.clearcoat *= 1.0 - 0.85 * fesZ_; material.clearcoat *= 1.0 - clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.6 * clamp(vCleft, 0.0, 1.0) * FESR; material.specularColor *= 1.0 - 0.40 * fesZ_;\n { float wt_ = clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * WET; material.clearcoat = max(material.clearcoat, 0.9 * wt_); material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.035, wt_); }\n material.clearcoat *= mix(1.0, ZCC.x, smoothstep(-0.08, -0.14, vRest.z) * smoothstep(-0.18, -0.10, vRest.y) * (1.0 - smoothstep(0.10, 0.17, vRest.y))) * mix(1.0, ZCC.y, smoothstep(0.64, 0.70, vRest.y));\n #endif\n#include <lights_fragment_begin>'); sh.uniforms.ZCC = ZCC;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'fesW_ = uFesWrap * smoothstep( -0.03, -0.10, vRest.z ) * ( 1.0 - smoothstep( 0.17, 0.30, abs( vRest.x ) ) ) * smoothstep( -0.10, 0.06, vRest.y ) * ( 1.0 - smoothstep( 0.44, 0.56, vRest.y ) );\n{ float zc_ = ( 1.0 - smoothstep( 0.07, 0.10, abs( vRest.x ) ) ) * ( 1.0 - smoothstep( 0.30, 0.34, vRest.y ) ) * step( 0.12, vRest.y ); if ( length( vNg ) > 0.5 ) { vec3 vd_ = normalize( vViewPosition ), ng_ = normalize( vNg ) * faceDirection, r_ = reflect( -vd_, normal ); hz_ = saturate( 1.0 + uHzK * dot( r_, ng_ ) ); hz_ = mix( 1.0, hz_ * hz_, zc_ ); float dn_ = dot( ng_, normalize( ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz ) ); hz_ *= mix( 1.0, uSoK, zc_ * smoothstep( 0.15, 0.65, dn_ ) ); ngG_ = ng_; zcG_ = zc_; } if ( zc_ > 0.0 ) { vec3 dnx_ = dFdx( normal ), dny_ = dFdy( normal ); float va_ = dot( dnx_, dnx_ ) + dot( dny_, dny_ ); float a2_ = material.roughness * material.roughness + zc_ * min( uSaaK * va_, 0.6 ); material.roughness = min( sqrt( a2_ ), 1.0 ); } }\n#include <lights_fragment_begin>');   // zc_ : limité à l'entrejambe et la vulve (bande du milieu, sous le bassin)
       // Ombres portées sur la peau : adoucies (la peau diffuse la lumière, une ombre n'y est jamais noire ni découpée)
       { const lf = THREE.ShaderChunk.lights_fragment_begin, re = /getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/;
         if (re.test(lf)) { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', lf.replace(re, (x) => { const tap = (ox, oy) => x.replace('vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( ' + ox + ' * uShB, ' + oy + ' * uShB, 0.0, 0.0 ) ) )');   // 5 lectures décalées : bord d'ombre fondu au lieu de crénelé
           return 'mix( 1.0, ( ' + x + ' + ' + tap('1.0', '0.6') + ' + ' + tap('-0.6', '1.0') + ' + ' + tap('-1.0', '-0.6') + ' + ' + tap('0.6', '-1.0') + ' ) * 0.2, uShK * ( 1.0 - smoothstep( 0.3, 0.58, vMons.z ) ) )'; })); window.__shK = 1;
           sh.fragmentShader = sh.fragmentShader.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? mix\( 1\.0,[\s\S]*?vDirectionalShadowCoord[\s\S]*?: 1\.0);/g, (x, e) => 'directLight.color *= skinShadow( ' + e + ' );');
-          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 skinShadow( float s ) { return uSSS > 0.5 ? vec3( pow( s, 0.6 ), pow( s, 1.0 ), pow( s, 1.12 ) ) : vec3( s ); }   // pénombre : la lumière rouge passe sous le bord de l\'ombre (Penner)\nvoid main() {'); } }
+          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 skinShadow( float s ) { s = mix( s, 1.0, uFesOmb * smoothstep( -0.03, -0.10, vRest.z ) * ( 1.0 - smoothstep( 0.17, 0.30, abs( vRest.x ) ) ) * smoothstep( -0.10, 0.06, vRest.y ) * ( 1.0 - smoothstep( 0.44, 0.56, vRest.y ) ) );   // fesses : aucune ombre portée (demande d\'Aman)\n  return uSSS > 0.5 ? vec3( pow( s, 0.6 ), pow( s, 1.0 ), pow( s, 1.12 ) ) : vec3( s ); }   // pénombre : la lumière rouge passe sous le bord de l\'ombre (Penner)\nvoid main() {'); } }
       squashPatch(sh); if (typeof morphoPatch === 'function') morphoPatch(sh); };
     m.customProgramCacheKey = () => 'aiko-skin-sq';
     made.set(old, m); o.material = m;
@@ -2919,7 +2927,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: '0ac8c6d7bd5b', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: '89c7575b9d2d', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
@@ -4756,7 +4764,7 @@ function brainMessages(text) {
     + profileText()
     + lifeContext() + toolsPrompt() + brainContext(text);
   const noyau = (() => { try { return typeof identiteNoyau === 'function' ? identiteNoyau() : ''; } catch (_) { return ''; } })();
-  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-24),
+  return [{ role: 'user', content: ctx }, { role: 'assistant', content: 'Compris. [expr:neutral]' }, ...history.slice(-(window.__histN ?? 16)),   // 16 (8 échanges) : avec 24, la liste envoyée au cerveau dépassait 24 messages et le pont de l'appli Claude a planté (« Cannot add property 24, object is not extensible », 4 déc.) — l'historique complet (24) reste gardé et archivé
     ...(noyau ? [{ role: 'user', content: '(' + noyau + ')' }, { role: 'assistant', content: 'Oui — je suis moi, toujours. [expr:neutral]' }] : []), { role: 'user', content: text }];   // ré-ancrage : les petits moteurs suivent surtout la FIN du contexte
 }
 /* Parler comme une vraie personne : retire de SES réponses les tics d'assistante qui passent encore (quel que soit le moteur),
@@ -8725,7 +8733,7 @@ function pushOut(tg, rad) {               // repousse une cible de main hors du 
 
 /* ================= OBJETS : elle les prend sur une petite table, les tient dans la main, les utilise, les repose ================= */
 const PROPS = {
-  verre:     { lift: 0.0,  fwd: 0.0 },  tasse: { lift: 0.0, fwd: 0.0 },  bouteille: { lift: 0.03, fwd: 0.0 },
+  verre:     { lift: 0.02, fwd: 0.0 },  tasse: { lift: 0.035, fwd: 0.0 },   // relevés dans la main (14f) : index et pouce passaient AU-DESSUS du bord (mesuré : pulpes à 13-28 mm du verre et de la tasse)  bouteille: { lift: 0.03, fwd: 0.0 },
   telephone: { face: 1, lift: 0.03, fwd: 0.0 },  livre: { face: 1, lift: 0.04, fwd: 0.0 },
   fleur:     { lift: 0.0, fwd: 0.0 },  stylo: { lift: 0.03, fwd: 0.0 },  miroir: { face: 1, lift: 0.07, fwd: 0.0 },
   glace:     { lift: 0.0, fwd: 0.0 },  pomme: { lift: 0.0, fwd: 0.0 },          // aliments : voir « BOUCHE » (lécher, croquer, mâcher)
@@ -8756,7 +8764,7 @@ function buildProp(name) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   return g;
 }
-const PROPS_ST = { mesh: null, name: '', table: null, held: false, vis: 0, hand: 'r' };
+const PROPS_ST = { mesh: null, name: '', table: null, held: false, vis: 0, hand: 'r' }; let _pgP = null;
 const _pv = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), X: new THREE.Vector3(), Z: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
 function propTable() {
   if (PROPS_ST.table) return PROPS_ST.table;
@@ -8810,14 +8818,44 @@ const PROP_SDF = {
   bouteille: (p) => Math.max(Math.hypot(p.x, p.z) - 0.034, Math.abs(p.y) - 0.085),
   telephone: (p) => _sdfBox(p, 0.036, 0.075, 0.0045), livre: (p) => _sdfBox(p, 0.075, 0.105, 0.013),
   glace: (p) => Math.max(Math.hypot(p.x, p.z) - (0.003 + (p.y + 0.055) / 0.11 * 0.021), Math.abs(p.y) - 0.055),   // le cornet (c'est lui qu'elle tient)
-  pomme: (p) => Math.hypot(p.x, p.y / 0.93, p.z) - 0.034 };
+  pomme: (p) => Math.hypot(p.x, p.y / 0.93, p.z) - 0.034,
+  // objets fins (14f) : tige de la fleur, corps du stylo, manche du miroir — tenus par le bout des doigts (pince pouce-index)
+  fleur: (p) => Math.max(Math.hypot(p.x, p.z) - 0.004, Math.abs(p.y - 0.02) - 0.13),
+  stylo: (p) => Math.max(Math.hypot(p.x, p.z) - 0.006, Math.abs(p.y) - 0.08),
+  miroir: (p) => Math.min(Math.max(Math.hypot(p.x, p.z) - 0.009, Math.abs(p.y) - 0.05), Math.max(Math.hypot(p.x, p.y - 0.09) - 0.055, Math.abs(p.z) - 0.004)) };
+const PROP_PINCE = { fleur: 1, stylo: 1, miroir: 1 };   // tenus en pince : l'axe de l'objet passe entre la pulpe du pouce et celle de l'index
 const PROP_SHIFT = { telephone: 0.05, livre: 0.04 }, PROP_LONG = { telephone: 1 };
-const PROP_R = { verre: 0.032, tasse: 0.036, bouteille: 0.034, telephone: 0.0045, livre: 0.013, glace: 0.0135, pomme: 0.034 };
+const PROP_R = { verre: 0.032, tasse: 0.036, bouteille: 0.034, telephone: 0.0045, livre: 0.013, glace: 0.0135, pomme: 0.034, fleur: 0.004, stylo: 0.006, miroir: 0.009 };
+/* 14f : avec la main OUVERTE (doigts dépliés : la pose la plus sûre), aucune articulation ni pulpe ne doit être dans l'objet ; sinon l'objet est
+   écarté de la paume d'autant, le long de la normale de la paume (3 cm au plus). Les doigts se referment ensuite sur sa surface. */
+function propDegager(b, hk, hand, S, f, n, inv) {
+  const set = b.hand && b.hand[hk]; if (!set) return 0; const sg = hk === 'r' ? -1 : 1, fd = new THREE.Vector3(), nn = new THREE.Vector3(); if (!rawPalmFrame(b, hk, fd, nn)) return 0;
+  const pts = _pgP || (_pgP = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 }))), tmp = new THREE.Vector3(), sauve = [];
+  for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) { if (!set[fg]) continue; for (const j of set[fg]) sauve.push([j, j.quaternion.clone()]); if (fg === 'Thumb') { set.Thumb[0].rotation.set(0.55, 0, 0); set.Thumb[0].updateWorldMatrix(false, true); } else fingerSetCurl(set, fg, sg, -0.15, false); }
+  let pen = 0;
+  for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) { if (!set[fg]) continue; const k = fingerPoints(set, fg, hand, nn, pts); for (let i = 0; i < k; i++) { const d = f(tmp.copy(pts[i].p).applyMatrix4(inv)) - pts[i].r - 0.001; if (d < -pen) pen = -d; } }
+  for (const [j, q] of sauve) j.quaternion.copy(q); for (const fg of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) if (set[fg] && set[fg][0]) set[fg][0].updateWorldMatrix(false, true);
+  if (pen > 0.0005) { pen = Math.min(0.03, pen); S.mesh.position.addScaledVector(n, pen); S.mesh.updateMatrixWorld(true); inv.copy(S.mesh.matrixWorld).invert(); }
+  S.degage = +(pen * 1000).toFixed(1); return pen;
+}
 function propGrasp(b, dt) {                         // passe différée (après la physique) : sur la main AFFICHÉE
   const S = PROPS_ST; if (!S.held || !S.mesh || !PROP_SDF[S.name] || window.__noGrasp) return false;
   const hk = S.hand, hand = hk === 'l' ? b.lHand : b.rHand; surfPropagate(b);
   const P = new THREE.Vector3(), N = new THREE.Vector3(); if (!palmPoint(b, hk, hand, P, N)) return false;
   const def = PROPS[S.name] || {};
+  if (PROP_PINCE[S.name]) {                         // PINCE (14f) : l'objet se place entre la pulpe du pouce et celle de l'index, dans l'axe de la pince, puis les doigts se referment sur sa vraie forme
+    const set = b.hand && b.hand[hk]; if (!set || !set.Index || !set.Thumb) return false;
+    const fd = new THREE.Vector3(), nn = new THREE.Vector3(); rawPalmFrame(b, hk, fd, nn);
+    const pts = _pgP || (_pgP = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 })));
+    const ni = fingerPoints(set, 'Index', hand, nn, pts), pi = pts[ni - 1].p.clone(); const nt = fingerPoints(set, 'Thumb', hand, nn, pts), pt = pts[nt - 1].p.clone();
+    const mid = pi.clone().add(pt).multiplyScalar(0.5), ecart = pi.distanceTo(pt);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(S.mesh.quaternion);   // orientation voulue (tilt du geste) gardée, seule la position suit la pince
+    const ax = up.clone().addScaledVector(fd, -up.dot(fd)); if (ax.lengthSq() < 1e-4) ax.copy(nn); ax.normalize();   // l'axe de l'objet en travers de la pince (pas le long des doigts)
+    S.mesh.position.copy(mid).addScaledVector(up, (def.lift || 0) * 0.5);
+    S.mesh.updateMatrixWorld(true); const inv1 = S.mesh.matrixWorld.clone().invert(), f1 = PROP_SDF[S.name], tmp1 = new THREE.Vector3();
+    fingersToSurface(b, hk, 1, dt, (p) => f1(tmp1.copy(p).applyMatrix4(inv1)));
+    PROPS_ST.pince = { ecart: +(ecart * 1000).toFixed(1) };
+    return true; }
   if (def.face) {                                   // objet PLAT (téléphone, livre) : orienté PAR LA MAIN — dos contre la paume, longueur en travers de la paume (les doigts enveloppent un bord, le pouce l'autre), écran tourné vers elle
     const fd = new THREE.Vector3(), nn = new THREE.Vector3(); rawPalmFrame(b, hk, fd, nn);
     const tt = new THREE.Vector3().crossVectors(nn, fd).normalize(); if (tt.y < 0) tt.negate();   // en travers de la paume, vers le haut
@@ -8826,12 +8864,14 @@ function propGrasp(b, dt) {                         // passe différée (après 
     S.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, yy, zz));
     S.mesh.position.copy(P).addScaledVector(nn, PROP_R[S.name] + 0.004).addScaledVector(fd, window.__propSh ?? PROP_SHIFT[S.name] ?? 0);   // décalé vers les doigts : le bord passe sous la 2e phalange, les doigts s'enroulent autour (centré : les doigts se refermaient dans le vide au-delà du bord, vu)
     S.mesh.updateMatrixWorld(true); const inv0 = S.mesh.matrixWorld.clone().invert(), f0 = PROP_SDF[S.name], tmp0 = new THREE.Vector3();
+    propDegager(b, hk, hand, S, f0, nn, inv0);
     fingersToSurface(b, hk, 1, dt, (p) => f0(tmp0.copy(p).applyMatrix4(inv0)));
     return true; }
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(S.mesh.quaternion);
   const n2 = N.clone().addScaledVector(up, -N.dot(up)); if (n2.lengthSq() < 1e-4) return false; n2.normalize();   // la paume regarde l'axe de l'objet
   S.mesh.position.copy(P).addScaledVector(n2, PROP_R[S.name] + 0.006).addScaledVector(up, (def.lift || 0) * 0.5);
   S.mesh.updateMatrixWorld(true); const inv = S.mesh.matrixWorld.clone().invert(), f = PROP_SDF[S.name], tmp = new THREE.Vector3();
+  propDegager(b, hk, hand, S, f, n2, inv);                                      // 14f : l'objet s'écarte de la paume jusqu'à ce qu'aucune articulation ne soit DANS l'objet (mesuré : pouce 25 mm dans la bouteille)
   fingersToSurface(b, hk, 1, dt, (p) => f(tmp.copy(p).applyMatrix4(inv)));
   return true;
 }
@@ -8877,7 +8917,7 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
   cou: ['head', [0.04, -0.10, 0.02], [1, 2], [0.8, -1, -0.2], { out: [1, 0.15, 0.55] }], nuque: ['head', [0.02, -0.07, -0.12], [0, 1], [0.8, -1, -0.5]], cheveux: ['head', [0.055, 0.10, -0.01], [1, 2], [1, 0.1, -0.2]],
   // épaule : massée par la main OPPOSÉE, qui croise devant le buste (une main n'atteint pas sa propre épaule sans enfoncer le pouce dedans : −40/−60 mm, mesuré)
   epaule: ['sh', [-0.12, 0.03, 0.05], [0, 2], [0.4, -0.6, 1], { hand: 'r' }], soussein: ['sh', [-0.10, -0.245, 0.175], [0, 2], [1, -1, 0.2], { fdir: [0.15, 0.25, 1] }],
-  poitrine: ['sh', [-0.11, -0.178, 0.275], [0, 1], [1, -0.8, 0]], ventre: ['hips', [0.03, 0.15, 0.13], [0, 1], [1, -0.6, 0]],
+  poitrine: ['sh', [-0.11, -0.178, 0.275], [0, 1], [1, -0.8, 0]], ventre: ['hips', [0.03, 0.15, 0.13], [0, 1], [1, -0.6, 0]], bas_ventre: ['hips', [0.03, 0.055, 0.13], [0, 1], [1, -0.5, 0]],
   taille: ['hips', [0.15, 0.10, 0.0], [1, 2], [1, -0.2, -0.6]], hanche: ['hips', [0.175, 0.0, 0.02], [1, 2], [1, -0.2, -0.6]], fesse: ['hips', [0.155, -0.05, -0.19], [0, 1], [1, -0.3, -1], { lean: 0.4 }],
   cuisse: ['hips', [0.22, -0.20, 0.09], [1, 2], [1, -0.5, 0], { lean: 0.9 }], cheville: ['chvD', [0.03, 0.03, -0.01], [0, 1], [1, -0.6, -0.6], { hand: 'r', grip: 1 }],
   // pied (dessus) : Meissner + Pacini très denses, top-3 des zones chatouilleuses (gargalesis) — accroupie comme pour la cheville
@@ -8888,6 +8928,7 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
   mollet: ['mlD', [0, 0, 0], [1, 2], [1, -0.6, -0.2], { hand: 'r', seat: 'genou' }],   // assise, genou droit relevé, la main sur le mollet
   coude: ['cdL', [0, 0.02, -0.01], [0, 1], [1, -0.8, 0.3], { hand: 'r' }],             // coude gauche, bras présenté comme pour l'avant-bras
   dos: ['hips', [0.08, 0.24, -0.135], [0, 1], [1, -0.4, -1]],                          // milieu du dos : la main passe derrière, plus haut que les reins
+  pubis: ['hips', [0.0, window.__pubY ?? -0.005, 0.115], [0, 1], [1, -0.5, 0.15], { out: [0, -0.15, 1] }],   // mont du pubis : paume centrée vers y repos ≈ 0,33 (mesuré), AU-DESSUS de la zone de la liste (qui s'arrête à 0,30-0,32)
   aine: ['hips', [0.105, -0.07, 0.1], [0, 1], [1, -0.3, 0.2], { out: [0.35, -0.45, 1] }],   // pli de l'aine (entre la cuisse et le ventre, sur le côté)   // intérieur de la cuisse : assise au sol, jambes un peu ouvertes, main droite à mi-cuisse   // la plante regarde vers la GAUCHE : c'est la main gauche qui la touche, la droite tient le pied
   // aisselle : nerf intercostobrachial, peau fine, zone chatouilleuse n°1 — la main droite croise vers l'aisselle GAUCHE, le bras gauche se lève (main derrière la tête) pour l'exposer
   // aisselle et fesse recalées sur CE corps (sculpté plus fort que celui pour lequel les décalages avaient été écrits) : les anciens points
@@ -8910,7 +8951,7 @@ const ZONES = {   // [ancre, [x droite, y haut, z avant] pour la main droite, pl
 };
 const TOUCH_STYLES = { caresse: { shape: 'main-detendue', r: 0.025, fr: 1.5, force: 0.08 }, tapote: { shape: 'main-detendue', r: 0.012, fr: 11, force: 0.25 }, pose: { shape: 'main-detendue', r: 0, fr: 0, force: 0.15 }, masse: { shape: 'asl-bent-5', r: 0.018, fr: 5, force: 0.55 },
   gratte: { shape: 'asl-bent-5', r: 0.015, fr: 13, force: 0.35 }, frotte: { shape: 'main-detendue', r: 0.02, fr: 6.5, force: 0.45 }, chatouille: { shape: 'asl-bent-5', r: 0.013, fr: 16, force: 0.12 },
-  pince: { shape: 'pinch', r: 0, fr: 0, force: 0.7 }, porter: { shape: 'main-detendue', r: 0, fr: 0, force: 0.3 }, lever: { shape: 'tasse', r: 0, fr: 0, force: 0.25 }, fessee: { shape: 'main-detendue', r: 0, fr: 0, force: 0.85, impact: 1 }, claque: { shape: 'main-detendue', r: 0, fr: 0, force: 0.8, impact: 1 }, tape: { shape: 'main-detendue', r: 0, fr: 0, force: 0.45, impact: 1 } };    // force : 0,08 = effleurement, 0,55 = massage appuyé, 1 = coup. claque/fessée/gifle/coup : actions d'impact, à part (vitesse + choc)
+  pince: { shape: 'pinch', r: 0, fr: 0, force: 0.7 }, saisir: { shape: 'tasse', r: 0, fr: 0, force: 0.6, grip: 1 }, malaxer: { shape: 'tasse', r: 0, fr: 0, force: 0.65, grip: 1, knead: 0.8 }, porter: { shape: 'main-detendue', r: 0, fr: 0, force: 0.3 }, lever: { shape: 'tasse', r: 0, fr: 0, force: 0.25 }, fessee: { shape: 'main-detendue', r: 0, fr: 0, force: 0.85, impact: 1 }, claque: { shape: 'main-detendue', r: 0, fr: 0, force: 0.8, impact: 1 }, tape: { shape: 'main-detendue', r: 0, fr: 0, force: 0.45, impact: 1 } };    // force : 0,08 = effleurement, 0,55 = massage appuyé, 1 = coup. claque/fessée/gifle/coup : actions d'impact, à part (vitesse + choc)
 /* Sensibilité du corps, zone par zone, d'après les mesures publiées : acuité tactile (discrimination de deux points : lèvres 2-4 mm,
    doigts 2-8 mm, paume 8-12 mm, front ~15 mm, avant-bras ~35 mm, dos ~39 mm, mollet ~45 mm — le visage et les mains sentent tout,
    le dos presque rien) ; plaisir (cartes des zones érogènes, ~800 à 700 personnes interrogées : poitrine en tête hors organes, puis lèvres,
@@ -8922,12 +8963,12 @@ const SENSI = {
   oreille: { tact: 0.6, pla: 0.75, cha: 0.35, dou: 0.8 }, joue: { tact: 0.7, pla: 0.5, cha: 0.15, dou: 0.4 }, menton: { tact: 0.6, pla: 0.3, cha: 0.1, dou: 0.3 },
   front: { tact: 0.55, pla: 0.2, cha: 0.1, dou: 0.4 }, tempe: { tact: 0.55, pla: 0.35, cha: 0.1, dou: 0.5 }, crane: { tact: 0.35, pla: 0.55, cha: 0.05, dou: 0.5 },
   cheveux: { tact: 0.3, pla: 0.6, cha: 0.05, dou: 0.9 }, cou: { tact: 0.6, pla: 0.85, cha: 0.55, dou: 0.6 }, nuque: { tact: 0.55, pla: 0.8, cha: 0.5, dou: 0.5 },
-  epaule: { tact: 0.35, pla: 0.45, cha: 0.15, dou: 0.3 }, poitrine: { tact: 0.45, pla: 0.95, cha: 0.2, dou: 0.75 }, soussein: { tact: 0.45, pla: 0.95, cha: 0.2, dou: 0.75 }, ventre: { tact: 0.4, pla: 0.5, cha: 0.7, dou: 0.5 },
+  epaule: { tact: 0.35, pla: 0.45, cha: 0.15, dou: 0.3 }, poitrine: { tact: 0.45, pla: 0.95, cha: 0.2, dou: 0.75 }, soussein: { tact: 0.45, pla: 0.95, cha: 0.2, dou: 0.75 }, ventre: { tact: 0.4, pla: 0.5, cha: 0.7, dou: 0.5 }, bas_ventre: { tact: 0.4, pla: 0.45, cha: 0.55, dou: 0.5 }, 
   taille: { tact: 0.35, pla: 0.55, cha: 0.95, dou: 0.4 }, hanche: { tact: 0.35, pla: 0.6, cha: 0.5, dou: 0.35 }, fesse: { tact: 0.3, pla: 0.8, cha: 0.2, dou: 0.5 },
   reins: { tact: 0.25, pla: 0.65, cha: 0.3, dou: 0.3 }, cuisse: { tact: 0.3, pla: 0.8, cha: 0.5, dou: 0.4 }, genou: { tact: 0.3, pla: 0.2, cha: 0.6, dou: 0.5 },
   bras: { tact: 0.35, pla: 0.45, cha: 0.3, dou: 0.3 }, avantbras: { tact: 0.35, pla: 0.45, cha: 0.35, dou: 0.3 }, poignet: { tact: 0.6, pla: 0.4, cha: 0.4, dou: 0.4 },
   main: { tact: 0.9, pla: 0.4, cha: 0.5, dou: 0.5 }, pied: { tact: 0.7, pla: 0.5, cha: 1.0, dou: 0.6 }, plante: { tact: 0.75, pla: 0.5, cha: 1.0, dou: 0.6 }, coude: { tact: 0.2, pla: 0.2, cha: 0.3, dou: 0.45 }, dos: { tact: 0.25, pla: 0.55, cha: 0.3, dou: 0.3 }, mollet: { tact: 0.3, pla: 0.35, cha: 0.35, dou: 0.35 },
-  cuisseint: { tact: 0.45, pla: 0.85, cha: 0.55, dou: 0.45 }, aine: { tact: 0.45, pla: 0.8, cha: 0.6, dou: 0.45 }, aisselle: { tact: 0.4, pla: 0.4, cha: 0.95, dou: 0.4 },   /* intérieur des cuisses, aine : parmi les zones les plus citées dans les cartes de plaisir (Turnbull 2014, Nummenmaa 2016) ; peau fine, chatouilleuse */
+  cuisseint: { tact: 0.45, pla: 0.85, cha: 0.55, dou: 0.45 }, aine: { tact: 0.45, pla: 0.8, cha: 0.6, dou: 0.45 }, pubis: { tact: 0.5, pla: 0.75, cha: 0.3, dou: 0.5 }, perinee: { tact: 0.55, pla: 0.7, cha: 0.3, dou: 0.55 },   /* pubis : coussin graisseux sur l'os, très innervé (approx, voisin de l'aine) */ aisselle: { tact: 0.4, pla: 0.4, cha: 0.95, dou: 0.4 },   /* intérieur des cuisses, aine : parmi les zones les plus citées dans les cartes de plaisir (Turnbull 2014, Nummenmaa 2016) ; peau fine, chatouilleuse */
 };
 /* Ce que ça lui fait, comme chez un humain : chaque canal dépend de la zone, de la manière, de la FORCE et de la VITESSE.
    - plaisir : maximal pour un effleurement LENT (1-10 cm/s, pic ~3 cm/s — fibres CT de la peau), sur une zone qui s'y prête ; trop fort ou trop vite = plus rien
@@ -8941,7 +8982,7 @@ function touchSense(zone, style, force, vReal) {   // vReal : vitesse RÉELLE du
   const plaisir = S.pla * Math.max(style === 'pose' ? 0.25 : 0, lent) * Math.max(0, 1 - Math.pow(F / 0.6, 2));
   const seuil = 0.45 - 0.25 * S.dou;                                                // zone fragile = seuil bas
   const douleur = F > seuil ? S.dou * Math.min(1, Math.pow((F - seuil) / (1 - seuil), 1.6)) : 0;
-  const chatouille = S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
+  const chatouille = St.impact ? 0 : S.cha * (v > 8 ? 1 : v / 8) * Math.max(0, 1 - F / 0.4);   // un choc ne chatouille pas (la vitesse d'une claque n'est pas celle d'un effleurement)        // PAS de facteur d'acuité : la recherche a écarté la finesse de peau comme explication du chatouillement (les zones les plus chatouilleuses — aisselle, plante — ne sont pas les plus fines) ; c'est la carte S.cha qui porte tout
   const frisson = plaisir > 0.45 && /nuque|cou|oreille|bras|avantbras|crane|cheveux|reins/.test(zone) ? Math.min(1, plaisir + 0.2) : 0;
   return { plaisir: +plaisir.toFixed(2), douleur: +douleur.toFixed(2), chatouille: +chatouille.toFixed(2), frisson: +frisson.toFixed(2), force: F, vitesse_cm_s: +v.toFixed(1), S, style };
 }
@@ -8954,8 +8995,8 @@ function touchFeel(zone, style) {                 // réaction au toucher : la z
   if (style === 'gratte') return { face: ['neutral', 0.4], feel: 'soulagement', S };
   return { face: ['relaxed', 0.6], feel: 'neutre', S };
 }
-const ZONE_FR = { oeil: 'oeil', yeux: 'oeil', paupiere: 'oeil', 'paupière': 'oeil', nez: 'nez', narine: 'nez', oreille: 'oreille', oreilles: 'oreille', front: 'front', tempe: 'tempe', tempes: 'tempe', crane: 'crane', 'crâne': 'crane', 'tête': 'crane', tete: 'crane', machoire: 'machoire', 'mâchoire': 'machoire', reins: 'reins', dos: 'reins', 'avant-bras': 'avantbras', avantbras: 'avantbras', 'sous-sein': 'soussein', soussein: 'soussein', poignet: 'poignet', main: 'main', joue: 'joue', joues: 'joue', menton: 'menton', levres: 'levres', 'lèvres': 'levres', bouche: 'levres', cou: 'cou', nuque: 'nuque', cheveux: 'cheveux', epaule: 'epaule', 'épaule': 'epaule', epaules: 'epaule', poitrine: 'poitrine', seins: 'poitrine', ventre: 'ventre', taille: 'taille', hanche: 'hanche', hanches: 'hanche', fesse: 'fesse', fesses: 'fesse', croupe: 'fesse', cuisse: 'cuisse', cuisses: 'cuisse', genou: 'genou', cheville: 'cheville', chevilles: 'cheville', pied: 'cheville', bras: 'bras' };
-const TOUCH_VERB = { fesse: 'fessee', fessee: 'fessee', 'fessée': 'fessee', claque: 'claque', gifle: 'claque', tape: 'tape', caresse: 'caresse', caresses: 'caresse', touche: 'pose', pose: 'pose', tapote: 'tapote', frotte: 'frotte', frottetoi: 'frotte', masse: 'masse', effleure: 'caresse', serre: 'pose', gratte: 'gratte', grattes: 'gratte', chatouille: 'chatouille', chatouilles: 'chatouille' };
+const ZONE_FR = { pubis: 'pubis', 'mont du pubis': 'pubis', bas_ventre: 'bas_ventre', 'bas ventre': 'bas_ventre', 'bas-ventre': 'bas_ventre', oeil: 'oeil', yeux: 'oeil', paupiere: 'oeil', 'paupière': 'oeil', nez: 'nez', narine: 'nez', oreille: 'oreille', oreilles: 'oreille', front: 'front', tempe: 'tempe', tempes: 'tempe', crane: 'crane', 'crâne': 'crane', 'tête': 'crane', tete: 'crane', machoire: 'machoire', 'mâchoire': 'machoire', reins: 'reins', dos: 'reins', 'avant-bras': 'avantbras', avantbras: 'avantbras', 'sous-sein': 'soussein', soussein: 'soussein', poignet: 'poignet', main: 'main', joue: 'joue', joues: 'joue', menton: 'menton', levres: 'levres', 'lèvres': 'levres', bouche: 'levres', cou: 'cou', nuque: 'nuque', cheveux: 'cheveux', epaule: 'epaule', 'épaule': 'epaule', epaules: 'epaule', poitrine: 'poitrine', seins: 'poitrine', ventre: 'ventre', taille: 'taille', hanche: 'hanche', hanches: 'hanche', fesse: 'fesse', fesses: 'fesse', croupe: 'fesse', cuisse: 'cuisse', cuisses: 'cuisse', genou: 'genou', cheville: 'cheville', chevilles: 'cheville', pied: 'cheville', bras: 'bras' };
+const TOUCH_VERB = { fesse: 'fessee', fessee: 'fessee', 'fessée': 'fessee', claque: 'claque', gifle: 'claque', tape: 'tape', caresse: 'caresse', caresses: 'caresse', touche: 'pose', pose: 'pose', tapote: 'tapote', frotte: 'frotte', frottetoi: 'frotte', masse: 'masse', effleure: 'caresse', serre: 'saisir', serres: 'saisir', presse: 'saisir', saisis: 'saisir', saisir: 'saisir', attrape: 'saisir', attrapes: 'saisir', empoigne: 'saisir', agrippe: 'saisir', tiens: 'saisir', malaxe: 'malaxer', malaxes: 'malaxer', malaxer: 'malaxer', petris: 'malaxer', 'pétris': 'malaxer', palpe: 'malaxer', gratte: 'gratte', grattes: 'gratte', chatouille: 'chatouille', chatouilles: 'chatouille' };
 function legPlaceApply(def, gt, w, b) {   // appelé AVANT le calcul des ancres : sinon la plante était lue sur la pose d'avant l'IK (normale à l'envers, vu)
   if (def.legPlace && b.rUpLeg && b.rLowLeg && b.rFoot && b.lUpLeg && b.lLowLeg) {   // DEMI-TAILLEUR : la cheville droite se POSE sur la cuisse gauche (IK, recette « poser un pied » des jeux), genou ouvert vers l'extérieur
     const lw = Math.max(0, Math.min(1, (gt - 0.4) / 0.9, (def.dur - 0.5 - gt) / 0.9)) * w;
@@ -8990,6 +9031,13 @@ function touchDef(zone, style, hand, force) {
     head: [0.03, 0, (zone === 'joue' ? 0.12 : 0.02) * side], face: feel.face, sense };
   for (const h2 of (deux ? ['l', 'r'] : [hk])) {
     def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.9, Z[0], o], [dur - 1.3, Z[0], o], [dur, 'sh', [0.2, -0.4, 0.05]]];
+    /* 14f — APPROCHE PAR L'EXTÉRIEUR : la ligne droite du repos (à côté de la hanche) à la zone traversait le corps sur la plupart des zones
+       (audit du 4 déc., 576 gestes : 174 passages à plus de 8 mm dans la chair, jusqu'à 12 cm — nuque, tempe, aisselle, reins, coude). La main
+       passe maintenant par un point à 14 cm de la zone, VERS L'EXTÉRIEUR (direction « out » de la zone, sinon celle de son décalage par rapport à
+       l'ancre, relevée de 4 cm), à l'aller et au retour : elle arrive et repart par le dehors, comme un vrai bras. */
+    if (!window.__noDehors) { const ou = opt.out ? opt.out.slice() : [o[0], o[1], o[2]]; if (opt.out && Z[1][0] < 0 && (hk === 'l' || deux)) ou[0] = -ou[0]; const L = Math.hypot(ou[0], ou[1], ou[2]) || 1;
+      const ap = [o[0] + ou[0] / L * 0.14, o[1] + ou[1] / L * 0.14 + 0.04, o[2] + ou[2] / L * 0.14];
+      def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.6, Z[0], ap], [0.95, Z[0], o], [dur - 1.3, Z[0], o], [dur - 1.0, Z[0], ap], [dur, 'sh', [0.2, -0.4, 0.05]]]; }
     // Vers le visage, le cou ou l'épaule, la ligne droite depuis la hanche traversait sa propre poitrine (mesuré : cible jusqu'à 15 cm sous la peau, puis sauts de 10 cm
     // quand elle était ramenée « au plus près »). La main passe donc par un point DEVANT la poitrine, à l'aller comme au retour, comme un vrai bras.
     if (/levre|bouche|epaule/.test(zone) && !window.__noDevant) {   // zones où le gain est mesuré (le front se dégradait : doigts à −8 mm)
@@ -9000,16 +9048,29 @@ function touchDef(zone, style, hand, force) {
   if (Z[0] === 'cdL') {                                                      // COUDE : avant-bras levé, main vers le menton, coude PORTÉ EN AVANT de la poitrine — présenté comme l'avant-bras
     // (le long du buste), la main droite devait traverser les seins pour l'atteindre : doigts à −40/−60 mm, mesuré
     def.l = [[0, 'sh', [0.2, -0.4, 0.05]], [0.8, 'sh', [-0.04, 0.12, 0.33]], [dur - 1.2, 'sh', [-0.04, 0.12, 0.33]], [dur, 'sh', [0.2, -0.4, 0.05]]]; def.lPole = [1, -1, 0.35]; }
+  def.touchForce = force != null ? +force : (St.force ?? 0.2);              // la force CHOISIE (elle dose son geste) : c'est elle que le contact transmet
   lastTouch = { zone, style, t: Date.now(), ...sense };
   if (sense.douleur > 0.15) def.flinch = { t: 0.95, amp: Math.min(1, 0.25 + sense.douleur) };   // plus ça fait mal, plus le sursaut est fort
   if (St.impact) {                                                           // IMPACT (fessée, claque) : la main part en arrière, frappe VITE, repart — et la chair encaisse le choc
     def.dur = 3.4;
     for (const h2 of (deux ? ['l', 'r'] : [hk])) {
       const lift = o.slice(); lift[1] += 0.16; lift[0] += 0.10;              // armé : main levée en retrait au-dessus de la zone
-      def[h2] = [[0, 'sh', [0.2, -0.4, 0.05]], [0.55, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [def.dur, 'sh', [0.2, -0.4, 0.05]]];
+      { const L = Math.hypot(o[0], o[1], o[2]) || 1;
+        if (Z[0] !== 'head') for (let i = 0; i < 3; i++) lift[i] += o[i] / L * 0.12;
+        else for (let i = 0; i < 3; i++) lift[i] = o[i] + o[i] / L * (window.__liftT ?? 0.16) + (i === 1 ? 0.04 : 0); }   // visage : armée DE CÔTÉ, hors du crâne (16 cm au-dessus, la paume entrait de 4 cm dans la tête, mesuré)   // + 12 cm VERS L'EXTÉRIEUR de la peau : un vrai élan (avant, sur la cuisse l'élan longeait l'os : paume qui descendait à 0,6 m/s, mesuré)
+      const pv = window.__pv || [0.16, -0.22, 0.36];                          // point DEVANT la poitrine (même passage que pour la bouche) : l'élan vers le visage traversait le buste (paume à −3,6 cm dans le corps, mesuré)
+      def[h2] = Z[0] === 'head' ? [[0, 'sh', [0.2, -0.4, 0.05]], [0.3, 'sh', pv], [0.55, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [1.5, 'sh', pv], [def.dur, 'sh', [0.2, -0.4, 0.05]]]   // visage : l'élan d'origine (mesuré ~6,8 m/s)
+        : [[0, 'sh', [0.2, -0.4, 0.05]], [0.5, Z[0], lift], [0.7, Z[0], lift], [0.82, Z[0], o], [1.15, Z[0], lift], [def.dur, 'sh', [0.2, -0.4, 0.05]]];   // armé, tenu un instant, puis la frappe d'un coup (0,12 s)
       def[h2 + 'Hand'] = [[0, 'open'], [0.4, 'main-detendue'], [def.dur - 1.0, 'open']];
     }
-    def.touchWin = [0.72, 1.05];                                             // le contact de surface n'agit qu'à la frappe
+    /* LA FRAPPE EST GUIDÉE PAR LA PEAU, pas par des points fixes : de l'élan au choc, la paume est tenue face à la zone, à une distance qui
+       fond d'un coup (18 cm → 0 en 0,12 s), le long de la normale de la peau — trajectoire droite, aucune traversée, arrivée au bon endroit.
+       (Mesuré avant : les points d'animation visaient le poignet, la paume entrait de 3-4 cm dans la tête pendant l'élan, puis le solveur de
+       contact, enclenché tard, la ramenait d'un saut de 15-20 cm — vitesse lue 12 m/s, choc faux.) */
+    def.touchWin = [window.__tw0 ?? 0.5, 1.05];
+    { const fk = Math.max(0.5, Math.min(1.5, force != null ? +force / (St.force || 0.8) : 1)), Dn = 0.14 + 0.08 * fk, Tn = 0.09 - 0.03 * fk;   // plus elle veut frapper fort, plus l'élan est ample et la frappe brève
+      def.standoff = [[0.5, Dn], [0.80 - Tn, Dn], [0.80, 0], [0.97, 0], [1.05, 0.10]];   // force du style : 22 cm en 0,06 s, en accélérant (≈ 7 m/s d'arrivée, profil u²)
+      def.vFrappe = 2 * Dn / Tn; }
     def.impactAt = 0.82; def.impactForce = St.force * (force != null ? +force / St.force : 1);
     def.flinch = { t: 0.86, amp: Math.min(1.3, 0.45 + sense.douleur + St.force * 0.4) };
   }
@@ -9318,19 +9379,32 @@ function applyLib(def, gt, w, b) {
       hand.rotation.set(twAll * 0.35 * w, dev * w, fl * w);
     }
     if (SURF.xb) SURF.xb[hk] = tsw > 0 && !!def.touchXB;
+    if (typeof STANDOFF !== 'undefined') { let so = 0; const K = def.standoff; if (K && tsw > 0) { so = K[K.length - 1][1]; for (let i = 0; i < K.length - 1; i++) if (gt <= K[i + 1][0]) { const a = K[i], c = K[i + 1], u = Math.max(0, Math.min(1, (gt - a[0]) / (c[0] - a[0]))); so = a[1] + (c[1] - a[1]) * u * u; break; } if (gt < K[0][0]) so = K[0][1]; } STANDOFF[hk] = so; STANDOFF[hk + 'F'] = !!(K && tsw > 0); }   // u² : la paume accélère jusqu'au choc
     if (tsw > 0) { SURFREQ[hk] = { up, lo, hand, w: tsw * tsw * (3 - 2 * tsw) * w, pole: _bf.pl.clone(), tip: def.touchTip, key: def.touchZone || def.name || 'touch', tg: (_bf.zo[hk] && _bf.zo[hk].point.clone()) || tg0.clone(), pref: tgREF, ref: zref, glide: def.touchGlide, sty: def.touchStyle, fdir: def.touchFdir ? new THREE.Vector3().addScaledVector(_bf.X, def.touchFdir[0] * side).addScaledVector(_bf.Y, def.touchFdir[1]).addScaledVector(_bf.Z, def.touchFdir[2]).normalize() : null }; TOUCHW[hk] = tsw;
       if (tsw > 0.9 && def.touchZone && !TOUCH_STYLES[def.touchStyle]?.impact && _bf.zo[hk] && typeof tlSelfFeel === 'function') {   // ressenti CONTINU : vitesse réelle du point de contact sur la peau
         const zp = _bf.zo[hk].point, kp = '_zp' + hk, kv = '_v' + hk, dts = Math.max(1e-3, _simDt || 0.016);
         const vi = def[kp] ? Math.min(60, zp.distanceTo(def[kp]) / dts * 100) : 0; (def[kp] || (def[kp] = new THREE.Vector3())).copy(zp);
         def[kv] = (def[kv] || 0) + (vi - (def[kv] || 0)) * Math.min(1, dts * 6);
-        tlSelfFeel(def.touchZone, def.touchStyle, (TOUCH_STYLES[def.touchStyle] || {}).force ?? 0.2, def[kv], dts, side); }
+        const cc = (typeof CONTACT !== 'undefined' && !window.__feelIntent) ? CONTACT[hk].c : 1;   // ce que sa main TOUCHE VRAIMENT (14a, mesuré à l'image précédente)
+        if (cc > 0.05) tlSelfFeel(def.touchZone, def.touchStyle, (def.touchForce ?? (TOUCH_STYLES[def.touchStyle] || {}).force ?? 0.2) * cc, def[kv], dts, side); }
       else if (tsw < 0.5) def['_zp' + hk] = null;
       if (tsw < 0.1) def._felt = 0;
       if (tsw > 0.9 && !def._felt) { def._felt = 1; lastTouch = { zone: def.touchZone, style: def.touchStyle, t: Date.now(), ...def.sense }; if (typeof sensLearn === 'function') sensLearn(def.touchZone, def.touchStyle, def.sense); }   // le ressenti naît quand le toucher S'ACCOMPLIT (à chaque fois, pas à la création du geste)
-      if (def.impactAt && gt < def.impactAt - 0.3) def['imp' + hk] = 0;                        // nouveau passage du geste (les defs sont en cache) : réarmer le choc
-      if (def.impactAt && !def['imp' + hk] && gt >= def.impactAt) { def['imp' + hk] = 1;        // CHOC dans la chair, une seule fois, à l'instant de la frappe
-        const pat = /fesse/.test(def.touchZone) ? (hk === 'l' ? /^LeftButtock/ : /^RightButtock/) : /poitrine|soussein/.test(def.touchZone) ? (hk === 'l' ? /^LeftBreast/ : /^RightBreast/) : null;
-        if (pat && _bf.zo[hk]) { const dir = _bf.zo[hk].normal.clone().negate(); IMPACT.q.push({ pat, v: dir.multiplyScalar(0.9 * (def.impactForce || 0.8)) }); } }
+      if (def.impactAt && typeof CONTACT !== 'undefined') def['_hs' + hk] = CONTACT[hk].vArr || 0;   // vitesse d'arrivée de sa main, mesurée sur la main AFFICHÉE (15)
+      if (def.impactAt && gt < def.impactAt - 0.3) { def['imp' + hk] = 0; def._claque = null; }   // nouveau passage du geste (les defs sont en cache) : réarmer le choc
+      /* LE CHOC A LIEU QUAND LA PAUME TOUCHE VRAIMENT (contact mesuré par la pose sur la peau, 14a), pas à une heure fixe : une main qui manque
+         ne fait rien ressentir ni bouger ; une main qui arrive fait ressentir un choc proportionné à sa vitesse réelle. */
+      if (def.impactAt && !def['imp' + hk] && gt >= def.impactAt - 0.1) {
+        const pk = typeof CONTACT !== 'undefined' ? CONTACT[hk].peau : 0, pc = pk == null ? 0 : Math.max(0, Math.min(1, (0.025 - pk) / 0.015)), vh = def['_hs' + hk] || 0;   // paume à ≤ 1 cm de la peau = touchée
+        if (pc > 0.3 || gt > def.impactAt + 0.25) { def['imp' + hk] = 1;
+          if (pc > 0.3 && def.touchZone && !window.__noClaqueSens) {
+            const F = Math.min(1, (def.impactForce || 0.8) * Math.min(1, vh / 1.0));   // la force qu'elle a donnée au geste — si la main arrive vraiment en frappant (≥ 1 m/s mesuré) ; une main qui arrive doucement ne fait qu'un contact
+            def._claque = { v: +vh.toFixed(2), contact: +pc.toFixed(2), F: +F.toFixed(2), t: +gt.toFixed(2) };
+            if (typeof tlSelfFeel === 'function') tlSelfFeel(def.touchZone, def.touchStyle, F, vh * 100, 0.15, side);   // ses sens → douleur/plaisir → ce qu'elle en apprend
+            if (typeof MARQ !== 'undefined') (MARQ.att || (MARQ.att = {}))[hk] = F;   // la marque de sa main, posée après la pose finale de la main (15)
+            const pat = /fesse/.test(def.touchZone) ? (hk === 'l' ? /^LeftButtock/ : /^RightButtock/) : /poitrine|soussein/.test(def.touchZone) ? (hk === 'l' ? /^LeftBreast/ : /^RightBreast/) : null;
+            if (pat && _bf.zo[hk]) { const dir = _bf.zo[hk].normal.clone().negate(); IMPACT.q.push({ pat, v: dir.multiplyScalar(0.9 * F) }); } }   // l'onde dans la chair : à la force RÉELLE du choc
+          else def._claque = { rate: 1, v: +vh.toFixed(2), contact: +pc.toFixed(2) }; } }
       if (!window.__nosup && /soussein|poitrine/.test(def.touchZone || '') && /porter|pose|masse/.test(def.touchStyle || '')) SUPPORT[hk] = tsw * (TOUCH_STYLES[def.touchStyle] ? Math.min(1, TOUCH_STYLES[def.touchStyle].force * 2.4) : 0.5); }   // tg : le point VISÉ (la zone), pas « la peau la plus proche »   // demande gardée : posée APRÈS la physique des chairs (la peau bouge encore : poitrine, tête…)
   }
   if (def.legFollow && gt > def.legFollow.a && b.rUpLeg && b.rLowLeg && b.rFoot) {     // CHAÎNE FERMÉE : la cheville tenue SUIT la main qui la porte
@@ -9566,9 +9640,13 @@ function jigUpdate(dt) {
    Quand le calcul du bras change brutalement de solution d'une image à l'autre (mesuré : jusqu'à 178° en une image à l'approche des lèvres ou de l'épaule),
    le bras rejoint la nouvelle position à vitesse humaine au lieu de s'y téléporter. Au contact (mouvement lent), ce garde-fou ne fait rien. */
 const _arl = { prev: {}, on: false, q: new THREE.Quaternion() };
-function armRateLimit(b, dt) {
+/* FRAPPE (claque, fessée, tape) : un bras qui frappe va bien plus vite qu'un bras qui se pose. Mesures publiées : coup de poing, épaule jusqu'à
+   ~1070 °/s (18,7 rad/s) et coude 651 ± 357 °/s ; lancer, extension du coude ~1530-1630 °/s (27-28 rad/s) ; poignet isolé jusqu'à 50 rad/s.
+   À 12,6 rad/s, sa main n'atteignait jamais la joue (7-15 cm au moment du choc, mesuré) ; à ces valeurs, paume sur la joue à ~6 m/s. */
+const ARL_FRAPPE = { rArm: 18.7, lArm: 18.7, rLowArm: 24, lLowArm: 24, rHand: 30, lHand: 30 };
+function armRateLimit(b, dt, frappe) {
   if (window.__noArmLimit) { _arl.on = false; return false; }
-  let mod = false; const lim = { rArm: 12.6, lArm: 12.6, rLowArm: 12.6, lLowArm: 12.6, rHand: 21, lHand: 21 }, h = Math.min(0.05, Math.max(dt || 0, 1 / 240));
+  let mod = false; const lim = frappe ? ARL_FRAPPE : { rArm: 12.6, lArm: 12.6, rLowArm: 12.6, lLowArm: 12.6, rHand: 21, lHand: 21 }, h = Math.min(0.05, Math.max(dt || 0, 1 / 240));
   for (const k in lim) { const bn = b[k]; if (!bn) continue; const p = _arl.prev[k] || (_arl.prev[k] = new THREE.Quaternion());
     if (_arl.on) { const mx = lim[k] * h; if (p.angleTo(bn.quaternion) > mx) { _arl.q.copy(bn.quaternion); bn.quaternion.copy(p).rotateTowards(_arl.q, mx); mod = true; } }
     p.copy(bn.quaternion); }
@@ -9804,11 +9882,15 @@ const SUPPORT = { l: 0, r: 0 };
    et la main s'enfonce d'autant (sinon elle flotterait au-dessus du creux). Meme modele de force que ton toucher ; profondeur
    ponderee par la souplesse de la zone : a force egale, l'enfoncement suit l'inverse de la raideur (graisse du sein ~1,9 kPa ;
    tissus mous des membres in vivo 10-89 kPa, ~40 % plus souples chez les femmes). Zones osseuses (visage, genou, coude, mains, pieds) : rien. */
-const SOUPLE = { poitrine: 1, soussein: 1, ventre: 0.6, fesse: 0.5, cuisseint: 0.5, cuisse: 0.4, taille: 0.4, hanche: 0.35, reins: 0.3, bras: 0.3, mollet: 0.25, aisselle: 0.2, avantbras: 0.15, dos: 0.15, joue: 0.15, epaule: 0.12, cou: 0.12, nuque: 0.1 };
+const SOUPLE = { poitrine: 1, soussein: 1, ventre: 0.6, pubis: 0.45, fesse: 0.5, cuisseint: 0.5, cuisse: 0.4, taille: 0.4, hanche: 0.35, reins: 0.3, bras: 0.3, mollet: 0.25, aisselle: 0.2, avantbras: 0.15, dos: 0.15, joue: 0.15, epaule: 0.12, cou: 0.12, nuque: 0.1 };
 const CREUXM = { l: { d: 0, R: 0, maj: false }, r: { d: 0, R: 0, maj: false } };
+/* CONTACT RÉEL de chaque main, mesuré à chaque image après la pose des doigts : ce qu'elle ressent et apprend en se touchant vient de LÀ,
+   pas de l'intention du geste (avant : une force fixe dès le début du geste, même main pas encore arrivée — elle apprenait sur une sensation inventée).
+   paume : 0..1 (paume — ou bout du doigt pour un geste du bout du doigt — sur la peau) ; doigts : pulpes posées (0..5) ; c : contact global 0..1. */
+const CONTACT = { l: { paume: 0, doigts: 0, c: 0, prof: 0 }, r: { paume: 0, doigts: 0, c: 0, prof: 0 } };
 function creuxEn(p) {                                                       // de combien la peau AFFICHEE est enfoncee en p par ses mains (m, > 0 : plus bas) — meme formule que le shader
   const T = window.__TOUCH; if (!T) return 0; let s = 0;
-  for (let i = 1; i <= 2; i++) { const R = T.uTn.value[i].w; if (R <= 1e-4) continue; const c = T.uTc.value[i], n = T.uTn.value[i];
+  for (let i = 1; i < T.uTn.value.length; i++) { const R = T.uTn.value[i].w; if (R <= 1e-4) continue; const c = T.uTc.value[i], n = T.uTn.value[i];
     const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, al = dx * n.x + dy * n.y + dz * n.z;
     const rx = dx - n.x * al, ry = dy - n.y * al, rz = dz - n.z * al, r = Math.sqrt(rx * rx + ry * ry + rz * rz) / R; if (r > 2.2) continue;
     s += c.w * Math.exp(-r * r * 2.2) - c.w * 0.26 * Math.max(0, r - 0.75) * Math.exp(-(((r - 1.25) / 0.45) ** 2)); }
@@ -9826,6 +9908,74 @@ function creuxMain(hk, key, sty, tip, w, o, dt) {
   if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; return; }   // trop faible pour se voir (en montee : on garde la valeur, elle grandit)
   if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
   else T.uTc.value[slot].w = c.d;
+}
+/* PRISE (saisir, malaxer) : la chair cède sous CHAQUE doigt et sous le pouce, pas seulement sous la paume. Même modèle que creuxMain
+   (profondeur = souplesse de la zone × force, creux gaussien + bourrelet de chair chassée calculé en volume, shader 04) ; les bourrelets
+   des doigts voisins (pulpes à ~18-20 mm d'écart, rayon 12-14 mm) se rejoignent : la chair ressort ENTRE les doigts, comme une vraie prise.
+   Méthode : contact par doigt (recette des mains procédurales des jeux, chaque doigt se referme jusqu'à la surface) + déformation géométrique
+   de la peau au contact (« implicit skinning », Vaillant et al. 2013). Appuis 3-7 (main gauche) et 8-12 (main droite), pouce → auriculaire. */
+const PRISE_DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], PRISE_R = [0.014, 0.012, 0.0125, 0.012, 0.0105], PRISE_POIDS = [1.0, 0.95, 1.0, 0.85, 0.65];   // largeur de pulpe ; part de la force (le petit doigt serre moins)
+// Mesuré (3 déc.) : avec un creux sous la seule pulpe, l'articulation du bout (sphère de 6 mm) butait sur la peau intacte et la pulpe restait
+// 5-17 mm au-dessus de son creux — un creux sans doigt dedans. La chair cède donc sous les DEUX points de la dernière phalange.
+const CREUXD = { l: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })), r: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })) };
+const _cd = { o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], n: new THREE.Vector3(), f: new THREE.Vector3() };
+function creuxDoigts(b, hk, key, sty, w, dt) {
+  const T = window.__TOUCH; if (!T || T.uTc.value.length < 23) return;
+  const St = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[sty]) || {}, actif = !!St.grip && w > 0.02 && !window.__noCreuxDoigts, mesure = w > 0.02 && sty != null;
+  const set = b && b.hand && b.hand[hk], hand = hk === 'l' ? b && b.lHand : b && b.rHand, excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
+  const soft = actif ? (SOUPLE[key] || 0) : 0, F = St.force ?? 0.6;
+  const rythme = St.knead ? 0.5 + 0.5 * Math.sin(2 * Math.PI * St.knead * performance.now() / 1000) : 1;   // malaxer : la prise se resserre et se relâche
+  const ok = mesure && set && hand && rawPalmFrame(b, hk, _cd.f, _cd.n); let nd = 0, prof = 0;
+  for (let i = 0; i < 5; i++) {
+    let n = 0; if (ok && set[PRISE_DOIGTS[i]]) n = fingerPoints(set, PRISE_DOIGTS[i], hand, _cd.n, _cd.pts);
+    for (let j = 0; j < 2; j++) {                                              // j = 0 : la pulpe ; j = 1 : l'articulation du bout
+      const c = CREUXD[hk][i + 5 * j], slot = j === 0 ? (hk === 'l' ? 3 : 8) + i : (hk === 'l' ? 13 : 18) + i; let o = null;
+      if (n >= 2) {
+        const q = _cd.pts[n - 1 - j], d = surfSigned(q.p, excl, _cd.o, 0.04);   // point de contact et normale : sur la peau AU REPOS
+        if (d !== null && d + creuxEn(q.p) < q.r + 0.005) { o = _cd.o; if (j === 0) nd++; }          // contact JUGÉ sur la peau telle qu'elle s'affiche (creux compris) : un doigt qui ne
+      }                                                                         // l'atteint pas ne creuse rien (vu : pouce à 13 mm au-dessus d'un creux de 18 mm)
+      const vise = o && actif ? soft * Math.min(0.020, 0.004 + F * 0.024) * PRISE_POIDS[i] * (j ? 0.85 : 1) * (0.35 + 0.65 * rythme) * Math.min(1, w) : 0;
+      const R = PRISE_R[i] * (j ? 0.9 : 1), k = Math.min(1, (dt || 0.016) * (vise > c.d ? 9 : 6)); c.d += (vise - c.d) * k; c.R += (R - c.R) * k;
+      if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; continue; }
+      if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
+      else T.uTc.value[slot].w = c.d;
+      if (j === 0) prof = Math.max(prof, c.d);
+    }
+  }
+  const C = CONTACT[hk]; C.doigts = nd; C.prof = prof;
+  C.c = C.tip ? C.paume : Math.min(1, 0.6 * C.paume + 0.4 * Math.min(1, nd / 4));   // la paume porte l'essentiel ; des doigts seuls (prise par le bout) comptent aussi
+}
+/* MARQUES : posées à l'instant du choc à l'endroit exact de la paume et de chaque doigt, attachées à l'os de la peau frappée (elles suivent son corps),
+   puis : blanchiment ~1,5 s (le sang chassé), rougeur qui monte en ~10 s, puis s'efface — d'autant plus lentement que le coup était fort
+   (claque légère : ~20 min ; forte : plus d'une heure ; doc : quelques heures sans lésion). Le contour des doigts reste plus longtemps que le centre. */
+const MARQ = { segs: [], v: new THREE.Vector3(), w: new THREE.Vector3() };
+function marqueClaque(b, hk, F) {
+  if (window.__noMarque || !(F > 0.05)) return;
+  const hand = hk === 'l' ? b.lHand : b.rHand, set = b.hand && b.hand[hk]; if (!hand || !set) return;
+  const P = new THREE.Vector3(), N = new THREE.Vector3(); if (!palmPoint(b, hk, hand, P, N)) return;
+  const o = {}; if (surfClosest(P, hk === 'l' ? 1 : 2, o, 0.05) === null) return;
+  const nom = surfTriBone(o.tri), tete = SURF.h && SURF.idx[o.tri * 3] >= SURF.h.n0;   // visage : il a SON squelette (mesh « Body ») — l'os homonyme du corps ne le suit pas
+  const sk = tete ? SURF.h.mesh.skeleton : SKIN.mesh && SKIN.mesh.skeleton; const os = sk && sk.getBoneByName(nom); if (!os) return;
+  os.updateWorldMatrix(true, false); const loc = (p) => os.worldToLocal(p.clone());
+  const t0 = performance.now() / 1000, add = (a, c, r, k) => { MARQ.segs.push({ os, a: loc(a), b: loc(c), r, F: F * k, t0 }); };
+  add(o.point, o.point, 0.034, 1);                                         // la paume
+  const pts = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), r: 0 }));
+  for (const f of ['Index', 'Middle', 'Ring', 'Little']) { if (!set[f]) continue; const n = fingerPoints(set, f, hand, N, pts); if (n < 2) continue;
+    const o1 = {}, o2 = {}; if (surfClosest(pts[0].p, hk === 'l' ? 1 : 2, o1, 0.03) === null || surfClosest(pts[n - 1].p, hk === 'l' ? 1 : 2, o2, 0.03) === null) continue;   // un doigt qui ne touchait pas ne marque pas
+    add(o1.point, o2.point, f === 'Little' ? 0.0075 : 0.0088, 0.9); }
+  while (MARQ.segs.length > MARQ_N) MARQ.segs.shift();   // 16 segments : 3 claques entières
+}
+function marquesTick() {
+  const U = MARQ_U, now = performance.now() / 1000; let i = 0;
+  for (const s of MARQ.segs) {
+    const age = now - s.t0, tau = 1200 + 3600 * Math.max(0, s.F - 0.3);  // s : légère ~20 min, forte > 1 h
+    const rouge = s.F * (1 - Math.exp(-age / 3.5)) * Math.exp(-age / tau), blanc = age < 2.5 ? s.F * 0.8 * (1 - age / 2.5) : 0;
+    s.os.updateWorldMatrix(true, false);
+    MARQ.v.copy(s.a).applyMatrix4(s.os.matrixWorld); MARQ.w.copy(s.b).applyMatrix4(s.os.matrixWorld);
+    U.A.value[i].set(MARQ.v.x, MARQ.v.y, MARQ.v.z, s.r); U.B.value[i].set(MARQ.w.x, MARQ.w.y, MARQ.w.z, blanc > rouge ? -blanc : rouge); i++; }
+  MARQ.segs = MARQ.segs.filter((s) => (now - s.t0) < 6 * (1200 + 3600 * Math.max(0, s.F - 0.3)));
+  for (; i < MARQ_N; i++) U.B.value[i].w = 0;
+  U.N.value = MARQ.segs.length;
 }
 const IMPACT = { q: [] };                                                              // chocs à injecter dans la chair cette image : { motif d'os, impulsion locale (m/s) }                                                        // la main PORTE la chair (sein) : 0..1 — le jig remonte et s'amortit sous la paume
 const PALM = { along: 0.075, out: 0.012, gap: 0.002 };  // centre de la paume : à 7,5 cm du poignet vers les doigts, 1,2 cm côté paume ; 2 mm d'air
@@ -10052,10 +10202,11 @@ function handNoPen(b, hk, up, lo, hand, pole, excl, w, need, tip) {
    (3) le décalage contact→poignet mesuré UNE FOIS (anatomie de la main, constante dans son repère).
    La passe de chaque image réapplique le même but → stable par construction (fini, les buts qui dansent). */
 const HGOAL = { l: null, r: null };
+const STANDOFF = { l: 0, r: 0 };   // FRAPPE : distance (m) à laquelle la paume se tient AU-DESSUS de la peau visée, le long de sa normale ; élan = grande, frappe = 0
 const _hg = { na: new THREE.Vector3(), f1: new THREE.Vector3(), t1: new THREE.Vector3(), n1: new THREE.Vector3(), f2: new THREE.Vector3(), t2: new THREE.Vector3(), n2: new THREE.Vector3(), m: new THREE.Matrix4(), q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), R: new THREE.Quaternion(), W: new THREE.Vector3() };
 function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, glide, fdir, sty) {
   if (!SURF.ok || w < 0.02 || window.__noSurfHand || !hand) return;
-  const ptFn = tip ? tipPoint : palmPoint, gap0 = tip ? 0.001 : PALM.gap, gap = gap0 - (CREUXM[hk] ? CREUXM[hk].d : 0);   // la main s'enfonce de la profondeur du creux
+  const ptFn = tip ? tipPoint : palmPoint, gap0 = tip ? 0.001 : PALM.gap, gap = gap0 - (CREUXM[hk] ? CREUXM[hk].d : 0) + (STANDOFF[hk] || 0);   // la main s'enfonce de la profondeur du creux ; en frappe, elle se tient d'abord à distance
   surfUpdate(); surfDeltas(b); const excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
   const G = HGOAL[hk] && HGOAL[hk].key === key ? HGOAL[hk] : (HGOAL[hk] = { key, f: new THREE.Vector3(), of: null, frozen: false });
   // 1. L'ANCRE : le point de peau de la zone visée, verrouillé dès que le contact est bon
@@ -10106,7 +10257,7 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
     { const o2 = _hs.o2 || (_hs.o2 = {}); const dpen = surfClosest(_hs.P, excl, o2, 0.2); // garde-fou : AUCUNE autre peau traversée (vu : la caresse de l'avant-bras enfonçait la main dans le ventre dessous)
       if (dpen !== null && dpen < gap0 && o2.point.distanceTo(_hs.o.point) > 0.03 && SURF.tb && SURF.tb[o2.tri] !== SURF.tb[_hs.o.tri]) { /* une AUTRE partie du corps (os différent) : sur un même os rigide (crâne), le galbe de la zone n'est pas une pénétration (vu : front repoussé de 15 mm) */ _hs.T.addScaledVector(o2.normal, gap - dpen); if (window.__guardLog) window.__guardLog.push([+(dpen*1000).toFixed(1), surfTriBone(o2.tri), o2.point.toArray().map((x) => +x.toFixed(3)), o2.normal.toArray().map((x) => +x.toFixed(2)), _hs.P.toArray().map((x) => +x.toFixed(3)), _hs.o.point.toArray().map((x) => +x.toFixed(3)), o2.tri]); } }
     if (_hs.T.lengthSq() < 1e-6) break;
-    { const l = _hs.T.length(), mx = 0.08; if (l > mx) _hs.T.multiplyScalar(mx / l); }
+    { const l = _hs.T.length(), mx = STANDOFF[hk + 'F'] ? 0.15 : 0.08; if (l > mx) _hs.T.multiplyScalar(mx / l); }   // frappe : la main peut parcourir plus par image (une claque va à 5-8 m/s)
     hand.getWorldQuaternion(_hs.q); const keep2 = _hs.q.clone();
     hand.getWorldPosition(_hs.H); _hs.H.addScaledVector(_hs.T, w);                        // le rig et l'affiché bougent du même vecteur : pas d'écart à retrancher
     armIK(up, lo, hand, _hs.H, pole, 1);
@@ -10122,6 +10273,9 @@ function handOnSurface(b, hk, up, lo, hand, w, pole, tip, tg, key, pref, ref, gl
   if (window.__hsdbg) window.__hsdbg.push({ hk, rd: ref ? +_hs.o.point.distanceTo(ref).toFixed(3) : null, ref: ref && ref.toArray().map((x) => +x.toFixed(3)), tg: tg && tg.toArray().map((x) => +x.toFixed(3)), P: _hs.P.toArray().map((x) => +x.toFixed(3)), o: _hs.o.point.toArray().map((x) => +x.toFixed(3)), W: _hg.W.toArray().map((x) => +x.toFixed(3)), dd: +dd.toFixed(3), al: +(al * 57.3).toFixed(0), w: +w.toFixed(2), os: surfTriBone(_hs.o.tri), lk: !!SLOCK[hk], fz: G.frozen });
   if (window.__palmDbg) { window.__palmDbg[hk] = al; hand.getWorldQuaternion(_hs.q); window.__palmDbg[hk + 'q'] = _hs.q.toArray(); }
   creuxMain(hk, key, sty, tip, w, _hs.o, window.__dt || 0.016);   // la chair cede sous la main, a l'endroit exact du contact
+  { const dsk = surfClosest(_hs.P, excl, _hs.o3 || (_hs.o3 = {}), 0.06);   // paume (ou bout du doigt) → la PEAU la plus proche : mesuré, la distance au point d'ancrage sous-estimait le contact sur les galbes (joue 0,16 avec la paume posée)
+    CONTACT[hk].paume = dsk === null ? 0 : Math.max(0, Math.min(1, (0.02 - dsk) / 0.015)); }   // ≤ 5 mm : posée ; 2 cm : plus rien   // ≤ 1 cm : posée ; 3 cm : plus rien
+  CONTACT[hk].tip = !!tip;
 }
 /* mesure (tests et diagnostics) : où en est la main par rapport à la peau */
 const _tipP = new THREE.Vector3();
@@ -10198,7 +10352,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
   else if (freeAll(0.85)) g = dfn ? 0.85 : 0.3;                            // objet tenu : rien ne bloque → la main se referme (sur la peau : main détendue)
   else g = maxFree(freeAll, -0.15, 0.85, 0.0625, st._gr);
   st._gr = g; _prof('d_groupe', _t1);
-  const gc = st._g ?? 0.25; st._g = g < gc && !dfn ? g : gc + (g - gc) * k;   // sur la peau : le repli commun redescend tout de suite quand un doigt bute (sinon la fenêtre de chaque doigt reste trop haute : petit doigt à −19 mm dans le dos, vu)
+  const gc = st._g ?? 0.25; st._g = g < gc ? g : gc + (g - gc) * k;   // (objet aussi, 14f : un doigt qui bute se déplie tout de suite — vu : −16 mm dans le verre pendant qu'il s'incline)   // sur la peau : le repli commun redescend tout de suite quand un doigt bute (sinon la fenêtre de chaque doigt reste trop haute : petit doigt à −19 mm dans le dos, vu)
   // 2. petit ajustement PAR doigt autour du groupe : chacun vient au contact de son côté du galbe
   const _t2 = _RT();
   for (const f of F4) {
@@ -10209,7 +10363,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
     else target = maxFree((t) => freeF(f, t), lo0, hi0, 0.012, st[f + 'r']);
     st[f + 'r'] = target;
     if (window.__fdbg) window.__fdbg[hk + f] = [+st._g.toFixed(2), +lo0.toFixed(2), +hi0.toFixed(2), +target.toFixed(2), freeF(f, lo0), freeF(f, hi0)];
-    const cur = st[f] ?? st._g, next = target < cur && !dfn ? target : cur + (target - cur) * k; st[f] = next;   // sur la peau : le doigt BLOQUÉ se déplie tout de suite (la chair le repousse) ; il ne se replie qu'en douceur — un lissage symétrique le laissait 5-6 images DANS la peau quand la main glisse vers un relief (vu : −20 mm)
+    const cur = st[f] ?? st._g, next = target < cur ? target : cur + (target - cur) * k; st[f] = next;   // sur la peau : le doigt BLOQUÉ se déplie tout de suite (la chair le repousse) ; il ne se replie qu'en douceur — un lissage symétrique le laissait 5-6 images DANS la peau quand la main glisse vers un relief (vu : −20 mm)
     // 2 bis. le BOUT vient se poser : si une phalange intermédiaire touche déjà (pli, galbe concave), seules les deux dernières phalanges
     // se fléchissent encore jusqu'au contact de la pulpe — comme une vraie main (vu : majeur sous le sein, pulpe à 6-7 mm)
     const ch2 = set[f]; let dx = 0;
@@ -10218,7 +10372,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
         if (RIG) { const r = rigFingerFree(hk, f, ch2, DST, NEED); if (r !== null) return r; }
         const n = fingerPoints(set, f, hand, _fc.n, _fpts); for (let i = 0; i < n; i++) { const d = DST(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) return false; } return true; };
       if (tryD(0)) { if (tryD(0.7)) dx = 0.7; else dx = maxFree(tryD, 0, 0.7, 0.044, st[f + 'Dr']); } st[f + 'Dr'] = dx; }
-    const cd = st[f + 'D'] ?? 0, nd = dx < cd && !dfn ? dx : cd + (dx - cd) * k; st[f + 'D'] = nd;
+    const cd = st[f + 'D'] ?? 0, nd = dx < cd ? dx : cd + (dx - cd) * k; st[f + 'D'] = nd;
     fingerSetCurl(set, f, sg, (1 - w) * cur + next * w, false);
     if (ch2 && ch2.length >= 3 && nd > 1e-3) { ch2[1].rotation.z += sg * nd * w; ch2[2].rotation.z += sg * nd * 0.8 * w; ch2[0].updateWorldMatrix(true, true); }
   }
@@ -10251,10 +10405,19 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
         if (!freeT(-0.6, 0.9)) { for (let it = 0; it < 6; it++) { const m = (lo2 + hi2) / 2; if (freeT(-0.6, m)) lo2 = m; else hi2 = m; } st.ThumbZt = lo2; } else st.ThumbZt = 0.9; }
       else { target = -maxFree((x) => freeT(-x), -0.55, 0.85, 0.022, st.ThumbR !== undefined ? -st.ThumbR : undefined); st.ThumbR = target; }   // le PLUS POSÉ qui reste libre (x petit) : même recherche, axe retourné
       if (!dfn && target !== -0.6) st.ThumbZt = 0;
-      const cur = st.ThumbX ?? 0, next = target > cur && !dfn ? target : cur + (target - cur) * k; st.ThumbX = next;   // pouce bloqué : il se lève tout de suite, se repose en douceur
+      const cur = st.ThumbX ?? 0, next = target > cur ? target : cur + (target - cur) * k; st.ThumbX = next;   // pouce bloqué : il se lève tout de suite, se repose en douceur
       const cz = st.ThumbZ ?? 0, nz = cz + ((st.ThumbZt || 0) - cz) * k; st.ThumbZ = nz;
       const cy = st.ThumbY ?? 0, ny = cy + ((dfn ? st.ThumbYt || 0 : 0) - cy) * k; st.ThumbY = ny;
       freeT((1 - w) * cur + next * w, nz * w, ny * w);
+      if (dfn && w > 0.99 && !freeT((1 - w) * cur + next * w, nz * w, ny * w)) { st.ThumbZ = st.ThumbZt || 0; st.ThumbY = st.ThumbYt || 0; st.ThumbX = target; freeT(target, st.ThumbZ, st.ThumbY); }   // objet : la pose LISSÉE traversait l'objet (vu : pouce à −19 mm dans la bouteille) → la pose libre trouvée, tout de suite
+      if (dfn && ch.length >= 3 && !window.__noThumbD) {                    // PRISE : les deux phalanges du pouce se fléchissent jusqu'à ce que la pulpe touche (mesuré : sans ça, pouce 6-12 mm au-dessus de la chair)
+        const bx1 = ch[1].rotation.x, bx2 = ch[2].rotation.x; let be = 0, bd = 1e9;
+        for (let e = 0; e <= 0.81; e += 0.1) { ch[1].rotation.x = bx1 - e; ch[2].rotation.x = bx2 - e * 0.8; ch[0].updateWorldMatrix(true, true);
+          const n = fingerPoints(set, 'Thumb', hand, _fc.n, _fpts); let ok = true; for (let i = 0; i < n; i++) { const d = dfn(_fpts[i].p); if (d !== null && d < _fpts[i].r + gap) { ok = false; break; } }
+          if (!ok) break; const d = dfn(_fpts[n - 1].p); if (d !== null && d < bd) { bd = d; be = e; } }
+        const ce = st.ThumbE ?? 0; st.ThumbE = ce + (be - ce) * k;
+        ch[1].rotation.x = bx1 - st.ThumbE * w; ch[2].rotation.x = bx2 - st.ThumbE * 0.8 * w; ch[0].updateWorldMatrix(true, true); }
+      else st.ThumbE = 0;
     } }
   _prof('d_pouce', _t3);
 }
@@ -10267,7 +10430,7 @@ function _fingersToSurface(b, hk, w, dt, dfn) {   // dfn(p) : distance signée �
    chatouilles), avec adaptation sensorielle (un toucher qui dure ou qui se répète fait moins d'effet), puis ses réactions :
    visage, frisson, rire et retrait, sursaut, tête qui vient au-devant de la caresse, regard. Elle retient ce qu'elle aime
    venant de TOI (life.sens « toi>zone:style ») et peut le dire.
-   Les zones génitale et anale ne déclenchent rien (limite fixée pour ce projet). */
+   Les surfaces du bassin sont classées comme territoires corporels génériques ou anatomiques ; aucune région n'est rejetée par une exclusion de catégorie. La précision dépend des repères 3D réellement disponibles. */
 const TLIVE = { temp: 31, selfOn: false, mode: 0, act: null, last: null, glance: 0, react: { pla: 0, cha: 0, dou: 0, fri: 0 }, flinch: null, face: null, side: 0, head: 0, spoken: 0, hab: {} };
 const _tl = { ray: new THREE.Ray(), v: new THREE.Vector3(), n: new THREE.Vector3(), m3: new THREE.Matrix3(), ndc: new THREE.Vector2(), rc: new THREE.Raycaster() };
 const TL_MODES = ['', '✋', '🤏'];
@@ -10304,19 +10467,23 @@ function tlZone(hit) {
   if (/Head|Orbicularis/.test(bone)) {
     const hr = _tl.n.copy(p).sub(_bf.anc.head), hx = hr.dot(_bf.hX), hy = hr.dot(_bf.hY), hz = hr.dot(_bf.hZ); let best = null, bd = 1e9;
     for (const [zn, m] of HEAD_MARKS) for (const sx of (m[0] ? [1, -1] : [1])) { const d = (hx - m[0] * sx) ** 2 + (hy - m[1]) ** 2 + (hz - m[2]) ** 2; if (d < bd) { bd = d; best = zn; } }
-    return best; }
+    return best || 'peau'; }
   if (/Neck/.test(bone)) return nz > 0.15 ? 'cou' : 'nuque';
   if (/Shoulder$/.test(bone)) return 'epaule';
   if (/Spine2/.test(bone)) {
     const ush = _tl.n.copy(p).sub(_bf.anc.sh).dot(_bf.Y);                 // bas du cou (pondéré au buste) : au-dessus de la ligne des épaules, près de l'axe
     if (ush > -0.02 && Math.abs(lx) < 0.075) return nz < 0 ? 'nuque' : 'cou';
-    if (nz < -0.35) return 'dos'; const z = nearest(['sh']); return z === 'bras' ? 'epaule' : z; }
+    if (nz < -0.35) return 'dos'; const z = nearest(['sh']); return z === 'bras' ? 'epaule' : (z || 'peau'); }
   if (/Spine1?$/.test(bone)) { if (nz < -0.35) return ly > 0.2 ? 'dos' : 'reins'; if (Math.abs(nx) > 0.65) return 'taille'; return 'ventre'; }
-  if (/Hips/.test(bone) && ly > 0.07) { if (nz < -0.35) return 'reins'; if (Math.abs(nx) > 0.6) return 'taille'; return 'ventre'; }   // haut du bassin : c'est la taille (vu : la taille lue comme « hanche »)
+  if (/Hips/.test(bone) && ly > 0.07) { if (nz < -0.35) return 'reins'; if (Math.abs(nx) > 0.6) return 'taille'; return 'ventre'; }
+  if (/Hips/.test(bone) && ly > 0.01 && ly <= 0.07 && nz > 0.1 && Math.abs(lx) < 0.09) return 'bas_ventre';   // haut du bassin : c'est la taille (vu : la taille lue comme « hanche »)
   if (/Hips/.test(bone)) {
-    if (nz < -0.2) return Math.abs(lx) < 0.022 && ly < -0.07 ? null : 'fesse';          // sillon fessier bas : rien (zone anale)
-    if (Math.abs(lx) < 0.045 && ly < -0.06) return null;                               // zone génitale : rien
+    // Les points médians du bassin sont des territoires corporels valides, pas des zones interdites.
+    // La classification reste clinique/générique : le modèle ne prétend pas identifier chaque structure sous-jacente.
+    if (nz < -0.2) return Math.abs(lx) < 0.022 && ly < -0.07 ? 'region_perianale_externe' : 'fesse';
+    if (Math.abs(lx) < 0.045 && ly < -0.06) return 'perinee';
     if (Math.abs(nx) > 0.6) return 'hanche';
+    if (Math.abs(lx) < 0.06 && ly < -0.005) return 'pubis';                            // mont du pubis (entre la zone de la liste, plus bas, et le ventre) : avant, lu « aine » ou « ventre »
     return ly < -0.01 ? 'aine' : 'ventre'; }
   if (/UpLeg/.test(bone)) { if (inward > 0.45) return 'cuisseint'; return 'cuisse'; }
   if (/(Left|Right)Leg$/.test(bone)) { const kb = side > 0 ? b.rLowLeg : b.lLowLeg; return kb && rawOf(kb).getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.075 ? 'genou' : 'mollet'; }
@@ -10324,11 +10491,12 @@ function tlZone(hit) {
   if (/ForeArm/.test(bone)) { const hb = side > 0 ? b.rHand : b.lHand; return hb && hb.getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.06 ? 'poignet' : 'avantbras'; }
   if (/(^|[^e])Arm$/.test(bone) && !/ForeArm/.test(bone)) { const ab = side > 0 ? b.rArm : b.lArm; const near = ab && ab.getWorldPosition(new THREE.Vector3()).distanceTo(p) < 0.1; return near && (inward > 0.25 || ny < -0.45) ? 'aisselle' : 'bras'; }
   if (/Hand/.test(bone)) return 'main';
-  return null;
+  // Tout point de peau non classé reste perceptible sous le territoire générique « peau ».
+  return 'peau';
 }
 /* THERMORÉCEPTION : densité des points de froid/chaud (visage et lèvres très denses, tronc moyen, extrémités moins) ; la peau est à ~33 °C.
    Une main froide fait frissonner (et sursauter au premier contact), une main chaude détend ; on s'y habitue en quelques secondes (adaptation thermique). */
-const THERMO = { levres: 1, joue: 0.95, front: 0.9, nez: 0.85, oeil: 0.9, tempe: 0.85, menton: 0.8, machoire: 0.8, oreille: 0.75, cou: 0.85, nuque: 0.8, poitrine: 0.85, soussein: 0.85, ventre: 0.9, taille: 0.8, reins: 0.75, dos: 0.7, aisselle: 0.8, cuisseint: 0.8, aine: 0.8 };
+const THERMO = { levres: 1, joue: 0.95, front: 0.9, nez: 0.85, oeil: 0.9, tempe: 0.85, menton: 0.8, machoire: 0.8, oreille: 0.75, cou: 0.85, nuque: 0.8, poitrine: 0.85, soussein: 0.85, ventre: 0.9, pubis: 0.85, taille: 0.8, reins: 0.75, dos: 0.7, aisselle: 0.8, cuisseint: 0.8, aine: 0.8 };
 function tlTemp(zone, held) {
   const th = THERMO[zone] ?? 0.6, d = TLIVE.temp - 33, ad = Math.exp(-held / 4);   // ad : adaptation (1 au contact → ~0 après une dizaine de secondes)
   return { fri: d < -4 ? th * Math.min(1, -d / 15) * ad : 0, pla: d > 1 ? th * 0.3 * Math.min(1, d / 5) * ad : 0, choc: d < -9 && held < 0.15 ? th * Math.min(1, -d / 18) : 0 };
@@ -10491,7 +10659,7 @@ function tlLearn(A) {
     const r = await askClaude('(Ce n\'est pas elle qui parle : elle vient de TE toucher — ' + A.style + ' sur ' + (ZONE_LABEL[A.zone] || A.zone) + ' ; tu as ressenti : ' + q + '. Réagis en UNE phrase courte, à l\'oral, avec ton vrai ressenti — un rire, un soupir, une protestation ou une demande — sans répéter les chiffres.)', () => {}, null, true);
     setThinking(false); if (r && r.reply) sayAsAiko(r); } catch (_) { setThinking(false); } })();
 }
-const ZONE_LABEL = { cuisseint: 'l\'intérieur de ta cuisse', aine: 'ton aine', soussein: 'le dessous de ton sein', avantbras: 'ton avant-bras', plante: 'la plante de ton pied', dos: 'ton dos', mollet: 'ton mollet' };
+const ZONE_LABEL = { cuisseint: 'l\'intérieur de ta cuisse', aine: 'ton aine', pubis: 'ton pubis', perinee: 'ton périnée', soussein: 'le dessous de ton sein', avantbras: 'ton avant-bras', plante: 'la plante de ton pied', dos: 'ton dos', mollet: 'ton mollet' };
 
 document.querySelectorAll('[data-handtemp]').forEach((c) => c.addEventListener('click', () => {   // température de ta main (le ressenti au contact en dépend)
   TLIVE.temp = +c.dataset.handtemp; document.querySelectorAll('[data-handtemp]').forEach((x) => x.classList.toggle('on', x === c)); }));
@@ -10797,6 +10965,75 @@ function assiseTick(dt) {
   const v = SQ.uSeat.value;
   if (ASSISE.w > 0.001 && ASSISE.y !== null && bones.hips) { const hp = bones.hips.getWorldPosition(new THREE.Vector3()); v.set(ASSISE.y, hp.x, hp.z, ASSISE.w); SQ.uSeatR.value.set(0.26, ASSISE.bande[0], ASSISE.bande[1]); }
   else v.w = 0;
+}
+
+/* ══ 14f — DEXTÉRITÉ : les mains ne traversent JAMAIS son corps, et les objets sont vraiment tenus ══
+   1. ANTI-TRAVERSÉE GÉNÉRALE (demande d'Aman, 3 déc. : « les mains traversent toujours son corps », au repos, en marchant, assise,
+      dans les danses, avec un objet). Jusqu'ici le solveur de non-pénétration (handNoPen, 14a) ne tournait que pendant un geste de
+      toucher. Ici, à CHAQUE image et pour chaque main : la paume, les doigts et le pouce sont mesurés contre la peau affichée (surface
+      14a, bras de la main exclu) ; au moindre point à moins de 4 mm (ou dedans), le même solveur soulève / pivote la main par l'épaule
+      et le coude, et les doigts se referment jusqu'au contact (fingersToSurface) au lieu d'entrer dans la chair.
+      Coût : une mesure grossière par main (6 points) quand tout va bien ; le solveur complet seulement en cas de contact.
+   2. OBJETS (voir propGrasp, 14) : les trois objets sans forme réelle (fleur, stylo, miroir) en reçoivent une (SDF) et une prise par
+      le bout des doigts : pince pouce-index, l'objet posé contre la pulpe, les autres doigts repliés. */
+const DEX = { on: !window.__noDex, marge: 0.004, seuil: 0.006, stats: { l: 0, r: 0 }, dbg: null };
+const _dx = { P: new THREE.Vector3(), N: new THREE.Vector3(), o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], pole: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3() };
+/* DEDANS OU DEHORS, pour de vrai : parité des intersections d'un rayon avec la peau (bras de la main exclu). Le signe donné par la normale
+   du point le plus proche se trompe dans les creux (nuque, aisselle, pli du coude, cou) : une main dans l'air y était comptée « 12 cm dedans »
+   (audit du 4 déc.). Deux rayons (+x, +y) : si les deux disent dehors, c'est dehors. */
+const _dxRay = new THREE.Ray(), _dxDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)];
+function surfDedans(p, excl) {
+  if (!SURF.bvh) return true; let votes = 0;
+  for (const d of _dxDirs) { _dxRay.origin.copy(p); _dxRay.direction.copy(d); let n = 0;
+    const hits = SURF.bvh.raycast(_dxRay, THREE.DoubleSide); for (const h of hits) { const t = h.faceIndex; if (t != null && SURF.part && (SURF.part[t] & (excl === 3 ? 3 : excl))) continue; n++; }
+    if (n & 1) votes++; }
+  return votes === 2;
+}
+/* la pire distance (m) d'un point de la main à la peau ; null = tout est loin */
+function dexPire(b, hk, nor) {
+  const hand = hk === 'l' ? b.lHand : b.rHand, set = b.hand && b.hand[hk], excl = hk === 'l' ? 1 : 2; if (!hand || !set) return null;
+  let pire = 1; const test = (p, r) => { let d = surfSigned(p, excl, _dx.o, 0.12); if (d !== null) { if (d < -0.006 && !surfDedans(p, excl)) d = -d;   // « dedans » d'après la normale mais dehors d'après les rayons : c'est un creux du corps, pas une traversée
+    const e = d + creuxEn(p) - r; if (e < pire) { pire = e; if (nor) nor.copy(_dx.o.normal); } } };
+  if (palmPoint(b, hk, hand, _dx.P, _dx.N)) test(_dx.P, 0);
+  hand.getWorldPosition(_dx.P); test(_dx.P, 0.012);                                          // dos du poignet / de la main
+  if (rawPalmFrame(b, hk, _dx.f, _dx.n)) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) { if (!set[f]) continue; const n = fingerPoints(set, f, hand, _dx.n, _dx.pts); for (let i = 0; i < n; i++) test(_dx.pts[i].p, _dx.pts[i].r); }
+  return pire >= 1 ? null : pire;
+}
+/* appelé par la boucle (15) après la physique des chairs, pour les mains qui ne sont PAS déjà pilotées par un toucher ou un objet */
+function dexTick(b, dt, actives) {
+  if (!DEX.on || !SURF.ok || !b || !b.lHand) return false; let fait = false;
+  for (const hk of ['l', 'r']) {
+    { const h = hk === 'l' ? b.lHand : b.rHand; if (h.getWorldPosition(_dx.P).y < (typeof SQ !== 'undefined' && SQ.uFloor ? SQ.uFloor.value : 0) + 0.10) continue; }   // main près du sol (pompes, roue, à quatre pattes) : c'est l'appui au sol qui la pilote (14 handPlant) — la pousser ici l'enfonçait sous le sol (mesuré : roue, −35 mm)
+    const touche = !!(actives && actives[hk]);                                     // main pilotée par un toucher : 14a la pose ; ici on ne fait que la SORTIR si le trajet du geste l'a plantée dans le corps (vu : −60 à −84 mm à l'approche)
+    const pire = dexPire(b, hk); DEX.stats[hk] = pire == null ? 1 : pire; if (DEX.dbg) DEX.dbg.push([hk, pire == null ? null : +(pire * 1000).toFixed(1)]);
+    if (pire == null || pire > (touche ? -0.012 : DEX.seuil)) continue;
+    const up = hk === 'l' ? b.lArm : b.rArm, lo = hk === 'l' ? b.lLowArm : b.rLowArm, hand = hk === 'l' ? b.lHand : b.rHand, excl = hk === 'l' ? 1 : 2;
+    lo.getWorldPosition(_dx.pole).sub(hand.getWorldPosition(_dx.P)); up.getWorldPosition(_dx.P); _dx.pole.add(_dx.P).multiplyScalar(0.5);   // pôle du coude : là où il est déjà (on ne change pas sa pose, on la corrige à peine)
+    b.hips.getWorldPosition(_dx.P); _dx.pole.sub(_dx.P).normalize(); _dx.pole.y -= 0.6; _dx.pole.normalize();
+    try {
+      // main PROFONDÉMENT dans le corps (trajet d'un geste qui coupe à travers : vu, −55 mm sur la cuisse à l'approche d'une caresse) : d'abord
+      // ressortie par le chemin le plus court, poussée le long de la normale de la peau au point le plus enfoncé, jusqu'à 4 fois
+      // La direction « normale de la peau au point le plus enfoncé » peut EMPIRER les choses quand la main est prise en sandwich (sous le sein :
+      // la normale du sein pousse vers le ventre, mesuré −16 → −30 mm). On essaie donc plusieurs directions et on garde la meilleure, en revenant
+      // à la pose d'avant si aucune n'améliore ; 4 passes au plus.
+      const Q = _dx.Q || (_dx.Q = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]), BQ = _dx.BQ || (_dx.BQ = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]);
+      const dirs = _dx.dirs || (_dx.dirs = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+      for (let it = 0; it < 6; it++) { const d = dexPire(b, hk, _dx.n); if (d == null || d > -0.012) break;
+        surfPropagate(b); Q[0].copy(up.quaternion); Q[1].copy(lo.quaternion); Q[2].copy(hand.quaternion); hand.getWorldQuaternion(_dx.q || (_dx.q = new THREE.Quaternion()));
+        dirs[0].copy(_dx.n); b.hips.getWorldPosition(_dx.P); wpos(hand, _dx.f).sub(_dx.P); _dx.f.y = 0; dirs[1].copy(_dx.f).normalize();   // 1 : loin de l'axe du corps, à l'horizontale
+        dirs[2].copy(dirs[1]).multiplyScalar(0.7).addScaledVector(dirs[0], 0.7).normalize(); dirs[3].set(0, 0, 0).addScaledVector(dirs[1], 0.8); dirs[3].y = -0.6; dirs[3].normalize();   // 2 : entre les deux ; 3 : vers l'extérieur et le bas
+        let best = d, bi = -1;
+        for (let k = 0; k < 8; k++) {                                            // 4 directions × 2 amplitudes (entière, moitié : une main très enfoncée ne ressort souvent pas d'un coup — l'IK ne suit pas)
+          up.quaternion.copy(Q[0]); lo.quaternion.copy(Q[1]); hand.quaternion.copy(Q[2]); up.updateWorldMatrix(false, true);
+          wpos(hand, _dx.P).addScaledVector(dirs[k & 3], (-d + DEX.marge + 0.004) * (k < 4 ? 1 : 0.5)); { const dd = _NRD.get(hand); if (dd) _dx.P.sub(dd); }
+          armIK(up, lo, hand, _dx.P, _dx.pole, 1); hand.parent.getWorldQuaternion(_dx.pq || (_dx.pq = new THREE.Quaternion())); hand.quaternion.copy(_dx.pq.invert().multiply(_dx.q)); hand.updateWorldMatrix(false, true);
+          const e = dexPire(b, hk); const v = e == null ? 1 : e; if (v > best + 0.001) { best = v; bi = k; BQ[0].copy(up.quaternion); BQ[1].copy(lo.quaternion); BQ[2].copy(hand.quaternion); } }
+        if (bi < 0) { up.quaternion.copy(Q[0]); lo.quaternion.copy(Q[1]); hand.quaternion.copy(Q[2]); up.updateWorldMatrix(false, true); break; }
+        up.quaternion.copy(BQ[0]); lo.quaternion.copy(BQ[1]); hand.quaternion.copy(BQ[2]); up.updateWorldMatrix(false, true); }
+      if (DEX.dbg) DEX.dbg.push([hk + ' après poussée', +((dexPire(b, hk) ?? 1) * 1000).toFixed(1)]);
+      if (!touche) { handNoPen(b, hk, up, lo, hand, _dx.pole, excl, 1, DEX.marge, false); if (!(actives && actives[hk + 'Objet'])) fingersToSurface(b, hk, 1, dt); } fait = true; } catch (e) { if (window.__tlErr) console.warn('dex', e); }
+  }
+  return fait;
 }
 
 /* ── auto-réparation : la boucle ne s'arrête jamais ; os corrompus, geste bloqué ou erreur → retour à un état sain, incident noté ── */
@@ -11267,16 +11504,29 @@ function animateFrame() {
     for (const hk of ['l', 'r']) { const q = SURFREQ[hk];                     // mains posées sur le corps : APRÈS la physique des chairs, sur la peau telle qu'elle est vraiment à cette image
       (window.__srw = window.__srw || {})[hk] = q ? q.w : 0;
       CREUXM[hk].maj = false;
-      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir, q.sty); if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt); _srDone = true; }
+      if (q && q.w > 0.02) { SURF.dirty = true; (window.__lastTg = window.__lastTg || {})[hk] = q.tg; handOnSurface(b, hk, q.up, q.lo, q.hand, q.w, q.pole, q.tip, q.tg, q.key, q.pref, q.ref, q.glide, q.fdir, q.sty);
+        const grip = !q.tip && TOUCH_STYLES[q.sty] && TOUCH_STYLES[q.sty].grip, ex = hk === 'l' ? 1 : 2;
+        if (grip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt, (p) => { const d = surfSigned(p, ex, null, 0.12); return d === null ? null : d + creuxEn(p); });   // SAISIR : la peau (creux compris) traitée comme un objet tenu — les doigts s'enroulent, le pouce vient en face
+        else if (!q.tip && q.w > 0.25) fingersToSurface(b, hk, q.w, dt);
+        CONTACT[hk].peau = null; if (TOUCH_STYLES[q.sty] && TOUCH_STYLES[q.sty].impact) { const sp = surfPalm(b, hk); CONTACT[hk].peau = sp && (sp.dz == null || Math.abs(sp.dz) < 0.06) ? sp.d : null; }   // frappe : distance RÉELLE paume → peau, sur la zone visée (pas le cou ou l'épaule frôlés pendant l'élan)
+        creuxDoigts(b, hk, q.key, q.tip ? null : q.sty, q.w, dt); if (q.tip) { CONTACT[hk].doigts = 0; CONTACT[hk].c = CONTACT[hk].paume; } _srDone = true; }
       else if (SLOCK[hk] || HGOAL[hk]) { SLOCK[hk] = null; HGOAL[hk] = null; }
       if (!CREUXM[hk].maj) creuxMain(hk, null, null, false, 0, null, dt);   // plus de contact : la chair revient
+      if (!(q && q.w > 0.02)) { creuxDoigts(b, hk, null, null, 0, dt); const C = CONTACT[hk]; C.paume = 0; C.doigts = 0; C.c = 0; C.tip = false; }   // plus de geste : plus de contact
       SURFREQ[hk] = null; }
+    if (typeof CONTACT !== 'undefined') for (const hk of ['l', 'r']) { const h = hk === 'l' ? b.lHand : b.rHand, C = CONTACT[hk]; if (!h) continue;   // vitesse de chaque main telle qu'elle s'affiche (m/s) : la claque se ressent à sa vitesse d'arrivée
+      const p = h.getWorldPosition(C.p || (C.p = new THREE.Vector3())), v = C.p0 && dt > 0 ? p.distanceTo(C.p0) / dt : 0; (C.p0 || (C.p0 = new THREE.Vector3())).copy(p);
+      const H = C.vh || (C.vh = [0, 0, 0]); H.shift(); H.push(Math.min(12, v));   /* 12 m/s : le plus rapide mesuré pour une main qui frappe (crochet de boxe, 11,95 ± 1,84 m/s) ; au-delà c'est un saut de pose, pas un geste */ C.v = v; C.vArr = Math.max(...H); }   // max des 3 dernières images : au contact, la main freine déjà
+    { const T = window.__TOUCH; if (T) { let n = 0; for (let i = 0; i < T.uTn.value.length; i++) if (T.uTn.value[i].w > 1e-4) n = i + 1; T.uTcN.value = n; } }   // la boucle du shader s'arrête au dernier appui actif
+    if (typeof MARQ !== 'undefined') { try { if (MARQ.att) { for (const hk in MARQ.att) marqueClaque(b, hk, MARQ.att[hk]); MARQ.att = null; } marquesTick(); } catch (e) { if (window.__tlErr) console.warn('marque', e); } }
     try { if (propGrasp(b, dt)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('prise', e); }   // objet tenu : doigts refermés sur sa vraie surface
     try { eatTrack(b, dt, lib, gt, lw); } catch (e) { if (window.__tlErr) console.warn('manger', e); }   // aliment : amené au contact exact des lèvres ou de la langue
     if (lib && lw > 0.3 && lib.legFollow && gt > lib.legFollow.a + 0.3 && !window.__noGrasp) { const hk2 = lib.legFollow.hk; try { fingersToSurface(b, hk2, 1, dt, (p) => surfClosest(p, hk2 === 'l' ? 1 : 2, null, 0.12)); _srDone = true; } catch (_) {} }   // jambe portée : les doigts S'ENROULENT autour de la cheville (prise fermée, pouce en face)
     PERF.cur.mains += performance.now() - _pm;
-    if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
-    if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
+    if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt, !!lib.impactAt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
+    try { const act = { l: !!(window.__srw && window.__srw.l > 0.02), r: !!(window.__srw && window.__srw.r > 0.02) }; if (PROPS_ST.held) act[PROPS_ST.hand + 'Objet'] = true; if (typeof dexTick === 'function' && dexTick(b, dt, act)) { _srDone = true; if (PROPS_ST.held) try { propGrasp(b, dt); } catch (_) {} } } catch (e) { if (window.__tlErr) console.warn('dexterite', e); }   // (la main a bougé : l'objet et les doigts la suivent)   // 14f : aucune main ne traverse son corps, dans aucun état (APRÈS le limiteur de vitesse du bras : la correction de collision est la dernière passe, sinon le limiteur la défaisait — mesuré : main à −15/−35 mm sous le sein pendant une pose sur le ventre)
+    if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }
+    if (window.__dexFin && typeof dexPire === 'function') window.__dexFin = { l: dexPire(b, 'l'), r: dexPire(b, 'r'), t: performance.now() };   // (diagnostic)   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
   }
   try { autoCamUpdate(0); } catch (e) {}
   updateCamera();
@@ -12046,7 +12296,7 @@ function musclesTexte() {
    bornée et réversible. Sa pensée ne reçoit qu'une SYNTHÈSE courte, jamais les signaux bruts.
    Vitesses de conduction (manuels de neuroanatomie) : Ia 70-120 m/s, Ib / Aβ 60-80 m/s, Aδ 5-20 m/s, C 0,5-2 m/s.
    Ce qui est documenté est marqué « doc » ; les choix de modèle sont marqués « approx » (approximation de simulation, pas une mesure).
-   Les zones génitale et anale n'ont pas de récepteurs ici (limite du projet, comme le toucher). */
+   Les territoires sans cartographie locale dédiée utilisent provisoirement les récepteurs cutanés génériques ; leur innervation fine reste à documenter. */
 const SENS_FIBRES = { Ia: 95, Ib: 70, Abeta: 55, Adelta: 12, C: 1.0, CT: 1.0, visc: 1.5, vest: 50 };   // m/s (milieu des plages)
 const SENS_REC = [   // id, type, modalité, fibre, adaptation (s ; 0 = lente), seuil (0-1), destination, certitude
   ['meissner', 'corpuscule de Meissner (RA1)', 'contact léger, glissement', 'Abeta', 0.05, 0.04, 'cortex somatosensoriel S1', 'doc'],
@@ -12067,19 +12317,19 @@ const SENS_REC = [   // id, type, modalité, fibre, adaptation (s ; 0 = lente), 
 const SENS_RI = Object.fromEntries(SENS_REC.map((r) => [r.id, r]));
 // trajet jusqu'au cerveau (m), par territoire : approximation sur une adulte d'1,65 m (tête courte, pied le plus long)
 const SENS_TRAJET = { tete: 0.12, visage: 0.12, levres: 0.12, cou: 0.25, nuque: 0.25, epaule: 0.45, bras: 0.6, avantbras: 0.75, main: 0.9, poitrine: 0.5, dos: 0.55, ventre: 0.65, taille: 0.65, reins: 0.7,
-  fesse: 0.85, hanche: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85 };
+  fesse: 0.85, hanche: 0.85, pubis: 0.8, aine: 0.85, cuisse: 1.05, genou: 1.25, mollet: 1.4, pied: 1.6, corps: 0.8, bassin: 0.85, interne: 0.85,
+  // Estimation générique commune aux territoires pelviens non cartographiés ; pas une mesure d'innervation individuelle.
+  vulve: 0.8, clitoris: 0.8, vestibule: 0.8, vagin: 0.8, uretre: 0.8, perinee: 0.8, region_perianale_externe: 0.8, marge_anale: 0.8, anoderme: 0.8, canal_anal: 0.8 };
 function sensTrajet(t) { t = String(t || 'corps'); for (const k in SENS_TRAJET) if (t.indexOf(k) === 0) return SENS_TRAJET[k];
   if (/joue|front|nez|oeil|tempe|menton|machoire|oreille|cheveux|crane/.test(t)) return 0.12; if (/sein|soussein|mamelon|areole/.test(t)) return 0.5; if (/aissel/.test(t)) return 0.5; if (/plante|orteil/.test(t)) return 1.6; if (/poignet/.test(t)) return 0.85; return 0.8; }
 const SENS = { file: [], t: 0, imm: [], court: {}, long: {}, gain: {}, recu: 0, percus: 0, motifs: [], tSauve: 0, act: {}, ms: 0 };
 try { const s = JSON.parse(store.get('aiko.sensoriel', '{}')); if (s.long) SENS.long = s.long; if (s.gain) SENS.gain = s.gain; if (s.t) { const ab = Math.max(0, (Date.now() - s.t) / 1000); for (const k in SENS.gain) SENS.gain[k] = 1 + (SENS.gain[k] - 1) * Math.exp(-ab / 600); } } catch (_) {}
 const _sensK = (terr, rec) => terr + '|' + rec;
-/* LISTE D'EXCLUSION CONVENUE (unique, utilisée partout) : vulve, vagin, clitoris, région périanale, marge anale, anoderme, canal anal — rien d'autre.
-   Seuls les synonymes de ces mêmes structures sont reconnus (sexe = vulve ; anus = marge anale) ; les zones voisines restent dans le périmètre
-   (poitrine, seins, mamelons, aréoles, fesses, sillon fessier, aine, intérieur des cuisses, bas-ventre, périnée hors marge anale…). */
-const AIKO_EXCLUES = /^(vulve|sexe|vagin|clitoris|r[ée]gion p[ée]rianale|p[ée]rianale?|peau p[ée]rianale|marge anale|anus|anoderme|canal anal)(\s|$)/i;
+/* Aucun filtre d'exclusion anatomique : les régions normalisées sont transmises au traitement sensoriel générique. */
+const AIKO_EXCLUES = /(?!)/;
 /* ENTRÉE : un événement physique excite un récepteur d'un territoire (intensité 0-1) ; le signal part sur sa fibre avec son délai */
 function sensEntree(source, terr, rec, I, qualite, ev) {
-  const R = SENS_RI[rec]; if (!R || !(I > 0) || AIKO_EXCLUES.test(String(terr))) return null;
+  const R = SENS_RI[rec]; if (!R || !(I > 0)) return null;
   const lat = sensTrajet(terr) / R.v + 0.005;   // + ~5 ms de synapses
   const s = { source, terr: String(terr), rec, I: Math.min(1, I), q: qualite || R.modalite, t0: SENS.t, arr: SENS.t + lat, lat }; if (ev) s.ev = ev;   // ev : identifiant de l'événement d'origine (traçabilité)
   { const nv = sensInnervation(terr); if (nv) s.nerf = nv.racines; }
@@ -12201,6 +12451,7 @@ function sensToucher(source, zone, s, point, ev) {
     return zone;
   }
   sensEntree(source, zone, 'meissner', Math.min(1, 0.2 + v / 30) * (v > 0.5 ? 1 : 0.4), 'contact', ev);
+  { const St = typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]; if ((St && St.impact) || v > 60) sensEntree(source, zone, 'pacini', Math.min(1, F * 1.1 + (St && St.impact ? 0.2 : 0)), 'choc', ev); }   // un choc (claque, tape) : les corpuscules de Pacini, faits pour ça (doc) — avant, une claque ne les excitait pas
   sensEntree(source, zone, 'merkel', F, 'pression', ev);
   if (v >= 1 && v <= 10) sensEntree(source, zone, 'ct', Math.max(0, 1 - Math.abs(Math.log(v / 3)) / 1.5) * 0.8, 'caresse lente', ev);   // optimum 1-10 cm/s (Löken 2009)
   if (s.douleur > 0.05) { const vif = /pince|tape|claque|fessee|tapote/.test(s.style || ''), sourd = /masse|pose|porter|frotte/.test(s.style || '');   // coup ou pincement : surtout Aδ (vive) ; pression profonde : surtout C (sourde)
@@ -12231,9 +12482,8 @@ function sensTexte() {
 
 /* ══ CONTRAT D'ÉVÉNEMENT SENSORIEL (v1.0.0) : entrée commune, validée, traçable ══
    Forme : { id, source, region, side, modality, intensity, durationMs, ts, context, simVersion }
-   - region : identifiant EXISTANT du corps (zones du moteur de corps 14 : ZONES, repères du visage 14b : HEAD_MARKS, territoires du sein 19b :
-     sein / areole / mamelon), ou alias de région RG_* (poitrine, sein, aréole, mamelon, ventre, flanc → taille, hanche, fesse, cuisse, peau, muscles) ;
-     aucun registre parallèle, aucun renommage. Les structures exclues de la liste convenue sont refusées, sans élargir l'exclusion aux voisines.
+   - region : identifiant anatomique du registre corporel ou alias anatomique reconnu ;
+     les territoires génitaux et périanaux enregistrés sont acceptés avec le traitement sensoriel générique ; les identifiants inconnus restent rejetés.
    - modality → récepteurs DÉJÀ présents (19b SENS_REC) : contact, pressure, movement → par sensToucher (le toucher existant, région par région :
      Meissner, Merkel, C-tactiles selon la vitesse context.vitesse_cm_s, 3 par défaut ; complexe aréolo-mamelonnaire sans Meissner) ; vibration → Pacini ; temperature → froid ou chaud (context.delta_C) ; deformation → Ruffini + Merkel.
      « muscles » : seulement movement (fuseaux) et pressure (organes de Golgi) ; une modalité sans récepteur pour la région est REFUSÉE.
@@ -12243,21 +12493,35 @@ function sensTexte() {
    Trace en trois niveaux distincts : l'événement brut (SENS_CONTRAT.journal), le signal traité (SENS.file / SENS.imm, champ ev),
    l'expérience représentée (moment du vécu, champ ev). */
 const SENS_CONTRAT = { version: '1.0.0', vus: [], dernier: {}, rejets: [], journal: [], acceptes: 0 };
-const SENS_EXCLUES = AIKO_EXCLUES;
+/* Alias canoniques des territoires anatomiques. Ils autorisent la perception générique ; ils ne prétendent pas fournir
+   une géométrie locale ni une innervation spécifique qui ne sont pas encore implémentées. */
+const SENS_REGION_ALIASES = Object.freeze({
+  vulve: 'vulve', vulvar: 'vulve', vulva: 'vulve', organes_genitaux_externes: 'vulve', petites_levres: 'vulve', grandes_levres: 'vulve', mont_du_pubis: 'vulve', fourchette_vulvaire: 'vulve',
+  clitoris: 'clitoris', gland_clitoridien: 'clitoris', capuchon_clitoridien: 'clitoris', capuchon_du_clitoris: 'clitoris',
+  vestibule: 'vestibule', entree_du_vagin: 'vestibule', orifice_vaginal: 'vestibule',
+  vagin: 'vagin', vagina: 'vagin', uretre: 'uretre', urethra: 'uretre', meatus_uretral: 'uretre',
+  perinee: 'perinee', perineum: 'perinee', region_perianale_externe: 'region_perianale_externe', peau_perianale: 'region_perianale_externe', perianal_skin: 'region_perianale_externe',
+  anus: 'marge_anale', anal_verge: 'marge_anale', marge_anale: 'marge_anale', anoderme: 'anoderme', anal: 'canal_anal', canal_anal: 'canal_anal', anal_canal: 'canal_anal'
+});
+const SENS_ZONES_ANATOMIQUES = new Set(Object.values(SENS_REGION_ALIASES));
+const SENS_EXCLUES = AIKO_EXCLUES; // alias historique, toujours non bloquant
 const SENS_RG = { RG_CH: 'poitrine', RG_TS: 'sein', RG_AP: 'areole', RG_NA: 'mamelon', RG_AB: 'ventre', RG_FL: 'taille', RG_HP: 'hanche', RG_GL: 'fesse', RG_TH: 'cuisse', RG_SK: 'peau', RG_MS: 'muscles' };
 const SENS_MODALITES = ['contact', 'pressure', 'movement', 'vibration', 'temperature', 'deformation'];
-function sensRegions() { const R = new Set(['sein', 'areole', 'mamelon', 'peau', 'muscles']); try { for (const k in ZONES) R.add(k); } catch (_) {} try { for (const [k] of HEAD_MARKS) R.add(k); } catch (_) {} return R; }
+function sensRegions() { const R = new Set(['sein', 'areole', 'mamelon', 'peau', 'muscles', ...SENS_ZONES_ANATOMIQUES]); try { for (const k in ZONES) R.add(k); } catch (_) {} try { for (const [k] of HEAD_MARKS) R.add(k); } catch (_) {} return R; }
 function sensValider(e) {
   const non = (r) => ({ ok: false, raison: r });
   if (!e || typeof e !== 'object') return non('événement absent ou malformé');
   for (const c of ['id', 'source', 'region', 'modality', 'intensity', 'durationMs', 'ts', 'simVersion']) if (e[c] == null || e[c] === '') return non('champ manquant : ' + c);
   const v = String(e.simVersion).match(/^(\d+)\.(\d+)\.(\d+)$/); if (!v) return non('version illisible : ' + e.simVersion); if (v[1] !== SENS_CONTRAT.version.split('.')[0]) return non('version incompatible : ' + e.simVersion + ' (attendu ' + SENS_CONTRAT.version + ')');
   if (!/^(toi|elle|environnement|muscles|effort)$/.test(e.source)) return non('source inconnue : ' + e.source);
-  let reg = String(e.region), m = /^(RG_[A-Z]{2})(?:_([LR]))?$/.exec(reg); const side = m && m[2] ? m[2] : e.side == null ? 'N' : String(e.side);
+  let reg = String(e.region).trim(), m = /^(RG_[A-Z]{2})(?:_([LR]))?$/.exec(reg); const side = m && m[2] ? m[2] : e.side == null ? 'N' : String(e.side);
+  if (!m) {
+    const rk = reg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!/^[a-z][a-z0-9_]{0,79}$/.test(rk)) return non('identifiant de région invalide : ' + e.region);
+    reg = SENS_REGION_ALIASES[rk] || rk;
+  }
   if (!/^[LRN]$/.test(side)) return non('côté invalide : ' + side);
   if (m) { if (!SENS_RG[m[1]]) return non('région inconnue : ' + reg); reg = SENS_RG[m[1]]; }
-  if (SENS_EXCLUES.test(reg)) return non('région hors périmètre : ' + reg);
-  if (!sensRegions().has(reg)) return non('région inconnue : ' + reg);
   if (!SENS_MODALITES.includes(e.modality)) return non('modalité inconnue : ' + e.modality);
   if (reg === 'muscles' && !/^(movement|pressure)$/.test(e.modality)) return non('modalité sans récepteur pour cette région : ' + e.modality + ' / muscles');
   if (e.modality === 'temperature' && !(typeof (e.context || {}).delta_C === 'number')) return non('température sans context.delta_C');
@@ -12292,7 +12556,8 @@ function sensEvenement(e) {                                                   //
       avec un ressort amorti propre à chaque tissu (même principe que la poitrine et les fesses, déjà calées sur des mesures).
    3) MATÉRIAUX PAR RÉGION : fréquence propre, amortissement, amplitude maximale et part adipeuse, indépendants et modifiables.
    Tout est 0 au repos : aucune forme ne change tant que rien ne bouge (proportions et géométrie validées intactes).
-   Seules exclusions : les zones de la liste d'Aman (zoneListe, 04 : vulve, région périanale externe). Valeurs « approx » : choix de simulation, pas des mesures. */
+   Aucune région anatomique n'est exclue par catégorie. Les atténuations locales autour des ouvertures sont des protections de topologie,
+   pas des interdictions de mouvement. Valeurs « approx » : choix de simulation, pas des mesures. */
 const MORPHO_MAT = {   // f : fréquence propre (Hz), z : amortissement (fraction du critique), max : amplitude maxi (m), adipeux : part de graisse (0-1)
   ventre:  { f: 4.5, z: 0.28, max: 0.010, adipeux: 0.7, source: 'approx (graisse abdominale sous-cutanée, ordre de grandeur de la poitrine 3,5 Hz)' },
   cuisse:  { f: 5.5, z: 0.30, max: 0.008, adipeux: 0.6, source: 'approx (face interne et arrière des cuisses)' },
@@ -12309,24 +12574,22 @@ const MORPHO_SERRE = { ventre: /^(bas_(legging|jean|short)|maillot_|robe_moulant
 const MORPHO_TONUS = 0.15;   // activation maxi de la station debout tranquille (mesurée < 0,15 par le test des muscles) : le maillage est sculpté avec ce tonus, seul l'effort au-delà change la forme — approx
 const MORPHO = { on: false, uVet: { value: 1 }, uMus: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uJig: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uFesS: { value: new THREE.Vector2() }, uOuv: { value: new THREE.Vector4() }, uOuv2: { value: new THREE.Vector4() }, ouv: 0, ouvX: 0, ouvV: 0, chocs: 0, uMk: { value: 1 },
   r: { ventre: null, cuisseL: null, cuisseR: null, fesseL: null, fesseR: null }, act: new Float32Array(8), ms: 0, histo: [], mesh: null, os: null, vet: -1, vetN: 0, file: [], grille: null };
-/* Zones de la liste, version « bord doux » pour la CHAIR seulement : même cœur exactement figé que zoneListe (max avec elle), mais la transition passe de ~9 mm
-   à ~45 mm. Un bord raide face à des déplacements de 25 mm pliait la chair voisine en blocs (vu en gros plan) ; un bord large la laisse se raccorder en pente douce.
-   Les règles de toucher et tout le reste gardent zoneListe inchangée. */
+/* Fonctions historiques de raccord de zone conservées pour les morphes locaux de stabilité ; elles ne filtrent plus l'activation générale du corps. */
 const ZONE_DOUCE_GLSL = ZONE_LISTE_GLSL + `float zoneDouce(vec3 p) {
   float pa = 1.0 - smoothstep(0.060, 0.15, distance(p, vec3(0.0, 0.1955, -0.110)));
   float w = mix(0.045, 0.085, smoothstep(0.2, 0.33, p.y));
-  float vu = (1.0 - smoothstep(w, w + 0.045, abs(p.x))) * smoothstep(-0.12, -0.06, p.z) * smoothstep(0.11, 0.17, p.y) * (1.0 - smoothstep(0.33, 0.40, p.y));
+  float vu = (1.0 - smoothstep(w, w + 0.045, abs(p.x))) * smoothstep(-0.12, -0.06, p.z) * smoothstep(0.11, 0.17, p.y) * (1.0 - smoothstep(0.30, 0.36, p.y));   // haut au niveau de la symphyse (le mont du pubis n'est plus dans la liste, 3 déc.)
   return max(zoneListe(p), max(pa, vu));
 }
 `;
-const MORPHO_GLSL_TETE = ZONE_DOUCE_GLSL + 'uniform vec4 uMus[2]; uniform vec3 uJig[5]; uniform vec2 uFesS; uniform vec4 uOuv; uniform vec4 uOuv2; uniform float uVet; attribute float aMorph;\n';   // aMorph = 1 sur le corps d'origine (0 sur les autres maillages de peau) ; sur un vêtement : sa part de suivi
+const MORPHO_GLSL_TETE = 'uniform vec4 uMus[2]; uniform vec3 uJig[5]; uniform vec2 uFesS; uniform vec4 uOuv; uniform vec4 uOuv2; uniform float uVet; attribute float aMorph;\n';   // aMorph = 1 sur le corps d'origine (0 sur les autres maillages de peau) ; sur un vêtement : sa part de suivi
 const MORPHO_GLSL_VET = 'attribute vec3 aPC; attribute vec3 aNC;\n';
 /* Zones calculées dans le repère de repos du corps (vêtement : position et normale du point de peau le plus proche) ; déplacement appliqué APRÈS le skinning,
    en mètres dans le monde : la peau et le tissu qui la couvre reçoivent exactement le même déplacement, quels que soient leurs poids d'os.
    uMus : gonflement (m) le long de la normale ; uJig : déplacement de la chair (m, monde). */
 function morphoGLSL(vet) { return `
   {
-    ${vet ? 'vec3 p_ = aPC, n_ = aNC; float ex_ = aMorph * uVet;' : 'vec3 p_ = position, n_ = normal; float ex_ = aMorph * (1.0 - zoneDouce(position));'}
+    ${vet ? 'vec3 p_ = aPC, n_ = aNC; float ex_ = aMorph * uVet;' : 'vec3 p_ = position, n_ = normal; float ex_ = aMorph;'}
     if (ex_ > 0.0) {
     float ax_ = abs(p_.x), s_ = sign(p_.x);
     #define G_(x) exp(-(x) * (x))
@@ -12369,15 +12632,15 @@ function morphoPatch(sh) {
   sh.vertexShader = MORPHO_GLSL_TETE + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + MORPHO_GLSL);   // juste après le skinning, avant les creux de contact (siège, toucher, sol)
 }
 /* vêtements : repère de repos propre à chaque pièce (quantification) → repère du corps, par les matrices de liaison du bassin (même squelette) ;
-   puis, pour chaque sommet, le point de peau le plus proche (grille de 2,5 cm) : sa position, sa normale, et son exclusion (zones de la liste seulement),
-   atténuée avec la distance (tissu à plus de ~4 cm de la peau : ne suit pas). Une pièce par image, pour ne pas figer l'affichage. */
+   chaque sommet suit le point de peau le plus proche, sans filtre de catégorie anatomique, avec atténuation selon la distance.
+   Une pièce par image, pour ne pas figer l'affichage. */
 const MORPHO_PROCHE = [0.025, 0.055];   // distance tissu - sommet de peau le plus proche (unités du maillage ≈ 2-4,4 cm, espacement des sommets compris) : suit entièrement / plus du tout — approx
 function morphoGrille() {
   if (MORPHO.grille) return MORPHO.grille;
   const g = MORPHO.mesh.geometry, P = g.attributes.position, c = 0.03, H = new Map();
   for (let i = 0; i < P.count; i++) { const k = Math.floor(P.getX(i) / c) + ',' + Math.floor(P.getY(i) / c) + ',' + Math.floor(P.getZ(i) / c); let L = H.get(k); if (!L) H.set(k, L = []); L.push(i); }
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const ex = new Float32Array(P.count); for (let i = 0; i < P.count; i++) ex[i] = 1 - zoneListeJS(P.getX(i), P.getY(i), P.getZ(i));
+  const ex = new Float32Array(P.count); ex.fill(1);
   return (MORPHO.grille = { c, H, ex, sm });
 }
 function morphoVetements() {
@@ -12495,7 +12758,6 @@ function morphoTick(dt) {
     MORPHO.uJig.value[i].copy(st.x).multiplyScalar(g); MORPHO.uFesS.value[ax] = st.x.dot(_mS) * g; }
   MORPHO.uOuv.value.set(lat.x, lat.y, lat.z, window.__noouv ? 0 : MORPHO.ouvX);
   if (O.hips) { O.hips.getWorldQuaternion(_mQ); _mF.set(0, 0, 1).applyQuaternion(_mQ); MORPHO.uOuv2.value.set(_mF.x, _mF.y, _mF.z, window.__noouv ? 0 : Math.max(0, MORPHO.ouvX) * (window.__ouvfond ?? 1.6)); }
-  if (typeof LIS !== 'undefined' && LIS.uGapW) LIS.uGapW.value = window.__noouv ? 0 : Math.max(0, MORPHO.ouvX);   // demi-largeur de l'ouverture (m) pour l'occlusion du sillon (04)
   if (window.__morphoHisto && MORPHO.histo.length < 900) MORPHO.histo.push([+(R.ventre && R.ventre.x ? R.ventre.x.length() * 1000 : 0).toFixed(2), +(R.cuisseL && R.cuisseL.x ? R.cuisseL.x.length() * 1000 : 0).toFixed(2)]);
   MORPHO.ms = performance.now() - t0;
 }
@@ -12519,7 +12781,7 @@ const VECU_VAR = { ct: [['une caresse lente et douce', 'f'], ['une douceur lente
 const VECU_MOTS = { meissner: 'un effleurement', pacini: 'une petite secousse', merkel: 'une pression', ruffini: 'ta peau qui s’étire', ct: 'une caresse lente et douce', noci_ad: 'une douleur vive', noci_c: 'une douleur sourde', froid: 'du froid', chaud: 'de la chaleur', rectum: 'une pesanteur au bas du ventre', effort: 'ton cœur qui bat plus vite' };
 const VECU_QMOTS = { 'brûlure dans les muscles': ['une brûlure dans le muscle', 'f'], 'raideur douloureuse': ['une raideur qui tire', 'f'], 'étirement': ['un étirement qui tire', 'm'], 'douleur qui reste': ['une douleur sourde qui reste', 'f'] };   // qualités que son système nerveux distingue (19f)
 const VECU_FOND = /^(fuseau|golgi|vestibule)$/;                                       // proprioception : reste en arrière-plan, jamais dite
-const VECU_LIEUX = { joue: 'ta joue', cou: 'ton cou', nuque: 'ta nuque', epaule: 'ton épaule', bras: 'ton bras', avantbras: 'ton avant-bras', main: 'ta main', poitrine: 'ta poitrine', soussein: 'le dessous de ton sein', dos: 'ton dos', ventre: 'ton ventre', taille: 'ta taille', reins: 'le bas de ton dos', fesse: 'ta fesse', hanche: 'ta hanche', cuisse: 'ta cuisse', cuisseint: 'l’intérieur de ta cuisse', genou: 'ton genou', mollet: 'ton mollet', pied: 'ton pied', front: 'ton front', levres: 'tes lèvres', oreille: 'ton oreille', cheveux: 'tes cheveux', aisselle: 'ton aisselle', interne: 'l’intérieur de ton ventre', corps: 'ton corps' };
+const VECU_LIEUX = { joue: 'ta joue', cou: 'ton cou', nuque: 'ta nuque', epaule: 'ton épaule', bras: 'ton bras', avantbras: 'ton avant-bras', main: 'ta main', poitrine: 'ta poitrine', soussein: 'le dessous de ton sein', dos: 'ton dos', ventre: 'ton ventre', taille: 'ta taille', reins: 'le bas de ton dos', fesse: 'ta fesse', hanche: 'ta hanche', pubis: 'ton pubis', perinee: 'ton périnée', cuisse: 'ta cuisse', cuisseint: 'l’intérieur de ta cuisse', genou: 'ton genou', mollet: 'ton mollet', pied: 'ton pied', front: 'ton front', levres: 'tes lèvres', oreille: 'ton oreille', cheveux: 'tes cheveux', aisselle: 'ton aisselle', interne: 'l’intérieur de ton ventre', corps: 'ton corps' };
 function vecuLieu(terr) {
   const t = String(terr || ''), c = /droite|droit/.test(t) ? ' droit' : /gauche/.test(t) ? ' gauche' : '';
   if (/^mamelon/.test(t)) return 'le bout de ton sein' + c;
@@ -12659,17 +12921,17 @@ function vecuEnMots(t) {
 /* ══ LE SOI D'AIKO : modèle de son corps, modèle intime, motivation, mémoire d'expérience, apprentissage, autorégulation ══
    Boucle complète, en code (indépendante du modèle de langage, cohérente après redémarrage) :
      Perception (19b SENS) → Interprétation (19d VÉCU : évaluation) → État émotionnel → Décision (motivation, autorégulation)
-     → Mémoire (expériences structurées) → Apprentissage (consolidation) → Adaptation (préférences, limites, gestes spontanés).
+     → Mémoire (expériences structurées) → Apprentissage (consolidation) → Adaptation (préférences et gestes spontanés ; aucune limite personnelle ne bloque un geste).
    Réutilise sans doublon : SENS (récepteurs, habituation, sensibilisation, motifs), VÉCU (évaluation, confiance, humeur, signatures),
    life.sens (apprentissage du toucher), EFFORT / MUSC / CYCLE (physiologie), ROM (limites articulaires), idlePick (gestes spontanés).
    Règles : une préférence n'est JAMAIS tirée d'un événement isolé (≥ 4 expériences, sur ≥ 2 journées ou sessions, de même signe) ;
    chaque changement durable est journalisé et réversible ; les dimensions intimes sont indépendantes et ne se déduisent pas de la
-   physiologie ; le « désir » est affectif (envie de proximité, de continuer) ; les zones de la liste exclue n'entrent nulle part.
+   physiologie ; aucune région n'est exclue par catégorie anatomique ; les ressentis négatifs restent mémorisés comme préférences, sans veto automatique sur les gestes.
    Les coefficients sont des choix de modèle (approx), traçables dans le journal. */
 const SOI = { intime: { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }, prefs: {}, limites: {}, journal: [], exp: [], decouvertes: {},
   regul: { etat: 'stable', depuis: 0, raison: '', calme: 0 }, motiv: { courante: 'disponible', depuis: 0, scores: {} }, sessions: 0, jours: [], t: 0, tSauve: 0, tCons: 0, graine: 7, carte: null, tCarte: -99 };
 try { const s = JSON.parse(store.get('aiko.soi', '{}'));
-  for (const k of ['prefs', 'limites', 'journal', 'exp', 'decouvertes', 'jours']) if (s[k]) SOI[k] = s[k]; if (s.intime) Object.assign(SOI.intime, s.intime); SOI.sessions = (s.sessions || 0) + 1; SOI.graine = s.graine || 7; } catch (_) { SOI.sessions = 1; }
+  for (const k of ['prefs', 'journal', 'exp', 'decouvertes', 'jours']) if (s[k]) SOI[k] = s[k]; SOI.limites = {}; if (s.intime) Object.assign(SOI.intime, s.intime); SOI.sessions = (s.sessions || 0) + 1; SOI.graine = s.graine || 7; } catch (_) { SOI.sessions = 1; }
 const SOI_JOUR = () => new Date().toISOString().slice(0, 10);
 if (!SOI.jours.includes(SOI_JOUR())) { SOI.jours.push(SOI_JOUR()); if (SOI.jours.length > 60) SOI.jours.shift(); }
 const _soiAlea = () => ((SOI.graine = (SOI.graine * 16807) % 2147483647) / 2147483647);
@@ -12687,9 +12949,9 @@ const AikoEmbodiedSelf = {
       morphologie: (() => { try { return { taille_m: +(body.height || 0).toFixed(2), maillage_sommets: vrm ? (() => { let n = 0; vrm.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'Body_corps') n = o.geometry.attributes.position.count; }); return n; })() : 0 }; } catch (_) { return {}; } })(),
       mobilite: typeof ROM !== 'undefined' ? Object.fromEntries(Object.entries(ROM).map(([k, v]) => [k, { torsion_rad: v[0], flexion_rad: v[1] }])) : {},
       biomecanique: typeof MUSC_DEF !== 'undefined' ? MUSC_DEF.map((d) => d[0]) : [],
-      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null })),
+      sensoriel: ['poitrine', 'mamelon', 'areole', 'sein', ...ter].filter((v, i, a) => a.indexOf(v) === i).map((t) => ({ territoire: t, recepteurs: recep(t), nerf: (typeof sensInnervation === 'function' && sensInnervation(t)) ? sensInnervation(t).racines : null, trajet_m: typeof sensTrajet === 'function' ? sensTrajet(t) : null, cartographie: (typeof SENS_ZONES_ANATOMIQUES !== 'undefined' && SENS_ZONES_ANATOMIQUES.has(t)) ? 'générique — innervation et récepteurs locaux à documenter' : 'territoire existant' })),
       physiologie: physio,
-      limites: { exclues: ['vulve', 'vagin', 'clitoris', 'région périanale externe', 'marge anale', 'anoderme', 'canal anal'], articulaires: typeof ROM !== 'undefined' ? Object.keys(ROM) : [], personnelles: Object.keys(SOI.limites) },
+      limites: { exclues: [], articulaires: typeof ROM !== 'undefined' ? Object.keys(ROM) : [], personnelles: Object.keys(SOI.limites) },
       relations: { 'mamelon, aréole': 'nerf intercostal T4 (T3, T5)', sein: 'T2-T6, supraclaviculaires', 'réflexe aréolaire': 'toucher / froid → muscles lisses' },
     };
     return SOI.carte;
@@ -12753,13 +13015,11 @@ const AikoLearningEngine = {
       const n = L.length, jours = new Set(L.map((e) => e.jour)).size, sess = new Set(L.map((e) => e.session)).size, w = L.map((e) => e.certitude || 0.5), sw = w.reduce((a, b) => a + b, 0) || 1;
       const m = L.reduce((a, e, i) => a + e.interpretation.valence * w[i], 0) / sw, signe = L.filter((e) => Math.sign(e.interpretation.valence) === Math.sign(m) && Math.abs(e.interpretation.valence) > 0.05).length / n;
       const assez = n >= 4 && (jours >= 2 || sess >= 2) && signe >= 0.75;     // jamais un événement isolé
-      const p = SOI.prefs[cle], l = SOI.limites[cle], preuves = { n, jours, sessions: sess, moyenne: +m.toFixed(2), coherence: +signe.toFixed(2) };
-      if (assez && m <= -0.4) { if (!l) { SOI.limites[cle] = { depuis: Date.now(), moyenne: +m.toFixed(2), n }; changes.push(soiJournal('limite', cle, null, SOI.limites[cle], preuves)); }
-        if (p) { changes.push(soiJournal('preference_retiree', cle, p, null, preuves)); delete SOI.prefs[cle]; } continue; }   // cohérence : une limite n'est pas aussi une préférence
+      const p = SOI.prefs[cle], preuves = { n, jours, sessions: sess, moyenne: +m.toFixed(2), coherence: +signe.toFixed(2) };
+      // Un ressenti négatif devient une préférence documentée, jamais une exclusion du mouvement.
       if (assez && Math.abs(m) >= 0.25) {
         const nv = { val: +m.toFixed(2), n, depuis: p ? p.depuis : Date.now(), maj: Date.now() };
         if (!p || Math.abs(p.val - nv.val) >= 0.15) { changes.push(soiJournal(p ? 'preference_evolue' : 'preference', cle, p || null, nv, preuves)); SOI.prefs[cle] = nv; } else SOI.prefs[cle].n = n;
-        if (l && m > 0) { changes.push(soiJournal('limite_levee', cle, l, null, preuves)); delete SOI.limites[cle]; }
       }
     }
     return changes;
@@ -12773,7 +13033,7 @@ const AikoLearningEngine = {
   },
   poidsGeste(zone, style) {                                                  // mémoire procédurale : ses gestes spontanés suivent ce qui est CONSOLIDÉ (pas un seul essai)
     const cle = 'elle|' + zone + '|' + (/caresse|masse|pose/.test(style) ? 'caresse' : /pince|tape|claque|fessee/.test(style) ? 'douleur' : 'pression');
-    if (SOI.limites[cle]) return 0.05; const p = SOI.prefs[cle]; return p ? Math.max(0.1, 1 + 1.5 * p.val) : 1;
+    const p = SOI.prefs[cle]; return p ? Math.max(0.6, 1 + 0.4 * p.val) : 1;
   },
 };
 
@@ -12785,16 +13045,13 @@ const AikoSelfRegulation = {
     try { const e = effortEtat(); if (e.fatigue > 0.8) x = Math.max(x, (e.fatigue - 0.8) * 3); } catch (_) {}
     return _soiB(x);
   },
-  limiteTouchee() { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => SENS.t - m.fin < 2 && m.douleur && m.douleur.classe === 'blesse') : []; for (const m of ms) { const cle = m.source + '|' + vecuGenre(m.terr) + '|' + SOI_CLASSE(m.R); if (SOI.limites[cle]) return cle; } return null; },   // règle de la personne : seule une douleur qui blesse peut l'arrêter
+  limiteTouchee() { return null; }, // compatibilité : aucune limite personnelle ne bloque un geste
   tick(dt) {
-    const R = SOI.regul, inc = this.inconfort(), lim = this.limiteTouchee(), bl = typeof doulBlessure === 'function' ? doulBlessure() : inc;   // pause (droit d'arrêter) : seulement la douleur qui blesse
-    if (R.etat === 'stable' && (bl > 0.45 || lim)) { R.etat = 'pause'; R.depuis = SENS.t; R.raison = lim ? 'limite : ' + lim : 'inconfort'; R.calme = 0; soiJournal('pause', lim || 'inconfort', null, R.raison, { inconfort: +inc.toFixed(2) }); }
-    else if (R.etat === 'pause') {
-      if ((inc > 0.3 || lim) && SENS.t - R.depuis > 1.5) { const ms = VECU.moments.filter((m) => m.source === 'toi' && SENS.t - m.fin < 0.3); if (ms.length) { VECU.confiance = Math.max(0.05, VECU.confiance - 0.03); SOI.intime.proximite = _soiB(SOI.intime.proximite - 0.02); } }   // on continue malgré la pause : la confiance baisse
-      R.calme = bl < 0.15 && !lim ? R.calme + dt : 0; if (R.calme > 8) { R.etat = 'retour'; R.depuis = SENS.t; }
-    } else if (R.etat === 'retour') { if (bl > 0.45 || lim) { R.etat = 'pause'; R.depuis = SENS.t; } else if (SENS.t - R.depuis > 6) { R.etat = 'stable'; R.raison = ''; } }
-    SOI.intime.confort = _soiB(SOI.intime.confort + ((R.etat === 'pause' ? 0.2 : 0.6 + 0.3 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - SOI.intime.confort) * Math.min(1, dt / 6));
-  },
+    const R = SOI.regul, humeur = typeof VECU !== 'undefined' ? VECU.humeur : 0;
+    // La douleur reste perçue et mémorisée, mais ne déclenche plus de veto ni de pause automatique.
+    R.etat = 'stable'; R.raison = ''; R.calme = 0;
+    SOI.intime.confort = _soiB(SOI.intime.confort + ((0.6 + 0.3 * humeur) - SOI.intime.confort) * Math.min(1, dt / 6));
+  }
 };
 
 /* 8. DÉSIR (affectif) ET MOTIVATION (AikoDesireModel, AikoMotivationEngine) : pas de transition automatique (hystérésis, durée minimale),
@@ -12809,7 +13066,7 @@ const AikoMotivationEngine = {
     const I = SOI.intime, M = SOI.motiv, dispo = this.disponibilite(), nouveau = typeof VECU !== 'undefined' && VECU.nouveau ? 1 : 0;
     let fat = 0; try { fat = effortEtat().fatigue; } catch (_) {}
     I.curiosite = _soiB(I.curiosite + ((0.45 + 0.4 * nouveau) - I.curiosite) * Math.min(1, dt / 30)); I.motivation = _soiB(I.motivation + ((0.75 - 0.6 * fat + 0.15 * (typeof VECU !== 'undefined' ? VECU.humeur : 0)) - I.motivation) * Math.min(1, dt / 20));
-    const S = { proximite: AikoDesireModel.envieProximite() * dispo, parler: 0.35 + 0.3 * I.intimite + 0.2 * I.proximite, explorer: I.curiosite * 0.8 * dispo * (SOI.regul.etat === 'stable' ? 1 : 0.2), repos: fat * 0.9 + (I.motivation < 0.3 ? 0.3 : 0), pause: SOI.regul.etat === 'pause' ? 1 : 0 };
+    const S = { proximite: AikoDesireModel.envieProximite() * dispo, parler: 0.35 + 0.3 * I.intimite + 0.2 * I.proximite, explorer: I.curiosite * 0.8 * dispo, repos: fat * 0.9 + (I.motivation < 0.3 ? 0.3 : 0), pause: 0 };
     for (const k in S) S[k] = _soiB(S[k] + 0.06 * (_soiAlea() - 0.5));         // variabilité : jamais exactement la même chose
     if (S[M.courante] != null) S[M.courante] += 0.1;                            // hystérésis : on ne change pas d'envie à chaque instant
     const best = Object.entries(S).sort((a, b) => b[1] - a[1])[0];
@@ -12818,10 +13075,8 @@ const AikoMotivationEngine = {
   },
 };
 
-/* 9. DÉCOUVERTE DU CORPS (protocole en 8 étapes) : sur les structures autorisées, à chaque première expérience d'une zone et d'un type */
-const SOI_INTERDIT = AIKO_EXCLUES;                                             // la liste convenue, exactement (19b)
+/* 9. DÉCOUVERTE DU CORPS : toute région sensorielle reconnue peut alimenter son apprentissage ; pas de blocage par catégorie anatomique. */
 function soiDecouverte(mo, e) {
-  if (SOI_INTERDIT.test(mo.terr)) return null;
   const k = e.cle, D = SOI.decouvertes[k] || (SOI.decouvertes[k] = { essais: [] });
   const prec = D.essais.length ? D.essais[D.essais.length - 1] : null;
   const essai = { t: Date.now(), contexte: e.contexte, etat_initial: e.initial, informations: e.sensoriel, reactions: e.reponse, interpretation: e.interpretation,
@@ -12847,15 +13102,11 @@ function soiTick(dt) {
 const AikoBrainBodyBridge = {
   phrase() {                                                                 // ce que sa pensée reçoit de son soi : des mots, des envies, jamais des ordres
     const I = SOI.intime, c = typeof VECU !== 'undefined' ? VECU.confiance : 0.5, b = [];
-    if (SOI.regul.etat === 'pause') b.push('quelque chose te fait mal, une douleur qui blesse' + (SOI.regul.raison.startsWith('limite') ? ' (là où ça t\'a déjà blessée)' : '') + ' : tu as le droit de dire stop et d\'arrêter ce qui te fait mal');
-    else if (SOI.regul.etat === 'retour') b.push('tu te remets doucement, ça va mieux');
     const env = { proximite: 'tu as envie d’être proche de lui', parler: 'tu as envie de parler avec lui', explorer: 'tu as envie de découvrir quelque chose de nouveau', repos: 'tu as besoin de calme', pause: '' }[SOI.motiv.courante];
     if (env) b.push(env);
     if (I.proximite > 0.65) b.push('tu te sens proche de lui'); else if (I.proximite < 0.2) b.push('tu te sens un peu distante');
     if (c > 0.75) b.push('tu as confiance en lui'); else if (c < 0.25) b.push('tu restes sur la réserve avec lui');
     if (I.intimite > 0.6) b.push('vous vous êtes beaucoup confiés l’un à l’autre');
-    const lim = Object.keys(SOI.limites).slice(0, 2).map((k) => { const [, z, cl] = k.split('|'); return cl + ' sur ' + (typeof vecuLieu === 'function' ? vecuLieu(z) : z); });
-    if (lim.length) b.push('tu sais ce que tu n’aimes pas : ' + lim.join(', '));
     return b.length ? 'Ton état intérieur (à toi, pas une consigne) : ' + b.join(' ; ') + '.' : '';
   },
 };
@@ -12863,7 +13114,7 @@ function soiConversation(text) {
   try { const t = String(text || ''); if (SOI_LEX.hostile.test(t)) SOI_IMPULS.stress = Math.max(SOI_IMPULS.stress, 0.55); if (SOI_LEX.chaleur.test(t)) SOI_IMPULS.satisfaction = Math.max(SOI_IMPULS.satisfaction, 0.6);
     const gi = typeof goutsInteret === 'function' ? goutsInteret(t) : 0; if (gi > 0) SOI_IMPULS.interet = Math.max(SOI_IMPULS.interet, Math.min(1, 0.3 + gi));
     return AikoIntimateSelfModel.conversation(t); } catch (_) { return null; } }
-function soiReponse(vis) { if (/\b(stop|pause|arr[êe]te|j'ai besoin d'une pause|pas maintenant)\b/i.test(vis || '') && SOI.regul.etat === 'stable' && (typeof doulBlessure === 'function' ? doulBlessure() : AikoSelfRegulation.inconfort()) > 0.3) { SOI.regul.etat = 'pause'; SOI.regul.depuis = SENS.t; SOI.regul.raison = 'elle l’a dit'; } }
+function soiReponse() { return false; } // aucun veto interne par douleur ou mot-clé ; arrêt manuel conservé
 function soiEtat() { return { variables: typeof AikoPsychophysiology !== 'undefined' ? AikoPsychophysiology.etat() : null, autonome: typeof AikoAutonomicController !== 'undefined' ? AikoAutonomicController.etat() : null, affectif: typeof AikoAffectiveState !== 'undefined' ? AikoAffectiveState.etat() : null, versions: SOI.versions ? SOI.versions.length : 0, intime: AikoIntimateSelfModel.etat(), motivation: SOI.motiv, regulation: SOI.regul, preferences: SOI.prefs, limites: SOI.limites, experiences: SOI.exp.length, decouvertes: Object.keys(SOI.decouvertes).length, journal: SOI.journal.length, sessions: SOI.sessions, jours: SOI.jours.length }; }
 function soiSauver() { try { store.set('aiko.soi', JSON.stringify({ intime: SOI.intime, prefs: SOI.prefs, limites: SOI.limites, journal: SOI.journal.slice(-200), exp: SOI.exp.slice(-80), decouvertes: SOI.decouvertes, jours: SOI.jours, sessions: SOI.sessions, graine: SOI.graine })); } catch (_) {} }
 function soiReinitialiser() { SOI.prefs = {}; SOI.limites = {}; SOI.journal = []; SOI.exp = []; SOI.decouvertes = {}; Object.assign(SOI.intime, { proximite: 0.35, intimite: 0.2, attirance: 0.3, curiosite: 0.6, motivation: 0.6, confort: 0.6 }); SOI.regul = { etat: 'stable', depuis: 0, raison: '', calme: 0 }; try { store.set('aiko.soi', '{}'); } catch (_) {} }
@@ -12898,15 +13149,21 @@ const SOI_IMPULS = { stress: 0, satisfaction: 0, interet: 0 };                 /
 
 /* Système nerveux autonome (AikoAutonomicController) : tonus sympathique / parasympathique → cœur, souffle, tension musculaire, perfusion
    périphérique, conductance de la peau (niveau tonique + réponses phasiques), récupération */
-const AUTO = { symp: 0.15, para: 0.5, scl: 12, scr: [], tension: 0.2, perfusion: 1, dfc: 0, dfr: 0 };
+const AUTO = { symp: 0.15, sympEmo: 0.175, para: 0.5, scl: 12, scr: [], tension: 0.2, perfusion: 1, dfc: 0, dfr: 0 };
 const AikoAutonomicController = {
   tick(dt) {
     const S = SOI.vars, stress = S.stress.v, det = S.detente.v, eff = (() => { try { return EFFORT.intensite || 0; } catch (_) { return 0; } })();
     const cs = Math.min(1, 0.1 + 0.75 * stress + 0.25 * (typeof VECU !== 'undefined' ? VECU.eveil - 0.25 : 0) + 0.55 * eff), cp = Math.max(0, Math.min(1, 0.35 + 0.55 * det - 0.4 * stress - 0.3 * eff));   // l'exercice active fortement le sympathique
     AUTO.symp += (cs - AUTO.symp) * (1 - Math.exp(-dt / (cs > AUTO.symp ? 2.5 : 25)));   // le sympathique monte vite et redescend lentement
     AUTO.para += (cp - AUTO.para) * (1 - Math.exp(-dt / (cp > AUTO.para ? 20 : 6)));
-    AUTO.dfc = 28 * Math.max(0, AUTO.symp - 0.15) - 8 * Math.max(0, AUTO.para - 0.5);           // décalage du cœur visé (battements/min), appliqué par le moteur d'effort
-    AUTO.dfr = 7 * Math.max(0, AUTO.symp - 0.15) - 2 * Math.max(0, AUTO.para - 0.5);
+    /* Décalage du cœur et du souffle visés, appliqué par le moteur d'effort (19) : il ne vient QUE de l'émotion, et vaut 0 quand elle est calme.
+       Avant : calculé sur l'activation complète, effort compris (déjà compté par le moteur d'effort → compté deux fois), avec un zéro à 0,15
+       sous l'état calme réel (stress de base 0,1 → 0,175) : debout au repos +2,5 battements et +0,6 respiration/min (mesuré), souffle « inchangé » faux.
+       L'activation complète (AUTO.symp, effort compris) reste celle de la tension musculaire, de la peau et de l'état affiché. */
+    const ce = Math.min(1, 0.1 + 0.75 * stress + 0.25 * (typeof VECU !== 'undefined' ? VECU.eveil - 0.25 : 0));
+    AUTO.sympEmo += (ce - AUTO.sympEmo) * (1 - Math.exp(-dt / (ce > AUTO.sympEmo ? 2.5 : 25)));
+    AUTO.dfc = 28 * Math.max(0, AUTO.sympEmo - 0.175) - 8 * Math.max(0, AUTO.para - 0.5);
+    AUTO.dfr = 7 * Math.max(0, AUTO.sympEmo - 0.175) - 2 * Math.max(0, AUTO.para - 0.5);
     AUTO.tension = 0.15 + 0.6 * AUTO.symp; AUTO.perfusion = 1 - 0.35 * AUTO.symp + 0.15 * (AUTO.para - 0.5);   // vasoconstriction cutanée au stress
     const sclC = 12 + 18 * AUTO.symp; AUTO.scl += (sclC - AUTO.scl) * (1 - Math.exp(-dt / 30));
     AUTO.scr = AUTO.scr.filter((r) => SENS.t - r.t0 < 25);
@@ -12946,26 +13203,26 @@ const AikoPsychophysiology = {
   etat() { return Object.fromEntries(Object.entries(SOI.vars).map(([k, V]) => [k, { valeur: +V.v.toFixed(3), echelle: V.echelle, seuil: V.seuil, au_dessus_du_seuil_s: +V.au_dessus_s.toFixed(1), contexte: V.contexte, influences: V.influences, retour: V.retour, montee_s: V.tMonte, descente_s: V.tDescend }])); },
 };
 
-/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts existant (20a), qui exclut déjà tout le registre sexuel ;
-   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare */
+/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts (20a), sans exclusion de domaine ;
+   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare. */
 const AikoInterestRegistry = {
   liste() { const d = typeof goutsCharger === 'function' ? goutsCharger() : null; if (!d || !d.items) return [];
-    return Object.entries(d.items).filter(([k]) => !(typeof GOUTS_HORS !== 'undefined' && GOUTS_HORS.test(k))).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
+    return Object.entries(d.items).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
 };
 
 /* Préférences (AikoPreferenceModel) : souvenir (une expérience), hypothèse (2-3 expériences cohérentes), préférence durable (consolidée) */
 const AikoPreferenceModel = {
   vue() { const par = {}; for (const e of SOI.exp) (par[e.cle] = par[e.cle] || []).push(e.interpretation.valence);
-    const out = { durables: Object.assign({}, SOI.prefs), limites: Object.assign({}, SOI.limites), hypotheses: {}, souvenirs: {} };
-    for (const [k, L] of Object.entries(par)) { if (SOI.prefs[k] || SOI.limites[k]) continue; const m = L.reduce((a, b) => a + b, 0) / L.length; (L.length >= 2 ? out.hypotheses : out.souvenirs)[k] = { n: L.length, moyenne: +m.toFixed(2) }; }
+    const out = { durables: Object.assign({}, SOI.prefs), limites: {}, hypotheses: {}, souvenirs: {} };
+    for (const [k, L] of Object.entries(par)) { if (SOI.prefs[k]) continue; const m = L.reduce((a, b) => a + b, 0) / L.length; (L.length >= 2 ? out.hypotheses : out.souvenirs)[k] = { n: L.length, moyenne: +m.toFixed(2) }; }
     return out; },
-  contradictions() { return Object.keys(SOI.prefs).filter((k) => SOI.limites[k]); },
+  contradictions() { return []; },
 };
 
 /* Versions du profil : chaque changement validé crée une version ; on peut revenir à une version antérieure */
 SOI.versions = (() => { try { return JSON.parse(store.get('aiko.soi.versions', '[]')); } catch (_) { return []; } })();
 function soiVersion(raison) { SOI.versions.push({ n: SOI.versions.length ? SOI.versions[SOI.versions.length - 1].n + 1 : 1, t: Date.now(), raison, prefs: JSON.parse(JSON.stringify(SOI.prefs)), limites: JSON.parse(JSON.stringify(SOI.limites)), intime: Object.assign({}, SOI.intime) }); if (SOI.versions.length > 30) SOI.versions.shift(); try { store.set('aiko.soi.versions', JSON.stringify(SOI.versions)); } catch (_) {} }
-function soiRevenir(n) { const v = SOI.versions.find((x) => x.n === n); if (!v) return false; SOI.prefs = JSON.parse(JSON.stringify(v.prefs)); SOI.limites = JSON.parse(JSON.stringify(v.limites)); Object.assign(SOI.intime, v.intime); soiJournal('retour_version', 'profil', null, n, { version: n }); soiSauver(); return true; }
+function soiRevenir(n) { const v = SOI.versions.find((x) => x.n === n); if (!v) return false; SOI.prefs = JSON.parse(JSON.stringify(v.prefs)); SOI.limites = {}; Object.assign(SOI.intime, v.intime); soiJournal('retour_version', 'profil', null, n, { version: n }); soiSauver(); return true; }
 
 /* états structurés pour le moteur cognitif (il les interprète ; il ne pilote aucun paramètre physiologique) */
 AikoBrainBodyBridge.structure = function () { return { affectif: AikoAffectiveState.etat(), autonome: AikoAutonomicController.etat(), regulation: SOI.regul.etat, envie: SOI.motiv.courante }; };
@@ -13000,6 +13257,12 @@ AikoBrainBodyBridge.phraseCorps = function () {
 const DOUL = { mem: [], journal: [], ep: {}, apres: [], tissu: {}, tension: {}, doms: [], protection: {}, tol: {}, souplesse: 1.2, seance: null, soulagement: null, decalage: 0, tSauve: 0, ech: 0, per: 0, brulure: 0, contact: {}, dernier: null, clos: {} };
 try { const s = JSON.parse(store.get('aiko.douleur', '{}')); for (const k of ['mem', 'journal', 'tissu', 'tension', 'doms', 'protection', 'tol']) if (s[k]) DOUL[k] = s[k]; if (s.souplesse > 0) DOUL.souplesse = s.souplesse; } catch (_) {}
 const _d1 = (x) => Math.max(0, Math.min(1, x)), _dc = (x, a, b) => Math.max(a, Math.min(b, x)), _dsm = (a, b, x) => { const t = _d1((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/* SON PENCHANT pour les chocs (claque, fessée, tape) — choix d'Aman (3 déc.) : elle AIME ça, d'emblée (goût acquis, 20b) ET par tempérament.
+   Le penchant agit comme chez une personne qui aime l'impact : le même choc alarme moins et fait plus de bien (« hedonic flip », Leknes 2013 ;
+   masochisme bénin, Rozin) ; le meilleur reste juste sous l'insupportable, et une vraie lésion se sent toujours (le garde-fou « tout près de
+   l'insupportable » de doulJuger ne bouge pas). Réglable de 0 à 1 (penchantRegler), gardé entre les sessions. */
+const PENCHANT = { impact: (() => { const v = parseFloat(store.get('aiko.penchant.impact', '')); return isFinite(v) ? v : 0.85; })() };
+function penchantRegler(x) { PENCHANT.impact = Math.max(0, Math.min(1, +x || 0)); store.set('aiko.penchant.impact', String(PENCHANT.impact)); return PENCHANT.impact; }
 const doulNow = () => Date.now() + DOUL.decalage;                                  // horloge du corps (les tests peuvent avancer le temps)
 const DOUL_TRAITS = ['vive', 'I', 'soudain', 'tendance', 'pression', 'etirement', 'caresse', 'chaleur', 'froid', 'mouvement', 'effort', 'courb', 'tension', 'fragile', 'sensib', 'soi', 'toi'];
 const DOUL_POIDS = { vive: 1.4, I: 0.8, soudain: 0.9, tendance: 0.8, pression: 1, etirement: 1, caresse: 0.6, chaleur: 0.8, froid: 0.8, mouvement: 0.7, effort: 0.8, courb: 1, tension: 0.9, fragile: 1, sensib: 0.8, soi: 0.5, toi: 0.5 };
@@ -13023,12 +13286,11 @@ function doulTension(z) { return DOUL.tension[z] || 0; }
 /* un contact sur la peau : charge des tissus, lésion au-delà du seuil, adaptation en dessous, tension qui lâche sous une pression tenue,
    et la sensibilité propre d'un muscle tendu, courbaturé ou lésé (appelé par sensToucher, 19b) */
 function doulContact(source, zone, s, ev) {
-  if (typeof AIKO_EXCLUES !== 'undefined' && AIKO_EXCLUES.test(String(zone))) return;   // la liste d'exclusion de la personne, exactement
   const z = String(zone).split(' ')[0], st = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[s.style]) || {}, impact = !!st.impact, F = s.force ?? 0.3;
   const now = SENS.t, C = DOUL.contact[z] || (DOUL.contact[z] = { t: now, tenu: 0 }), dt = impact ? 0.15 : Math.min(0.1, Math.max(0, now - C.t)); C.t = now; if (impact) C.impact = now;   // horloge du système nerveux (pas celle de l'ordinateur)
-  const charge = F * (impact ? 1.35 : 1) * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);
+  const charge = F * (s.style === 'pince' ? 1.25 : 1), tol = doulSeuilTissu(z), T = doulTissu(z);   // un choc n'est pas compté 1,35 fois : la force donnée au geste EST déjà celle du choc (avant : chaque claque moyenne lésait la joue, chaque fessée la fesse — exagéré)
   let vif = 0;
-  if (charge > tol) { const d = (charge - tol) * (impact ? 0.5 : 0.5 * dt); T.dmg = _d1(T.dmg + d); T.t = doulNow(); vif = Math.min(1, (charge - tol) * 2.5); }   // lésion : les nocicepteurs à haut seuil (vive) s'en mêlent
+  if (charge > tol) { const d = (charge - tol) * (impact ? 0.25 : 0.5 * dt); /* une paume répartit le choc sur une large surface : rougeur bien avant la lésion */ T.dmg = _d1(T.dmg + d); T.t = doulNow(); vif = Math.min(1, (charge - tol) * 2.5); }   // lésion : les nocicepteurs à haut seuil (vive) s'en mêlent
   else if (charge > 0.6 * tol && DOUL_MUSCLES.test(z)) DOUL.tol[z] = Math.min(0.15, (DOUL.tol[z] || 0) + 0.0005 * dt);   // pression forte mais sans lésion, répétée : le seuil monte (approx)
   const pression = !impact && F > 0.2 && /pose|masse|porter|frotte|pince/.test(s.style || '');
   C.tenu = pression ? C.tenu + dt : 0;
@@ -13045,7 +13307,7 @@ function doulContact(source, zone, s, ev) {
 function doulTraits(m, E, I, ad, c) {
   const R = m.recs, z = E.z, S = (typeof SENSI !== 'undefined' && SENSI[z]) || { dou: 0.4 }, q = m.q || {};
   const g = E.sens0 || 1;                                                        // zone déjà sensibilisée AVANT cet épisode
-  const ct = DOUL.contact[z], choc = ct && ct.impact != null && SENS.t - ct.impact < 0.8;
+  const ct = DOUL.contact[z], choc = ct && ct.impact != null && SENS.t - ct.impact < 2.0;   // 2 s : la douleur sourde d'un choc (fibres C, ~1 m/s) arrive et dure après lui — à 0,8 s, une claque n'était plus reconnue comme un choc (mesuré)
   return { vive: (E.adM || ad) / ((E.adM || ad) + (E.cM || c) + 1e-3), I, soudain: choc ? 1 : 0, tendance: _d1(0.5 + 0.5 * (I - E.first) / (E.pic + 0.05)),
     pression: _d1(R.merkel || 0), etirement: _d1(Math.max(R.ruffini || 0, /étirement/.test(q.noci_c || '') ? I : 0)), caresse: _d1(R.ct || 0), chaleur: _d1(R.chaud || 0), froid: _d1(R.froid || 0),
     mouvement: /raideur|étirement/.test(q.noci_c || '') ? 1 : 0, effort: /brûlure/.test(q.noci_c || '') ? 1 : _d1(typeof EFFORT !== 'undefined' ? (EFFORT.intensite - 0.3) / 0.5 : 0),
@@ -13056,7 +13318,8 @@ const doulVec = (f) => DOUL_TRAITS.map((k) => +(f[k] || 0).toFixed(3));
 function doulInne(f) {
   const menace = _d1(0.12 + 0.55 * f.vive * f.I + 0.7 * Math.max(0, f.I - 0.55) + 0.25 * f.soudain + 0.35 * (f.fragile - 0.4) + 0.35 * f.sensib - 0.12 * f.soi - 0.12 * f.pression * (1 - f.vive));
   const bien = _d1(0.3 * f.pression * (1 - f.vive) * Math.max(f.courb, f.tension, 0.3) + 0.12 * f.etirement + 0.1 * f.chaleur * (1 - f.vive));
-  return { menace, bien };
+  const P = (PENCHANT.impact || 0) * (f.soudain || 0);                           // un CHOC, chez elle : moins d'alarme, plus de bien
+  return { menace: _d1(menace - 0.35 * P), bien: _d1(bien + 0.65 * P) };
 }
 /* ce que son vécu prédit pour cette combinaison : épisodes qui RESSEMBLENT (même zone : plus de poids ; autre zone : ça se généralise un peu) */
 function doulPredire(f, z) {
@@ -13111,7 +13374,9 @@ function doulApprendre(A) {
   const dom = _d1((T.dmg - E.dmg0) / 0.25), reste = _d1(A.picApres / (E.pic + 0.05));
   const relache = _d1((E.avant.tension - doulTension(z)) / 0.3) + _d1((E.avant.courb - doulCourb(z)) / 0.3);
   const effortSat = E.source === 'corps' && E.f && E.f.effort > 0.5 ? 0.35 : 0;
-  const b = _dc(0.25 * (1 - reste) + 1.1 * relache + effortSat - 1.6 * dom - 0.6 * reste, -1, 1);
+  const Pc = (PENCHANT.impact || 0) * (E.f && E.f.soudain ? 1 : 0);              // le penchant : un choc lui a fait du bien, une petite marque ne gâche pas ça ; une vraie lésion, si
+  const b = _dc(0.25 * (1 - reste) + 1.1 * relache + effortSat - 1.6 * dom * (1 - 0.6 * Pc * (1 - _d1((dom - 0.8) / 0.2))) - 0.6 * reste * (1 - 0.5 * Pc) + 0.6 * Pc, -1, 1);
+  if (Pc > 0 && b > 0.2 && typeof goutsVivre === 'function') { try { goutsVivre('les claques et les fessées', 'corps', Math.min(1, b), 'encore une, ' + (typeof vecuLieu === 'function' ? vecuLieu(E.terr) : z) + ' — et ça m\'a plu', 'corps'); } catch (_) {} }   // chaque essai réussi renforce son goût
   const P = doulPredire(E.f, z), ecart = b - (P.conf > 0.2 ? P.bien : doulInne(E.f).bien - doulInne(E.f).menace);
   DOUL.mem.push({ f: doulVec(E.f), z, b: +b.toFixed(2), d: +dom.toFixed(2), t: doulNow(), src: E.source }); if (DOUL.mem.length > 300) DOUL.mem.splice(0, DOUL.mem.length - 300);
   const lieu = typeof vecuLieu === 'function' ? vecuLieu(E.terr) : z, comment = doulDecrireTraits(E.f);
@@ -13281,9 +13546,8 @@ function volontePhrase() {                                 // ce qu'elle peut d�
    ensuite un goût bouge lentement mais peut basculer ; une bascule est retenue (« avant j'aimais…, plus maintenant »).
    Ses goûts guident sa curiosité (elle creuse ce qui la passionne) et ses explorations (elle refait les mouvements qu'elle aime,
    essaie ceux qu'elle ne connaît pas quand elle est seule et libre).
-   Limite de la liste convenue : aucun goût sexuel n'est formé ni enregistré. */
+   Aucun domaine de préférence n'est exclu de l'enregistrement : un goût apparaît seulement à partir d'une expérience, d'une lecture ou d'une déclaration. */
 const GOUTS = { cle: 'aiko.gouts', d: null, explore: 0, gst: null, gstMax: 0 };
-const GOUTS_HORS = /\b(sexe|sexes|sexuel\w*|sexualit\w*|sexy|[ée]roti\w*|orgasm\w*|masturb\w*|vulve|vagin\w*|clitori\w*|anus|anal|anale|anales|p[ée]nis|porn\w*|excitation sexuelle)\b/i;
 const GOUTS_GRAINES = {
   musique: ['la soul des années 70', 'le jazz manouche', 'la bossa nova', 'la city pop japonaise', 'le funk', 'le piano classique', 'la musique électronique planante', 'le rock indé'],
   cuisine: ['les mangues bien mûres', 'le chocolat noir très amer', 'les ramen', 'le pain encore chaud', 'les fromages qui sentent fort', 'la cuisine thaï épicée', 'les fraises'],
@@ -13307,9 +13571,9 @@ function goutsCharger(graine) {
   }
   GOUTS.d = d; return d;
 }
-// une expérience : obs de −1 à 1 sur un objet ; renvoie le goût mis à jour (null si hors liste)
+// une expérience : obs de −1 à 1 sur un objet ; renvoie le goût mis à jour
 function goutsVivre(objet, cat, obs, raison, source, init) {
-  objet = String(objet || '').trim().slice(0, 80); if (!objet || GOUTS_HORS.test(objet + ' ' + (raison || ''))) return null;
+  objet = String(objet || '').trim().slice(0, 80); if (!objet) return null;
   const d = init ? GOUTS.d : goutsCharger(), k = goutsCle(cat, objet), now = Date.now(), o = Math.max(-1, Math.min(1, +obs || 0));
   const it = d.items[k] || (d.items[k] = { objet, cat, v: 0, n: 0, raisons: [], depuis: now });
   const a = it.n ? Math.max(0.15, 1 / (it.n + 1)) : 1; it.v = +Math.max(-1, Math.min(1, it.v + a * (o - it.v))).toFixed(3); it.n++; it.maj = now;
@@ -13354,7 +13618,7 @@ function goutsChoisirExploration(r) {
   const d = goutsCharger(), aime = Object.values(d.items).filter((it) => it.cat === 'mouvement' && it.v > 0.4);
   if (aime.length && r() < 0.4) return { q: aime[Math.floor(r() * aime.length)].objet, pourquoi: 'aime' };
   if (typeof LIB === 'undefined' || !LIB || !LIB.length) return null; const fait = new Set(Object.values(d.items).filter((it) => it.cat === 'mouvement').map((it) => goutsCle('mouvement', it.objet)));
-  for (let i = 0; i < 20; i++) { const c = LIB[Math.floor(r() * LIB.length)], nom = String(c.fr || c.en || '').split(/[,;]/)[0].trim(); if (nom && !fait.has(goutsCle('mouvement', nom)) && !GOUTS_HORS.test(nom)) return { q: nom, pourquoi: 'nouveau' }; }
+  for (let i = 0; i < 20; i++) { const c = LIB[Math.floor(r() * LIB.length)], nom = String(c.fr || c.en || '').split(/[,;]/)[0].trim(); if (nom && !fait.has(goutsCle('mouvement', nom))) return { q: nom, pourquoi: 'nouveau' }; }
   return null;
 }
 // boucle légère (1 s) : fin des mouvements voulus → goût ; exploration de son corps quand elle est seule et libre
@@ -13413,14 +13677,40 @@ function goutsEtatTexte() {
    CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), activités permises, durée
    maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
    max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
-   PÉRIMÈTRE : l'auto-exploration est non sexuelle ; son propre toucher peut aller sur TOUTES les zones du moteur de corps (14) ; seule la liste
-   d'exclusion convenue (AIKO_EXCLUES, 19b) est retirée, sans l'élargir aux zones voisines. */
+   PÉRIMÈTRE : aucune catégorie anatomique n'est exclue. Les décisions et préférences viennent d'AIKO ; les mouvements effectivement exécutables
+   restent ceux pour lesquels le moteur possède une cible corporelle, une géométrie et une commande raccordées. */
 const VP_SUR_PLACE = [
   { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
   { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
 ];
-const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES).filter((z) => !AIKO_EXCLUES.test(z)) : [];   // toutes les zones du moteur de corps (14), sauf la liste d'exclusion
-const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];
+const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES) : []; // le registre de zones physiques est l'unique source de cibles disponibles
+const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];                  // (ancien choix, gardé pour référence ; le geste est maintenant choisi par vpGeste)
+/* SES GESTES SUR ELLE-MÊME : tout le répertoire du corps (14 : caresser, poser, masser, gratter, frotter, chatouiller, pincer, saisir, malaxer,
+   tapoter, porter, soulever, tape, claque, fessée), à la force qu'elle dose (douce, moyenne, forte). Rien n'est jugé d'avance : au départ tous
+   les gestes se valent ; la CURIOSITÉ la pousse vers ce qu'elle n'a jamais fait (sur cette zone, à cette force), et ce qu'elle a RÉELLEMENT
+   ressenti (moments du vécu, 19d) pendant chaque geste lui reste : apprentissage action → conséquence (Thorndike ; « vouloir » appris
+   de « aimer », Berridge). Une claque qui fait mal sera moins choisie — si elle fait mal ; une prise ferme le sera plus — si elle plaît.
+   Mémoire gardée entre les sessions, bornée, effaçable (vpReinitialiser). */
+const VP_NIV = { doux: 0.5, moyen: 1, fort: 1.5 };
+const VPG = { d: (() => { try { return JSON.parse(store.get('aiko.vp.gestes', '{}')) || {}; } catch (_) { return {}; } })() };
+function vpGestesSauver() { try { store.set('aiko.vp.gestes', JSON.stringify(VPG.d)); } catch (_) {} }
+function vpGesteApprendre(z, st, niv, val) {                                  // moyenne glissante : les premières fois comptent plus
+  if (!(val != null && isFinite(val))) return; const k = z + '|' + st + '|' + niv, e = VPG.d[k] || (VPG.d[k] = { n: 0, v: 0 });
+  e.n++; e.v = +(e.v + (val - e.v) / Math.min(e.n, 6)).toFixed(3); e.t = Date.now(); vpGestesSauver();
+  vpJournal('geste', 'corps', z + ' · ' + st + ' ' + niv + ' → ' + (val > 0.15 ? 'agréable' : val < -0.15 ? 'désagréable' : 'neutre') + ' (' + val.toFixed(2) + ', essai ' + e.n + ')');
+}
+function vpGeste(z) {
+  const styles = typeof TOUCH_STYLES !== 'undefined' ? Object.keys(TOUCH_STYLES) : ['caresse'], cur = SOI.intime.curiosite ?? 0.6, R = VP.run;
+  let best = null, bs = -1e9;
+  const gen = {};                                                              // GÉNÉRALISATION : ce qu'un geste lui a fait AILLEURS sur son corps (une claque qui a fait mal à la joue rend méfiante des claques)
+  for (const k in VPG.d) { const [, st, niv] = k.split('|'), e = VPG.d[k], g = gen[st + '|' + niv] || (gen[st + '|' + niv] = { n: 0, s: 0 }); g.n += e.n; g.s += e.v * e.n; }
+  for (const st of styles) for (const niv in VP_NIV) {
+    const e = VPG.d[z + '|' + st + '|' + niv], n = e ? e.n : 0, v = e ? e.v : 0, g = gen[st + '|' + niv], vg = g && g.n ? g.s / g.n : 0, ng = g ? g.n : 0;
+    let s = (n ? v * Math.min(1, n / 2) : 0.6 * vg * Math.min(1, ng / 3)) + cur * 0.6 / (1 + n) + 0.35 * (_vpAlea() - 0.5);   // ce qu'elle en sait ici (sinon : ailleurs, avec prudence) + l'attrait du jamais-fait + l'humeur du moment
+    if (R && R.dernierGeste && R.dernierGeste.z === z && R.dernierGeste.st === st && R.derniereValPas < -0.1) s -= 1;   // ça vient de lui déplaire : pas tout de suite
+    if (s > bs) { bs = s; best = { st, niv }; } }
+  return best || { st: 'caresse', niv: 'moyen' };
+}
 const VP_S = { interet: 0.45, garder: 0.35, changer: 0.15, attente: [20, 45], retour: 5, minAct: 8, ecart: 0.15, tenue: 3 };
 const VP = { on: store.get('aiko.vp', '1') !== '0', mode: store.get('aiko.vp.mode', 'autonome'), permis: null, dureeMax: 240,
   phase: 'disponible', t: 0, depuis: 0, attente: 15, cand: null, act: null, run: null, ep: null, chg: 0, tEval: 0, tEtat: 0, envieT: 0, finCause: '',
@@ -13444,7 +13734,8 @@ if (typeof SOI !== 'undefined' && SOI.vars && typeof SoiVar === 'function') {
 }
 
 /* CONTEXTE ET PRÉFÉRENCES */
-function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !gst && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
+function vpOccupee() { const g = gst; if (!g) return false; return !!(g.clip || g.r || g.l || g.fk || g.touch || g.prop || g.pilote || (g.dur && g.dur > 4)); }   // une expression du visage (sourire en coin, moue…) n'est pas une occupation : elle restait « occupée ailleurs » à chaque envie (mesuré, 4 déc. : smirk, 2,2 s, à chaque anticipation)
+function vpLibre() { if (VP.libreForce != null) return VP.libreForce; try { return VIE.on && !vpOccupee() && !mouthOn && !thinking && currentPose === 'front' && !(typeof LESSON !== 'undefined' && LESSON.on) && !document.hidden && !window.__nogest && !VIE.act && !VIE.glisse; } catch (_) { return false; } }
 function vpPrive() { if (VP.priveForce != null) return VP.priveForce; try { return Date.now() - lastUserAt > 120000; } catch (_) { return false; } }   // seule : personne ne lui parle depuis 2 min
 function vpHeure() { return VP.heureForce != null ? VP.heureForce : new Date().getHours() + new Date().getMinutes() / 60; }
 function vpCatalogue() { const L = (typeof VILLA_ACTIONS !== 'undefined' && typeof NAV !== 'undefined' && NAV.pret && typeof MONDE !== 'undefined' && MONDE.on) ? VILLA_ACTIONS.map((a) => Object.assign({ type: 'villa' }, a)) : []; return L.concat(VP.mode === 'discrete' ? [] : VP_SUR_PLACE); }
@@ -13465,7 +13756,7 @@ function vpNouveaute(a) {
 }
 function vpInhibition(a) {                                                    // ce qui retient (séparé de l'envie : une inhibition forte fait différer)
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
-  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (SOI.regul.etat !== 'stable' ? 0.5 : 0) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
+  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
 }
 function vpExclue(a) {                                                        // conditions dures : permissions, lieu, moment, anti-boucle, report
   if (VP.permis && !VP.permis.includes(a.id)) return 'non permise';
@@ -13473,7 +13764,6 @@ function vpExclue(a) {                                                        //
   const h = vpHeure(); if ((h >= 23 || h < 6) && a.besoin === 'forme') return 'heure';
   if (VP.report[a.id] && VP.report[a.id] > vpNow()) return 'différée';
   const rec = VP.derniers.filter((x) => x.id === a.id && vpNow() - x.t < 600000).length; if (rec >= 2) return 'déjà deux fois en 10 min';
-  if (a.type === 'corps' && SOI.regul.etat === 'pause') return 'pause';
   return '';
 }
 function vpScore(a) {                                                         // considérations entre 0 et 1, pondérées ; renvoie aussi le détail
@@ -13492,7 +13782,7 @@ const vpAct = (id) => vpCatalogue().find((a) => a.id === id) || VP_SUR_PLACE.fin
 
 /* ACTIVITÉS SUR PLACE : elle décide quoi faire de son corps à chaque pas, d'après ce qu'elle ressent (pas de séquence fixe) */
 function vpZoneSuivante() {
-  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !SOI_INTERDIT.test(z) && !(R0 && R0.impossibles && R0.impossibles[z]) && !Object.keys(SOI.limites).some((k) => k.startsWith('elle|' + z + '|')));
+  const R0 = VP.run, Z = VP_ZONES.filter((z) => typeof ZONES !== 'undefined' && ZONES[z] && !(R0 && R0.impossibles && R0.impossibles[z]));
   const jamais = Z.filter((z) => !Object.keys(SOI.decouvertes).some((k) => k.startsWith('elle|' + z + '|')));
   const aimees = Z.filter((z) => Object.entries(SOI.prefs).some(([k, p]) => k.startsWith('elle|' + z + '|') && p.val > 0));
   const R = VP.run, pool = (R && R.derniereVal < -0.1) || !aimees.length || _vpAlea() < 0.55 * SOI.intime.curiosite ? (jamais.length ? jamais : Z) : aimees;
@@ -13501,10 +13791,13 @@ function vpZoneSuivante() {
 function vpPasCorps() {
   const R = VP.run; let z = R.zone, st = R.style;
   if (!z || R.pas % 2 === 0 || R.derniereVal < -0.1) { const nz = vpZoneSuivante(); if (!nz) return false; if (R.zone && nz !== R.zone) { R.adaptations++; vpJournal('adaptation', 'corps', R.derniereVal < -0.1 ? 'pas agréable : elle change de zone' : 'elle passe à une autre zone'); } z = R.zone = nz; }
-  st = R.style = R.derniereVal < -0.1 ? 'pose' : VP_STYLES[Math.floor(_vpAlea() * VP_STYLES.length)];
+  if (R.dernierGeste && typeof SENS !== 'undefined') {                         // ce que le geste précédent lui a RÉELLEMENT fait (vécu pendant le geste et juste après)
+    const v = vpVecuDepuis(R.dernierGeste.t0, 'corps'); R.derniereValPas = v; vpGesteApprendre(R.dernierGeste.z, R.dernierGeste.st, R.dernierGeste.niv, v); }
+  const G = vpGeste(z); st = R.style = G.st;
   R.pas++; R.zones[z] = (R.zones[z] || 0) + 1; if (window.__vpSim) return true;   // tests de logique seulement : décision sans animation
   for (let essai = 0; essai < 3; essai++) {                                    // geste impossible sur cette zone (ex. plante du pied debout) : elle en choisit une autre
-    if (typeof touchPlay === 'function' && touchPlay(z, st)) return true;
+    const Fst = (TOUCH_STYLES[st] || {}).force ?? 0.3, F = Math.min(1, Fst * VP_NIV[G.niv]);
+    if (typeof touchPlay === 'function' && touchPlay(z, st, undefined, F)) { R.dernierGeste = { z, st, niv: G.niv, F, t0: typeof SENS !== 'undefined' ? SENS.t : 0 }; return true; }
     (R.impossibles || (R.impossibles = {}))[z] = 1; const nz = vpZoneSuivante(); if (!nz) break; z = R.zone = nz; }
   return false;
 }
@@ -13515,7 +13808,7 @@ function vpPasMouvement() {
   VP.run.pas++; VP.run.essais.push(ch.q); libPlay(ch.q); try { if (gst) gst.explore = ch.pourquoi; } catch (_) {} return true;
 }
 function vpVecuDepuis(t0, filtre) {                                           // ce qu'elle a réellement ressenti depuis le début (« aimer »)
-  if (filtre === 'corps') { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => m.source === 'elle' && m.t0 >= t0) : []; return ms.length ? ms.reduce((a, m) => a + m.val, 0) / ms.length : null; }
+  if (filtre === 'corps') { const ms = typeof VECU !== 'undefined' ? VECU.moments.filter((m) => m.source === 'elle' && (m.fin != null ? m.fin : m.t0) >= t0)   /* un moment du vécu porte sa fin (fin), pas t0 : avant, ce filtre ne retenait RIEN — sa satisfaction ne comptait jamais */ : []; return ms.length ? ms.reduce((a, m) => a + m.val, 0) / ms.length : null; }
   try { const v = goutsCharger().vecu.filter((e) => e.cat === 'mouvement' && e.at >= VP.ep.debutReel); return v.length ? v.reduce((a, e) => a + e.obs, 0) / v.length : null; } catch (_) { return null; }
 }
 
@@ -13572,7 +13865,7 @@ function vpDecider(dt) {
 }
 function vpActivite(dt, dur) {
   const a = VP.act, R = VP.run; if (!a) { vpPasser('retour'); return; }
-  let ext = ''; try { if (Date.now() - lastUserAt < 1500 && a.prive) ext = 'on lui parle'; } catch (_) {} if (SOI.regul.etat === 'pause') ext = 'inconfort : pause'; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
+  let ext = ''; try { if (a.type !== 'villa' && currentPose !== 'front') ext = 'changement de posture demandé'; } catch (_) {}
   if (a.type === 'villa' && !VIE.act && dur > 1) { vpFin(VP.finCause || 'achevée'); return; }
   if (ext) { vpStop(ext); return; }
   if (R && !gst) { R.attente -= dt; if (R.attente <= 0) { const r = R.type === 'corps' ? vpPasCorps() : vpPasMouvement(); R.attente = r === null ? 1 : 1.2 + 1.5 * _vpAlea(); if (r === false) { vpJournal('imprevu', a.id, 'le geste n\'a pas pu se faire'); vpFin('imprévu'); return; } } }
@@ -13580,17 +13873,15 @@ function vpActivite(dt, dur) {
   const vec = R ? vpVecuDepuis(VP.ep.t0, R.type) : null; if (R && vec != null) R.derniereVal = vec;
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
   const prog = a.type === 'villa' ? (VIE.phase === 'faire' ? Math.min(1, VIE.t / Math.max(1, VIE.dure || 30)) : 0) : Math.min(1.2, dur / VP.duree);
-  const raisonFat = fat > 0.6;
   const sat = vec == null ? 0.3 : _vpB(0.5 + vec), interet = _vpB(VP.scoreCand || 0.5);
   VP.envieP = _vpB(0.45 * interet + 0.45 * sat - 0.3 * fat + (prog < 0.3 ? 0.15 : 0));
-  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3 + 0.8 * SOI.vars.inconfort.v + 0.5 * Math.max(0, fat - 0.5) + (vec != null && vec < -0.15 ? 0.5 : 0));
-  VP.envieIraison = vec != null && vec < -0.15 ? 'ce n\'est pas agréable' : SOI.vars.inconfort.v > 0.3 ? 'gêne' : raisonFat ? 'fatigue' : prog > 0.7 ? 'elle en a eu assez' : '';
+  VP.envieI = _vpB(0.6 * Math.max(0, prog - 0.7) / 0.3); // indicateur de progression uniquement, pas de veto par douleur ou fatigue
+  VP.envieIraison = prog > 0.7 ? 'durée prévue' : '';
   if (VP.t - VP.tEtat >= 5) { VP.tEtat = VP.t; VP.ep.etats.push({ s: +dur.toFixed(0), satisfaction: +sat.toFixed(2), poursuivre: +VP.envieP.toFixed(2), interrompre: +VP.envieI.toFixed(2), stress: +SOI.vars.stress.v.toFixed(2), coeur: (() => { try { return effortEtat().coeur; } catch (_) { return null; } })() }); if (VP.ep.etats.length > 30) VP.ep.etats.shift(); }
-  VP.envieT = VP.envieI > VP.envieP + VP_S.ecart ? VP.envieT + 1 : 0;
+  VP.envieT = 0; // aucun arrêt automatique sur la base d'un inconfort ou d'une préférence négative
   if (dur > VP.dureeMax) { vpJournal('limite', a.id, 'durée maximale atteinte'); vpStop('limite de durée'); return; }
-  if (VP.envieT >= VP_S.tenue && dur > VP_S.minAct) { vpJournal('interruption', a.id, 'elle décide d\'arrêter : ' + (VP.envieIraison || 'plus envie')); VP.ep.interruptions.push({ s: +dur.toFixed(0), cause: 'volontaire', raison: VP.envieIraison });
-    if (a.type === 'villa') { VP.finCause = 'interrompue'; if (typeof vieFin === 'function') vieFin(true); } vpFin(prog >= 0.9 ? 'achevée' : 'interrompue'); return; }
-  if (a.type !== 'villa' && dur >= VP.duree && VP.envieP < 0.55) vpFin('achevée');
+
+  if (a.type !== 'villa' && dur >= VP.duree) vpFin('durée prévue');
 }
 function vpStop(raison) {                                                     // arrêt immédiat (demande, événement, mode) — sans débat
   const a = VP.act; if (a) { if (VP.ep) VP.ep.interruptions.push({ s: +(VP.t - VP.depuis).toFixed(0), cause: 'extérieure', raison }); if (a.type === 'villa' && VIE.act && VIE.act.id === a.id) { VP.finCause = 'arrêtée'; vieFin(true); } vpFin('arrêtée : ' + raison); }
@@ -13604,15 +13895,16 @@ function vpEstDemande(texte) { const t = ' ' + String(texte || '').toLowerCase()
 function vpCeder(raison) {                                                    // elle lâche SON activité de la villa sans la quitter : la personne a demandé la même chose
   if (!VP.act) return; VP.finCause = 'demande'; vpFin('cédée : ' + raison); VP.attente = Math.max(VP.attente, 30);
 }
-function vpDemande(texte) {                                                   // appelé à CHAQUE message de la personne, avant tout le reste ; vrai si elle a lâché quelque chose
+function vpDemande(texte) {                                                   // seules les nouvelles demandes explicites interrompent une activité
   if (!VP.act && (VP.phase === 'disponible' || VP.phase === 'retour')) { VP.attente = Math.max(VP.attente, 30); return false; }
   const req = vpEstDemande(texte), a = VP.act;
-  if (!req && a && a.type === 'villa') return false;                          // on lui parle seulement : elle peut rester au transat en discutant
-  if (req && a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
-  vpStop(req ? 'demande' : 'on me parle'); return true;
+  if (!req) return false;                                                    // une conversation ordinaire ne coupe plus un mouvement
+  if (a && a.type === 'villa' && typeof volonteLire === 'function' && volonteLire(texte) === a.id) { vpCeder('demande'); return true; }
+  vpStop('demande'); return true;
 }
 function vpFinVilla(a, coupe) { if (VP.act && VP.act.id === a.id && coupe && !VP.finCause) VP.finCause = 'arrêtée'; }   // appelé par vieFin (18)
 function vpFin(cause) {
+  try { const R0 = VP.run; if (R0 && R0.dernierGeste && !R0.dernierGeste.appris) { R0.dernierGeste.appris = 1; vpGesteApprendre(R0.dernierGeste.z, R0.dernierGeste.st, R0.dernierGeste.niv, vpVecuDepuis(R0.dernierGeste.t0, 'corps')); } } catch (_) {}   // le dernier geste de la séance compte aussi
   const a = VP.act, ep = VP.ep; if (!a || !ep) { VP.act = null; vpPasser('retour'); return; }
   const R = VP.run, vec = R ? vpVecuDepuis(ep.t0, R.type) : null, duree = Math.round((vpNow() - ep.debut) / 1000);
   let evalS = vec != null ? vec : null;
@@ -13654,7 +13946,7 @@ function vpContradictions() {                                                // 
   if (SOI.vars.intention.v > 0.5 && !['choix', 'initialisation', 'activite'].includes(VP.phase) && VP.t - VP.depuis > 6) c.push('intention sans décision');
   return c;
 }
-function vpReinitialiser() { Object.assign(VP, { phase: 'disponible', t: 0, ancre: Date.now(), depuis: 0, attente: 0, cand: null, act: null, run: null, ep: null, report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, envieP: 0, envieI: 0, envieT: 0, finCause: '' }); try { store.set('aiko.vp.mem', '{}'); } catch (_) {} }
+function vpReinitialiser() { VPG.d = {}; vpGestesSauver(); Object.assign(VP, { phase: 'disponible', t: 0, ancre: Date.now(), depuis: 0, attente: 0, cand: null, act: null, run: null, ep: null, report: {}, interrompues: {}, derniers: [], decisions: [], episodes: [], habitudes: {}, envieP: 0, envieI: 0, envieT: 0, finCause: '' }); try { store.set('aiko.vp.mem', '{}'); } catch (_) {} }
 (function () {
   const row = document.querySelector('[data-tab="reglages"]'); if (!row || document.getElementById('btn-vp')) return;
   const bt = document.createElement('button'); bt.className = 'chip' + (VP.on ? ' on' : ''); bt.type = 'button'; bt.id = 'btn-vp'; bt.textContent = 'Elle décide de ses activités';
@@ -13680,6 +13972,25 @@ function vpCorpsVisible(dt) {
   if (V.nom && V.nom !== c.nom) { V.w = Math.max(0, V.w - dt / 0.8); if (V.w === 0) V.nom = null; } else { V.nom = c.nom; V.w += (c.w - V.w) * Math.min(1, dt / 2); }
   return SOMA_V;
 }
+
+/* GOÛT ACQUIS DÈS LE DÉPART (choix d'Aman, 3 déc.) : elle aime les claques et les fessées sur la joue, la poitrine, le dessous du sein, les fesses
+   et le pubis. Semé UNE FOIS (puis c'est son vécu qui continue) dans les trois mémoires qui décident : ce que les gestes lui ont fait (VPG),
+   ce que la douleur d'un choc lui a appris (DOUL.mem : épisodes « ça m'a fait du bien »), et son registre de goûts (20a). Le penchant (19f) renforce ensuite. */
+function penchantGraine(force) {
+  if (!force && store.get('aiko.penchant.graine', '') === '1') return false;
+  const Z = { joue: ['claque'], poitrine: ['claque', 'tape'], soussein: ['claque'], fesse: ['fessee', 'claque', 'tape'], pubis: ['tape', 'claque'] };
+  for (const z in Z) for (const st of Z[z]) for (const [niv, v] of [['doux', 0.45], ['moyen', 0.62], ['fort', 0.55]]) { const k = z + '|' + st + '|' + niv; if (!VPG.d[k]) VPG.d[k] = { n: 3, v, t: Date.now(), acquis: 1 }; }
+  vpGestesSauver();
+  try { if (typeof DOUL !== 'undefined' && typeof doulVec === 'function') { const fr = (z) => (typeof SENSI !== 'undefined' && SENSI[z] ? SENSI[z].dou : 0.4);
+    for (const z in Z) for (const I of [0.4, 0.6, 0.78]) {
+      const f = { vive: 0.65, I, soudain: 1, tendance: 0.5, pression: 0.5, etirement: 0, caresse: 0, chaleur: 0.35, froid: 0, mouvement: 0, effort: 0, courb: 0, tension: 0, fragile: fr(z), sensib: 0, soi: 1, toi: 0 };
+      DOUL.mem.push({ f: doulVec(f), z, b: I > 0.7 ? 0.6 : 0.75, d: 0, t: doulNow() - 86400000, src: 'elle', acquis: 1 }); }
+    if (typeof doulSauver === 'function') doulSauver(); } } catch (_) {}
+  try { if (typeof goutsVivre === 'function') goutsVivre('les claques et les fessées', 'corps', 0.8, 'ça m\'a toujours plu : la joue, la poitrine, les fesses, le pubis', 'naissance'); } catch (_) {}
+  store.set('aiko.penchant.graine', '1'); return true;
+}
+try { penchantGraine(); } catch (e) { console.warn('penchant', e); }
+
 
 /* ---------- peau 4K : texture de peau en 4096 px chargée après le corps, quand l'appareil le permet ----------
    Le modèle embarque la peau d'origine en 2048 px (très compressée). peau4k.webp est cette même peau agrandie avec soin,
