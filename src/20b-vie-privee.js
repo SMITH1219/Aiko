@@ -17,16 +17,17 @@
    fin (achevée, interrompue par elle, limite de durée, ou événement extérieur) → retour (5 s, états vers leur base) → disponible.
    Elle peut changer d'avis seule (un autre choix dépasse nettement le premier), différer, interrompre, reprendre plus tard.
 
-   CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), permission explicite éventuelle,
-   durée technique maximale, arrêt manuel immédiat (vpStop), coordination avec les autres activités et persistance des épisodes marquants.
+   CONTRÔLE : modes (« autonome », « discrete » = seulement les activités de la maison, « pause » = rien), activités permises, durée
+   maximale, arrêt immédiat (vpStop), anti-boucle (pas plus de 2 fois la même activité en 10 min, 6 décisions max en 10 min, 2 reprises
+   max par activité et par heure), persistance sélective (seuls les épisodes marquants sont gardés).
    PÉRIMÈTRE : aucune catégorie anatomique n'est exclue. Les décisions et préférences viennent d'AIKO ; les mouvements effectivement exécutables
    restent ceux pour lesquels le moteur possède une cible corporelle, une géométrie et une commande raccordées. */
 const VP_SUR_PLACE = [
-  { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', duree: [30, 60] },
-  { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', duree: [25, 50] },
+  { id: 'corps', nom: 'prendre le temps de sentir son corps', besoin: 'detente', type: 'corps', prive: true, duree: [30, 60] },
+  { id: 'mouvements', nom: 'explorer ses mouvements', besoin: 'forme', type: 'mouvements', prive: true, duree: [25, 50] },
 ];
 const VP_ZONES = typeof ZONES !== 'undefined' ? Object.keys(ZONES) : []; // le registre de zones physiques est l'unique source de cibles disponibles
-const VP_STYLES = typeof TOUCH_STYLES !== 'undefined' ? Object.keys(TOUCH_STYLES).filter((k) => !(TOUCH_STYLES[k] || {}).impact) : ['caresse', 'tapote', 'pose', 'masse', 'gratte', 'frotte', 'chatouille', 'pince', 'porter', 'lever'];
+const VP_STYLES = ['caresse', 'caresse', 'pose', 'masse'];
 const VP_S = { interet: 0.45, garder: 0.35, changer: 0.15, attente: [20, 45], retour: 5, minAct: 8, ecart: 0.15, tenue: 3 };
 const VP = { on: store.get('aiko.vp', '1') !== '0', mode: store.get('aiko.vp.mode', 'autonome'), permis: null, dureeMax: 240,
   phase: 'disponible', t: 0, depuis: 0, attente: 15, cand: null, act: null, run: null, ep: null, chg: 0, tEval: 0, tEtat: 0, envieT: 0, finCause: '',
@@ -69,12 +70,16 @@ function vpNouveaute(a) {
   if (a.type === 'mouvements') { try { const n = Object.values(goutsCharger().items).filter((it) => it.cat === 'mouvement').length; return Math.max(0, 1 - n / 30); } catch (_) { return 0.5; } }
   return (VIE.comp[a.id] || 0) ? 0 : 0.6;
 }
-function vpInhibition(a) {                                                    // indicateur d'état, ne bloque aucune catégorie d'activité
+function vpInhibition(a) {                                                    // ce qui retient (séparé de l'envie : une inhibition forte fait différer)
   let fat = 0; try { fat = effortEtat().fatigue || 0; } catch (_) {}
-  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) - 0.2 * (SOI.intime.confort - 0.5));
+  return _vpB(0.5 * SOI.vars.stress.v + 0.3 * Math.max(0, fat - 0.5) + (a && a.prive && !vpPrive() ? 0.6 : 0) - 0.2 * (SOI.intime.confort - 0.5));
 }
-function vpExclue(a) {                                                        // uniquement une permission explicite configurée ; aucune exclusion par zone, heure, intimité ou préférence
+function vpExclue(a) {                                                        // conditions dures : permissions, lieu, moment, anti-boucle, report
   if (VP.permis && !VP.permis.includes(a.id)) return 'non permise';
+  if (a.prive && !vpPrive()) return 'pas seule';
+  const h = vpHeure(); if ((h >= 23 || h < 6) && a.besoin === 'forme') return 'heure';
+  if (VP.report[a.id] && VP.report[a.id] > vpNow()) return 'différée';
+  const rec = VP.derniers.filter((x) => x.id === a.id && vpNow() - x.t < 600000).length; if (rec >= 2) return 'déjà deux fois en 10 min';
   return '';
 }
 function vpScore(a) {                                                         // considérations entre 0 et 1, pondérées ; renvoie aussi le détail
@@ -142,6 +147,7 @@ function vpDecider(dt) {
   const P = VP.phase, dur = VP.t - VP.depuis;
   if (P === 'disponible') {
     VP.attente -= dt; if (VP.attente > 0 || !vpLibre()) { vpEtatsMaj(dt); return; }
+    if (VP.decisions.filter((j) => j.type === 'choix' && vpNow() - j.t < 600000).length >= 6) { VP.attente = 60; vpJournal('anti-boucle', null, 'trop de décisions en 10 min : elle se pose'); vpEtatsMaj(dt); return; }
     const L = vpScores(), b = L[0]; if (b && b.s >= VP_S.interet) { VP.cand = b.id; VP.scoreCand = b.s; VP.antCand = b.anticipation; VP.chg = 0; vpPasser('interet', 'envie de : ' + vpAct(b.id).nom); } else VP.attente = 8;
   } else if (P === 'interet' || P === 'anticipation') {
     if (!vpLibre()) { vpPasser('retour', 'occupée ailleurs'); VP.cand = null; }
@@ -150,10 +156,11 @@ function vpDecider(dt) {
       else if (b.id !== c.id && b.s > c.s + VP_S.changer && VP.chg < 2) { VP.chg++; vpJournal('change_avis', b.id, 'plutôt ' + vpAct(b.id).nom + ' que ' + vpAct(c.id).nom); VP.cand = b.id; VP.scoreCand = b.s; VP.antCand = b.anticipation; VP.depuis = VP.t; }
       else if (P === 'interet' && dur >= 2) vpPasser('anticipation');
       else if (P === 'anticipation' && dur >= 3) {
-        const a = vpAct(c.id), alt = L.filter((x) => x.s > 0 && x.id !== c.id).slice(0, 2).map((x) => x.id), top = Object.entries(c.parts).filter(([, v]) => v > 0.02).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => k);
-        VP.derniers.push({ id: c.id, t: vpNow() }); if (VP.derniers.length > 12) VP.derniers.shift();
-        VP.choixDetail = { score: c.s, raisons: top, alternatives: alt, anticipation: c.anticipation, gout: c.gout };
-        vpPasser('choix', a.nom + ' — pour : ' + top.join(', ') + (alt.length ? ' ; écartées : ' + alt.join(', ') : ''));
+        if (c.inhibition > c.s) { const m = 120 + 180 * _vpAlea(); VP.report[c.id] = vpNow() + m * 1000; vpJournal('report', c.id, 'elle en a envie mais pas maintenant (' + (c.inhibition > 0.55 && !vpPrive() ? 'pas seule' : SOI.vars.stress.v > 0.4 ? 'tendue' : 'retenue') + ')'); VP.cand = null; vpPasser('retour'); vpSauver(); }
+        else { const a = vpAct(c.id), alt = L.filter((x) => x.s > 0 && x.id !== c.id).slice(0, 2).map((x) => x.id), top = Object.entries(c.parts).filter(([, v]) => v > 0.02).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => k);
+          VP.derniers.push({ id: c.id, t: vpNow() }); if (VP.derniers.length > 12) VP.derniers.shift();
+          VP.choixDetail = { score: c.s, raisons: top, alternatives: alt, anticipation: c.anticipation, gout: c.gout };
+          vpPasser('choix', a.nom + ' — pour : ' + top.join(', ') + (alt.length ? ' ; écartées : ' + alt.join(', ') : '')); }
       } }
   } else if (P === 'choix') { if (dur >= 0.5) vpPasser('initialisation'); }
   else if (P === 'initialisation') {
