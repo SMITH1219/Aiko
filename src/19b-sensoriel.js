@@ -207,9 +207,9 @@ const SENS_CONTRAT = { version: '1.0.0', vus: [], dernier: {}, rejets: [], journ
 /* Alias canoniques des territoires anatomiques. Ils autorisent la perception générique ; ils ne prétendent pas fournir
    une géométrie locale ni une innervation spécifique qui ne sont pas encore implémentées. */
 const SENS_REGION_ALIASES = Object.freeze({
-  vulve: 'vulve', clitoris: 'clitoris', vestibule: 'vestibule', vagin: 'vagin', uretre: 'uretre',
-  perinee: 'perinee', region_perianale_externe: 'region_perianale_externe', peau_perianale: 'region_perianale_externe',
-  marge_anale: 'marge_anale', anoderme: 'anoderme', canal_anal: 'canal_anal'
+  vulve: 'vulve', vulvar: 'vulve', clitoris: 'clitoris', vestibule: 'vestibule', vagin: 'vagin', vagina: 'vagin', uretre: 'uretre', urethra: 'uretre',
+  perinee: 'perinee', perineum: 'perinee', region_perianale_externe: 'region_perianale_externe', peau_perianale: 'region_perianale_externe', perianal_skin: 'region_perianale_externe',
+  anus: 'marge_anale', anal_verge: 'marge_anale', marge_anale: 'marge_anale', anoderme: 'anoderme', anal: 'canal_anal', canal_anal: 'canal_anal', anal_canal: 'canal_anal'
 });
 const SENS_ZONES_ANATOMIQUES = new Set(Object.values(SENS_REGION_ALIASES));
 const SENS_EXCLUES = AIKO_EXCLUES; // alias historique, toujours non bloquant
