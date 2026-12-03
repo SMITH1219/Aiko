@@ -24,7 +24,7 @@ async def main():
         await pg.evaluate("()=>{ __T.soiReinitialiser(); __T.vecuReinitialiser(); }")
         # 1 modèle du corps
         c=await pg.evaluate("()=>{ const c=__T.AikoEmbodiedSelf.maj(); const m=c.sensoriel.find(x=>x.territoire==='mamelon'); return {n:c.sensoriel.length, mamelon:m, mob:Object.keys(c.mobilite).length, bio:c.biomecanique.length, exclues:c.limites.exclues, physio:Object.keys(c.physiologie)} }")
-        ok('modèle du corps : territoires avec récepteurs et nerfs (mamelon → T4), mobilité, biomécanique, physiologie, limites', c['n']>15 and c['mamelon'] and (c['mamelon']['nerf'] or '').startswith('T4') and c['mob']>0 and c['bio']>0 and 'coeur' in c['physio'] and len(c['exclues'])==7, json.dumps({k:c[k] for k in ('n','mob','bio','physio')}))
+        ok('modèle du corps : territoires avec récepteurs et nerfs (mamelon → T4), mobilité, biomécanique, physiologie, limites', c['n']>15 and c['mamelon'] and (c['mamelon']['nerf'] or '').startswith('T4') and c['mob']>0 and c['bio']>0 and 'coeur' in c['physio'] and c['exclues']==[] and any(x['territoire']=='vulve' for x in c['sensoriel']) and any(x['territoire']=='canal_anal' for x in c['sensoriel']), json.dumps({k:c[k] for k in ('n','mob','bio','physio')}))
         # 2 apprentissage : jamais d'un événement isolé ; consolidation sur 2 sessions ; journal ; annulation ; versions
         a=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; const out={};
           __mom('cou','toi',{ct:0.45,merkel:0.2}); out.apres1=T.AikoLearningEngine.consolider().length;
@@ -68,9 +68,9 @@ async def main():
         # 8 découverte du corps : protocole, comparaison avec l'essai précédent
         dc=await pg.evaluate("""()=>{ const T=__T, S=T.SOI; __mom('mollet','elle',{merkel:0.3,ct:0.3}); __mom('mollet','elle',{merkel:0.35,ct:0.4}); const k=Object.keys(S.decouvertes).find(x=>x.includes('mollet')); const E=S.decouvertes[k].essais; return {k, premier:E[0].comparaison, second:E[1].comparaison, champs:Object.keys(E[1])} }""")
         ok('découverte du corps : contexte, état initial, informations, réactions, interprétation, enregistrement, comparaison avec l’essai précédent', dc['premier']=='premier essai' and isinstance(dc['second'],dict) and set(['contexte','etat_initial','informations','reactions','interpretation','comparaison'])<=set(dc['champs']), json.dumps(dc))
-        # 9 intérêts : reliés aux goûts, rien de sexuel
-        it=await pg.evaluate("()=>{ const L=__T.AikoInterestRegistry.liste(); return {n:L.length, hors:L.filter(x=>/sex|érot|porn/i.test(x.cle)).length, ex:L.slice(0,2)} }")
-        ok('registre d’intérêts relié au moteur de goûts (souvenir / hypothèse / durable), aucune entrée sexuelle', it['hors']==0, json.dumps(it)[:200])
+        # 9 intérêts : les thèmes anatomiques ne sont pas filtrés par catégorie
+        it=await pg.evaluate("()=>{ const T=__T; T.goutsVivre('anatomie vulvaire','anatomie',0.8,'lecture clinique','test'); T.goutsVivre('canal anal','anatomie',0.7,'lecture clinique','test'); const L=T.AikoInterestRegistry.liste(); return {vulve:L.some(x=>x.cle.includes('anatomie vulvaire')), anal:L.some(x=>x.cle.includes('canal anal')), n:L.length} }")
+        ok('registre d’intérêts : les sujets anatomiques sont conservés et accessibles à la mémoire des préférences', it['vulve'] and it['anal'], json.dumps(it))
         # 10 persistance après redémarrage
         p0=await pg.evaluate("()=>{ const T=__T, S=T.SOI; T.soiSauver(); T.vecuSauver && T.vecuSauver(); return {prefs:Object.keys(S.prefs), limites:Object.keys(S.limites), journal:S.journal.length, sessions:S.sessions, versions:S.versions.length, prox:+S.intime.proximite.toFixed(3)} }")
         await pg.reload(); await charge(pg)
