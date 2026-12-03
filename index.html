@@ -405,6 +405,13 @@ function engineList() {
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
   if (pk) { for (const m of polModeles()) L.push({ id: 'polgen-' + m.id, name: 'Pollinations · ' + m.id + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m.id, key: pk, vision: m.vision, q: m.q }); polDecouvrir(); }   // nouvelle adresse officielle : clé gratuite requise (pk_…)
+  /* Moteurs sans clé ni compte (ajout du 4 déc., demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused »,
+     30 demandes/min par adresse IP. Pas de drapeau anon : la règle « 30 s entre deux demandes » ne vaut que pour Pollinations. Lexa les note sur leurs vrais
+     résultats et met en pause celui qui échoue. Non vérifié depuis l'atelier (réseau fermé) : identifiants de modèles d'après leur documentation publique. */
+  let sansLlm7 = false; try { sansLlm7 = localStorage.getItem('aiko.llm7') === '0'; } catch (_) {}
+  if (!sansLlm7) { L.push({ id: 'llm7-gpt4omini', name: 'LLM7 · gpt-4o-mini (sans clé)', url: 'https://api.llm7.io/v1', model: 'gpt-4o-mini', key: 'unused', vision: false, q: 4 });
+    L.push({ id: 'llm7-mistral', name: 'LLM7 · mistral-small (sans clé)', url: 'https://api.llm7.io/v1', model: 'mistral-small-3.1-24b', key: 'unused', vision: false, q: 3 });
+    L.push({ id: 'llm7-defaut', name: 'LLM7 · défaut (sans clé)', url: 'https://api.llm7.io/v1', model: 'default', key: 'unused', vision: false, q: 3 }); }
   L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '', anon: true, q: 2 });
   L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
   L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation
@@ -11595,6 +11602,8 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
     ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
     ['DeepSeek (clé)', 'https://api.deepseek.com/v1', 'deepseek-chat'],
     ['Grok / xAI (clé)', 'https://api.x.ai/v1', 'grok-3-mini'],
+    ['Kimi / Moonshot (clé)', 'https://api.moonshot.ai/v1', 'kimi-k2-0711-preview'],
+    ['LLM7 (sans clé : mets « unused »)', 'https://api.llm7.io/v1', 'gpt-4o-mini'],
     ['Pollinations (ta clé pk_)', 'https://gen.pollinations.ai/v1', 'openai-fast'],
     ['LM Studio (sur ton ordi)', 'http://localhost:1234/v1', 'local-model'],
     ['Ollama (sur ton ordi)', 'http://localhost:11434/v1', 'llama3.2'],

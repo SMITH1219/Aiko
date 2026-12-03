@@ -34,6 +34,8 @@
     ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
     ['DeepSeek (clé)', 'https://api.deepseek.com/v1', 'deepseek-chat'],
     ['Grok / xAI (clé)', 'https://api.x.ai/v1', 'grok-3-mini'],
+    ['Kimi / Moonshot (clé)', 'https://api.moonshot.ai/v1', 'kimi-k2-0711-preview'],
+    ['LLM7 (sans clé : mets « unused »)', 'https://api.llm7.io/v1', 'gpt-4o-mini'],
     ['Pollinations (ta clé pk_)', 'https://gen.pollinations.ai/v1', 'openai-fast'],
     ['LM Studio (sur ton ordi)', 'http://localhost:1234/v1', 'local-model'],
     ['Ollama (sur ton ordi)', 'http://localhost:11434/v1', 'llama3.2'],
