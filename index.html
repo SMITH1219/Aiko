@@ -326,7 +326,11 @@ let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStora
 // Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
 /* Mode de pensée : 'internet' (par défaut) = ses moteurs internet d'abord, Claude seulement en secours ;
    'hybride' = Claude pour la compétence, ses moteurs internet dès qu'il refuse ou échoue ; 'jamais' = jamais Claude. Anciens réglages : 'claude' → 'hybride', « sans Claude » → 'jamais'. */
-const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {} return 'internet'; };
+const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {}
+  /* Aucun choix enregistré : sans clé ni moteur à elle, le moteur gratuit anonyme est faible et lent (elle paraît plate, dit non, oublie son contexte) →
+     dans l'app Claude elle pense alors avec Claude, ses moteurs internet prenant le relais dès qu'il refuse ('hybride'). Avec une clé ou un moteur réglé : internet d'abord, comme avant. */
+  try { const riche = (localStorage.getItem('aiko.polkey') || '').trim() || (localStorage.getItem('aiko.direct') || '').length > 2 || (localStorage.getItem('aiko.engines') || '').length > 2; if (!riche) return 'hybride'; } catch (_) {}
+  return 'internet'; };
 /* Refus d'un modèle : formule de refus EN OUVERTURE (listes de mots-clés usuelles de la recherche sur les refus, FR + EN)
    ET un signe que ce n'est pas Aiko qui parle (pas de balise [expr:…] ou vocabulaire d'assistant). « Je ne peux pas venir
    ce soir [expr:sad] » n'est donc pas un refus. Une fausse alerte ne coûte presque rien : la réponse vient alors de ses moteurs. */
