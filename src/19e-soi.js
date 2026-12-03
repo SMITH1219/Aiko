@@ -287,11 +287,11 @@ const AikoPsychophysiology = {
   etat() { return Object.fromEntries(Object.entries(SOI.vars).map(([k, V]) => [k, { valeur: +V.v.toFixed(3), echelle: V.echelle, seuil: V.seuil, au_dessus_du_seuil_s: +V.au_dessus_s.toFixed(1), contexte: V.contexte, influences: V.influences, retour: V.retour, montee_s: V.tMonte, descente_s: V.tDescend }])); },
 };
 
-/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts existant (20a), qui exclut déjà tout le registre sexuel ;
-   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare */
+/* Registre des intérêts (AikoInterestRegistry) : relié au moteur de goûts (20a), sans exclusion de domaine ;
+   rien n'est attribué d'office : un intérêt vient de ce qu'elle vit, lit ou déclare. */
 const AikoInterestRegistry = {
   liste() { const d = typeof goutsCharger === 'function' ? goutsCharger() : null; if (!d || !d.items) return [];
-    return Object.entries(d.items).filter(([k]) => !(typeof GOUTS_HORS !== 'undefined' && GOUTS_HORS.test(k))).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
+    return Object.entries(d.items).map(([k, it]) => ({ cle: k, categorie: it.cat, interet: it.v, recurrence: it.n || (it.obs ? it.obs.length : 0), dernier_contexte: it.raison || it.source || '', confiance: it.n >= 4 ? 'durable' : it.n >= 2 ? 'hypothèse' : 'souvenir', historique: (it.obs || []).slice(-5) })); },
 };
 
 /* Préférences (AikoPreferenceModel) : souvenir (une expérience), hypothèse (2-3 expériences cohérentes), préférence durable (consolidée) */
