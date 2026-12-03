@@ -84,9 +84,7 @@ function goutsChoisirExploration(r) {
   if (aime.length && r() < 0.4) return { q: aime[Math.floor(r() * aime.length)].objet, pourquoi: 'aime' };
   if (typeof LIB === 'undefined' || !LIB || !LIB.length) return null; const fait = new Set(Object.values(d.items).filter((it) => it.cat === 'mouvement').map((it) => goutsCle('mouvement', it.objet)));
   for (let i = 0; i < 20; i++) { const c = LIB[Math.floor(r() * LIB.length)], nom = String(c.fr || c.en || '').split(/[,;]/)[0].trim(); if (nom && !fait.has(goutsCle('mouvement', nom))) return { q: nom, pourquoi: 'nouveau' }; }
-  // Aucune exclusion après épuisement de la nouveauté : un mouvement déjà vécu reste disponible à la redécouverte.
-  const reprises = LIB.map((c) => String(c.fr || c.en || '').split(/[,;]/)[0].trim()).filter(Boolean);
-  return reprises.length ? { q: reprises[Math.floor(r() * reprises.length)], pourquoi: 'réexploration' } : null;
+  return null;
 }
 // boucle légère (1 s) : fin des mouvements voulus → goût ; exploration de son corps quand elle est seule et libre
 function goutsTick() {
