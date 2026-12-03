@@ -886,7 +886,17 @@ function ventreSetup() {
   const U = VENTRE.mm, P = m.geometry.attributes.position, n = P.count;
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   // 1. profils mesurés : milieu (|x| < 10 mm) et bande latérale (18-55 mm), z avant max par tranche de 4 mm
-  const y0 = 300 / U, y1 = 690 / U, pas = 4 / U, nb = Math.round((y1 - y0) / pas);
+  const y0 = 300 / U, pas = 4 / U;
+  // 0. le pli sous les seins (mesuré) : le ventre s'arrête là. Avant, le champ montait jusqu'à 668 mm, 50 mm DANS le sillon entre les
+  //    seins : la bande latérale y touchait la face interne des seins et le sternum était « remonté » de 38 mm → un panneau à bords
+  //    verticaux entre les seins. Seins = la zone à 60-140 mm du milieu dépasse le milieu de plus de 35 mm.
+  let yPli = 671 / U;
+  { const pas8 = 8 / U, a = 540 / U, k8 = Math.round((720 / U - a) / pas8), M = new Float32Array(k8).fill(-9), Sn = new Float32Array(k8).fill(-9);
+    for (let i = 0; i < n; i++) { const y = P.getY(i), z = P.getZ(i); if (y < a || y >= 720 / U || z < 0.03) continue; const j = Math.floor((y - a) / pas8), ax = Math.abs(P.getX(i));
+      if (ax < 0.012) { if (z > M[j]) M[j] = z; } else if (ax > 0.06 && ax < 0.14) { if (z > Sn[j]) Sn[j] = z; } }
+    let mPrec = -9; for (let j = 0; j < k8; j++) { if (M[j] > -8) mPrec = M[j]; if (Sn[j] > -8 && mPrec > -8 && Sn[j] - mPrec > 35 / U) { yPli = Math.min(yPli, a + j * pas8); break; } } }
+  VENTRE.yPli_mm = Math.round(yPli * U);
+  const y1 = Math.min(690 / U, yPli), nb = Math.max(4, Math.round((y1 - y0) / pas));   // profils mesurés SOUS les seins seulement
   const zm = new Float32Array(nb).fill(-9), zb = new Float32Array(nb).fill(-9);
   for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < y0 || y >= y1 || z < 0.03) continue;
     const j = Math.floor((y - y0) / pas), ax = Math.abs(x);
@@ -901,9 +911,9 @@ function ventreSetup() {
   // 2. le champ (x, y, z) → Δz, identique pour le corps et les vêtements
   const yN0 = 505 / U;                                                             // le canal n'existe qu'au-dessus de ~505 mm (mesuré) ; nombril plus bas : jamais touché
   const champ = (x, y, z) => {
-    if (y < 310 / U || y > 672 / U || z < 0.035) return 0; const ax = Math.abs(x);
+    if (y < 310 / U || y > yPli || z < 0.035) return 0; const ax = Math.abs(x);
     if (ax > 0.095) return 0;
-    const hb = 1 - sm(630 / U, 668 / U, y), bb = sm(310 / U, 330 / U, y);          // fondus : sous les seins, au-dessus du pubis
+    const hb = 1 - sm(Math.min(630 / U, yPli - 25 / U), Math.min(668 / U, yPli - 3 / U), y), bb = sm(310 / U, 330 / U, y);   // fondus : s'éteint JUSTE sous le pli des seins (jamais entre eux), au-dessus du pubis
     let dz = 0;
     if (y > yN0) { // UNE surface cible lisse pour tout le devant : canal, tablette et milieu convergent vers T(y) − sillon(x)
       const T = iy(Sb, y), cible = T - (3 / U) * (1 - sm(0.004, 0.022, ax)), raw = (cible - z) * sm(yN0, 560 / U, y);
