@@ -31,9 +31,10 @@
   const PRESETS_B = [
     ['Pollinations (sans clé)', 'https://text.pollinations.ai/openai', 'openai-fast'],
     ['OpenRouter (clé gratuite)', 'https://openrouter.ai/api/v1', 'mistralai/mistral-small-3.2-24b-instruct'],
-    ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
+    ['Gemini (clé gratuite Google AI Studio)', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.5-flash'],
+    ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b'],   // llama-3.3-70b-versatile arrêté par Groq le 16 août 2026 (changelog officiel)
     ['DeepSeek (clé)', 'https://api.deepseek.com/v1', 'deepseek-chat'],
-    ['Grok / xAI (clé)', 'https://api.x.ai/v1', 'grok-3-mini'],
+    ['Grok / xAI (clé payante)', 'https://api.x.ai/v1', 'grok-4.7'],
     ['Kimi / Moonshot (clé)', 'https://api.moonshot.ai/v1', 'kimi-k2-0711-preview'],
     ['LLM7 (sans clé : mets « unused »)', 'https://api.llm7.io/v1', 'gpt-oss:20b'],
     ['Pollinations (ta clé pk_)', 'https://gen.pollinations.ai/v1', 'openai-fast'],
@@ -74,6 +75,9 @@
       + '<button id="b-test" type="button" style="width:100%;padding:8px;margin:-4px 0 6px;border:1px solid #2e7d32;border-radius:10px;background:#fff;color:#2e7d32;font-size:13px">🔌 Tester ce moteur (sans rien enregistrer)</button><div id="b-test-res" style="font-size:12px;line-height:1.45;margin:0 0 10px"></div>' + '<button id="b-add" type="button" style="width:100%;padding:8px;margin:-4px 0 10px;border:1px solid #d5560f;border-radius:10px;background:#fff;color:#d5560f;font-size:13px">＋ Ajouter aussi comme moteur supplémentaire</button>'
       + '<div id="b-extra" style="font-size:12px;margin-bottom:10px"></div>'
       + '<label>Clé Pollinations (gratuite sur enter.pollinations.ai) : débloque les grands modèles (openai-large, gemini-large, deepseek-pro) et lève la limite d\'une demande toutes les 30 s</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Gemini (gratuite sur aistudio.google.com) : le meilleur moteur gratuit, passe en tête</label><input id="b-gem" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Groq (gratuite sur console.groq.com) : le plus rapide, prend le relais</label><input id="b-groq" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Grok / xAI (payante à l\'usage, console.x.ai) : si tu en mets une, Grok passe devant tous les autres</label><input id="b-xai" type="password" autocomplete="off" style="' + inp + '">'
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
       + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="jamais">Jamais Claude</option></select>'
@@ -86,7 +90,7 @@
     ov.appendChild(box); document.body.appendChild(ov);
     const g = (id) => box.querySelector('#' + id);
     g('b-url').value = c.url; g('b-model').value = c.model; g('b-key').value = c.key || ''; g('b-on').checked = DIRECT; g('b-mode').value = modeCerveau();
-    try { g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
+    try { g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-gem').value = localStorage.getItem('aiko.gemkey') || ''; g('b-groq').value = localStorage.getItem('aiko.groqkey') || ''; g('b-xai').value = localStorage.getItem('aiko.xaikey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
     const xs = () => { try { return JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) { return []; } };
     const drawExtra = () => { const L = xs(); g('b-extra').innerHTML = L.length ? '<b>Moteurs supplémentaires</b> (Lexa les essaie tous)<br>' + L.map((x, i) => esc(x.name || 'Moteur') + ' · ' + esc(x.model) + ' <button type="button" data-rm="' + i + '" style="border:0;background:none;color:#b3261e;cursor:pointer">✕</button>').join('<br>') : '';
       g('b-extra').querySelectorAll('[data-rm]').forEach((bt) => bt.onclick = () => { const L2 = xs(); L2.splice(+bt.dataset.rm, 1); try { localStorage.setItem('aiko.engines', JSON.stringify(L2)); } catch (_) {} drawExtra(); g('b-stats').innerHTML = stats(); wireCur(); }); };
@@ -107,7 +111,7 @@
     wireCur(); drawExtra();
     // Export / import des réglages du cerveau (moteurs, clés, mode) : le stockage est propre à chaque adresse
     // (artefact, github.io, APK) — ce fichier les porte de l'une à l'autre. Les notes de Lexa (aiko.brain) voyagent aussi.
-    const REGL = ['aiko.direct', 'aiko.directOn', 'aiko.engines', 'aiko.polkey', 'aiko.jinakey', 'aiko.cerveau', 'aiko.brain', 'aiko.polModels'];
+    const REGL = ['aiko.direct', 'aiko.directOn', 'aiko.engines', 'aiko.polkey', 'aiko.gemkey', 'aiko.groqkey', 'aiko.xaikey', 'aiko.jinakey', 'aiko.cerveau', 'aiko.brain', 'aiko.polModels'];
     g('b-exp').onclick = async () => {
       const o = { aiko: 'reglages-cerveau', date: new Date().toISOString(), reglages: {} };
       try { for (const k of REGL) { const v = localStorage.getItem(k); if (v !== null) o.reglages[k] = v; } } catch (_) {}
@@ -125,7 +129,7 @@
       let n = 0; try { for (const k of REGL) if (typeof R[k] === 'string') { localStorage.setItem(k, R[k]); n++; } } catch (_) {}
       try { localStorage.removeItem('aiko.sansClaude'); } catch (_) {}
       const c2 = directCfg(); g('b-url').value = c2.url; g('b-model').value = c2.model; g('b-key').value = c2.key || '';
-      try { g('b-on').checked = localStorage.getItem('aiko.directOn') === '1'; g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
+      try { g('b-on').checked = localStorage.getItem('aiko.directOn') === '1'; g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-gem').value = localStorage.getItem('aiko.gemkey') || ''; g('b-groq').value = localStorage.getItem('aiko.groqkey') || ''; g('b-xai').value = localStorage.getItem('aiko.xaikey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
       g('b-mode').value = modeCerveau(); drawExtra(); g('b-stats').innerHTML = stats(); wireCur();
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude;
       try { polDecouvrir(true); } catch (_) {} setStatus(); showToast(n + ' réglage(s) importé(s) et actifs');
@@ -138,7 +142,7 @@
     g('b-x').onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     g('b-ok').onclick = () => {
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
-        localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
+        localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.gemkey', g('b-gem').value.trim()); localStorage.setItem('aiko.groqkey', g('b-groq').value.trim()); localStorage.setItem('aiko.xaikey', g('b-xai').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
       try { polDecouvrir(true); } catch (_) {}   // nouvelle clé : liste réelle des modèles relue tout de suite
       try { const q = brainState(); if (q.eng && q.eng.perso && q.eng.perso.aveugle) { delete q.eng.perso.aveugle; brainSave(q); } } catch (_) {}   // moteur changé : on lui redonne sa chance avec les images
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude; ov.remove(); setStatus(); showToast('Cerveau enregistré');

@@ -128,6 +128,24 @@ async function llm7Decouvrir(force) {
     c = { t: Date.now(), m }; localStorage.setItem('aiko.llm7Models', JSON.stringify(c)); return c;
   } catch (_) { return c; }
 }
+const KILO_RANG = [/deepseek/i, /glm/i, /kimi/i, /minimax/i, /qwen/i, /gpt-oss/i, /nemotron/i, /llama/i, /mistral/i];
+function kiloModeles() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.kiloModels')); } catch (_) {}
+  if (!c || !Array.isArray(c.m) || Date.now() - (c.t || 0) > 3 * 864e5) return [];   // liste trop vieille : leurs gratuits tournent, on n'appelle pas à l'aveugle
+  return c.m.filter((id) => /:free$/.test(id) && !/claude|anthropic|code|coder|codestral|embed|guard/i.test(id)).map((id) => { let r = KILO_RANG.findIndex((x) => x.test(id)); if (r < 0) r = 6;
+    return { id, q: Math.max(2, 3.5 - r * 0.15), eid: 'kilo-' + id.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 30) }; }).sort((a, b) => b.q - a.q).slice(0, 3);
+}
+let _kiloDecouv = 0;
+async function kiloDecouvrir(force) {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.kiloModels')); } catch (_) {}
+  if (!force && c && Date.now() - (c.t || 0) < 864e5) return c;
+  if (Date.now() - _kiloDecouv < 600000) return c; _kiloDecouv = Date.now();
+  try {
+    const r = await fetch('https://ai-gateway.kilo.ai/api/v1/models'); if (!r.ok) return c;
+    const j = await r.json(), m = (Array.isArray(j) ? j : ((j && j.data) || [])).map((x) => String(typeof x === 'string' ? x : (x.id || ''))).filter((id) => /:free$/.test(id));
+    c = { t: Date.now(), m }; localStorage.setItem('aiko.kiloModels', JSON.stringify(c)); return c;
+  } catch (_) { return c; }
+}
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && (c.model === DIRECT_DEFAULT.model || c.model === 'openai'));   // 'openai' : ancien défaut sans clé (remplacé par openai-fast)
@@ -137,6 +155,17 @@ function engineList() {
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
   if (pk) { for (const m of polModeles()) L.push({ id: 'polgen-' + m.id, name: 'Pollinations · ' + m.id + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m.id, key: pk, vision: m.vision, q: m.q }); polDecouvrir(); }   // nouvelle adresse officielle : clé gratuite requise (pk_…)
+  /* Clés gratuites Gemini et Groq (5 déc., demande d'Aman : « configure tout pour qu'Aiko soit optimale »). Adresses et noms de modèles lus dans
+     leurs docs officielles : ai.google.dev/gemini-api/docs/openai (gemini-3.5-flash) ; console.groq.com/docs/rate-limits (openai/gpt-oss-120b et
+     20b, palier gratuit : 30 demandes/min, 1 000/jour, 8 000 jetons/min). Gemini en tête (qualité), Groq en relais (vitesse). Non testés depuis
+     l'atelier avec une vraie clé : Lexa met en pause celui qui échoue et passe au suivant. */
+  let gk = '', qk = ''; try { gk = localStorage.getItem('aiko.gemkey') || ''; qk = localStorage.getItem('aiko.groqkey') || ''; } catch (_) {}
+  let xk = ''; try { xk = localStorage.getItem('aiko.xaikey') || ''; } catch (_) {}   // Grok (xAI) : demande d'Aman du 5 déc., il le préfère pour la conversation → devant tous les autres. x.ai/enterprise-api : adresse api.x.ai/v1, modèle grok-4.7, payant à l'usage.
+  if (xk) L.push({ id: 'xai-grok47', name: 'Grok · 4.7 (ta clé xAI)', url: 'https://api.x.ai/v1', model: 'grok-4.7', key: xk, vision: true, q: 18 });
+  if (gk) { L.push({ id: 'gem-35flash', name: 'Gemini · 3.5 flash (ta clé)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash', key: gk, vision: true, q: 16 });
+    L.push({ id: 'gem-35lite', name: 'Gemini · 3.5 flash-lite (ta clé)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', key: gk, vision: true, q: 9 }); }
+  if (qk) { L.push({ id: 'groq-oss120', name: 'Groq · gpt-oss 120b (ta clé)', url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', key: qk, vision: false, q: 11 });
+    L.push({ id: 'groq-oss20', name: 'Groq · gpt-oss 20b (ta clé)', url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', key: qk, vision: false, q: 6 }); }
   /* Moteurs sans clé ni compte (demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused ».
      Corrigé le 5 déc. : sa doc (docs.llm7.io/guides/models) dit « pro is available on paid plans only », et sa liste officielle classe
      gpt-oss:120b et minimax-m3 en « pro » : les deux moteurs placés en tête la veille étaient donc payants, chaque message commençait par
@@ -144,6 +173,11 @@ function engineList() {
      modèle gratuit apparaît ou disparaît chez eux, elle suit sans nouvelle version. */
   let sansLlm7 = false; try { sansLlm7 = localStorage.getItem('aiko.llm7') === '0'; } catch (_) {}
   if (!sansLlm7) { for (const m of llm7Modeles()) L.push({ id: m.eid, name: 'LLM7 · ' + m.id + ' (sans clé)', url: 'https://api.llm7.io/v1', model: m.id, key: 'unused', vision: m.vision, q: m.q }); llm7Decouvrir(); }
+  /* Kilo Gateway sans clé (kilo.ai/docs/gateway/authentication : modèles « :free » sans en-tête Authorization, 200 demandes/heure par adresse IP).
+     Aucun modèle en dur : ils n'apparaissent QUE si la page a réussi à lire leur liste (kiloDecouvrir), ce qui prouve du même coup que le
+     navigateur a le droit de leur parler. Si ça ne marche pas chez eux, Aiko ne perd pas une seconde dessus. */
+  let sansKilo = sansLlm7; try { if (localStorage.getItem('aiko.kilo') === '0') sansKilo = true; } catch (_) {}
+  if (!sansKilo) { for (const m of kiloModeles()) L.push({ id: m.eid, name: 'Kilo · ' + m.id + ' (sans clé)', url: 'https://ai-gateway.kilo.ai/api/v1', model: m.id, key: '', vision: false, q: m.q }); kiloDecouvrir(); }
   L.push({ id: 'pol-openai', name: 'Pollinations · openai-fast', url: DIRECT_DEFAULT.url, model: 'openai-fast', key: '', anon: true, q: 2 });
   L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
   L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation

@@ -397,6 +397,50 @@ async function polDecouvrir(force) {
     c = { t: Date.now(), k: pk.slice(-6), ids, vision }; localStorage.setItem('aiko.polModels', JSON.stringify(c)); return c;
   } catch (_) { return c; }
 }
+/* LLM7 sans clé : modèles de conversation NON « pro » lus sur api.llm7.io/v1/models (gardés 24 h), sinon les deux gratuits connus. */
+const LLM7_DEFAUT = [{ id: 'gpt-oss:20b', vision: false }, { id: 'mistral-Nemo-Instruct-2407', vision: false }];
+const LLM7_RANG = [/gpt-oss:120b/i, /deepseek/i, /glm/i, /gemini/i, /^gpt-/i, /qwen/i, /kimi/i, /gpt-oss/i, /llama/i, /gemma/i, /mistral/i];   // du plus fort au plus léger ; inconnu = milieu
+function llm7Modeles() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.llm7Models')); } catch (_) {}
+  const L = c && Array.isArray(c.m) && c.m.length ? c.m : LLM7_DEFAUT;
+  return L.filter((m) => m && m.id && !/claude|anthropic|codestral|code\b/i.test(m.id)).map((m) => { let r = LLM7_RANG.findIndex((x) => x.test(m.id)); if (r < 0) r = 5;
+    return { id: m.id, vision: !!m.vision, q: Math.max(2, 4 - r * 0.2), eid: m.id === 'mistral-Nemo-Instruct-2407' ? 'llm7-nemo' : 'llm7-' + m.id.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 28) }; })
+    .sort((a, b) => b.q - a.q).slice(0, 4);
+}
+let _llm7Decouv = 0;
+async function llm7Decouvrir(force) {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.llm7Models')); } catch (_) {}
+  if (!force && c && Date.now() - (c.t || 0) < 864e5) return c;
+  if (Date.now() - _llm7Decouv < 600000) return c; _llm7Decouv = Date.now();
+  try {
+    const r = await fetch('https://api.llm7.io/v1/models'); if (!r.ok) return c;
+    const j = await r.json(), D = Array.isArray(j) ? j : ((j && j.data) || []);
+    const palier = (x) => String(x.tier || x.plan || x.access || x.level || (x.pricing && x.pricing.tier) || '').toLowerCase();
+    if (!D.some((x) => palier(x))) return c;   // palier illisible : on ne devine pas, on garde les gratuits connus
+    const m = D.filter((x) => x && x.id && palier(x) && !/pro|paid|premium/.test(palier(x)) && (!x.type || x.type === 'chat'))
+      .map((x) => { const im = (x.modalities && x.modalities.input) || x.input_modalities || []; return { id: String(x.id), vision: Array.isArray(im) && im.includes('image') }; });
+    if (!m.length) return c;
+    c = { t: Date.now(), m }; localStorage.setItem('aiko.llm7Models', JSON.stringify(c)); return c;
+  } catch (_) { return c; }
+}
+const KILO_RANG = [/deepseek/i, /glm/i, /kimi/i, /minimax/i, /qwen/i, /gpt-oss/i, /nemotron/i, /llama/i, /mistral/i];
+function kiloModeles() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.kiloModels')); } catch (_) {}
+  if (!c || !Array.isArray(c.m) || Date.now() - (c.t || 0) > 3 * 864e5) return [];   // liste trop vieille : leurs gratuits tournent, on n'appelle pas à l'aveugle
+  return c.m.filter((id) => /:free$/.test(id) && !/claude|anthropic|code|coder|codestral|embed|guard/i.test(id)).map((id) => { let r = KILO_RANG.findIndex((x) => x.test(id)); if (r < 0) r = 6;
+    return { id, q: Math.max(2, 3.5 - r * 0.15), eid: 'kilo-' + id.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 30) }; }).sort((a, b) => b.q - a.q).slice(0, 3);
+}
+let _kiloDecouv = 0;
+async function kiloDecouvrir(force) {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.kiloModels')); } catch (_) {}
+  if (!force && c && Date.now() - (c.t || 0) < 864e5) return c;
+  if (Date.now() - _kiloDecouv < 600000) return c; _kiloDecouv = Date.now();
+  try {
+    const r = await fetch('https://ai-gateway.kilo.ai/api/v1/models'); if (!r.ok) return c;
+    const j = await r.json(), m = (Array.isArray(j) ? j : ((j && j.data) || [])).map((x) => String(typeof x === 'string' ? x : (x.id || ''))).filter((id) => /:free$/.test(id));
+    c = { t: Date.now(), m }; localStorage.setItem('aiko.kiloModels', JSON.stringify(c)); return c;
+  } catch (_) { return c; }
+}
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && (c.model === DIRECT_DEFAULT.model || c.model === 'openai'));   // 'openai' : ancien défaut sans clé (remplacé par openai-fast)
@@ -406,13 +450,29 @@ function engineList() {
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
   if (pk) { for (const m of polModeles()) L.push({ id: 'polgen-' + m.id, name: 'Pollinations · ' + m.id + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m.id, key: pk, vision: m.vision, q: m.q }); polDecouvrir(); }   // nouvelle adresse officielle : clé gratuite requise (pk_…)
-  /* Moteurs sans clé ni compte (ajout du 4 déc., demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused »,
-     30 demandes/min par adresse IP. Pas de drapeau anon : la règle « 30 s entre deux demandes » ne vaut que pour Pollinations. Lexa les note sur leurs vrais
-     résultats et met en pause celui qui échoue. Non vérifié depuis l'atelier (réseau fermé) : identifiants de modèles d'après leur documentation publique. */
+  /* Clés gratuites Gemini et Groq (5 déc., demande d'Aman : « configure tout pour qu'Aiko soit optimale »). Adresses et noms de modèles lus dans
+     leurs docs officielles : ai.google.dev/gemini-api/docs/openai (gemini-3.5-flash) ; console.groq.com/docs/rate-limits (openai/gpt-oss-120b et
+     20b, palier gratuit : 30 demandes/min, 1 000/jour, 8 000 jetons/min). Gemini en tête (qualité), Groq en relais (vitesse). Non testés depuis
+     l'atelier avec une vraie clé : Lexa met en pause celui qui échoue et passe au suivant. */
+  let gk = '', qk = ''; try { gk = localStorage.getItem('aiko.gemkey') || ''; qk = localStorage.getItem('aiko.groqkey') || ''; } catch (_) {}
+  let xk = ''; try { xk = localStorage.getItem('aiko.xaikey') || ''; } catch (_) {}   // Grok (xAI) : demande d'Aman du 5 déc., il le préfère pour la conversation → devant tous les autres. x.ai/enterprise-api : adresse api.x.ai/v1, modèle grok-4.7, payant à l'usage.
+  if (xk) L.push({ id: 'xai-grok47', name: 'Grok · 4.7 (ta clé xAI)', url: 'https://api.x.ai/v1', model: 'grok-4.7', key: xk, vision: true, q: 18 });
+  if (gk) { L.push({ id: 'gem-35flash', name: 'Gemini · 3.5 flash (ta clé)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash', key: gk, vision: true, q: 16 });
+    L.push({ id: 'gem-35lite', name: 'Gemini · 3.5 flash-lite (ta clé)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', key: gk, vision: true, q: 9 }); }
+  if (qk) { L.push({ id: 'groq-oss120', name: 'Groq · gpt-oss 120b (ta clé)', url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b', key: qk, vision: false, q: 11 });
+    L.push({ id: 'groq-oss20', name: 'Groq · gpt-oss 20b (ta clé)', url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', key: qk, vision: false, q: 6 }); }
+  /* Moteurs sans clé ni compte (demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused ».
+     Corrigé le 5 déc. : sa doc (docs.llm7.io/guides/models) dit « pro is available on paid plans only », et sa liste officielle classe
+     gpt-oss:120b et minimax-m3 en « pro » : les deux moteurs placés en tête la veille étaient donc payants, chaque message commençait par
+     deux refus. Gratuits (« turbo ») : gpt-oss:20b et mistral-Nemo. La liste réelle est relue une fois par jour (llm7Decouvrir) : si un
+     modèle gratuit apparaît ou disparaît chez eux, elle suit sans nouvelle version. */
   let sansLlm7 = false; try { sansLlm7 = localStorage.getItem('aiko.llm7') === '0'; } catch (_) {}
-  if (!sansLlm7) { L.push({ id: 'llm7-oss120', name: 'LLM7 · gpt-oss 120b (sans clé)', url: 'https://api.llm7.io/v1', model: 'gpt-oss:120b', key: 'unused', vision: false, q: 4 });   // liste officielle api.llm7.io/v1/models (4 déc.) : modèles non réservés au paiement
-    L.push({ id: 'llm7-minimax', name: 'LLM7 · minimax-m3 (sans clé)', url: 'https://api.llm7.io/v1', model: 'minimax-m3', key: 'unused', vision: false, q: 4 });
-    L.push({ id: 'llm7-nemo', name: 'LLM7 · mistral-nemo (sans clé)', url: 'https://api.llm7.io/v1', model: 'mistral-Nemo-Instruct-2407', key: 'unused', vision: false, q: 2 }); }
+  if (!sansLlm7) { for (const m of llm7Modeles()) L.push({ id: m.eid, name: 'LLM7 · ' + m.id + ' (sans clé)', url: 'https://api.llm7.io/v1', model: m.id, key: 'unused', vision: m.vision, q: m.q }); llm7Decouvrir(); }
+  /* Kilo Gateway sans clé (kilo.ai/docs/gateway/authentication : modèles « :free » sans en-tête Authorization, 200 demandes/heure par adresse IP).
+     Aucun modèle en dur : ils n'apparaissent QUE si la page a réussi à lire leur liste (kiloDecouvrir), ce qui prouve du même coup que le
+     navigateur a le droit de leur parler. Si ça ne marche pas chez eux, Aiko ne perd pas une seconde dessus. */
+  let sansKilo = sansLlm7; try { if (localStorage.getItem('aiko.kilo') === '0') sansKilo = true; } catch (_) {}
+  if (!sansKilo) { for (const m of kiloModeles()) L.push({ id: m.eid, name: 'Kilo · ' + m.id + ' (sans clé)', url: 'https://ai-gateway.kilo.ai/api/v1', model: m.id, key: '', vision: false, q: m.q }); kiloDecouvrir(); }
   L.push({ id: 'pol-openai', name: 'Pollinations · openai-fast', url: DIRECT_DEFAULT.url, model: 'openai-fast', key: '', anon: true, q: 2 });
   L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
   L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation
@@ -948,9 +1008,9 @@ resize();
    - Réglage : « relief auto / on / off » dans le chat (aiko.relief). Auto = actif seulement une fois l'affichage mesuré fluide, sauf GPU modeste (peau allégée) ; si l'affichage
      rame deux fois de suite, le relief se coupe AVANT qu'on baisse la netteté.
    - Si quoi que ce soit échoue (chargement, compilation), on revient au rendu direct d'avant, sans rien casser. */
-const RELIEF = { mode: 'auto', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };
+const RELIEF = { mode: 'off', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };   // OFF par défaut (4 déc. soir) : en auto il s'allumait/s'éteignait tout seul et faisait passer la peau de bronzée (ombres chaudes) à pâle. On garde l'aspect stable d'avant ; « relief on » pour l'essayer.
 try { const v = localStorage.getItem('aiko.relief'); if (v === 'on' || v === 'off' || v === 'auto') RELIEF.mode = v; } catch (_) {}
-const RELIEF_P = { radius: 0.14, distanceExponent: 1.2, thickness: 0.6, scale: 1.1, samples: 16, intensite: 0.9, lissage: 10, teinte: [0.5, 0.95, 1.2] };
+const RELIEF_P = { radius: 0.14, distanceExponent: 1.2, thickness: 0.6, scale: 1.1, samples: 16, intensite: 0.8, lissage: 10, teinte: [0.8, 1.0, 1.12] };   // teinte adoucie (4 déc. soir) : l'ancienne [0.5,0.95,1.2] bronzait trop toute ombre ; chaleur légère, ni orange ni cendré
 // teinte : l'ombre d'un pli de peau n'est pas grise mais chaude (la lumière qui traverse la chair ressort rouge) : le rouge s'assombrit moins que le
 // vert et le bleu. Essai en gris neutre (4 déc.) : entre les seins et dans le sillon, la peau devenait cendrée → rejeté.
 function reliefVoulu() { if (RELIEF.mode === 'off') return false; if (!renderer.capabilities.isWebGL2) return false; if (RELIEF.mode === 'on') return true; return !PEAU_LEGERE && !RELIEF.coupe; }
@@ -12051,11 +12111,12 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
   const PRESETS_B = [
     ['Pollinations (sans clé)', 'https://text.pollinations.ai/openai', 'openai-fast'],
     ['OpenRouter (clé gratuite)', 'https://openrouter.ai/api/v1', 'mistralai/mistral-small-3.2-24b-instruct'],
-    ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile'],
+    ['Gemini (clé gratuite Google AI Studio)', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.5-flash'],
+    ['Groq (clé gratuite)', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b'],   // llama-3.3-70b-versatile arrêté par Groq le 16 août 2026 (changelog officiel)
     ['DeepSeek (clé)', 'https://api.deepseek.com/v1', 'deepseek-chat'],
-    ['Grok / xAI (clé)', 'https://api.x.ai/v1', 'grok-3-mini'],
+    ['Grok / xAI (clé payante)', 'https://api.x.ai/v1', 'grok-4.7'],
     ['Kimi / Moonshot (clé)', 'https://api.moonshot.ai/v1', 'kimi-k2-0711-preview'],
-    ['LLM7 (sans clé : mets « unused »)', 'https://api.llm7.io/v1', 'gpt-oss:120b'],
+    ['LLM7 (sans clé : mets « unused »)', 'https://api.llm7.io/v1', 'gpt-oss:20b'],
     ['Pollinations (ta clé pk_)', 'https://gen.pollinations.ai/v1', 'openai-fast'],
     ['LM Studio (sur ton ordi)', 'http://localhost:1234/v1', 'local-model'],
     ['Ollama (sur ton ordi)', 'http://localhost:11434/v1', 'llama3.2'],
@@ -12094,6 +12155,9 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
       + '<button id="b-test" type="button" style="width:100%;padding:8px;margin:-4px 0 6px;border:1px solid #2e7d32;border-radius:10px;background:#fff;color:#2e7d32;font-size:13px">🔌 Tester ce moteur (sans rien enregistrer)</button><div id="b-test-res" style="font-size:12px;line-height:1.45;margin:0 0 10px"></div>' + '<button id="b-add" type="button" style="width:100%;padding:8px;margin:-4px 0 10px;border:1px solid #d5560f;border-radius:10px;background:#fff;color:#d5560f;font-size:13px">＋ Ajouter aussi comme moteur supplémentaire</button>'
       + '<div id="b-extra" style="font-size:12px;margin-bottom:10px"></div>'
       + '<label>Clé Pollinations (gratuite sur enter.pollinations.ai) : débloque les grands modèles (openai-large, gemini-large, deepseek-pro) et lève la limite d\'une demande toutes les 30 s</label><input id="b-pk" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Gemini (gratuite sur aistudio.google.com) : le meilleur moteur gratuit, passe en tête</label><input id="b-gem" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Groq (gratuite sur console.groq.com) : le plus rapide, prend le relais</label><input id="b-groq" type="password" autocomplete="off" style="' + inp + '">'
+      + '<label>Clé Grok / xAI (payante à l\'usage, console.x.ai) : si tu en mets une, Grok passe devant tous les autres</label><input id="b-xai" type="password" autocomplete="off" style="' + inp + '">'
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
       + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="jamais">Jamais Claude</option></select>'
@@ -12106,7 +12170,7 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
     ov.appendChild(box); document.body.appendChild(ov);
     const g = (id) => box.querySelector('#' + id);
     g('b-url').value = c.url; g('b-model').value = c.model; g('b-key').value = c.key || ''; g('b-on').checked = DIRECT; g('b-mode').value = modeCerveau();
-    try { g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
+    try { g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-gem').value = localStorage.getItem('aiko.gemkey') || ''; g('b-groq').value = localStorage.getItem('aiko.groqkey') || ''; g('b-xai').value = localStorage.getItem('aiko.xaikey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
     const xs = () => { try { return JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) { return []; } };
     const drawExtra = () => { const L = xs(); g('b-extra').innerHTML = L.length ? '<b>Moteurs supplémentaires</b> (Lexa les essaie tous)<br>' + L.map((x, i) => esc(x.name || 'Moteur') + ' · ' + esc(x.model) + ' <button type="button" data-rm="' + i + '" style="border:0;background:none;color:#b3261e;cursor:pointer">✕</button>').join('<br>') : '';
       g('b-extra').querySelectorAll('[data-rm]').forEach((bt) => bt.onclick = () => { const L2 = xs(); L2.splice(+bt.dataset.rm, 1); try { localStorage.setItem('aiko.engines', JSON.stringify(L2)); } catch (_) {} drawExtra(); g('b-stats').innerHTML = stats(); wireCur(); }); };
@@ -12127,7 +12191,7 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
     wireCur(); drawExtra();
     // Export / import des réglages du cerveau (moteurs, clés, mode) : le stockage est propre à chaque adresse
     // (artefact, github.io, APK) — ce fichier les porte de l'une à l'autre. Les notes de Lexa (aiko.brain) voyagent aussi.
-    const REGL = ['aiko.direct', 'aiko.directOn', 'aiko.engines', 'aiko.polkey', 'aiko.jinakey', 'aiko.cerveau', 'aiko.brain', 'aiko.polModels'];
+    const REGL = ['aiko.direct', 'aiko.directOn', 'aiko.engines', 'aiko.polkey', 'aiko.gemkey', 'aiko.groqkey', 'aiko.xaikey', 'aiko.jinakey', 'aiko.cerveau', 'aiko.brain', 'aiko.polModels'];
     g('b-exp').onclick = async () => {
       const o = { aiko: 'reglages-cerveau', date: new Date().toISOString(), reglages: {} };
       try { for (const k of REGL) { const v = localStorage.getItem(k); if (v !== null) o.reglages[k] = v; } } catch (_) {}
@@ -12145,7 +12209,7 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
       let n = 0; try { for (const k of REGL) if (typeof R[k] === 'string') { localStorage.setItem(k, R[k]); n++; } } catch (_) {}
       try { localStorage.removeItem('aiko.sansClaude'); } catch (_) {}
       const c2 = directCfg(); g('b-url').value = c2.url; g('b-model').value = c2.model; g('b-key').value = c2.key || '';
-      try { g('b-on').checked = localStorage.getItem('aiko.directOn') === '1'; g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
+      try { g('b-on').checked = localStorage.getItem('aiko.directOn') === '1'; g('b-pk').value = localStorage.getItem('aiko.polkey') || ''; g('b-gem').value = localStorage.getItem('aiko.gemkey') || ''; g('b-groq').value = localStorage.getItem('aiko.groqkey') || ''; g('b-xai').value = localStorage.getItem('aiko.xaikey') || ''; g('b-jina').value = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
       g('b-mode').value = modeCerveau(); drawExtra(); g('b-stats').innerHTML = stats(); wireCur();
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude;
       try { polDecouvrir(true); } catch (_) {} setStatus(); showToast(n + ' réglage(s) importé(s) et actifs');
@@ -12158,7 +12222,7 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
     g('b-x').onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     g('b-ok').onclick = () => {
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
-        localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
+        localStorage.setItem('aiko.polkey', g('b-pk').value.trim()); localStorage.setItem('aiko.gemkey', g('b-gem').value.trim()); localStorage.setItem('aiko.groqkey', g('b-groq').value.trim()); localStorage.setItem('aiko.xaikey', g('b-xai').value.trim()); localStorage.setItem('aiko.jinakey', g('b-jina').value.trim()); } catch (_) {}
       try { polDecouvrir(true); } catch (_) {}   // nouvelle clé : liste réelle des modèles relue tout de suite
       try { const q = brainState(); if (q.eng && q.eng.perso && q.eng.perso.aveugle) { delete q.eng.perso.aveugle; brainSave(q); } } catch (_) {}   // moteur changé : on lui redonne sa chance avec les images
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude; ov.remove(); setStatus(); showToast('Cerveau enregistré');
