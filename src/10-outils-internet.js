@@ -46,6 +46,31 @@ function ddgParse(md) {   // la même adresse revient plusieurs fois (titre, dom
   return order.slice(0, 6).map((k) => { const all = by.get(k), ts = all.filter((t) => !dom.test(t)); const t = ts[0] || all[0];
     const snip = ts.slice(1).sort((a, b) => b.length - a.length)[0] || ''; return { t: t.slice(0, 160), url: k, snip: snip.slice(0, 240) }; });
 }
+/* Résultats Google sans clé (demande d'Aman, 4 déc.) : la page de résultats lue par un lecteur public (r.jina.ai, puis pure.md), ou Startpage
+   (qui sert les résultats de Google). Google peut répondre par une page de vérification : liste vide → on passe au suivant, puis DuckDuckGo. */
+function googleParse(md) {
+  md = String(md || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');   // images dans les titres (vignettes Google) : elles coupaient le lien
+  const re = /\[([^\]]{2,400})\]\((https?:\/\/[^)\s]+|\/url\?[^)\s]+)\)/g, out = [], vus = new Set(); let m;
+  while ((m = re.exec(md))) {
+    let url = m[2]; const u = /[?&](?:q|url)=(https?[^&]+)/.exec(url); if (/\/url\?|google\.[a-z.]+\/url/.test(url) && u) { try { url = decodeURIComponent(u[1]); } catch (_) {} }
+    if (!/^https?:/.test(url) || /(^|\.)(google|gstatic|googleusercontent|googleadservices|youtube\.com\/results|startpage|jina|pure\.md|schema\.org)\b/i.test(url.replace(/^https?:\/\//, '').split('/')[0]) || /\.(png|jpe?g|gif|svg|ico|webp)(\?|$)/i.test(url)) continue;
+    const t = m[1].replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#]/g, '').replace(/\s+/g, ' ').replace(/\s+(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\s*›.*)?$/i, '').trim(); if (t.length < 4 || /^(https?:|www\.)/.test(t)) continue;   // « Titre www.site.ch › chemin » → « Titre »
+    const k = url.replace(/#.*$/, ''); if (vus.has(k)) continue; vus.add(k);
+    const apres = md.slice(re.lastIndex, re.lastIndex + 600).split(/\n\s*\n|\[/)[0].replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+    out.push({ t: t.slice(0, 160), url: k, snip: apres.slice(0, 240) }); if (out.length >= 6) break;
+  }
+  return out;
+}
+async function googlePages(q, key) {
+  const e = encodeURIComponent(q), g = 'https://www.google.com/search?hl=fr&num=10&q=' + e;
+  const voies = [['google', 'https://r.jina.ai/' + g, key ? { Authorization: 'Bearer ' + key } : {}], ['google', 'https://pure.md/' + g, {}], ['google via Startpage', 'https://r.jina.ai/https://www.startpage.com/do/search?language=francais&query=' + e, key ? { Authorization: 'Bearer ' + key } : {}]];
+  for (const [nom, url, h] of voies) {
+    try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000); const r = await fetch(url, { signal: ctl.signal, headers: h }); clearTimeout(tm);
+      if (!r.ok) continue; const L = googleParse(await r.text()); if (L.length >= 2) { WEB_SOURCE.dernier = nom; return L; } } catch (_) {}
+  }
+  return [];
+}
+const WEB_SOURCE = { dernier: '' };
 async function webPages(q) {
   const e = encodeURIComponent(q); let key = ''; try { key = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
   const fmt = (r) => '• ' + r.t + (r.snip ? ' : ' + r.snip : '') + ' (source : ' + r.url + ')';
@@ -53,6 +78,9 @@ async function webPages(q) {
       const r = await fetch('https://s.jina.ai/?q=' + e, { headers: { Authorization: 'Bearer ' + key, Accept: 'application/json', 'X-Respond-With': 'no-content' }, signal: ctl.signal }); clearTimeout(tm);
       if (r.ok) { const j = await r.json(); const L = ((j && j.data) || []).slice(0, 6).map((x) => ({ t: String(x.title || x.url || '').slice(0, 160), url: x.url, snip: String(x.description || x.content || '').replace(/\s+/g, ' ').slice(0, 240) })).filter((x) => x.url);
         if (L.length) return L.map(fmt); } } catch (_) {} }
+  { let moteurW = 'google'; try { moteurW = localStorage.getItem('aiko.recherche') || 'google'; } catch (_) {}
+    if (moteurW !== 'duckduckgo') { const G = await googlePages(q, key); if (G.length) return G.map(fmt); } }   // Google d'abord (réglage « aiko.recherche » = duckduckgo pour l'inverse)
+  WEB_SOURCE.dernier = 'duckduckgo';
   try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
     const r = await fetch('https://r.jina.ai/https://html.duckduckgo.com/html/?q=' + e, { signal: ctl.signal, headers: key ? { Authorization: 'Bearer ' + key } : {} }); clearTimeout(tm);
     if (r.ok) return ddgParse(await r.text()).map(fmt); } catch (_) {}
