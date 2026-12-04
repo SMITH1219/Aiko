@@ -148,7 +148,8 @@ function vieFin(coupe) {
 }
 function vieTick(dt) {
   if (!NAV.pret || !MONDE.on) return;
-  for (const k in VIE.besoins) VIE.besoins[k] = Math.min(1, VIE.besoins[k] + dt * (k === 'faim' ? 0.0016 : k === 'repos' ? 0.0011 : 0.0021));
+  if (typeof besoinsTick === 'function') besoinsTick(dt);   // ses besoins façon Sims (20d) : jauges qui baissent, activités qui les remontent
+  else for (const k in VIE.besoins) VIE.besoins[k] = Math.min(1, VIE.besoins[k] + dt * (k === 'faim' ? 0.0016 : k === 'repos' ? 0.0011 : 0.0021));
   if (VIE.glisse) {                                                                              // s'asseoir / s'allonger : elle part du BORD du meuble et la pose l'y amène (et l'en ramène) — elle ne marche jamais dedans
     const G = VIE.glisse, w = Math.max(poseCur.sit, poseCur.lie), q = clamp((w - 0.25) / 0.65, 0, 1), k = q * q * (3 - 2 * q); navDeplace(G.bx + (G.x - G.bx) * k, G.bz + (G.z - G.bz) * k);
     if (!VIE.act && w < 0.02) { VIE.glisse = null; NAV.dh = 0; if (VIE.attendu) { const id = VIE.attendu; VIE.attendu = null; vieFaire(id); } }
@@ -159,6 +160,7 @@ function vieTick(dt) {
     if (!VIE.on || window.__nogest || gst || mouthOn || thinking || (typeof LESSON !== 'undefined' && LESSON.on) || currentPose !== 'front') { VIE.attente = Math.max(VIE.attente, 4); return; }
     VIE.attente -= dt; if (VIE.attente > 0) return;
     if (typeof vpGere === 'function' && vpGere()) { VIE.attente = 2; return; }   // sa décision (20b) choisit ; sinon le choix simple ci-dessous
+    if (typeof besoinsChoix === 'function') { const q = besoinsChoix(); if (q && !vieFaire(q.id)) VIE.attente = 6; return; }   // choix à la Sims (20d)
     let best = null, bs = -1; for (const q of VILLA_ACTIONS) { const s = VIE.besoins[q.besoin] + Math.random() * 0.35 - (VIE.journal.length && VIE.journal[VIE.journal.length - 1].id === q.id ? 0.6 : 0) + (typeof vieHeure === 'function' ? vieHeure(q) : 0); if (s > bs) { bs = s; best = q; } }
     if (best && !vieFaire(best.id)) VIE.attente = 6; return;
   }
