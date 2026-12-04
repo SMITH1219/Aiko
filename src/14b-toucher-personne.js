@@ -98,9 +98,8 @@ stage.addEventListener('pointerdown', (e) => {
   const zone = tlZone(h); if (!zone) return;
   e.stopPropagation(); try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   const now = performance.now();
-  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, cx0: e.clientX, cy0: e.clientY, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
+  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, cx0: e.clientX, cy0: e.clientY, te0: e.timeStamp, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
   TLIVE.glance = 0.8;
-  tlZoomEntrer(e.clientX, e.clientY);
 }, { capture: true });
 /* ZOOM DE CONTACT (4 déc.) : de loin (vue corps entier, caméra à 4,5 m), un doigt qui s'enfonce de 6 mm fait 1 pixel : on ne voyait RIEN du toucher,
    ni le creux, ni la chair qui se referme, ni la marque. Dès que le doigt se pose en mode toucher, la caméra s'approche en ~0,3 s vers le point touché
@@ -150,9 +149,10 @@ function tlEnd(e) {
   const A = TLIVE.act; if (!A || (e && e.pointerId !== A.id)) return;
   if (e) e.stopPropagation();
   if (A.mv) tlMove(A);
-  const dur = (performance.now() - A.t0) / 1000;
+  const dur = ((e && e.timeStamp > 0 && A.te0 > 0 ? e.timeStamp - A.te0 : performance.now() - A.t0)) / 1000;   // durée RÉELLE du geste (horodatage des événements) : une image lente ne transforme plus une claque en appui
   let style = A.style;
-  if (!A.pinch && A.travel < 0.012 && dur < 0.28) style = 'tapote';                              // petit tap
+  if (!A.pinch && A.travel < 0.012 && dur < 0.28) style = TL_CLAQUE_ZONES[A.zone] && TLIVE.mode !== 2 ? TL_CLAQUE_ZONES[A.zone] : 'tapote';   // tap bref : sur la fesse ou la joue c'est une claque (4 déc. : « la fessée ne marche pas » — au doigt, un tap restait une simple tape douce), ailleurs une petite tape
+  if (style === 'fessee' || style === 'claque') { if (!(A.vpk > 70)) A.vpk = Math.max(A.vpk, 60 + 150 * Math.max(0, 0.28 - dur) / 0.28); }   // force d'un tap : plus il est sec, plus il frappe (≈ 60 à 210 cm/s)
   else if (!A.pinch && A.vpk > 70 && dur < 0.35) style = A.zone === 'fesse' ? 'fessee' : A.zone === 'joue' ? 'claque' : 'tape';   // geste vif et bref : une tape
   if (style === 'tapote' || /fessee|claque|tape/.test(style)) {                                      // événement instantané : ressenti et choc tout de suite
     const F = /fessee|claque|tape/.test(style) ? Math.min(1, 0.35 + A.vpk / 220) : 0.25;
@@ -161,7 +161,7 @@ function tlEnd(e) {
     if (/fessee|claque|tape/.test(style)) {
       TLIVE.flinch = { t: 0, amp: Math.min(1.2, 0.35 + s.douleur + F * 0.4) * (typeof doulSursaut === 'function' ? doulSursaut(A.zone) : 1) };
       const lx = A.p.clone().sub(_bf.anc.hips).dot(_bf.X), pat = A.zone === 'fesse' ? (lx >= 0 ? /^RightButtock/ : /^LeftButtock/) : /poitrine|soussein/.test(A.zone) ? (lx >= 0 ? /^RightBreast/ : /^LeftBreast/) : null;
-      if (pat) IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(0.9 * F) }); }
+      if (pat) IMPACT.q.push({ pat, v: A.n.clone().negate().multiplyScalar(0.9 * F) }); try { marqueMainAuPoint(A.p, A.n, F); } catch (_) {} }
     A.sum = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson, k: 1 }; A.pk = { pla: s.plaisir, cha: s.chatouille, dou: s.douleur, fri: s.frisson };
   } else if (!A.pinch) style = A.travel > 0.03 ? (A.v > 18 ? 'frotte' : 'caresse') : 'pose';
   A.style = style;
@@ -194,6 +194,7 @@ function tlSelfFeel(zone, style, F, v, dt, side) {
 /* Creux de contact : la chair s'enfonce sous le doigt ou la paume et forme un bourrelet autour.
    Profondeur d'apres la force : un doigt qui appuie franchement sur un sein s'enfonce de l'ordre du centimetre ;
    la pince, elle, pince plus profond sur une petite surface. Tout passe par deux points envoyes au shader de peau. */
+const TL_CLAQUE_ZONES = { fesse: 'fessee', joue: 'claque' };
 const CREUX = [{ d: 0, R: 0 }];
 const TL_MOU = { poitrine: 1, soussein: 0.9, fesse: 1, ventre: 0.9, cuisse: 0.8, hanche: 0.7, bras: 0.5, mollet: 0.5, cou: 0.4, joue: 0.5, taille: 0.7, dos: 0.4, reins: 0.5, epaule: 0.35, levres: 0.5, pubis: 0.6, aine: 0.6, aisselle: 0.6, pied: 0.2, main: 0.2, avantbras: 0.3, poignet: 0.15, genou: 0.1, tibia: 0.08, coude: 0.1, front: 0.06, crane: 0.05, tempe: 0.08, nez: 0.15, menton: 0.12, machoire: 0.12, oreille: 0.3, oeil: 0.2, nuque: 0.3, cheveux: 0.05 };
 function tlMollesse(zone) { return TL_MOU[zone] ?? 0.4; }                                       // 0 = os sous la peau, 1 = chair molle (sein, fesse)
@@ -215,6 +216,7 @@ function tlCreux(A, F, dt) {
 function touchLiveUpdate(dt, b) {
   const A = TLIVE.act, R = TLIVE.react;
   if (A) {
+    if (!A.zoomFait && (performance.now() - A.t0) > 250 && A.travel < 0.03) { A.zoomFait = true; tlZoomEntrer(A.cx ?? A.cx0, A.cy ?? A.cy0); }   // appui tenu : on s'approche ; un tap ou une claque garde ta vue
     tlZoomSuivre(A);
     if (A.mv) tlMove(A);
     const held = (performance.now() - A.t0) / 1000;

@@ -310,6 +310,25 @@ function marqueClaque(b, hk, F) {
     add(o1.point, o2.point, f === 'Little' ? 0.0075 : 0.0088, 0.9); }
   while (MARQ.segs.length > MARQ_N) MARQ.segs.shift();   // 16 segments : 3 claques entières
 }
+/* Marque laissée par TA main (claque au doigt ou à la souris) : on ne connaît que le point frappé, donc on dessine une main d'adulte à plat
+   (paume + 4 doigts), doigts orientés vers le haut de l'écran projeté sur la peau, comme une main qui arrive de face. Même cycle que ses propres
+   claques (blanchiment, rougeur qui monte, effacement lent) et attachée à l'os : elle suit son corps (recette des jeux : marque en repère d'os). */
+function marqueMainAuPoint(P, N, F) {
+  if (window.__noMarque || !(F > 0.05) || !P || !N) return;
+  const o = {}; if (surfClosest(P, 0, o, 0.05) === null) return;
+  const nom = surfTriBone(o.tri), tete = SURF.h && SURF.idx[o.tri * 3] >= SURF.h.n0;
+  const sk = tete ? SURF.h.mesh.skeleton : SKIN.mesh && SKIN.mesh.skeleton; const os = sk && sk.getBoneByName(nom); if (!os) return;
+  os.updateWorldMatrix(true, false); const loc = (p) => os.worldToLocal(p.clone());
+  const n = o.normal.clone().normalize(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion); up.addScaledVector(n, -up.dot(n));
+  if (up.lengthSq() < 1e-6) up.set(0, 1, 0).addScaledVector(n, -n.y); up.normalize(); const side = new THREE.Vector3().crossVectors(n, up).normalize();
+  const t0 = performance.now() / 1000, add = (a, c, r, k) => { MARQ.segs.push({ os, a: loc(a), b: loc(c), r, F: F * k, t0, z: (typeof lastTouch !== 'undefined' && lastTouch && Date.now() - lastTouch.t < 4000) ? lastTouch.zone : '' }); };
+  const c0 = o.point.clone();
+  add(c0, c0, 0.034, 1);                                                    // paume (même taille que ses claques)
+  const doigts = [[-0.027, 0.074, 0.0075], [-0.009, 0.090, 0.0088], [0.009, 0.086, 0.0088], [0.026, 0.074, 0.0085]];   // auriculaire → index : décalage latéral, longueur (m), demi-largeur
+  for (const [dx, L, r] of doigts) { const a = c0.clone().addScaledVector(up, 0.035).addScaledVector(side, dx), b = a.clone().addScaledVector(up, L - 0.035);
+    const o2 = {}; if (surfClosest(b, 0, o2, 0.04) === null) continue; add(a, o2.point, r, 0.9); }
+  while (MARQ.segs.length > MARQ_N) MARQ.segs.shift();
+}
 function marquesTick() {
   const U = MARQ_U, now = performance.now() / 1000; let i = 0;
   for (const s of MARQ.segs) {
