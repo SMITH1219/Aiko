@@ -95,6 +95,29 @@ function adaptRes() {
   if (nx !== AQ.cur) { AQ.cur = nx; renderer.setPixelRatio(nx); resize(); }
 }
 window.__aq = AQ;
+/* POIGNETS : limites articulaires humaines, appliquées en dernier (après gestes, toucher, IK, dextérité). Flexion/extension ≤ 80°, déviation
+   comprise dedans (angle de bascule total ≤ 85°), rotation de la main sur l'axe de l'avant-bras ≤ 95° (au-delà c'est l'avant-bras qui tourne, pas le
+   poignet). Mesuré le 4 déc. : « hairflip », « hairboth », « strap » retournaient la main de 160-180° sur certaines images → main à l'envers. */
+const POIGNET_LIM = { bascule: 85 * Math.PI / 180, torsion: 95 * Math.PI / 180, _ax: new THREE.Vector3(), _tw: new THREE.Quaternion(), _sw: new THREE.Quaternion(), _q: new THREE.Quaternion(), n: 0 };
+function poignetsLimiter(b) {
+  if (!b || window.__noPoignetLim) return false; let touche = false;
+  for (const hk of ['l', 'r']) {
+    const hand = b[hk + 'Hand']; if (!hand || !hand.parent) continue;
+    if ((window.__srw && window.__srw[hk] > 0) || (typeof SLOCK !== 'undefined' && SLOCK[hk]) || (typeof PROPS_ST !== 'undefined' && PROPS_ST.held && PROPS_ST.hand === hk)) continue;   // main pilotée par le solveur de toucher / de prise : lui, il place la paume (mesuré : limiter après coup éloignait la paume de 16 à 31 mm)
+    const L = POIGNET_LIM, q = L._q.copy(hand.quaternion), ax = L._ax.copy(hand.position); if (ax.lengthSq() < 1e-10) ax.set(hk === 'l' ? 1 : -1, 0, 0); ax.normalize();
+    const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; L._tw.set(ax.x * d, ax.y * d, ax.z * d, q.w);                       // décomposition bascule · torsion (swing-twist)
+    if (L._tw.lengthSq() < 1e-12) L._tw.set(0, 0, 0, 1); else L._tw.normalize();
+    L._sw.copy(q).multiply(L._tw.clone().invert());
+    let tw = 2 * Math.atan2(Math.sqrt(L._tw.x * L._tw.x + L._tw.y * L._tw.y + L._tw.z * L._tw.z), L._tw.w); if (tw > Math.PI) tw -= 2 * Math.PI;
+    if (L._tw.x * ax.x + L._tw.y * ax.y + L._tw.z * ax.z < 0) tw = -tw;
+    let sw = 2 * Math.acos(Math.min(1, Math.abs(L._sw.w))); if (sw > Math.PI) sw = 2 * Math.PI - sw;
+    let chg = false;
+    if (Math.abs(tw) > L.torsion) { const t = Math.sign(tw) * L.torsion; L._tw.set(ax.x * Math.sin(t / 2), ax.y * Math.sin(t / 2), ax.z * Math.sin(t / 2), Math.cos(t / 2)); chg = true; }
+    if (sw > L.bascule) { const I = new THREE.Quaternion(); if (L._sw.w < 0) L._sw.set(-L._sw.x, -L._sw.y, -L._sw.z, -L._sw.w); L._sw.copy(I.slerp(L._sw, L.bascule / sw)); chg = true; }
+    if (chg) { hand.quaternion.copy(L._sw).multiply(L._tw); hand.updateWorldMatrix(false, true); touche = true; L.n++; }
+  }
+  return touche;
+}
 function animate() {
   requestAnimationFrame(animate);
   if (window.__freeze) return;
@@ -489,6 +512,7 @@ function animateFrame() {
     PERF.cur.mains += performance.now() - _pm;
     if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt, !!lib.impactAt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
     try { const act = { l: !!(window.__srw && window.__srw.l > 0.02), r: !!(window.__srw && window.__srw.r > 0.02) }; if (PROPS_ST.held) act[PROPS_ST.hand + 'Objet'] = true; if (typeof dexTick === 'function' && dexTick(b, dt, act)) { _srDone = true; if (PROPS_ST.held) try { propGrasp(b, dt); } catch (_) {} } } catch (e) { if (window.__tlErr) console.warn('dexterite', e); }   // (la main a bougé : l'objet et les doigts la suivent)   // 14f : aucune main ne traverse son corps, dans aucun état (APRÈS le limiteur de vitesse du bras : la correction de collision est la dernière passe, sinon le limiteur la défaisait — mesuré : main à −15/−35 mm sous le sein pendant une pose sur le ventre)
+    try { if (poignetsLimiter(b)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('poignets', e); }   // limites humaines du poignet, APRÈS tous les solveurs : jamais de main à l'envers
     if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }
     if (window.__dexFin && typeof dexPire === 'function') window.__dexFin = { l: dexPire(b, 'l'), r: dexPire(b, 'r'), t: performance.now() };   // (diagnostic)   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
   }

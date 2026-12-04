@@ -107,8 +107,9 @@ function touchDoux() { if (!TOUCH_DOUX) { TOUCH_DOUX = TOUCH_DOUX_BASE.slice(); 
   for (const k of ['soussein:porter', 'cheville:lever', 'fesse:fessee', 'joue:claque']) if (!TOUCH_DOUX.includes(k)) TOUCH_DOUX.push(k); } return TOUCH_DOUX; }
 function idlePick() {                     // gestes spontanés pondérés par tes réactions (un geste rejeté 2 fois disparaît)
   if (Math.random() < 0.22) {                                                // de temps en temps, elle SE touche : guidée par ce que son corps lui a appris, ou pure découverte
-    const essayes = touchDoux().filter((k) => life.sens[k] && life.sens[k].n > 0);
-    const jamais = touchDoux().filter((k) => !life.sens[k]);
+    const DOUX_REPOS = /:(caresse|pose|frotte|masse)$/;                                          // (4 déc.) au repos, sans qu'on lui demande rien : gestes doux seulement ; pincer, taper, claquer restent pour ses explorations privées (20b) et sur demande
+    const essayes = touchDoux().filter((k) => DOUX_REPOS.test(k) && life.sens[k] && life.sens[k].n > 0);
+    const jamais = touchDoux().filter((k) => DOUX_REPOS.test(k) && !life.sens[k]);
     let pick;
     if (jamais.length && Math.random() < 0.4) pick = jamais[Math.floor(Math.random() * jamais.length)];   // découverte : une zone jamais essayée
     else if (essayes.length) {                                               // sinon : revenir vers ce qu'elle AIME (le plaisir appris pondère)
@@ -117,7 +118,7 @@ function idlePick() {                     // gestes spontanés pondérés par te
       let t2 = Math.random() * L2.reduce((a, x) => a + x[1], 0);
       for (const [k, w2] of L2) { t2 -= w2; if (t2 <= 0) { pick = k; break; } }
       pick = pick || L2[0][0];
-    } else pick = touchDoux()[Math.floor(Math.random() * touchDoux().length)];
+    } else { const D = touchDoux().filter((k) => DOUX_REPOS.test(k)); pick = D[Math.floor(Math.random() * D.length)]; }
     if (pick) return 'touch:' + pick.replace(':', ':').split(':').join(':');
   }
   const L = IDLEG.map((g) => [g, Math.max(0, 1 + 0.6 * (life.likes && life.likes.g[g] || 0))]).filter((x) => x[1] > 0.15);

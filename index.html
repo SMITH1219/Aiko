@@ -4434,8 +4434,9 @@ function touchDoux() { if (!TOUCH_DOUX) { TOUCH_DOUX = TOUCH_DOUX_BASE.slice(); 
   for (const k of ['soussein:porter', 'cheville:lever', 'fesse:fessee', 'joue:claque']) if (!TOUCH_DOUX.includes(k)) TOUCH_DOUX.push(k); } return TOUCH_DOUX; }
 function idlePick() {                     // gestes spontanés pondérés par tes réactions (un geste rejeté 2 fois disparaît)
   if (Math.random() < 0.22) {                                                // de temps en temps, elle SE touche : guidée par ce que son corps lui a appris, ou pure découverte
-    const essayes = touchDoux().filter((k) => life.sens[k] && life.sens[k].n > 0);
-    const jamais = touchDoux().filter((k) => !life.sens[k]);
+    const DOUX_REPOS = /:(caresse|pose|frotte|masse)$/;                                          // (4 déc.) au repos, sans qu'on lui demande rien : gestes doux seulement ; pincer, taper, claquer restent pour ses explorations privées (20b) et sur demande
+    const essayes = touchDoux().filter((k) => DOUX_REPOS.test(k) && life.sens[k] && life.sens[k].n > 0);
+    const jamais = touchDoux().filter((k) => DOUX_REPOS.test(k) && !life.sens[k]);
     let pick;
     if (jamais.length && Math.random() < 0.4) pick = jamais[Math.floor(Math.random() * jamais.length)];   // découverte : une zone jamais essayée
     else if (essayes.length) {                                               // sinon : revenir vers ce qu'elle AIME (le plaisir appris pondère)
@@ -4444,7 +4445,7 @@ function idlePick() {                     // gestes spontanés pondérés par te
       let t2 = Math.random() * L2.reduce((a, x) => a + x[1], 0);
       for (const [k, w2] of L2) { t2 -= w2; if (t2 <= 0) { pick = k; break; } }
       pick = pick || L2[0][0];
-    } else pick = touchDoux()[Math.floor(Math.random() * touchDoux().length)];
+    } else { const D = touchDoux().filter((k) => DOUX_REPOS.test(k)); pick = D[Math.floor(Math.random() * D.length)]; }
     if (pick) return 'touch:' + pick.replace(':', ':').split(':').join(':');
   }
   const L = IDLEG.map((g) => [g, Math.max(0, 1 + 0.6 * (life.likes && life.likes.g[g] || 0))]).filter((x) => x[1] > 0.15);
@@ -7901,7 +7902,7 @@ const GEST_FR = { salut: 'wave', oui: 'nod', non: 'shake', reflechit: 'think', '
   cheveux: 'hair', timide: 'shy', charme: 'flirt', cuisses: 'thigh', 'genoux': 'kneelarch', 'a-genoux': 'kneelarch', descente: 'dropdown', 'danse-lente': 'slowdance', 'slow': 'slowdance', 'quatre-pattes': 'chat', chat: 'chat', penche: 'penche', penchee: 'penchee', 'penchée': 'penche', ventre: 'ventre', 'sur-le-ventre': 'ventre', 'sur-le-dos': 'dos', 'drop-it-low': 'droplow', droplow: 'droplow', 'hair-whip': 'hairwhip', viens: 'viens', effeuillage: 'effeuillage', 'strip-tease': 'effeuillage', striptease: 'effeuillage', 'deshabille-toi': 'effeuillage', 'deshabille': 'effeuillage', exhibe: 'devoile', 'exhibe-toi': 'devoile', devoile: 'devoile', 'se-devoile': 'devoile', 'dévoile': 'devoile', 'montre-toi': 'devoile', cou: 'neck', 'caresse-cou': 'neck', 'mains-cheveux': 'hairboth', taille: 'waist', 'glisse-taille': 'waist', 'huit': 'hiproll', 'rond-hanches': 'hiproll', ondulation: 'bodyroll', 'vague': 'bodyroll', 'epaule': 'overshoulder', 'épaule': 'overshoulder', 'regard-epaule': 'overshoulder', 'roule-epaules': 'shoulderroll', 'doigt-levre': 'fingerlip', 'doigt-lèvre': 'fingerlip', bretelle: 'strap', 'cambre': 'archstretch', 'cambrée': 'archstretch', 'coup-cheveux': 'hairflip', 'déhanche': 'sway', dehanche: 'sway', danse: 'sway' };
 let heelCur = 0; const HEEL_LIFT = window.__hl ?? 0.062, HEEL_FOOT = window.__hf ?? 0.62;
 const TALKG = ['tpresent', 'tpresentl', 'tboth', 'temph', 'tcircle', 'tone', 'tpresent', 'tlist', 'tshrug', 'tpresentl'];
-const IDLEG = ['sway', 'hiproll', 'hair', 'neck', 'hip', 'shoulderroll', 'flirt', 'overshoulder', 'hairboth', 'shift', 'waist', 'smirk', 'sway', 'hairflip', 'lipbite', 'tilt', 'bodyroll', 'chin', 'fingerlip', 'behind', 'strap', 'archstretch', 'hips', 'wink', 'lean', 'thigh', 'viens', 'hairwhip', 'bodyroll', 'hiproll', 'lipbite'];   // attente : gestuelle féminine et sensuelle (déhanchés, cheveux, main sur la hanche, regards)
+const IDLEG = ['sway', 'hiproll', 'hair', 'neck', 'hip', 'shoulderroll', 'flirt', 'overshoulder', 'shift', 'smirk', 'sway', 'lipbite', 'tilt', 'bodyroll', 'chin', 'fingerlip', 'archstretch', 'hips', 'wink', 'lean', 'thigh', 'viens', 'hairwhip', 'bodyroll', 'hiproll', 'lipbite'];   // (4 déc.) retirés de l'ATTENTE seulement, toujours disponibles sur demande : hairboth, hairflip, strap, behind, waist — mesurés avec la main retournée (torsion 53-180°) ou les doigts dans le crâne   // attente : gestuelle féminine et sensuelle (déhanchés, cheveux, main sur la hanche, regards)
 let talkNext = 1.0, lastTalkG = '';
 let camDrop = 0, lastRigY = 0;
 let gst = null, idleNext = 10, shiftDir = 1, sideCur = 1, beat = 0, beatIdx = 0, beatHand = 1, libFace = null, libFaceSet = {};
@@ -11500,6 +11501,29 @@ function adaptRes() {
   if (nx !== AQ.cur) { AQ.cur = nx; renderer.setPixelRatio(nx); resize(); }
 }
 window.__aq = AQ;
+/* POIGNETS : limites articulaires humaines, appliquées en dernier (après gestes, toucher, IK, dextérité). Flexion/extension ≤ 80°, déviation
+   comprise dedans (angle de bascule total ≤ 85°), rotation de la main sur l'axe de l'avant-bras ≤ 95° (au-delà c'est l'avant-bras qui tourne, pas le
+   poignet). Mesuré le 4 déc. : « hairflip », « hairboth », « strap » retournaient la main de 160-180° sur certaines images → main à l'envers. */
+const POIGNET_LIM = { bascule: 85 * Math.PI / 180, torsion: 95 * Math.PI / 180, _ax: new THREE.Vector3(), _tw: new THREE.Quaternion(), _sw: new THREE.Quaternion(), _q: new THREE.Quaternion(), n: 0 };
+function poignetsLimiter(b) {
+  if (!b || window.__noPoignetLim) return false; let touche = false;
+  for (const hk of ['l', 'r']) {
+    const hand = b[hk + 'Hand']; if (!hand || !hand.parent) continue;
+    if ((window.__srw && window.__srw[hk] > 0) || (typeof SLOCK !== 'undefined' && SLOCK[hk]) || (typeof PROPS_ST !== 'undefined' && PROPS_ST.held && PROPS_ST.hand === hk)) continue;   // main pilotée par le solveur de toucher / de prise : lui, il place la paume (mesuré : limiter après coup éloignait la paume de 16 à 31 mm)
+    const L = POIGNET_LIM, q = L._q.copy(hand.quaternion), ax = L._ax.copy(hand.position); if (ax.lengthSq() < 1e-10) ax.set(hk === 'l' ? 1 : -1, 0, 0); ax.normalize();
+    const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; L._tw.set(ax.x * d, ax.y * d, ax.z * d, q.w);                       // décomposition bascule · torsion (swing-twist)
+    if (L._tw.lengthSq() < 1e-12) L._tw.set(0, 0, 0, 1); else L._tw.normalize();
+    L._sw.copy(q).multiply(L._tw.clone().invert());
+    let tw = 2 * Math.atan2(Math.sqrt(L._tw.x * L._tw.x + L._tw.y * L._tw.y + L._tw.z * L._tw.z), L._tw.w); if (tw > Math.PI) tw -= 2 * Math.PI;
+    if (L._tw.x * ax.x + L._tw.y * ax.y + L._tw.z * ax.z < 0) tw = -tw;
+    let sw = 2 * Math.acos(Math.min(1, Math.abs(L._sw.w))); if (sw > Math.PI) sw = 2 * Math.PI - sw;
+    let chg = false;
+    if (Math.abs(tw) > L.torsion) { const t = Math.sign(tw) * L.torsion; L._tw.set(ax.x * Math.sin(t / 2), ax.y * Math.sin(t / 2), ax.z * Math.sin(t / 2), Math.cos(t / 2)); chg = true; }
+    if (sw > L.bascule) { const I = new THREE.Quaternion(); if (L._sw.w < 0) L._sw.set(-L._sw.x, -L._sw.y, -L._sw.z, -L._sw.w); L._sw.copy(I.slerp(L._sw, L.bascule / sw)); chg = true; }
+    if (chg) { hand.quaternion.copy(L._sw).multiply(L._tw); hand.updateWorldMatrix(false, true); touche = true; L.n++; }
+  }
+  return touche;
+}
 function animate() {
   requestAnimationFrame(animate);
   if (window.__freeze) return;
@@ -11894,6 +11918,7 @@ function animateFrame() {
     PERF.cur.mains += performance.now() - _pm;
     if (lib && lw > 0 && lib.touch && !(gst && gst.clip)) { if (armRateLimit(b, dt, !!lib.impactAt)) _srDone = true; } else armRateReset();   // bras et mains : jamais plus vite qu'un humain pendant un geste
     try { const act = { l: !!(window.__srw && window.__srw.l > 0.02), r: !!(window.__srw && window.__srw.r > 0.02) }; if (PROPS_ST.held) act[PROPS_ST.hand + 'Objet'] = true; if (typeof dexTick === 'function' && dexTick(b, dt, act)) { _srDone = true; if (PROPS_ST.held) try { propGrasp(b, dt); } catch (_) {} } } catch (e) { if (window.__tlErr) console.warn('dexterite', e); }   // (la main a bougé : l'objet et les doigts la suivent)   // 14f : aucune main ne traverse son corps, dans aucun état (APRÈS le limiteur de vitesse du bras : la correction de collision est la dernière passe, sinon le limiteur la défaisait — mesuré : main à −15/−35 mm sous le sein pendant une pose sur le ventre)
+    try { if (poignetsLimiter(b)) _srDone = true; } catch (e) { if (window.__tlErr) console.warn('poignets', e); }   // limites humaines du poignet, APRÈS tous les solveurs : jamais de main à l'envers
     if (_srDone) { _srDone = false; try { vrm.humanoid.update(); if (vrm.nodeConstraintManager) vrm.nodeConstraintManager.update(); } catch (_) {} }
     if (window.__dexFin && typeof dexPire === 'function') window.__dexFin = { l: dexPire(b, 'l'), r: dexPire(b, 'r'), t: performance.now() };   // (diagnostic)   // CRUCIAL : vrm.update() a déjà copié le rig normalisé vers le vrai squelette AVANT nos corrections de main ; sans cette recopie, tout ce que la passe différée fait (paume, doigts) est calculé… et jamais affiché (bug vu : doigts raides à l'écran, mesures « parfaites » dans le vide)
   }
