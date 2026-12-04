@@ -918,6 +918,7 @@ stage.addEventListener('wheel', (e) => {
 function resize() {
   const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
   renderer.setSize(w, h);
+  try { reliefTaille(); } catch (_) {}
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   stageRect = stage.getBoundingClientRect();
@@ -938,6 +939,90 @@ resize();
   new MutationObserver(fitL).observe(ctl, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   fit();
 }
+
+/* ══ RELIEF : occlusion ambiante GTAO (« Ground Truth Ambient Occlusion », pass officielle de three.js r160) ══
+   Assombrit doucement, à chaque image et dans toutes les poses, les endroits où la lumière ambiante n'entre pas : pli sous les seins,
+   sillon et pli des fesses, aisselles, creux du genou, entre les doigts, contact du corps avec un meuble.
+   - La profondeur vient du rendu principal lui-même (pas d'un second rendu de la scène) : les creux du toucher, la chair qui bouge et les
+     cheveux sont donc pris tels qu'on les voit ; les normales sont reconstruites depuis la profondeur.
+   - Réglage : « relief auto / on / off » dans le chat (aiko.relief). Auto = actif seulement une fois l'affichage mesuré fluide, sauf GPU modeste (peau allégée) ; si l'affichage
+     rame deux fois de suite, le relief se coupe AVANT qu'on baisse la netteté.
+   - Si quoi que ce soit échoue (chargement, compilation), on revient au rendu direct d'avant, sans rien casser. */
+const RELIEF = { mode: 'auto', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };
+try { const v = localStorage.getItem('aiko.relief'); if (v === 'on' || v === 'off' || v === 'auto') RELIEF.mode = v; } catch (_) {}
+const RELIEF_P = { radius: 0.14, distanceExponent: 1.2, thickness: 0.6, scale: 1.1, samples: 16, intensite: 0.9, lissage: 10, teinte: [0.5, 0.95, 1.2] };
+// teinte : l'ombre d'un pli de peau n'est pas grise mais chaude (la lumière qui traverse la chair ressort rouge) : le rouge s'assombrit moins que le
+// vert et le bleu. Essai en gris neutre (4 déc.) : entre les seins et dans le sillon, la peau devenait cendrée → rejeté.
+function reliefVoulu() { if (RELIEF.mode === 'off') return false; if (!renderer.capabilities.isWebGL2) return false; if (RELIEF.mode === 'on') return true; return !PEAU_LEGERE && !RELIEF.coupe; }
+function reliefTaille() { if (!RELIEF.comp) return; const w = stage.clientWidth || 1, h = stage.clientHeight || 1; RELIEF.comp.setPixelRatio(renderer.getPixelRatio()); RELIEF.comp.setSize(w, h); }
+async function reliefCharger() {
+  if (RELIEF.etat === 'charge' || RELIEF.etat === 'ok' || RELIEF.etat === 'echec') return;
+  RELIEF.etat = 'charge';
+  try {
+    globalThis.__AIKO_THREE = THREE;
+    const M = await import('./lib/fx/aiko-ao.js');
+    const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+    // L'image passe par un tampon intermédiaire. Pour qu'elle soit EXACTEMENT celle du rendu direct (mêmes couleurs, ciel et vitres non
+    // tone-mappés, rendu ACES / neutre / AgX choisi), le tampon est déclaré « comme l'écran » : three.js r160 applique alors le tone mapping
+    // et l'encodage sRGB dans chaque matériau, comme sans relief (drapeau isXRRenderTarget, seul moyen prévu par three.js pour cela).
+    const comme = (t) => { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; t.texture.internalFormat = 'RGBA8'; return t; };   // RGBA8 imposé : même format pour le tampon lissé (MSAA) et sa texture, sinon la copie de l'un vers l'autre échoue
+    const rt = comme(new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.UnsignedByteType, samples: 4, depthTexture: new THREE.DepthTexture(sz.x, sz.y, THREE.FloatType) }));   // profondeur 32 bits : normales reconstruites propres, sans marches
+    const comp = new M.EffectComposer(renderer, rt); comme(comp.renderTarget2);
+    comp.addPass(new M.RenderPass(scene, camera));
+    const gtao = new M.GTAOPass(scene, camera, 4, 4);
+    // GTAOPass r160 plante si on lui donne une profondeur extérieure (il lit son propre tampon de normales, défaut corrigé dans les versions suivantes) :
+    // on le construit normalement, on libère son tampon de normales (jamais rendu ici) et on branche la profondeur du rendu principal à la main.
+    const profondeur = (dt) => { gtao.depthTexture = dt; gtao.normalTexture = undefined; gtao._renderGBuffer = false;
+      for (const m of [gtao.gtaoMaterial, gtao.pdMaterial]) { if (m.defines.NORMAL_VECTOR_TYPE !== 0 || m.defines.DEPTH_SWIZZLING !== 'x') { m.defines.NORMAL_VECTOR_TYPE = 0; m.defines.DEPTH_SWIZZLING = 'x'; m.needsUpdate = true; } m.uniforms.tNormal.value = null; m.uniforms.tDepth.value = dt; }
+      gtao.depthRenderMaterial.uniforms.tDepth.value = dt; };
+    try { gtao.normalRenderTarget.dispose(); } catch (_) {} gtao.normalRenderTarget = { setSize() {}, dispose() {}, texture: null, depthTexture: null };
+    profondeur(rt.depthTexture);
+    RELIEF.ech = 1;   // pleine résolution partout : à demi-résolution (essai du 4 déc.), le bord des cuisses et du sillon prenait une frange sombre en escalier → rejeté
+    { const s0 = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => s0(Math.max(2, Math.round(w * RELIEF.ech)), Math.max(2, Math.round(h * RELIEF.ech))); }
+    { const r0 = gtao.render.bind(gtao); gtao.render = (r, wb, rb, dt, mk) => { if (rb.depthTexture && rb.depthTexture !== gtao.depthTexture) profondeur(rb.depthTexture); const u = gtao.blendMaterial.uniforms; u.tDepth.value = gtao.depthTexture; u.px.value.set(1 / rb.width, 1 / rb.height); u.cn.value = camera.near; u.cf.value = camera.far; return r0(r, wb, rb, dt, mk); }; }   // la profondeur de l'image qu'on vient de rendre
+    gtao.updateGtaoMaterial({ radius: RELIEF_P.radius, distanceExponent: RELIEF_P.distanceExponent, thickness: RELIEF_P.thickness, scale: RELIEF_P.scale, samples: RELIEF_P.samples, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ radius: RELIEF_P.lissage, rings: 2, samples: 16 });
+    gtao.blendIntensity = RELIEF_P.intensite;
+    { const m = gtao.blendMaterial, t = RELIEF_P.teinte;                                          // mélange teinté (voir RELIEF_P.teinte) à la place du gris d'origine
+      // + bords : sur le contour d'un membre devant un fond lointain, l'occlusion calculée par pixel dessinait un liseré sombre en escalier
+      //   (vu en gros plan, 4 déc.) alors que la couleur, elle, est lissée. Là où la profondeur saute, le pixel reprend l'ombre de ses voisins de la même surface.
+      m.uniforms.tDepth = { value: rt.depthTexture }; m.uniforms.px = { value: new THREE.Vector2(1 / sz.x, 1 / sz.y) }; m.uniforms.cn = { value: camera.near }; m.uniforms.cf = { value: camera.far };
+      m.fragmentShader = 'uniform float intensity; uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 px; uniform float cn; uniform float cf; varying vec2 vUv;'
+        + ' float lz( vec2 uv ) { float d = texture2D( tDepth, uv ).x; return cn * cf / ( cf - d * ( cf - cn ) ); }'
+        + ' void main() { float ao = texture2D( tDiffuse, vUv ).r; float z = lz( vUv ); float e = 0.0; float sa = 0.0; float sw = 0.0;'
+        + ' for ( int i = 0; i < 8; i ++ ) { float a = float( i ) * 0.7853982; vec2 d = vec2( cos( a ), sin( a ) ) * px; e = max( e, abs( lz( vUv + d * 1.4 ) - z ) );'
+        + '   vec2 u2 = vUv + d * 2.6; float w = step( abs( lz( u2 ) - z ) / max( z, 0.1 ), 0.006 ); sa += texture2D( tDiffuse, u2 ).r * w; sw += w; }'
+        + ' float bord = smoothstep( 0.012, 0.04, e / max( z, 0.1 ) );'                              // 1 = contour (la profondeur saute)
+        + ' ao = mix( ao, sw > 0.5 ? sa / sw : 1.0, bord );'                                         // sur un contour : l'ombre des voisins de la MÊME surface, sinon aucune
+        + ' ao = mix( 1.0, ao, intensity );'
+        + ' gl_FragColor = vec4( pow( ao, ' + t[0].toFixed(3) + ' ), pow( ao, ' + t[1].toFixed(3) + ' ), pow( ao, ' + t[2].toFixed(3) + ' ), 1.0 ); }'; m.needsUpdate = true; }
+    gtao.needsSwap = false;                                                                      // toujours le même tampon : l'autre n'est jamais alloué
+    comp.addPass(gtao);                                                                          // dernière passe : elle écrit directement à l'écran
+    try { comp.renderTarget1.dispose(); } catch (_) {}                                           // tampon d'échange jamais utilisé (une seule passe d'effet)
+    RELIEF.comp = comp; RELIEF.gtao = gtao; reliefTaille(); RELIEF.etat = 'ok'; RELIEF.actif = reliefVoulu();
+  } catch (e) { RELIEF.etat = 'echec'; RELIEF.echec = String(e && e.message || e).slice(0, 200); RELIEF.actif = false; console.warn('[Aiko] relief', e); }
+}
+function reliefRendu() {                                                                        // vrai = l'image a été rendue avec le relief
+  if (!RELIEF.actif || RELIEF.etat !== 'ok') return false;
+  try { RELIEF.comp.render(); return true; }
+  catch (e) { RELIEF.etat = 'echec'; RELIEF.actif = false; RELIEF.echec = String(e && e.message || e).slice(0, 200); renderer.setRenderTarget(null); console.warn('[Aiko] relief', e); return false; }
+}
+function reliefRegler(mode) {
+  if (mode !== 'on' && mode !== 'off' && mode !== 'auto') return RELIEF.mode;
+  RELIEF.mode = mode; RELIEF.coupe = ''; try { localStorage.setItem('aiko.relief', mode); } catch (_) {}
+  if (reliefVoulu()) { if (RELIEF.etat === 'ok') RELIEF.actif = true; else reliefCharger(); } else RELIEF.actif = false;
+  return mode;
+}
+function reliefSiFluide() {                                                                     // appelé par la résolution adaptative après une fenêtre FLUIDE (≥ 50 images/s) à pleine netteté
+  if (RELIEF.mode === 'auto' && RELIEF.etat === 'non' && reliefVoulu()) reliefCharger();           // en auto, le relief ne démarre jamais sur un appareil qui peine déjà sans lui (épreuve « bac à essai » ralentie, 4 déc.)
+}
+function reliefCoupeSiLent() {                                                                   // appelé par la résolution adaptative quand l'affichage rame ; vrai = « j'ai géré, ne baisse pas la netteté cette fois »
+  if (!RELIEF.actif || RELIEF.mode !== 'auto') return false;
+  const t = performance.now();
+  if (!RELIEF.lentT || t - RELIEF.lentT > 20000) { RELIEF.lentT = t; return true; }               // un seul passage lent (chargement, onglet qui revient) ne suffit pas : il en faut deux en 20 s
+  RELIEF.actif = false; RELIEF.coupe = 'affichage trop lent'; RELIEF.lentT = 0; return true;
+}   // appelé par la résolution adaptative
+function reliefEtatTexte() { return RELIEF.actif ? 'actif' : RELIEF.etat === 'echec' ? 'indisponible (' + RELIEF.echec + ')' : RELIEF.coupe ? 'coupé (' + RELIEF.coupe + ')' : RELIEF.mode === 'off' ? 'désactivé' : PEAU_LEGERE ? 'non (appareil modeste)' : RELIEF.etat === 'charge' ? 'en chargement' : 'inactif'; }
 
 /* ---------- chargement VRM ---------- */
 const gltfLoader = new GLTFLoader();
@@ -1134,11 +1219,16 @@ function hdriCharger(nom) {
   } catch (e) { HDRI.etat = 'echec'; console.warn('[Aiko] HDRI', e); } };
   im.onerror = () => { HDRI.etat = 'echec'; }; im.src = './lumiere_' + nom + '.png';
 }
+// Khronos PBR Neutral (norme Khronos 2024, adoptée par three.js r162+, Blender, Filament) : rend la couleur réelle des textures sans le décalage de teinte d'ACES.
+// three.js r160 ne l'a pas encore : on la branche dans le crochet « CustomToneMapping » prévu par three.js. Choix : « rendu neutre / aces / agx » dans le chat (aiko.rendu), ACES par défaut.
+try { THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; const float S = 0.76; const float D = 0.15; float x = min( color.r, min( color.g, color.b ) ); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; color -= off; float pk = max( color.r, max( color.g, color.b ) ); if ( pk < S ) return color; float d = 1.0 - S; float np = 1.0 - d * d / ( pk + d - S ); color *= np / pk; float g = 1.0 - 1.0 / ( D * ( pk - np ) + 1.0 ); return mix( color, vec3( np ), g ); }'); } catch (_) {}
+function renduChoix() { let v = window.__tm; if (!v) { try { v = localStorage.getItem('aiko.rendu'); } catch (_) {} } return v === 'neutre' || v === 'agx' ? v : 'aces'; }
 function setRealistic(on) {
   if (on && !envTex) { const pm = new THREE.PMREMGenerator(renderer); envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
   const hn = window.__hdri; if (on && hn) hdriCharger(hn);
   scene.environment = on ? (HDRI.tex || envTex) : null;
-  renderer.toneMapping = on ? (window.__tm === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping) : THREE.NoToneMapping;
+  { const rc = renduChoix(); renderer.toneMapping = on ? (rc === 'agx' ? THREE.AgXToneMapping : rc === 'neutre' ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping) : THREE.NoToneMapping; }
   // contre-jours NEUTRES et égaux des deux côtés : l'ancien cyan (gauche) + rose (droite) donnait, vue de dos, une jambe/fesse grise et l'autre rouge, et un pli fessier rouge sombre
   rimA.color.set(0xfff1e8); rimB.color.set(0xfff1e8); rimA.intensity = on ? 0.6 : 0; rimB.intensity = on ? 0.6 : 0;
   renderer.toneMappingExposure = on ? 1.0 : 1;
@@ -2876,6 +2966,7 @@ async function onLoadedCorps(gltf, label, isDemo) {
   { const t = performance.now();   // la peau 4K AVANT qu'elle apparaisse : avant, elle se montrait avec la peau 2K (plus hâlée) puis devenait claire quelques secondes après (vu par Aman, 4 déc.)
     try { if (typeof peau4kPossible === 'function' && peau4kPossible() && PEAU4K.etat === 'attente') { peau4kCharger(); await new Promise((r) => { const t0 = Date.now(), f = () => (PEAU4K.etat !== 'charge' || Date.now() - t0 > 9000) ? r() : setTimeout(f, 100); f(); }); } } catch (_) {}
     CORPS.etapes.push(['peau 4K', Math.round(performance.now() - t)]); }
+  try { if (typeof reliefVoulu === 'function' && RELIEF.mode === 'on') reliefCharger(); } catch (_) {}   // relief forcé « on » : chargé tout de suite ; en « auto », il attend que l'affichage soit mesuré fluide (reliefSiFluide, 15)
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
@@ -2959,7 +3050,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: 'f618f1509d7a', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: 'dc9f67ece5e9', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
@@ -6444,6 +6535,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(recherche|cherche)\s+(sur\s+)?(google|duckduckgo)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /google/i.test(a[3]) ? 'google' : 'duckduckgo'; try { localStorage.setItem('aiko.recherche', v); } catch (_) {} addLog('ai', v === 'google' ? 'D\'accord : je cherche sur Google d\'abord.' : 'D\'accord : je cherche sur DuckDuckGo d\'abord.'); return; } }
   { const a = t.match(/^\s*(ta vraie voix|voix du t[ée]l[ée]phone)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /vraie/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.voixLocale', v); } catch (_) {} addLog('ai', v === 'on' ? 'D\'accord : je parle avec ma vraie voix.' : 'D\'accord : je reprends la voix du téléphone.'); return; } }
   { const a = t.match(/^\s*(claude en outil|pas de claude du tout)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /outil/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.claudeOutil', v); } catch (_) {} TOOLS.list = TOOLS.list.filter((x) => x.server !== 'Aide').concat(aideTools()); addLog('ai', v === 'on' ? 'D\'accord : je pense avec mes moteurs, et je demande à Claude seulement ce que je ne sais pas faire.' : 'D\'accord : plus du tout de Claude, je fais tout moi-même.'); return; } }
+  { const a = t.match(/^\s*relief\s+(auto|on|off|oui|non)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^(on|oui)$/i.test(a[1]) ? 'on' : /^(off|non)$/i.test(a[1]) ? 'off' : 'auto'; reliefRegler(v); setTimeout(() => addLog('ai', 'Relief ' + v + ' : ' + reliefEtatTexte() + '.'), v === 'off' ? 0 : 1500); return; } }
+  { const a = t.match(/^\s*rendu\s+(neutre|aces|agx)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = a[1].toLowerCase(); try { localStorage.setItem('aiko.rendu', v); } catch (_) {} window.__tm = v; try { setRealistic(true); if (vrm) vrm.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m) m.needsUpdate = true; }); scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m) m.needsUpdate = true; }); } catch (_) {} addLog('ai', v === 'neutre' ? 'Rendu neutre (Khronos) : les vraies couleurs de ma peau.' : v === 'agx' ? 'Rendu AgX : plus doux, moins saturé.' : 'Rendu ACES : celui d\'avant.'); return; } }
   { const a = t.match(/^\s*caract[èe]re\s+(docile|franche?)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^d/i.test(a[1]) ? 'docile' : 'franche'; try { store.set('aiko.caractere', v); } catch (_) {} addLog('ai', v === 'docile' ? 'D\'accord : je dis oui et je fais court.' : 'D\'accord : je redeviens franche, avec mes avis.'); return; } }
   { const a = t.match(/^\s*(tes moteurs|[ée]tat de tes moteurs|ton cerveau est branch[ée] [àa] quoi)\s*[?.!]?\s*$/i); if (a && typeof moteursPhrase === 'function') { meLine.dataset.local = '1'; addLog('ai', (moteursPhrase() || 'Mes autres moteurs sont au repos.') + '\n' + JSON.stringify(moteursEtat())); return; } }
   { const a = t.match(/^\s*(tes sens|tes sensations|ton sensoriel)\s*[?.!]?\s*$/i); if (a && typeof sensTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', sensTexte()); return; } }
@@ -11393,7 +11486,9 @@ function adaptRes() {
   if (AQ.n < 40 && AQ.acc < 2500) return;
   const avg = AQ.acc / AQ.n; AQ.acc = 0; AQ.n = 0; if (AQ.cool > 0) AQ.cool--;
   let nx = AQ.cur;
-  if (avg > 28 && AQ.cur > 0.75) { nx = Math.max(0.75, AQ.cur - 0.25); AQ.cool = 4; }
+  if (avg < 20 && AQ.cur >= AQ.max && !window.__norender && !window.__freeze) { try { reliefSiFluide(); } catch (_) {} }   // mesuré sur de vraies images affichées (les épreuves sans affichage tournent très vite et ne prouvent rien)
+  if (avg > 28 && reliefCoupeSiLent()) { AQ.cool = 4; }                                // d'abord couper le relief, la netteté reste
+  else if (avg > 28 && AQ.cur > 0.75) { nx = Math.max(0.75, AQ.cur - 0.25); AQ.cool = 4; }
   else if (avg < 15 && AQ.cur < AQ.max && AQ.cool === 0) nx = Math.min(AQ.max, AQ.cur + 0.25);
   if (nx !== AQ.cur) { AQ.cur = nx; renderer.setPixelRatio(nx); resize(); }
 }
@@ -11797,7 +11892,7 @@ function animateFrame() {
   }
   try { autoCamUpdate(0); } catch (e) {}
   updateCamera();
-  { const _p = performance.now(); if (!window.__norender) renderer.render(scene, camera); PERF.cur.rendu += performance.now() - _p; }   // __norender : épreuves de mouvement sans affichage (calcul seul, très rapide)
+  { const _p = performance.now(); if (!window.__norender) { if (!reliefRendu()) renderer.render(scene, camera); } PERF.cur.rendu += performance.now() - _p; }   // __norender : épreuves de mouvement sans affichage (calcul seul, très rapide)
   PERF.cur.tot += performance.now() - _pf0; PERF.cur.n++; perfTick();
 }
 
@@ -14324,7 +14419,7 @@ function moteursEtat() {
   S(() => { if (typeof INSP !== 'undefined' && INSP.on) o.inspection = { zone: INSP.zone, vue: INSP.vue }; });
   S(() => { if (typeof ATLAS !== 'undefined' && ATLAS.selection) o.atlas = String(ATLAS.selection.name || ATLAS.selection); });
   S(() => { if (typeof VOIX !== 'undefined' && VOIX.dernier) o.voix = VOIX.pol.voix; });
-  S(() => { o.rendu = { gpuUniformesSommet: GPU_LIM.vu, peauLegere: PEAU_LEGERE, erreurShader: window.__shaderErr || '' }; });
+  S(() => { o.rendu = { gpuUniformesSommet: GPU_LIM.vu, peauLegere: PEAU_LEGERE, erreurShader: window.__shaderErr || '', relief: (typeof reliefEtatTexte === 'function' ? reliefEtatTexte() : ''), couleur: (typeof renduChoix === 'function' ? renduChoix() : 'aces') }; });
   return o;
 }
 function moteursPhrase() {
