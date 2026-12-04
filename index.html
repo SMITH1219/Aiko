@@ -3713,8 +3713,34 @@ function propreResume() {
   const c = PROPRE.cfg || propreChoix(), m = { absent: 'pas encore installé', chargement: 'chargement… ' + PROPRE.progres + ' %', pret: 'prêt', echec: 'échec : ' + PROPRE.err }[PROPRE.etat] || PROPRE.etat;
   return 'Son propre moteur : ' + m + ' · ' + c.taille + ' (' + c.modele.split('/')[1] + ', ' + c.poids + ')' + (PROPRE.info ? ' sur ' + PROPRE.info.device + ' ' + PROPRE.info.dtype : '') + ' · mode ' + ({ dabord: 'd\'abord', relais: 'en relais', off: 'désactivé' }[propreMode()]);
 }
-// Installé une fois : il se recharge tout seul à chaque ouverture (depuis le cache du navigateur, sans retélécharger).
-setTimeout(() => { if (propreInstalle() && propreMode() !== 'off' && !window.__noPropre) propreCharger(false); }, 8000);
+// Elle n'a besoin que d'internet (demande d'Aman, 4 déc.) : au premier lancement connecté, elle installe SEULE son moteur (une fois),
+// puis le recharge à chaque ouverture depuis le cache du navigateur, même hors connexion. Mode « désactivé » dans 🧠 = elle ne le fait pas.
+setTimeout(() => { if (window.__noPropre || propreMode() === 'off') return; if (propreInstalle() || navigator.onLine !== false) propreCharger(false); }, 12000);
+
+/* ══ SON OREILLE : transcription sur l'appareil ══ là où le navigateur n'a pas de reconnaissance vocale (appli Android, cadre de l'artefact)
+   et sans serveur : Whisper base multilingue (≈ 77 Mo, une seule fois), sans clé. Entrée : un Blob audio enregistré au micro. */
+const OREILLE = { etat: 'absent', w: null, att: {}, id: 0, err: '' };
+function _oReq(msg, tr) { return new Promise((ok, ko) => { const id = ++OREILLE.id; OREILLE.att[id] = { ok, ko }; OREILLE.w.postMessage(Object.assign({ id }, msg), tr || []); }); }
+async function oreilleCharger() {
+  if (OREILLE.etat === 'pret') return true;
+  if (OREILLE.etat === 'chargement') { while (OREILLE.etat === 'chargement') await new Promise((r) => setTimeout(r, 300)); return OREILLE.etat === 'pret'; }
+  OREILLE.etat = 'chargement'; OREILLE.err = '';
+  try {
+    OREILLE.w = new Worker(new URL(window.__oreilleWorker || 'lib/ia/oreille-worker.js', location.href), { type: 'module' });
+    let annonce = false;
+    OREILLE.w.onmessage = (e) => { const d = e.data || {}; if (d.type === 'progres') { if (!annonce && d.p && d.p.status === 'download') { annonce = true; try { showToast('J\'installe mon oreille (≈ 77 Mo, une seule fois)…'); } catch (_) {} } return; }
+      const f = OREILLE.att[d.id]; if (!f) return; delete OREILLE.att[d.id]; d.ok ? f.ok(d) : f.ko(new Error(d.err || 'oreille')); };
+    OREILLE.w.onerror = (e) => { const m = String((e && e.message) || 'worker'); OREILLE.err = m; for (const k of Object.keys(OREILLE.att)) { OREILLE.att[k].ko(new Error(m)); delete OREILLE.att[k]; } };
+    await _oReq({ type: 'init', cfg: window.__oreilleCfg || {} }); OREILLE.etat = 'pret'; return true;
+  } catch (e) { OREILLE.etat = 'echec'; OREILLE.err = String((e && e.message) || e).slice(0, 200); try { OREILLE.w.terminate(); } catch (_) {} OREILLE.w = null; return false; }
+}
+async function oreilleTranscrire(blob) {
+  const buf = await blob.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC({ sampleRate: 16000 });
+  let pcm; try { const a = await ac.decodeAudioData(buf); pcm = a.numberOfChannels > 1 ? (() => { const x = a.getChannelData(0), y = a.getChannelData(1), o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) o[i] = (x[i] + y[i]) / 2; return o; })() : a.getChannelData(0).slice(); } finally { try { ac.close(); } catch (_) {} }
+  if (!(await oreilleCharger())) throw new Error('mon oreille n\'a pas pu se charger : ' + OREILLE.err);
+  const r = await _oReq({ type: 'ecouter', pcm, langue: 'french' }, [pcm.buffer]); return r.text;
+}
 
 /* ---------- voix : TTS backend -> voix du navigateur -> lèvres muettes ---------- */
 let voiceOn = store.get('aiko.voice', '1') !== '0';
@@ -6456,7 +6482,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
   };
   async function recordToServer() {       // dernier recours : on enregistre, le serveur d'Aiko transcrit (faster-whisper)
-    if (!SERVER) { showToast('Micro indisponible ici : dans claude.ai sur ordinateur (Chrome) ou avec ton serveur Aiko. Tu peux aussi dicter avec le micro du clavier.'); return; }
+    const surPlace = !SERVER && typeof oreilleTranscrire === 'function';   // sans serveur : son oreille sur l'appareil (Whisper), sans clé
+    if (!SERVER && !surPlace) { showToast('Micro indisponible ici. Tu peux aussi dicter avec le micro du clavier.'); return; }
     if (mr) { try { mr.stop(); } catch (_) {} return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) { showToast('Micro non disponible sur cet appareil'); return; }
     try {
@@ -6467,10 +6494,11 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         st.getTracks().forEach((t) => t.stop()); micBtn.classList.remove('on'); const type = mr.mimeType; mr = null;
         try {
           showToast('Je transcris…');
-          const r = await fetch(SERVER + '/api/stt', { method: 'POST', headers: { 'Content-Type': type || 'audio/webm' }, body: new Blob(chunks, { type }) });
+          if (surPlace) { const t = await oreilleTranscrire(new Blob(chunks, { type })); if (t) send(t); else showToast('Je n\'ai rien entendu'); }
+          else { const r = await fetch(SERVER + '/api/stt', { method: 'POST', headers: { 'Content-Type': type || 'audio/webm' }, body: new Blob(chunks, { type }) });
           if (!r.ok) throw new Error('HTTP ' + r.status);
-          send((await r.json()).text);
-        } catch (_) { showToast('Transcription impossible (serveur Aiko : active /api/stt)'); }
+          send((await r.json()).text); }
+        } catch (e) { showToast(surPlace ? 'Transcription impossible : ' + String((e && e.message) || e).slice(0, 90) : 'Transcription impossible (serveur Aiko : active /api/stt)'); }
       };
       mr.start(); micBtn.classList.add('on'); showToast('Je t\'écoute… touche à nouveau pour envoyer');
       setTimeout(() => { if (mr && mr.state === 'recording') mr.stop(); }, 60000);

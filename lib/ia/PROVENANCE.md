@@ -11,3 +11,4 @@ Modèle : `Xenova/multilingual-e5-small` (dérivé de `intfloat/multilingual-e5-
 une seule fois depuis Hugging Face sur l'appareil de la personne, puis gardé par le navigateur (Cache API).
 
 Son propre moteur (`cerveau-worker.js`) : `onnx-community/Qwen3-0.6B-ONNX` ou `onnx-community/Qwen3-1.7B-ONNX` (dérivés de `Qwen/Qwen3-0.6B` / `Qwen/Qwen3-1.7B`, licence Apache-2.0), téléchargés une seule fois depuis Hugging Face sur l'appareil, puis gardés par le navigateur (Cache API).
+Son oreille (`oreille-worker.js`) : `onnx-community/whisper-base` (dérivé de `openai/whisper-base`, licence Apache-2.0), int8, téléchargé une seule fois sur l'appareil.

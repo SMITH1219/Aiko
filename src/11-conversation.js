@@ -282,7 +282,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
   };
   async function recordToServer() {       // dernier recours : on enregistre, le serveur d'Aiko transcrit (faster-whisper)
-    if (!SERVER) { showToast('Micro indisponible ici : dans claude.ai sur ordinateur (Chrome) ou avec ton serveur Aiko. Tu peux aussi dicter avec le micro du clavier.'); return; }
+    const surPlace = !SERVER && typeof oreilleTranscrire === 'function';   // sans serveur : son oreille sur l'appareil (Whisper), sans clé
+    if (!SERVER && !surPlace) { showToast('Micro indisponible ici. Tu peux aussi dicter avec le micro du clavier.'); return; }
     if (mr) { try { mr.stop(); } catch (_) {} return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) { showToast('Micro non disponible sur cet appareil'); return; }
     try {
@@ -293,10 +294,11 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         st.getTracks().forEach((t) => t.stop()); micBtn.classList.remove('on'); const type = mr.mimeType; mr = null;
         try {
           showToast('Je transcris…');
-          const r = await fetch(SERVER + '/api/stt', { method: 'POST', headers: { 'Content-Type': type || 'audio/webm' }, body: new Blob(chunks, { type }) });
+          if (surPlace) { const t = await oreilleTranscrire(new Blob(chunks, { type })); if (t) send(t); else showToast('Je n\'ai rien entendu'); }
+          else { const r = await fetch(SERVER + '/api/stt', { method: 'POST', headers: { 'Content-Type': type || 'audio/webm' }, body: new Blob(chunks, { type }) });
           if (!r.ok) throw new Error('HTTP ' + r.status);
-          send((await r.json()).text);
-        } catch (_) { showToast('Transcription impossible (serveur Aiko : active /api/stt)'); }
+          send((await r.json()).text); }
+        } catch (e) { showToast(surPlace ? 'Transcription impossible : ' + String((e && e.message) || e).slice(0, 90) : 'Transcription impossible (serveur Aiko : active /api/stt)'); }
       };
       mr.start(); micBtn.classList.add('on'); showToast('Je t\'écoute… touche à nouveau pour envoyer');
       setTimeout(() => { if (mr && mr.state === 'recording') mr.stop(); }, 60000);

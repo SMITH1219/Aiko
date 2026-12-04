@@ -90,5 +90,31 @@ function propreResume() {
   const c = PROPRE.cfg || propreChoix(), m = { absent: 'pas encore installé', chargement: 'chargement… ' + PROPRE.progres + ' %', pret: 'prêt', echec: 'échec : ' + PROPRE.err }[PROPRE.etat] || PROPRE.etat;
   return 'Son propre moteur : ' + m + ' · ' + c.taille + ' (' + c.modele.split('/')[1] + ', ' + c.poids + ')' + (PROPRE.info ? ' sur ' + PROPRE.info.device + ' ' + PROPRE.info.dtype : '') + ' · mode ' + ({ dabord: 'd\'abord', relais: 'en relais', off: 'désactivé' }[propreMode()]);
 }
-// Installé une fois : il se recharge tout seul à chaque ouverture (depuis le cache du navigateur, sans retélécharger).
-setTimeout(() => { if (propreInstalle() && propreMode() !== 'off' && !window.__noPropre) propreCharger(false); }, 8000);
+// Elle n'a besoin que d'internet (demande d'Aman, 4 déc.) : au premier lancement connecté, elle installe SEULE son moteur (une fois),
+// puis le recharge à chaque ouverture depuis le cache du navigateur, même hors connexion. Mode « désactivé » dans 🧠 = elle ne le fait pas.
+setTimeout(() => { if (window.__noPropre || propreMode() === 'off') return; if (propreInstalle() || navigator.onLine !== false) propreCharger(false); }, 12000);
+
+/* ══ SON OREILLE : transcription sur l'appareil ══ là où le navigateur n'a pas de reconnaissance vocale (appli Android, cadre de l'artefact)
+   et sans serveur : Whisper base multilingue (≈ 77 Mo, une seule fois), sans clé. Entrée : un Blob audio enregistré au micro. */
+const OREILLE = { etat: 'absent', w: null, att: {}, id: 0, err: '' };
+function _oReq(msg, tr) { return new Promise((ok, ko) => { const id = ++OREILLE.id; OREILLE.att[id] = { ok, ko }; OREILLE.w.postMessage(Object.assign({ id }, msg), tr || []); }); }
+async function oreilleCharger() {
+  if (OREILLE.etat === 'pret') return true;
+  if (OREILLE.etat === 'chargement') { while (OREILLE.etat === 'chargement') await new Promise((r) => setTimeout(r, 300)); return OREILLE.etat === 'pret'; }
+  OREILLE.etat = 'chargement'; OREILLE.err = '';
+  try {
+    OREILLE.w = new Worker(new URL(window.__oreilleWorker || 'lib/ia/oreille-worker.js', location.href), { type: 'module' });
+    let annonce = false;
+    OREILLE.w.onmessage = (e) => { const d = e.data || {}; if (d.type === 'progres') { if (!annonce && d.p && d.p.status === 'download') { annonce = true; try { showToast('J\'installe mon oreille (≈ 77 Mo, une seule fois)…'); } catch (_) {} } return; }
+      const f = OREILLE.att[d.id]; if (!f) return; delete OREILLE.att[d.id]; d.ok ? f.ok(d) : f.ko(new Error(d.err || 'oreille')); };
+    OREILLE.w.onerror = (e) => { const m = String((e && e.message) || 'worker'); OREILLE.err = m; for (const k of Object.keys(OREILLE.att)) { OREILLE.att[k].ko(new Error(m)); delete OREILLE.att[k]; } };
+    await _oReq({ type: 'init', cfg: window.__oreilleCfg || {} }); OREILLE.etat = 'pret'; return true;
+  } catch (e) { OREILLE.etat = 'echec'; OREILLE.err = String((e && e.message) || e).slice(0, 200); try { OREILLE.w.terminate(); } catch (_) {} OREILLE.w = null; return false; }
+}
+async function oreilleTranscrire(blob) {
+  const buf = await blob.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC({ sampleRate: 16000 });
+  let pcm; try { const a = await ac.decodeAudioData(buf); pcm = a.numberOfChannels > 1 ? (() => { const x = a.getChannelData(0), y = a.getChannelData(1), o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) o[i] = (x[i] + y[i]) / 2; return o; })() : a.getChannelData(0).slice(); } finally { try { ac.close(); } catch (_) {} }
+  if (!(await oreilleCharger())) throw new Error('mon oreille n\'a pas pu se charger : ' + OREILLE.err);
+  const r = await _oReq({ type: 'ecouter', pcm, langue: 'french' }, [pcm.buffer]); return r.text;
+}
