@@ -319,7 +319,7 @@ BACKEND.health = [SERVER + '/api/health'];
 try { if ('serviceWorker' in navigator && !SERVER && /^(https:|http:\/\/(localhost|127\.))/.test(location.href) && !/claude\.(ai|com)|claudeusercontent/.test(location.host) && location.host !== 'appassets.androidplatform.net') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {}
 let ownOk = false;     // le serveur perso a un modèle configuré
 // ---- Cerveau DIRECT : dans l'appli téléphone (ou sans serveur), la page parle elle-même à un modèle compatible OpenAI ----
-const DIRECT_DEFAULT = { url: 'https://text.pollinations.ai/openai', model: 'openai', key: '' };   // sans clé, limité en débit ; réglable via 🧠
+const DIRECT_DEFAULT = { url: 'https://text.pollinations.ai/openai', model: 'openai-fast', key: '' };   // sans clé, limité en débit ; réglable via 🧠
 const IN_APP = location.host === 'appassets.androidplatform.net';
 function directCfg() { let c = null; try { c = JSON.parse(localStorage.getItem('aiko.direct')); } catch (_) {} return Object.assign({}, DIRECT_DEFAULT, c && typeof c === 'object' ? c : {}); }
 let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStorage.getItem('aiko.directOn') === '1') DIRECT = true; } catch (_) {}
@@ -399,7 +399,7 @@ async function polDecouvrir(force) {
 }
 function engineList() {
   const c = directCfg(), L = [];
-  const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && c.model === DIRECT_DEFAULT.model);
+  const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && (c.model === DIRECT_DEFAULT.model || c.model === 'openai'));   // 'openai' : ancien défaut sans clé (remplacé par openai-fast)
   if (typeof proprePret === 'function' && proprePret()) { const pc = PROPRE.cfg || propreChoix(), d = propreMode() === 'dabord'; L.push({ id: 'propre-' + pc.taille, name: 'Son propre moteur · ' + pc.taille + ' (sur l\'appareil, sans clé)', propre: true, vision: false, pref: d, q: d ? (pc.taille === 'fort' ? 5 : 3) : -1 }); }   // 06b : il tourne sur l'appareil
   if (custom) L.push({ id: 'perso', name: 'Ton moteur (' + (c.model || '?') + ')', url: c.url, model: c.model, key: c.key, pref: true });
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
@@ -410,10 +410,10 @@ function engineList() {
      30 demandes/min par adresse IP. Pas de drapeau anon : la règle « 30 s entre deux demandes » ne vaut que pour Pollinations. Lexa les note sur leurs vrais
      résultats et met en pause celui qui échoue. Non vérifié depuis l'atelier (réseau fermé) : identifiants de modèles d'après leur documentation publique. */
   let sansLlm7 = false; try { sansLlm7 = localStorage.getItem('aiko.llm7') === '0'; } catch (_) {}
-  if (!sansLlm7) { L.push({ id: 'llm7-gpt4omini', name: 'LLM7 · gpt-4o-mini (sans clé)', url: 'https://api.llm7.io/v1', model: 'gpt-4o-mini', key: 'unused', vision: false, q: 4 });
-    L.push({ id: 'llm7-mistral', name: 'LLM7 · mistral-small (sans clé)', url: 'https://api.llm7.io/v1', model: 'mistral-small-3.1-24b', key: 'unused', vision: false, q: 3 });
-    L.push({ id: 'llm7-defaut', name: 'LLM7 · défaut (sans clé)', url: 'https://api.llm7.io/v1', model: 'default', key: 'unused', vision: false, q: 3 }); }
-  L.push({ id: 'pol-openai', name: 'Pollinations · openai', url: DIRECT_DEFAULT.url, model: 'openai', key: '', anon: true, q: 2 });
+  if (!sansLlm7) { L.push({ id: 'llm7-oss120', name: 'LLM7 · gpt-oss 120b (sans clé)', url: 'https://api.llm7.io/v1', model: 'gpt-oss:120b', key: 'unused', vision: false, q: 4 });   // liste officielle api.llm7.io/v1/models (4 déc.) : modèles non réservés au paiement
+    L.push({ id: 'llm7-minimax', name: 'LLM7 · minimax-m3 (sans clé)', url: 'https://api.llm7.io/v1', model: 'minimax-m3', key: 'unused', vision: false, q: 4 });
+    L.push({ id: 'llm7-nemo', name: 'LLM7 · mistral-nemo (sans clé)', url: 'https://api.llm7.io/v1', model: 'mistral-Nemo-Instruct-2407', key: 'unused', vision: false, q: 2 }); }
+  L.push({ id: 'pol-openai', name: 'Pollinations · openai-fast', url: DIRECT_DEFAULT.url, model: 'openai-fast', key: '', anon: true, q: 2 });
   L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
   L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation
   return L;
@@ -453,7 +453,7 @@ function directSample(msgs, opts) {
     _filePompe();
   });
 }
-const ANON_ECART = 30000;   // documentation Pollinations : sans clé, une demande de texte à la fois, au moins 30 s d'écart
+const ANON_ECART = 45000;   // relevé public du 28 nov. 2026 : sans clé, une réponse toutes les 45 s par adresse IP (402 FREE_LIMIT)   // documentation Pollinations : sans clé, une demande de texte à la fois, au moins 30 s d'écart
 function _anonPause(ms) { const b = brainState(), u = Date.now() + Math.min(Math.max(ms || ANON_ECART, 3000), 120000); engineList().filter((e) => e.anon).forEach((e) => { const st = b.eng[e.id] = b.eng[e.id] || { ok: 0, fail: 0, ms: 0, streak: 0 }; st.until = Math.max(st.until || 0, u); }); brainSave(b); }
 const anonSeul = () => engineList().every((e) => e.anon);   // ni clé ni moteur perso : chaque créneau de 30 s compte
 let _derConv = 0, _pompeT = 0;
@@ -2873,6 +2873,9 @@ async function onLoadedCorps(gltf, label, isDemo) {
   { const t = performance.now();   // shaders compilés en parallèle AVANT la première image (KHR_parallel_shader_compile) : plus de gel quand elle apparaît
     try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { console.warn('shaders', e); }
     CORPS.etapes.push(['shaders', Math.round(performance.now() - t)]); }
+  { const t = performance.now();   // la peau 4K AVANT qu'elle apparaisse : avant, elle se montrait avec la peau 2K (plus hâlée) puis devenait claire quelques secondes après (vu par Aman, 4 déc.)
+    try { if (typeof peau4kPossible === 'function' && peau4kPossible() && PEAU4K.etat === 'attente') { peau4kCharger(); await new Promise((r) => { const t0 = Date.now(), f = () => (PEAU4K.etat !== 'charge' || Date.now() - t0 > 9000) ? r() : setTimeout(f, 100); f(); }); } } catch (_) {}
+    CORPS.etapes.push(['peau 4K', Math.round(performance.now() - t)]); }
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
@@ -2956,7 +2959,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: 'ffc6e2cefb13', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: 'f618f1509d7a', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
