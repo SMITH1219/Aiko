@@ -5,7 +5,9 @@ Copiées telles quelles depuis le registre npm (aucune modification), pour ne d�
 | Fichier | Paquet npm | Version | Licence déclarée |
 |---|---|---|---|
 | `transformers.min.js` (version autonome) | `@huggingface/transformers` | 4.3.2 | Apache-2.0 (texte : `LICENSE-transformers.txt`) |
-| `ort-wasm-simd-threaded.mjs`, `ort-wasm-simd-threaded.wasm` | `onnxruntime-web` | 1.31.0-dev.20260914-8d85527a0 | MIT (déclarée dans son `package.json`) |
+| `ort-wasm-simd-threaded.mjs`, `ort-wasm-simd-threaded.wasm`, `ort-wasm-simd-threaded.asyncify.mjs`, `ort-wasm-simd-threaded.asyncify.wasm` (moteur WebGPU) | `onnxruntime-web` | 1.31.0-dev.20260914-8d85527a0 | MIT (déclarée dans son `package.json`) |
 
 Modèle : `Xenova/multilingual-e5-small` (dérivé de `intfloat/multilingual-e5-small`, licence MIT), téléchargé
 une seule fois depuis Hugging Face sur l'appareil de la personne, puis gardé par le navigateur (Cache API).
+
+Son propre moteur (`cerveau-worker.js`) : `onnx-community/Qwen3-0.6B-ONNX` ou `onnx-community/Qwen3-1.7B-ONNX` (dérivés de `Qwen/Qwen3-0.6B` / `Qwen/Qwen3-1.7B`, licence Apache-2.0), téléchargés une seule fois depuis Hugging Face sur l'appareil, puis gardés par le navigateur (Cache API).

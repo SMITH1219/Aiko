@@ -400,6 +400,7 @@ async function polDecouvrir(force) {
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && c.model === DIRECT_DEFAULT.model);
+  if (typeof proprePret === 'function' && proprePret()) { const pc = PROPRE.cfg || propreChoix(), d = propreMode() === 'dabord'; L.push({ id: 'propre-' + pc.taille, name: 'Son propre moteur · ' + pc.taille + ' (sur l\'appareil, sans clé)', propre: true, vision: false, pref: d, q: d ? (pc.taille === 'fort' ? 5 : 3) : -1 }); }   // 06b : il tourne sur l'appareil
   if (custom) L.push({ id: 'perso', name: 'Ton moteur (' + (c.model || '?') + ')', url: c.url, model: c.model, key: c.key, pref: true });
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
@@ -496,6 +497,7 @@ async function directSampleRun(msgs, opts) {
       try {
         let out;
         if (e.get) { const text = await directFallbackGet(msgs, opts && opts.signal); if (opts && opts.onText) opts.onText({ text }); out = { text }; }
+        else if (e.propre) out = await propreGenerer(msgs, opts);
         else out = await directPost(e, msgs, Object.assign({}, opts, { delai: delaiMoteur(e.id, opts) }));
         engineNote(e.id, true, Date.now() - t0);
         if (e.anon) _anonPause(ANON_ECART);   // Pollinations sans clé : une demande toutes les 30 s par IP — on n'en gaspille plus
@@ -3619,6 +3621,101 @@ function cerveauLocal(t, brut) {
   return null;                                                                 // trop ouvert pour l'étage A : moteurs s'ils sont là, sinon filet existant
 }
 
+/* ══ SON PROPRE MOTEUR : étage B2 ══ (demande d'Aman du 4 déc. : « construis-lui son propre moteur complet », pour téléphone et PC)
+   Un modèle de langage qui tourne DANS Aiko, sur l'appareil : aucune clé, aucun compte, aucun fournisseur entre elle et lui,
+   hors connexion une fois téléchargé. Taille choisie selon l'appareil (réglable dans 🧠) :
+     • « fort »  : Qwen3-1.7B (q4f16 ≈ 1,4 Go), PC avec WebGPU ;
+     • « petit » : Qwen3-0.6B (q4f16 ≈ 0,57 Go ; sans WebGPU : int8 ≈ 0,62 Go), téléphone.
+   Lexa le range parmi ses moteurs comme les autres (noté sur ses vrais résultats) ; mode « d'abord » (défaut), « en relais » ou « désactivé ».
+   Il reçoit EXACTEMENT le même contexte complet que ses autres moteurs (demande d'Aman : « tout ce que j'ai créé pour elle ») :
+   persona, caractère, rôle, mémoire, goûts, vie privée, sens, vécu, douleur, cycle, volonté, monde, mains, marques… (≈ 17 000 caractères,
+   Qwen3 lit jusqu'à 32 000 jetons). Prix à payer : sur un téléphone sans WebGPU, la lecture de ce contexte prend du temps. */
+const PROPRE_MODELES = {
+  fort: { modele: 'onnx-community/Qwen3-1.7B-ONNX', taille: 'fort', poids: '≈ 1,4 Go', histo: 12 },
+  petit: { modele: 'onnx-community/Qwen3-0.6B-ONNX', taille: 'petit', poids: '≈ 0,6 Go (0,6 à 0,9 Go sans WebGPU)', histo: 10 },
+};
+const PROPRE = { etat: 'absent', w: null, att: {}, id: 0, info: null, progres: 0, err: '', cfg: null, annonce: false };
+const _pLS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } };
+const propreMode = () => { const v = _pLS('aiko.propre.mode', 'dabord'); return v === 'relais' || v === 'off' ? v : 'dabord'; };
+function propreChoix() {
+  const gpu = typeof navigator !== 'undefined' && !!navigator.gpu, mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+  const mem = navigator.deviceMemory || 4, force = _pLS('aiko.propre.taille', 'auto');
+  const fort = force === 'fort' || (force !== 'petit' && gpu && !mobile && mem >= 8);
+  const m = Object.assign({}, PROPRE_MODELES[fort ? 'fort' : 'petit']);
+  m.device = gpu ? 'webgpu' : 'wasm'; m.dtype = gpu ? 'q4f16' : 'q8';
+  return m;
+}
+const propreInstalle = () => _pLS('aiko.propre.installe', '') === '1';
+const proprePret = () => PROPRE.etat === 'pret' && propreMode() !== 'off';
+function _pReq(msg, onBout) {
+  return new Promise((ok, ko) => { const id = ++PROPRE.id; PROPRE.att[id] = { ok, ko, onBout }; PROPRE.w.postMessage(Object.assign({ id }, msg)); });
+}
+async function propreCharger(interactif) {
+  if (PROPRE.etat === 'pret' || PROPRE.etat === 'chargement') return PROPRE.etat;
+  const c = window.__propreCfg || propreChoix(); PROPRE.cfg = c; PROPRE.etat = 'chargement'; PROPRE.err = ''; PROPRE.progres = 0;
+  try {
+    PROPRE.w = new Worker(new URL(window.__propreWorker || 'lib/ia/cerveau-worker.js', location.href), { type: 'module' });
+    PROPRE.w.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'progres') {
+        const p = d.p || {}; if (p.status === 'progress' && typeof p.progress === 'number' && /onnx/.test(p.file || '')) {
+          const pc = Math.floor(p.progress); if (pc >= PROPRE.progres + 10 || pc === 100) { PROPRE.progres = pc; if (interactif || PROPRE.annonce) try { showToast('Mon propre moteur : ' + pc + ' % (' + c.poids + ')'); } catch (_) {} }
+          if (!PROPRE.annonce && pc < 100) { PROPRE.annonce = true; try { showToast('Je télécharge mon propre moteur (' + c.poids + ', une seule fois)…'); } catch (_) {} }
+        }
+        return;
+      }
+      if (d.type === 'essai') { PROPRE.dernierEssai = d; return; }
+      const f = PROPRE.att[d.id]; if (!f) return;
+      if (d.type === 'bout') { if (f.onBout) try { f.onBout(d.t); } catch (_) {} return; }
+      delete PROPRE.att[d.id]; d.ok ? f.ok(d) : f.ko(new Error(d.err || 'moteur propre'));
+    };
+    PROPRE.w.onerror = (e) => { const m = String((e && e.message) || 'worker'); PROPRE.err = m; for (const k of Object.keys(PROPRE.att)) { PROPRE.att[k].ko(new Error(m)); delete PROPRE.att[k]; } };
+    const r = await _pReq({ type: 'init', cfg: c });
+    PROPRE.info = r.info; PROPRE.etat = 'pret'; try { localStorage.setItem('aiko.propre.installe', '1'); } catch (_) {}
+    if (interactif || PROPRE.annonce) try { showToast('Mon propre moteur est prêt (' + c.taille + ', ' + r.info.device + ') : je pense par moi-même, même hors connexion.'); } catch (_) {}
+    try { setStatus(); } catch (_) {}
+  } catch (e) {
+    PROPRE.etat = 'echec'; PROPRE.err = String((e && e.message) || e).slice(0, 220);
+    try { if (PROPRE.w) PROPRE.w.terminate(); } catch (_) {} PROPRE.w = null;
+    if (c.taille === 'fort' && !window.__propreCfg && _pLS('aiko.propre.taille', 'auto') === 'auto') { window.__propreCfg = Object.assign({}, PROPRE_MODELES.petit, { device: c.device, dtype: c.device === 'webgpu' ? 'q4f16' : 'q8' }); PROPRE.etat = 'absent'; return propreCharger(interactif); }   // le fort ne tient pas : le petit
+    if (interactif) try { showToast('Mon propre moteur n\'a pas pu se charger : ' + PROPRE.err.slice(0, 120)); } catch (_) {}
+  }
+  return PROPRE.etat;
+}
+function propreOublier() { try { if (PROPRE.w) PROPRE.w.terminate(); } catch (_) {} PROPRE.w = null; PROPRE.etat = 'absent'; try { localStorage.removeItem('aiko.propre.installe'); } catch (_) {} }
+/* Contexte : le système COMPLET qu'elle reçoit pour tous ses moteurs, plus ses derniers échanges. */
+function propreMessages(msgs, c) {
+  const sys = String((msgs[0] && msgs[0].content) || '') + '\nTu parles en français, à l\'oral, comme une vraie femme ; jamais de listes ; tu ne parles pas d\'IA ni de modèle.';
+  const histo = msgs.slice(1).filter((m) => m && (m.role === 'user' || m.role === 'assistant')).slice(-c.histo).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 1500) }));
+  while (histo.length && histo[0].role !== 'user') histo.shift();
+  if (!histo.length) histo.push({ role: 'user', content: 'Salut.' });
+  const k = histo.length - 1; if (histo[k].role === 'user') histo[k] = { role: 'user', content: histo[k].content + ' /no_think' };   // Qwen3 : pas de raisonnement affiché (commutateur officiel)
+  return [{ role: 'system', content: sys }].concat(histo);
+}
+function propreNettoyer(t) {
+  return String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<\/?think>/gi, '').replace(/\/no_think/g, '').replace(/^\s*(Aiko|Assistant)\s*:\s*/i, '').trim();
+}
+async function propreGenerer(msgs, opts) {
+  if (!proprePret()) throw new Error('mon propre moteur n\'est pas chargé');
+  const c = PROPRE.cfg || propreChoix(), sig = opts && opts.signal;
+  const onSig = () => { try { PROPRE.w.postMessage({ type: 'stop' }); } catch (_) {} };
+  if (sig) { if (sig.aborted) throw new Error('préemptée'); sig.addEventListener('abort', onSig, { once: true }); }
+  let acc = '';
+  try {
+    const r = await _pReq({ type: 'gen', msgs: propreMessages(msgs, c), max: Math.min((opts && opts.maxTokens) || 220, c.taille === 'fort' ? 400 : 260) },
+      (t) => { acc += t; if (opts && opts.onText) { const v = propreNettoyer(acc); if (v) opts.onText({ text: v }); } });
+    const text = propreNettoyer(r.text || acc);
+    if (!text) throw new Error('réponse vide');
+    return { text };
+  } finally { if (sig) sig.removeEventListener('abort', onSig); }
+}
+function propreResume() {
+  const c = PROPRE.cfg || propreChoix(), m = { absent: 'pas encore installé', chargement: 'chargement… ' + PROPRE.progres + ' %', pret: 'prêt', echec: 'échec : ' + PROPRE.err }[PROPRE.etat] || PROPRE.etat;
+  return 'Son propre moteur : ' + m + ' · ' + c.taille + ' (' + c.modele.split('/')[1] + ', ' + c.poids + ')' + (PROPRE.info ? ' sur ' + PROPRE.info.device + ' ' + PROPRE.info.dtype : '') + ' · mode ' + ({ dabord: 'd\'abord', relais: 'en relais', off: 'désactivé' }[propreMode()]);
+}
+// Installé une fois : il se recharge tout seul à chaque ouverture (depuis le cache du navigateur, sans retélécharger).
+setTimeout(() => { if (propreInstalle() && propreMode() !== 'off' && !window.__noPropre) propreCharger(false); }, 8000);
+
 /* ---------- voix : TTS backend -> voix du navigateur -> lèvres muettes ---------- */
 let voiceOn = store.get('aiko.voice', '1') !== '0';
 $('#btn-voix').classList.toggle('on', voiceOn);
@@ -6204,6 +6301,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(tes muscles|[ée]tat de tes muscles)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; addLog('ai', musclesTexte()); return; } }
   { const a = t.match(/^\s*(simule une f[ée]condation|simulation de f[ée]condation)\s*[?.!]?\s*$/i); if (a && window.__cyclePret && typeof fecondationTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', fecondationTexte()); return; } }
   { const a = t.match(/^\s*(ton cycle|tes hormones|ton cycle menstruel)\s*[?.!]?\s*$/i); if (a && window.__cyclePret && typeof cycleTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', cycleTexte()); return; } }
+  { const a = t.match(/^\s*(installe ton (propre )?moteur|charge ton (propre )?moteur|ton propre moteur|ton moteur)\s*[?.!]?\s*$/i); if (a && typeof propreCharger === 'function') { meLine.dataset.local = '1'; if (/^(installe|charge)/i.test(a[1])) { try { if (propreMode() === 'off') localStorage.setItem('aiko.propre.mode', 'dabord'); } catch (_) {} addLog('ai', 'Je m\'installe mon propre moteur (' + propreChoix().poids + ', une seule fois) : je te dis quand il est prêt.'); propreCharger(true); } else addLog('ai', propreResume()); return; } }
   { const a = t.match(/^\s*caract[èe]re\s+(docile|franche?)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^d/i.test(a[1]) ? 'docile' : 'franche'; try { store.set('aiko.caractere', v); } catch (_) {} addLog('ai', v === 'docile' ? 'D\'accord : je dis oui et je fais court.' : 'D\'accord : je redeviens franche, avec mes avis.'); return; } }
   { const a = t.match(/^\s*(tes moteurs|[ée]tat de tes moteurs|ton cerveau est branch[ée] [àa] quoi)\s*[?.!]?\s*$/i); if (a && typeof moteursPhrase === 'function') { meLine.dataset.local = '1'; addLog('ai', (moteursPhrase() || 'Mes autres moteurs sont au repos.') + '\n' + JSON.stringify(moteursEtat())); return; } }
   { const a = t.match(/^\s*(tes sens|tes sensations|ton sensoriel)\s*[?.!]?\s*$/i); if (a && typeof sensTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', sensTexte()); return; } }
@@ -11645,6 +11743,9 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
       + '<label>Clé Jina (facultative : vraie recherche web, gratuite sur jina.ai)</label><input id="b-jina" type="password" autocomplete="off" style="' + inp + '">'
       + '<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="b-on" type="checkbox"> Penser avec ses propres moteurs (sans serveur ni Claude)</label>'
       + '<label>Rôle de Claude (dans l\'app Claude)</label><select id="b-mode" style="' + inp + '"><option value="internet">Ses moteurs internet d\'abord, Claude seulement en secours</option><option value="hybride">Hybride : Claude pour la compétence, ses moteurs internet dès qu\'il refuse ou échoue</option><option value="jamais">Jamais Claude</option></select>'
+      + '<div style="border:1px solid #ccc;border-radius:10px;padding:8px;margin-bottom:10px"><div style="font-weight:600;font-size:13px;margin-bottom:4px">Son propre moteur (sur l\'appareil, sans clé)</div><div id="b-pr-etat" style="font-size:12px;margin-bottom:6px"></div>'
+      + '<div style="display:flex;gap:6px;margin-bottom:6px"><select id="b-pr-mode" style="flex:1;font-size:12px;padding:4px"><option value="dabord">Il pense d\'abord avec</option><option value="relais">En relais des autres</option><option value="off">Désactivé</option></select><select id="b-pr-taille" style="flex:1;font-size:12px;padding:4px"><option value="auto">Taille : selon l\'appareil</option><option value="petit">Petit (≈ 0,5 Go)</option><option value="fort">Fort (≈ 1,2 Go, PC)</option></select></div>'
+      + '<button id="b-pr-go" type="button" style="width:100%;padding:8px;border:0;border-radius:10px;background:#5b2a86;color:#fff;font-size:13px">Installer / charger son moteur</button></div>'
       + '<div style="display:flex;gap:8px;margin-bottom:10px"><button id="b-exp" type="button" style="flex:1;padding:8px;border:1px solid #555;border-radius:10px;background:#fff;color:#18101a;font-size:13px">⬇ Exporter les réglages</button><button id="b-imp" type="button" style="flex:1;padding:8px;border:1px solid #555;border-radius:10px;background:#fff;color:#18101a;font-size:13px">⬆ Importer</button></div>'
       + '<div id="b-imp-zone" style="display:none;margin-bottom:10px"><input id="b-imp-file" type="file" accept=".json,application/json" style="font-size:12px;margin-bottom:6px"><textarea id="b-imp-txt" placeholder="…ou colle ici le texte exporté" style="' + inp + 'height:64px;font-size:12px"></textarea><button id="b-imp-ok" type="button" style="width:100%;padding:8px;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-size:13px">Appliquer</button></div>'
       + '<div style="display:flex;gap:8px"><button id="b-ok" type="button" style="flex:1;padding:10px;border:0;border-radius:10px;background:#d5560f;color:#fff;font-size:14px">Enregistrer</button><button id="b-x" type="button" style="padding:10px 16px;border:0;border-radius:10px;background:#18101a;color:#fff;font-size:14px">Fermer</button></div>';
@@ -11695,6 +11796,11 @@ requestAnimationFrame(animate);   // 1re image APRÈS le chargement de tous les 
       const jamais = g('b-mode').value === 'jamais'; DIRECT = IN_APP || /\.github\.io$/.test(location.host) || g('b-on').checked || jamais; if (jamais) cap.sample = null; else if (cap.claude && !cap.sample) cap.sample = cap.claude;
       try { polDecouvrir(true); } catch (_) {} setStatus(); showToast(n + ' réglage(s) importé(s) et actifs');
     };
+    const prMaj = () => { try { g('b-pr-etat').textContent = propreResume(); g('b-pr-mode').value = propreMode(); g('b-pr-taille').value = _pLS('aiko.propre.taille', 'auto'); } catch (_) {} };
+    prMaj(); const prT = setInterval(() => { if (!document.body.contains(ov)) return clearInterval(prT); prMaj(); }, 1000);
+    g('b-pr-mode').onchange = () => { try { localStorage.setItem('aiko.propre.mode', g('b-pr-mode').value); } catch (_) {} g('b-stats').innerHTML = stats(); prMaj(); };
+    g('b-pr-taille').onchange = () => { try { localStorage.setItem('aiko.propre.taille', g('b-pr-taille').value); } catch (_) {} if (PROPRE.etat !== 'chargement') { propreOublier(); } prMaj(); };
+    g('b-pr-go').onclick = async () => { if (PROPRE.etat === 'chargement') return; if (propreMode() === 'off') { try { localStorage.setItem('aiko.propre.mode', 'dabord'); } catch (_) {} } const c = propreChoix(); showToast('Son propre moteur : ' + c.taille + ' (' + c.poids + '), téléchargé une seule fois'); await propreCharger(true); prMaj(); g('b-stats').innerHTML = stats(); };
     g('b-x').onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     g('b-ok').onclick = () => {
       try { localStorage.setItem('aiko.direct', JSON.stringify({ url: g('b-url').value.trim(), model: g('b-model').value.trim(), key: g('b-key').value.trim() })); localStorage.setItem('aiko.directOn', g('b-on').checked ? '1' : '0'); localStorage.setItem('aiko.cerveau', g('b-mode').value); localStorage.removeItem('aiko.sansClaude');
