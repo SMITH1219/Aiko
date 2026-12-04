@@ -193,11 +193,16 @@ function hdriCharger(nom) {
   } catch (e) { HDRI.etat = 'echec'; console.warn('[Aiko] HDRI', e); } };
   im.onerror = () => { HDRI.etat = 'echec'; }; im.src = './lumiere_' + nom + '.png';
 }
+// Khronos PBR Neutral (norme Khronos 2024, adoptée par three.js r162+, Blender, Filament) : rend la couleur réelle des textures sans le décalage de teinte d'ACES.
+// three.js r160 ne l'a pas encore : on la branche dans le crochet « CustomToneMapping » prévu par three.js. Choix : « rendu neutre / aces / agx » dans le chat (aiko.rendu), ACES par défaut.
+try { THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; const float S = 0.76; const float D = 0.15; float x = min( color.r, min( color.g, color.b ) ); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; color -= off; float pk = max( color.r, max( color.g, color.b ) ); if ( pk < S ) return color; float d = 1.0 - S; float np = 1.0 - d * d / ( pk + d - S ); color *= np / pk; float g = 1.0 - 1.0 / ( D * ( pk - np ) + 1.0 ); return mix( color, vec3( np ), g ); }'); } catch (_) {}
+function renduChoix() { let v = window.__tm; if (!v) { try { v = localStorage.getItem('aiko.rendu'); } catch (_) {} } return v === 'neutre' || v === 'agx' ? v : 'aces'; }
 function setRealistic(on) {
   if (on && !envTex) { const pm = new THREE.PMREMGenerator(renderer); envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
   const hn = window.__hdri; if (on && hn) hdriCharger(hn);
   scene.environment = on ? (HDRI.tex || envTex) : null;
-  renderer.toneMapping = on ? (window.__tm === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping) : THREE.NoToneMapping;
+  { const rc = renduChoix(); renderer.toneMapping = on ? (rc === 'agx' ? THREE.AgXToneMapping : rc === 'neutre' ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping) : THREE.NoToneMapping; }
   // contre-jours NEUTRES et égaux des deux côtés : l'ancien cyan (gauche) + rose (droite) donnait, vue de dos, une jambe/fesse grise et l'autre rouge, et un pli fessier rouge sombre
   rimA.color.set(0xfff1e8); rimB.color.set(0xfff1e8); rimA.intensity = on ? 0.6 : 0; rimB.intensity = on ? 0.6 : 0;
   renderer.toneMappingExposure = on ? 1.0 : 1;
