@@ -71,6 +71,9 @@ function reliefRegler(mode) {
   if (reliefVoulu()) { if (RELIEF.etat === 'ok') RELIEF.actif = true; else reliefCharger(); } else RELIEF.actif = false;
   return mode;
 }
+function reliefDemarrage() {                                                                    // au chargement : sur ordinateur (souris, ≥ 6 cœurs, GPU complet) le relief part tout de suite ; sur tactile il attend la mesure de fluidité
+  if (RELIEF.mode === 'on' || (RELIEF.mode === 'auto' && typeof LOW !== 'undefined' && !LOW && reliefVoulu())) reliefCharger();
+}
 function reliefSiFluide() {                                                                     // appelé par la résolution adaptative après une fenêtre FLUIDE (≥ 50 images/s) à pleine netteté
   if (RELIEF.mode === 'auto' && RELIEF.etat === 'non' && reliefVoulu()) reliefCharger();           // en auto, le relief ne démarre jamais sur un appareil qui peine déjà sans lui (épreuve « bac à essai » ralentie, 4 déc.)
 }

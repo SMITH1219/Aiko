@@ -1013,6 +1013,9 @@ function reliefRegler(mode) {
   if (reliefVoulu()) { if (RELIEF.etat === 'ok') RELIEF.actif = true; else reliefCharger(); } else RELIEF.actif = false;
   return mode;
 }
+function reliefDemarrage() {                                                                    // au chargement : sur ordinateur (souris, ≥ 6 cœurs, GPU complet) le relief part tout de suite ; sur tactile il attend la mesure de fluidité
+  if (RELIEF.mode === 'on' || (RELIEF.mode === 'auto' && typeof LOW !== 'undefined' && !LOW && reliefVoulu())) reliefCharger();
+}
 function reliefSiFluide() {                                                                     // appelé par la résolution adaptative après une fenêtre FLUIDE (≥ 50 images/s) à pleine netteté
   if (RELIEF.mode === 'auto' && RELIEF.etat === 'non' && reliefVoulu()) reliefCharger();           // en auto, le relief ne démarre jamais sur un appareil qui peine déjà sans lui (épreuve « bac à essai » ralentie, 4 déc.)
 }
@@ -2966,7 +2969,7 @@ async function onLoadedCorps(gltf, label, isDemo) {
   { const t = performance.now();   // la peau 4K AVANT qu'elle apparaisse : avant, elle se montrait avec la peau 2K (plus hâlée) puis devenait claire quelques secondes après (vu par Aman, 4 déc.)
     try { if (typeof peau4kPossible === 'function' && peau4kPossible() && PEAU4K.etat === 'attente') { peau4kCharger(); await new Promise((r) => { const t0 = Date.now(), f = () => (PEAU4K.etat !== 'charge' || Date.now() - t0 > 9000) ? r() : setTimeout(f, 100); f(); }); } } catch (_) {}
     CORPS.etapes.push(['peau 4K', Math.round(performance.now() - t)]); }
-  try { if (typeof reliefVoulu === 'function' && RELIEF.mode === 'on') reliefCharger(); } catch (_) {}   // relief forcé « on » : chargé tout de suite ; en « auto », il attend que l'affichage soit mesuré fluide (reliefSiFluide, 15)
+  try { if (typeof reliefDemarrage === 'function') reliefDemarrage(); } catch (_) {}   // relief forcé « on » : chargé tout de suite ; en « auto », il attend que l'affichage soit mesuré fluide (reliefSiFluide, 15)
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
@@ -3050,7 +3053,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: 'dc9f67ece5e9', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: '557dc6caee7d', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];

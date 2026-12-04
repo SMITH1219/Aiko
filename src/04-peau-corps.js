@@ -1712,7 +1712,7 @@ async function onLoadedCorps(gltf, label, isDemo) {
   { const t = performance.now();   // la peau 4K AVANT qu'elle apparaisse : avant, elle se montrait avec la peau 2K (plus hâlée) puis devenait claire quelques secondes après (vu par Aman, 4 déc.)
     try { if (typeof peau4kPossible === 'function' && peau4kPossible() && PEAU4K.etat === 'attente') { peau4kCharger(); await new Promise((r) => { const t0 = Date.now(), f = () => (PEAU4K.etat !== 'charge' || Date.now() - t0 > 9000) ? r() : setTimeout(f, 100); f(); }); } } catch (_) {}
     CORPS.etapes.push(['peau 4K', Math.round(performance.now() - t)]); }
-  try { if (typeof reliefVoulu === 'function' && RELIEF.mode === 'on') reliefCharger(); } catch (_) {}   // relief forcé « on » : chargé tout de suite ; en « auto », il attend que l'affichage soit mesuré fluide (reliefSiFluide, 15)
+  try { if (typeof reliefDemarrage === 'function') reliefDemarrage(); } catch (_) {}   // relief forcé « on » : chargé tout de suite ; en « auto », il attend que l'affichage soit mesuré fluide (reliefSiFluide, 15)
   loaderEl.classList.add('hidden');
   setStatus();
   if (!greeted) {
