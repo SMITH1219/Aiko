@@ -491,7 +491,7 @@ async function directSampleRun(msgs, opts) {
       order = engineOrder(b2, opts);
     }
     let limited = false;
-    if (opts && opts.images && opts.images.length) { { const bv = brainState().eng || {}; order = order.filter((e) => e.vision !== false && !(bv[e.id] && bv[e.id].aveugle)); } if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
+    if (opts && opts.images && opts.images.length) { { const bv = brainState().eng || {}; order = order.filter((e) => e.vision !== false && !(bv[e.id] && bv[e.id].aveugle)); } if (!order.length) { if (typeof oeilEnTexte !== 'function') throw new Error('aucun de mes moteurs internet ne sait regarder une image'); msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); order = engineOrder(brainState(), opts); } }   // aucun moteur ne voit : ses yeux sur l'appareil décrivent la photo   // photo : seulement les moteurs qui voient (les autres inventeraient)
     for (const e of order) {
       const t0 = Date.now();
       try {
@@ -511,6 +511,9 @@ async function directSampleRun(msgs, opts) {
         engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
         if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
       }
+    }
+    if (opts && opts.images && opts.images.length && typeof oeilEnTexte === 'function' && !(opts && opts.signal && opts.signal.aborted)) {   // les moteurs censés voir ont tous échoué : ses yeux sur l'appareil décrivent, les moteurs de texte répondent
+      try { msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); round = -1; continue; } catch (e) { errs.push('mes yeux : ' + String((e && e.message) || e).slice(0, 80)); }
     }
     if (!limited) break;
   }
@@ -3742,6 +3745,57 @@ async function oreilleTranscrire(blob) {
   const r = await _oReq({ type: 'ecouter', pcm, langue: 'french' }, [pcm.buffer]); return r.text;
 }
 
+/* ══ SES YEUX et SA VOIX sur l'appareil ══ (demande d'Aman, 4 déc. : « internet doit tout lui apporter », sans dépendre de Claude ni d'une clé)
+   • Yeux : SmolVLM-256M décrit la photo ; la description rejoint le message, et ses moteurs de texte (son propre moteur compris) répondent.
+     Utilisés quand aucun de ses moteurs ne voit (tous ceux sans clé sont aveugles).
+   • Voix : Piper, voix française « Siwis » (≈ 63 Mo, une seule fois), à la place de la voix du téléphone quand aucune voix neuronale n'est réglée. */
+function _travailleur(nom, url, cfgInit) {
+  const T = { nom, etat: 'absent', w: null, att: {}, id: 0, err: '' };
+  T.req = (msg, tr) => new Promise((ok, ko) => { const id = ++T.id; T.att[id] = { ok, ko }; T.w.postMessage(Object.assign({ id }, msg), tr || []); });
+  T.charger = async (annonce) => {
+    if (T.etat === 'pret') return true;
+    if (T.etat === 'chargement') { while (T.etat === 'chargement') await new Promise((r) => setTimeout(r, 300)); return T.etat === 'pret'; }
+    T.etat = 'chargement'; T.err = '';
+    try {
+      T.w = new Worker(new URL((window.__travailleurs || {})[nom] || url, location.href), { type: 'module' });
+      let dit = false;
+      T.w.onmessage = (e) => { const d = e.data || {}; if (d.type === 'progres') { if (!dit && annonce) { dit = true; try { showToast(annonce); } catch (_) {} } return; }
+        const f = T.att[d.id]; if (!f) return; delete T.att[d.id]; d.ok ? f.ok(d) : f.ko(new Error(d.err || nom)); };
+      T.w.onerror = (e) => { const m = String((e && e.message) || 'worker'); T.err = m; for (const k of Object.keys(T.att)) { T.att[k].ko(new Error(m)); delete T.att[k]; } };
+      if (cfgInit) await T.req({ type: 'init', cfg: cfgInit() });
+      T.etat = 'pret'; return true;
+    } catch (e) { T.etat = 'echec'; T.err = String((e && e.message) || e).slice(0, 200); try { T.w.terminate(); } catch (_) {} T.w = null; return false; }
+  };
+  return T;
+}
+const OEIL = _travailleur('oeil', 'lib/ia/oeil-worker.js', () => Object.assign({ device: (navigator.gpu && !/Android|Mobile/i.test(navigator.userAgent)) ? 'webgpu' : 'wasm' }, window.__oeilCfg || {}));
+async function oeilDecrire(blob, question) {
+  if (!(await OEIL.charger('J\'installe mes yeux (≈ 180 Mo, une seule fois)…'))) throw new Error('mes yeux n\'ont pas pu se charger : ' + OEIL.err);
+  return (await OEIL.req({ type: 'voir', blob, question })).text;
+}
+/* Une demande avec photos, sans moteur qui voit : chaque photo décrite par ses yeux, la description rejoint le dernier message. */
+async function oeilEnTexte(msgs, images) {
+  const desc = [];
+  for (const im of images.slice(0, 3)) { const b = im instanceof Blob ? im : await (await fetch(typeof im === 'string' ? im : (im && (im.url || im.src)) || '')).blob(); desc.push(await oeilDecrire(b)); }
+  const m2 = msgs.map((m) => Object.assign({}, m)); let k = m2.length - 1; while (k > 0 && m2[k].role !== 'user') k--;
+  m2[k].content = String(m2[k].content || '') + '\n[Ce que tu vois de tes yeux sur ' + (desc.length > 1 ? 'les photos' : 'la photo') + ' (description en anglais, réponds en français) : ' + desc.map((d, i) => (desc.length > 1 ? 'photo ' + (i + 1) + ' : ' : '') + d).join(' | ') + ']';
+  return m2;
+}
+const VOIXL = _travailleur('voix', 'lib/ia/voix-worker.js', null);
+const voixLocaleMode = () => _pLS('aiko.voixLocale', 'on') !== 'off';
+async function voixLocale(text, token) {
+  if (!voixLocaleMode() || window.__noVoixLocale) return false;
+  try {
+    if (!(await VOIXL.charger(null))) return false;
+    if (!VOIXL.annonce) { VOIXL.annonce = true; if (_pLS('aiko.voixLocale.ok', '') !== '1') try { showToast('J\'installe ma vraie voix (≈ 63 Mo, une seule fois)…'); } catch (_) {} }
+    const P = typeof voixProsodie === 'function' ? voixProsodie() : { rate: 1 };
+    const r = await VOIXL.req({ type: 'dire', texte: String(text).slice(0, 900), voix: _pLS('aiko.voixLocale.voix', 'fr_FR-siwis-medium') });
+    if (token !== speakToken) return true;
+    try { localStorage.setItem('aiko.voixLocale.ok', '1'); } catch (_) {}
+    return await playBytes(new Uint8Array(r.buf), r.mime || 'audio/wav', token, P.rate || 1);
+  } catch (e) { VOIXL.err = String((e && e.message) || e).slice(0, 200); return false; }
+}
+
 /* ---------- voix : TTS backend -> voix du navigateur -> lèvres muettes ---------- */
 let voiceOn = store.get('aiko.voice', '1') !== '0';
 $('#btn-voix').classList.toggle('on', voiceOn);
@@ -4069,6 +4123,8 @@ async function speak(text) {
     if (await voixNeuronale(text, token)) return;
     if (token !== speakToken) return;
   }
+  if (typeof voixLocale === 'function' && await voixLocale(text, token)) return;   // sa vraie voix sur l'appareil (Piper, voix française), sans clé
+  if (token !== speakToken) return;
   speakLocal(text, token, est);
 }
 
@@ -6357,6 +6413,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(ton cycle|tes hormones|ton cycle menstruel)\s*[?.!]?\s*$/i); if (a && window.__cyclePret && typeof cycleTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', cycleTexte()); return; } }
   { const a = t.match(/^\s*(installe ton (propre )?moteur|charge ton (propre )?moteur|ton propre moteur|ton moteur)\s*[?.!]?\s*$/i); if (a && typeof propreCharger === 'function') { meLine.dataset.local = '1'; if (/^(installe|charge)/i.test(a[1])) { try { if (propreMode() === 'off') localStorage.setItem('aiko.propre.mode', 'dabord'); } catch (_) {} addLog('ai', 'Je m\'installe mon propre moteur (' + propreChoix().poids + ', une seule fois) : je te dis quand il est prêt.'); propreCharger(true); } else addLog('ai', propreResume()); return; } }
   { const a = t.match(/^\s*(recherche|cherche)\s+(sur\s+)?(google|duckduckgo)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /google/i.test(a[3]) ? 'google' : 'duckduckgo'; try { localStorage.setItem('aiko.recherche', v); } catch (_) {} addLog('ai', v === 'google' ? 'D\'accord : je cherche sur Google d\'abord.' : 'D\'accord : je cherche sur DuckDuckGo d\'abord.'); return; } }
+  { const a = t.match(/^\s*(ta vraie voix|voix du t[ée]l[ée]phone)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /vraie/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.voixLocale', v); } catch (_) {} addLog('ai', v === 'on' ? 'D\'accord : je parle avec ma vraie voix.' : 'D\'accord : je reprends la voix du téléphone.'); return; } }
   { const a = t.match(/^\s*caract[èe]re\s+(docile|franche?)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^d/i.test(a[1]) ? 'docile' : 'franche'; try { store.set('aiko.caractere', v); } catch (_) {} addLog('ai', v === 'docile' ? 'D\'accord : je dis oui et je fais court.' : 'D\'accord : je redeviens franche, avec mes avis.'); return; } }
   { const a = t.match(/^\s*(tes moteurs|[ée]tat de tes moteurs|ton cerveau est branch[ée] [àa] quoi)\s*[?.!]?\s*$/i); if (a && typeof moteursPhrase === 'function') { meLine.dataset.local = '1'; addLog('ai', (moteursPhrase() || 'Mes autres moteurs sont au repos.') + '\n' + JSON.stringify(moteursEtat())); return; } }
   { const a = t.match(/^\s*(tes sens|tes sensations|ton sensoriel)\s*[?.!]?\s*$/i); if (a && typeof sensTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', sensTexte()); return; } }

@@ -325,6 +325,8 @@ async function speak(text) {
     if (await voixNeuronale(text, token)) return;
     if (token !== speakToken) return;
   }
+  if (typeof voixLocale === 'function' && await voixLocale(text, token)) return;   // sa vraie voix sur l'appareil (Piper, voix française), sans clé
+  if (token !== speakToken) return;
   speakLocal(text, token, est);
 }
 

@@ -196,7 +196,7 @@ async function directSampleRun(msgs, opts) {
       order = engineOrder(b2, opts);
     }
     let limited = false;
-    if (opts && opts.images && opts.images.length) { { const bv = brainState().eng || {}; order = order.filter((e) => e.vision !== false && !(bv[e.id] && bv[e.id].aveugle)); } if (!order.length) throw new Error('aucun de mes moteurs internet ne sait regarder une image'); }   // photo : seulement les moteurs qui voient (les autres inventeraient)
+    if (opts && opts.images && opts.images.length) { { const bv = brainState().eng || {}; order = order.filter((e) => e.vision !== false && !(bv[e.id] && bv[e.id].aveugle)); } if (!order.length) { if (typeof oeilEnTexte !== 'function') throw new Error('aucun de mes moteurs internet ne sait regarder une image'); msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); order = engineOrder(brainState(), opts); } }   // aucun moteur ne voit : ses yeux sur l'appareil décrivent la photo   // photo : seulement les moteurs qui voient (les autres inventeraient)
     for (const e of order) {
       const t0 = Date.now();
       try {
@@ -216,6 +216,9 @@ async function directSampleRun(msgs, opts) {
         engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
         if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
       }
+    }
+    if (opts && opts.images && opts.images.length && typeof oeilEnTexte === 'function' && !(opts && opts.signal && opts.signal.aborted)) {   // les moteurs censés voir ont tous échoué : ses yeux sur l'appareil décrivent, les moteurs de texte répondent
+      try { msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); round = -1; continue; } catch (e) { errs.push('mes yeux : ' + String((e && e.message) || e).slice(0, 80)); }
     }
     if (!limited) break;
   }
