@@ -8,8 +8,12 @@
    persona, caractère, rôle, mémoire, goûts, vie privée, sens, vécu, douleur, cycle, volonté, monde, mains, marques… (≈ 17 000 caractères,
    Qwen3 lit jusqu'à 32 000 jetons). Prix à payer : sur un téléphone sans WebGPU, la lecture de ce contexte prend du temps. */
 const PROPRE_MODELES = {
-  fort: { modele: 'onnx-community/Qwen3-1.7B-ONNX', taille: 'fort', poids: '≈ 1,4 Go', histo: 12 },
-  petit: { modele: 'onnx-community/Qwen3-0.6B-ONNX', taille: 'petit', poids: '≈ 0,6 Go (0,6 à 0,9 Go sans WebGPU)', histo: 10 },
+  // « très fort » (5 déc., demande d'Aman : améliorer son propre moteur plutôt que payer un fournisseur) : Qwen3-4B, fichiers vérifiés sur
+  // huggingface.co/onnx-community/Qwen3-4B-ONNX (q4f16 : 2,1 Go + 677 Mo). Mesure publiée (arXiv 2511.23271, tableau RoleLLM) : avec une longue
+  // consigne de personnage, un 4B tient le rôle bien mieux qu'un 1B ou un 3B. Au choix seulement (jamais en auto) : 2,8 Go à télécharger, PC avec WebGPU.
+  tresfort: { modele: 'onnx-community/Qwen3-4B-ONNX', taille: 'très fort', poids: '≈ 2,8 Go', histo: 16, sansCpu: true, max: 500 },
+  fort: { modele: 'onnx-community/Qwen3-1.7B-ONNX', taille: 'fort', poids: '≈ 1,4 Go', histo: 12, sansCpu: true, max: 400 },
+  petit: { modele: 'onnx-community/Qwen3-0.6B-ONNX', taille: 'petit', poids: '≈ 0,6 Go (0,6 à 0,9 Go sans WebGPU)', histo: 10, max: 260 },
 };
 const PROPRE = { etat: 'absent', w: null, att: {}, id: 0, info: null, progres: 0, err: '', cfg: null, annonce: false };
 const _pLS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } };
@@ -17,8 +21,11 @@ const propreMode = () => { const v = _pLS('aiko.propre.mode', 'dabord'); return 
 function propreChoix() {
   const gpu = typeof navigator !== 'undefined' && !!navigator.gpu, mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
   const mem = navigator.deviceMemory || 4, force = _pLS('aiko.propre.taille', 'auto');
-  const fort = force === 'fort' || (force !== 'petit' && gpu && !mobile && mem >= 8);
-  const m = Object.assign({}, PROPRE_MODELES[fort ? 'fort' : 'petit']);
+  // Modèle au choix (🧠) : n'importe quel dépôt Hugging Face au format ONNX pour Transformers.js. Aiko ne filtre pas ce choix : c'est le moteur d'Aman.
+  const perso = _pLS('aiko.propre.modele', '').trim();
+  if (force === 'perso' && /^[\w.-]+\/[\w.-]+$/.test(perso)) return { modele: perso, taille: 'perso', poids: 'taille selon le modèle', histo: 12, max: 400, sansCpu: !!gpu, device: gpu ? 'webgpu' : 'wasm', dtype: _pLS('aiko.propre.dtype', '') || (gpu ? 'q4f16' : 'q8') };
+  const fort = force === 'fort' || (force !== 'petit' && force !== 'tresfort' && gpu && !mobile && mem >= 8);
+  const m = Object.assign({}, PROPRE_MODELES[force === 'tresfort' && gpu ? 'tresfort' : fort ? 'fort' : 'petit']);
   m.device = gpu ? 'webgpu' : 'wasm'; m.dtype = gpu ? 'q4f16' : 'q8';
   return m;
 }
@@ -54,6 +61,7 @@ async function propreCharger(interactif) {
   } catch (e) {
     PROPRE.etat = 'echec'; PROPRE.err = String((e && e.message) || e).slice(0, 220);
     try { if (PROPRE.w) PROPRE.w.terminate(); } catch (_) {} PROPRE.w = null;
+    if (c.taille === 'très fort' && !window.__propreCfg) { window.__propreCfg = Object.assign({}, PROPRE_MODELES.fort, { device: c.device, dtype: 'q4f16' }); PROPRE.etat = 'absent'; try { showToast('Le très fort ne tient pas sur cet appareil : je passe au fort.'); } catch (_) {} return propreCharger(interactif); }
     if (c.taille === 'fort' && !window.__propreCfg && _pLS('aiko.propre.taille', 'auto') === 'auto') { window.__propreCfg = Object.assign({}, PROPRE_MODELES.petit, { device: c.device, dtype: c.device === 'webgpu' ? 'q4f16' : 'q8' }); PROPRE.etat = 'absent'; return propreCharger(interactif); }   // le fort ne tient pas : le petit
     if (interactif) try { showToast('Mon propre moteur n\'a pas pu se charger : ' + PROPRE.err.slice(0, 120)); } catch (_) {}
   }
@@ -66,7 +74,7 @@ function propreMessages(msgs, c) {
   const histo = msgs.slice(1).filter((m) => m && (m.role === 'user' || m.role === 'assistant')).slice(-c.histo).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 1500) }));
   while (histo.length && histo[0].role !== 'user') histo.shift();
   if (!histo.length) histo.push({ role: 'user', content: 'Salut.' });
-  const k = histo.length - 1; if (histo[k].role === 'user') histo[k] = { role: 'user', content: histo[k].content + ' /no_think' };   // Qwen3 : pas de raisonnement affiché (commutateur officiel)
+  const k = histo.length - 1; if (histo[k].role === 'user' && /qwen3/i.test(c.modele || '')) histo[k] = { role: 'user', content: histo[k].content + ' /no_think' };   // Qwen3 : pas de raisonnement affiché (commutateur officiel)
   return [{ role: 'system', content: sys }].concat(histo);
 }
 function propreNettoyer(t) {
@@ -79,7 +87,7 @@ async function propreGenerer(msgs, opts) {
   if (sig) { if (sig.aborted) throw new Error('préemptée'); sig.addEventListener('abort', onSig, { once: true }); }
   let acc = '';
   try {
-    const r = await _pReq({ type: 'gen', msgs: propreMessages(msgs, c), max: Math.min((opts && opts.maxTokens) || 220, c.taille === 'fort' ? 400 : 260) },
+    const r = await _pReq({ type: 'gen', msgs: propreMessages(msgs, c), max: Math.min((opts && opts.maxTokens) || 220, c.max || (c.taille === 'fort' ? 400 : 260)) },
       (t) => { acc += t; if (opts && opts.onText) { const v = propreNettoyer(acc); if (v) opts.onText({ text: v }); } });
     const text = propreNettoyer(r.text || acc);
     if (!text) throw new Error('réponse vide');
