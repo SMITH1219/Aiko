@@ -948,9 +948,9 @@ resize();
    - Réglage : « relief auto / on / off » dans le chat (aiko.relief). Auto = actif seulement une fois l'affichage mesuré fluide, sauf GPU modeste (peau allégée) ; si l'affichage
      rame deux fois de suite, le relief se coupe AVANT qu'on baisse la netteté.
    - Si quoi que ce soit échoue (chargement, compilation), on revient au rendu direct d'avant, sans rien casser. */
-const RELIEF = { mode: 'auto', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };
+const RELIEF = { mode: 'off', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };   // OFF par défaut (4 déc. soir) : en auto il s'allumait/s'éteignait tout seul et faisait passer la peau de bronzée (ombres chaudes) à pâle. On garde l'aspect stable d'avant ; « relief on » pour l'essayer.
 try { const v = localStorage.getItem('aiko.relief'); if (v === 'on' || v === 'off' || v === 'auto') RELIEF.mode = v; } catch (_) {}
-const RELIEF_P = { radius: 0.14, distanceExponent: 1.2, thickness: 0.6, scale: 1.1, samples: 16, intensite: 0.9, lissage: 10, teinte: [0.5, 0.95, 1.2] };
+const RELIEF_P = { radius: 0.14, distanceExponent: 1.2, thickness: 0.6, scale: 1.1, samples: 16, intensite: 0.8, lissage: 10, teinte: [0.8, 1.0, 1.12] };   // teinte adoucie (4 déc. soir) : l'ancienne [0.5,0.95,1.2] bronzait trop toute ombre ; chaleur légère, ni orange ni cendré
 // teinte : l'ombre d'un pli de peau n'est pas grise mais chaude (la lumière qui traverse la chair ressort rouge) : le rouge s'assombrit moins que le
 // vert et le bleu. Essai en gris neutre (4 déc.) : entre les seins et dans le sillon, la peau devenait cendrée → rejeté.
 function reliefVoulu() { if (RELIEF.mode === 'off') return false; if (!renderer.capabilities.isWebGL2) return false; if (RELIEF.mode === 'on') return true; return !PEAU_LEGERE && !RELIEF.coupe; }
