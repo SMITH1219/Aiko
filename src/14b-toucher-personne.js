@@ -98,9 +98,39 @@ stage.addEventListener('pointerdown', (e) => {
   const zone = tlZone(h); if (!zone) return;
   e.stopPropagation(); try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   const now = performance.now();
-  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
+  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, cx0: e.clientX, cy0: e.clientY, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
   TLIVE.glance = 0.8;
+  tlZoomEntrer(e.clientX, e.clientY);
 }, { capture: true });
+/* ZOOM DE CONTACT (4 déc.) : de loin (vue corps entier, caméra à 4,5 m), un doigt qui s'enfonce de 6 mm fait 1 pixel : on ne voyait RIEN du toucher,
+   ni le creux, ni la chair qui se referme, ni la marque. Dès que le doigt se pose en mode toucher, la caméra s'approche en ~0,3 s vers le point touché
+   (le point reste sous le doigt), à distance intime ; après le lâcher, elle revient à sa vue d'avant si on n'a pas zoomé soi-même entre-temps.
+   Réglage : « zoom au toucher oui / non » (aiko.zoomToucher). */
+const TL_ZOOM = { on: (() => { try { return localStorage.getItem('aiko.zoomToucher') !== '0'; } catch (_) { return true; } })(), dist: 1.05, avant: null, pose: 0, retour: 0 };
+function tlZoomEntrer(cx, cy) {
+  if (!TL_ZOOM.on || typeof camZoomVers !== 'function') return;
+  clearTimeout(TL_ZOOM.retour);
+  if (TL_ZOOM.avant === null && CAM.dist > TL_ZOOM.dist + 0.3) { TL_ZOOM.avant = { dist: CAM.dist, px: CAM.px, py: CAM.py }; if (typeof AUTOCAM !== 'undefined') { AUTOCAM.hold = true; AUTOCAM.saved = null; } }
+  if (TL_ZOOM.avant) { camZoomVers(TL_ZOOM.dist, cx, cy); TL_ZOOM.pose = CAM.dist; }
+}
+const _tz = { v: null };
+function tlZoomSuivre(A) {                                                // pendant l'approche : le point touché reste SOUS le doigt (boucle fermée sur la projection réelle)
+  if (TL_ZOOM.avant === null || !A.p || typeof camPan !== 'function') return;
+  const cx = A.cx ?? A.cx0, cy = A.cy ?? A.cy0; if (cx === undefined) return;
+  const v = _tz.v || (_tz.v = new THREE.Vector3()); v.copy(A.p).project(camera);
+  const sx = stageRect.left + (v.x + 1) / 2 * stageRect.width, sy = stageRect.top + (1 - v.y) / 2 * stageRect.height;
+  const dx = cx - sx, dy = cy - sy; if (Math.abs(dx) + Math.abs(dy) < 1.5) return;
+  camPan(dx * 0.5, dy * 0.5, CAMS.dist); camSnap(['px', 'py']); TL_ZOOM.pose = CAM.dist;
+}
+function tlZoomSortir() {
+  if (TL_ZOOM.avant === null) return;
+  clearTimeout(TL_ZOOM.retour);
+  TL_ZOOM.retour = setTimeout(() => {
+    const A = TL_ZOOM.avant; TL_ZOOM.avant = null; if (!A || TLIVE.act) return;
+    if (Math.abs(CAM.dist - TL_ZOOM.pose) > 0.08) return;                // l'utilisateur a zoomé lui-même pendant le contact : on respecte sa vue
+    CAM.dist = A.dist; CAM.px = A.px; CAM.py = A.py; if (typeof camSnap === 'function') camSnap(['dist', 'px', 'py']);
+  }, 1400);
+}
 stage.addEventListener('pointermove', (e) => {
   const A = TLIVE.act; if (!A || e.pointerId !== A.id) return;
   e.stopPropagation();
@@ -137,6 +167,7 @@ function tlEnd(e) {
   A.style = style;
   tlLearn(A);
   TLIVE.last = A; TLIVE.act = null;
+  tlZoomSortir();
 }
 stage.addEventListener('pointerup', tlEnd, { capture: true });
 stage.addEventListener('pointercancel', tlEnd, { capture: true });
@@ -164,11 +195,16 @@ function tlSelfFeel(zone, style, F, v, dt, side) {
    Profondeur d'apres la force : un doigt qui appuie franchement sur un sein s'enfonce de l'ordre du centimetre ;
    la pince, elle, pince plus profond sur une petite surface. Tout passe par deux points envoyes au shader de peau. */
 const CREUX = [{ d: 0, R: 0 }];
+const TL_MOU = { poitrine: 1, soussein: 0.9, fesse: 1, ventre: 0.9, cuisse: 0.8, hanche: 0.7, bras: 0.5, mollet: 0.5, cou: 0.4, joue: 0.5, taille: 0.7, dos: 0.4, reins: 0.5, epaule: 0.35, levres: 0.5, pubis: 0.6, aine: 0.6, aisselle: 0.6, pied: 0.2, main: 0.2, avantbras: 0.3, poignet: 0.15, genou: 0.1, tibia: 0.08, coude: 0.1, front: 0.06, crane: 0.05, tempe: 0.08, nez: 0.15, menton: 0.12, machoire: 0.12, oreille: 0.3, oeil: 0.2, nuque: 0.3, cheveux: 0.05 };
+function tlMollesse(zone) { return TL_MOU[zone] ?? 0.4; }                                       // 0 = os sous la peau, 1 = chair molle (sein, fesse)
 function tlCreux(A, F, dt) {
   const T = window.__TOUCH;
   if (!T) return;
-  const vise = A && A.p && A.n ? Math.min(0.022, 0.004 + F * (A.pinch ? 0.030 : 0.020)) : 0;   // profondeur visee (m)
-  const rayon = A && A.pinch ? 0.018 : 0.034;                                                   // pince : petite surface ; paume : large
+  // (4 déc.) mesuré : un creux de 6 mm étalé sur 34 mm de rayon (pente ~10°) était INVISIBLE à l'écran. Ton doigt a la taille d'un doigt (rayon
+  // de pulpe ≈ 14 mm), et il s'enfonce selon ce qu'il y a dessous : chair molle jusqu'à 22 mm (sein, fesse, ventre, cuisse), os presque rien.
+  const mou = A ? tlMollesse(A.zone) : 0;
+  const vise = A && A.p && A.n ? Math.min(0.004 + 0.020 * mou, 0.003 + F * (A.pinch ? 0.030 : 0.024) * (0.3 + 0.7 * mou)) : 0;   // profondeur visee (m)
+  const rayon = A && A.pinch ? 0.012 : 0.021;                                                   // pulpe du doigt et chair entraînée autour ; pince : plus serré
   const c = CREUX[0], k = Math.min(1, dt * (vise > c.d ? 11 : 7));                              // s'enfonce vite, revient un peu plus lentement
   c.d += (vise - c.d) * k; c.R += (rayon - c.R) * k;
   if (c.d < 0.0002) { T.uTn.value[0].w = 0; return; }
@@ -179,6 +215,7 @@ function tlCreux(A, F, dt) {
 function touchLiveUpdate(dt, b) {
   const A = TLIVE.act, R = TLIVE.react;
   if (A) {
+    tlZoomSuivre(A);
     if (A.mv) tlMove(A);
     const held = (performance.now() - A.t0) / 1000;
     if (A.v < 1.5) A.still += dt; else A.still = 0;
@@ -186,7 +223,7 @@ function touchLiveUpdate(dt, b) {
     const prOk = A.pt !== 'mouse' && A.pr > 0 && A.pr !== 0.5 && A.pr !== 1;      // vraie pression mesurée par l'écran (stylet, écrans sensibles)
     let F, style;
     if (A.pinch) { F = Math.min(0.95, 0.3 + held * 0.26); style = 'pince'; }           // pincer : plus on reste, plus c'est fort
-    else { F = prOk ? 0.05 + A.pr * 0.75 : Math.min(0.45, 0.12 + Math.max(0, A.still - 0.6) * 0.15); style = A.v > 18 ? 'frotte' : A.v > 0.8 ? 'caresse' : 'pose'; }
+    else { F = prOk ? 0.05 + A.pr * 0.75 : Math.min(0.6, 0.14 + Math.max(0, A.still - 0.25) * 0.35); style = A.v > 18 ? 'frotte' : A.v > 0.8 ? 'caresse' : 'pose'; }   // souris / écran sans pression : rester appuyé = appuyer plus fort (0,14 → 0,6 en 1,5 s)
     A.style = style; A.F = F;
     const s = touchSense(A.zone, style, F, A.v);
     const tp = tlTemp(A.zone, held); s.frisson = Math.min(1, s.frisson + tp.fri); s.plaisir = Math.min(1, s.plaisir + tp.pla);   // température de ta main

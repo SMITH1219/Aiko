@@ -1463,6 +1463,19 @@ const MARQ_GLSL = 'varying vec3 vMk;\n';
 const MARQ_VERT = 'uniform vec4 uMkA[' + MARQ_N + ']; uniform vec4 uMkB[' + MARQ_N + '];\nuniform int uMkN;\nvec3 marques_(vec3 pv) { vec3 m = vec3(0.0); for (int i = 0; i < ' + MARQ_N + '; i++) { if (i >= uMkN) break; float w = uMkB[i].w; if (abs(w) < 0.003) continue; vec3 a = uMkA[i].xyz, ab = uMkB[i].xyz - a; float t = clamp(dot(pv - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0); float x = length(pv - (a + ab * t)) / uMkA[i].w; if (x > 1.6) continue; float coeur = 1.0 - smoothstep(0.25, 1.15, x), bord = exp(-pow((x - 1.0) / 0.18, 2.0)); if (w > 0.0) { m.x = max(m.x, w * coeur); m.y = max(m.y, w * w * bord); } else m.z = max(m.z, -w * coeur); } if (m.x + m.y > 0.0) { vec3 q = floor(pv * 900.0); float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453), g = fract(sin(dot(floor(pv * 160.0), vec3(39.3, 11.7, 83.1))) * 43758.5453); m.xy *= 0.72 + 0.28 * g + 0.18 * (h - 0.5); } return m; }\n';
 const MARQ_APPLY = '{ vec3 mk_ = vMk; if (mk_.x + mk_.y + mk_.z > 0.002) { float r_ = clamp(0.62 * mk_.x + 0.75 * mk_.y, 0.0, 0.9); material.diffuseColor *= mix(vec3(1.0), vec3(0.97, 0.46, 0.44), r_); material.diffuseColor = mix(material.diffuseColor, material.diffuseColor * vec3(1.10, 1.06, 1.05), mk_.z); } }\n';
 const TOUCH_N = (typeof PEAU_LEGERE !== 'undefined' && PEAU_LEGERE) ? 13 : 23;   // peau allégée : ton doigt, 2 paumes, 10 pulpes (sans les articulations)
+/* CREUX DU TOUCHER CALCULÉ PAR PIXEL (4 déc.) : le creux déplaçait les SOMMETS, or sur le sein les sommets sont espacés d'environ 1 cm — un doigt
+   de 14 mm de rayon n'en déplace qu'un ou deux : à l'écran, rien. Ici, chaque pixel calcule la pente exacte du creux (même formule que le
+   déplacement des sommets) et incline la normale : le creux, son ombre et le bourrelet autour se voient nettement, quelle que soit la finesse du
+   maillage. Seuls les 3 premiers appuis (ton doigt, ses deux paumes) : peu coûteux, et rien ne change quand personne ne touche (uTcN = 0). */
+const TOUCH_FRAG_N = 3;
+const TOUCH_FRAG_GLSL = 'varying vec3 vWpT_;\nuniform vec4 uTc[' + TOUCH_N + ']; uniform vec4 uTn[' + TOUCH_N + ']; uniform int uTcN;\n'
+  + 'vec3 toucherNormale_(vec3 nV) { vec3 g = vec3(0.0); bool any_ = false;\n'
+  + '  for (int i = 0; i < ' + TOUCH_FRAG_N + '; i++) { if (i >= uTcN) break; float R = uTn[i].w; if (R <= 0.0001) continue;\n'
+  + '    vec3 d3 = vWpT_ - uTc[i].xyz; vec3 rad = d3 - uTn[i].xyz * dot(d3, uTn[i].xyz); float r = length(rad) / R; if (r > 2.2 || r < 0.0001) continue;\n'
+  + '    float gb = exp(-pow((r - 1.25) / 0.45, 2.0)); float hb = max(0.0, r - 0.75);\n'
+  + '    float dfdr = uTc[i].w * (-4.4 * r * exp(-r * r * 2.2) - 0.26 * (step(0.75, r) * gb + hb * gb * (-2.0 * (r - 1.25) / 0.2025)));\n'
+  + '    g += rad / (r * R) * (dfdr / R); any_ = true; }\n'
+  + '  if (!any_) return nV; return normalize(nV + mat3(viewMatrix) * g); }\n';
 const TOUCH = { uTcN: { value: 0 }, uTc: { value: Array.from({ length: TOUCH_N }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: Array.from({ length: TOUCH_N }, () => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
 window.__TOUCH = TOUCH;
 // Fesses : AUCUNE ombre (demande d'Aman, 3 déc.) — ni assombrissement peint, ni occlusion de sillon, ni ombre portée de la lumière (skinShadow → 1
@@ -1475,7 +1488,7 @@ function squashPatch(sh) {
   Object.assign(sh.uniforms, AREO);
   Object.assign(sh.uniforms, MONS);
   sh.uniforms.uSSS = SSS_ON; sh.uniforms.AWR = AREO_WR; Object.assign(sh.uniforms, PEAU_Q, PEAU_R, PEAU_L);
-  sh.fragmentShader = ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; uniform float SKD; uniform float SEINS; uniform vec2 ZCC; uniform float ACOL; uniform float FESR; uniform float LIS; uniform vec2 uHC; varying float vLis; uniform float WET; varying float vWet; varying float vCar; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
+  sh.fragmentShader = TOUCH_FRAG_GLSL + ZONE_LISTE_GLSL + 'uniform float uAmbK; uniform float uDirK; uniform float uFreck; uniform float uMole; uniform float uMot; uniform float uRelief; uniform float uRk; uniform vec4 uRA[' + RELIEF_N + ']; uniform vec4 uRB[' + RELIEF_N + '];\nfloat vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float n=dot(i,vec3(1.0,57.0,113.0)); vec4 a=fract(sin(vec4(n,n+1.0,n+57.0,n+58.0))*43758.5453), b=fract(sin(vec4(n+113.0,n+114.0,n+170.0,n+171.0))*43758.5453); vec4 k=mix(vec4(a.x,a.z,b.x,b.z), vec4(a.y,a.w,b.y,b.w), f.x); vec2 l=mix(k.xz,k.yw,f.y); return mix(l.x,l.y,f.z); }\nvec3 nDet_ = vec3(0.0); uniform float uSSS; uniform float AWR; varying float vCurv; varying float vCleft; varying float vUni; varying float vScalp; uniform vec3 uSkinAvg; uniform vec3 uHair; varying float vAreo; varying vec3 vRest; varying vec3 vMons; uniform vec3 uWrap; uniform float uShB; uniform float PORE; uniform vec3 UT; uniform float VEIN; uniform float LIFT; uniform float PIG; uniform float uPeriP; uniform float uHzK; uniform float uSoK; uniform float uSaaK; varying vec3 vNg; uniform float MOT; uniform float uShK; uniform float LIPY; uniform float LIPS; uniform float MW; uniform float IW; uniform float MO; uniform float MS; uniform vec3 MB; uniform float MY0; uniform float MY1; uniform vec3 MC; uniform vec3 CLF; uniform float DESAT; uniform vec3 uNL; uniform vec3 uNR; uniform float uAR; uniform float uAS; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uSeinMat; uniform float uErec; uniform float SKD; uniform float SEINS; uniform vec2 ZCC; uniform float ACOL; uniform float FESR; uniform float LIS; uniform vec2 uHC; varying float vLis; uniform float WET; varying float vWet; varying float vCar; float nacM_ = 0.0; float seinM_ = 0.0;\n' + sh.fragmentShader
     .replace('#include <map_fragment>', '#include <map_fragment>\n' + PEAU_Q_GLSL + '\n  if (DESAT > 0.0) { float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), DESAT); }\n  { vec3 Db_ = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rb_ = length(Db_) / uAR; brZ_ = (1.0 - smoothstep(2.4, 3.3, rb_)) * SEINS; arZ_ = (1.0 - smoothstep(0.55, 0.75, rb_)) * SEINS; } if (SKD > 0.0) { float kV = SKD * (1.0 - 0.6 * smoothstep(0.64, 0.70, vRest.y)); { vec3 Dv = dot(vRest - uNL, vRest - uNL) < dot(vRest - uNR, vRest - uNR) ? vRest - uNL : vRest - uNR; float rv = length(Dv) / uAR; float zone = smoothstep(0.85, 1.2, rv) * (1.0 - smoothstep(2.2, 3.0, rv)) * (0.55 + 0.45 * smoothstep(-0.3, 0.6, Dv.y / max(length(Dv), 1e-5))); if (zone > 0.01) { float c1 = 1.0 - abs(vn3(vRest * 34.0 + 3.1) * 2.0 - 1.0), c2 = 1.0 - abs(vn3(vRest * 71.0 + 9.7) * 2.0 - 1.0); float vein = max(smoothstep(0.94, 0.985, c1), 0.6 * smoothstep(0.955, 0.99, c2)) * zone * kV; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.90, 0.95, 1.03), vein); } } }\n  if (vRest.y > LIPY && abs(vRest.x) < 0.11) { float rd = smoothstep(0.16, 0.38, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * vec3(0.92, 0.60, 0.60), rd * LIPS); }\n' + NAC_COUL() + '\n  diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.8 + 0.4 * fract(sin(dot(floor(vViewPosition.xy * 900.0), vec2(12.9898, 78.233))) * 43758.5453)), clamp(vScalp, 0.0, 1.0));\n  if (vLis > 0.001 && LIS > 0.0) { float hl_ = vLis - 0.05; float bandL_ = smoothstep(-0.0125, -0.0065, hl_) * (1.0 - smoothstep(0.001, 0.004, hl_)); if (bandL_ > 0.0) { float thL_ = atan(vRest.x - uHC.x, vRest.z - uHC.y); float uu_ = thL_ * 0.1 / 0.00060 + 6.0 * (vn3(vec3(vRest.y * 140.0, thL_ * 30.0, 2.0)) - 0.5); float ci_ = floor(uu_); float hs_ = fract(sin(ci_ * 12.9898) * 43758.5453), hs2_ = fract(sin(ci_ * 78.233 + 1.3) * 43758.5453); float dens_ = mix(0.16, 0.92, smoothstep(-0.0115, 0.0, hl_)); float st_ = -0.0115 + 0.0105 * hs2_; float on_ = step(hs_, dens_) * smoothstep(st_, st_ + 0.0015, hl_); float fwU_ = fwidth(uu_); float wd_ = 0.12 + 0.10 * hs2_; float strand_ = (1.0 - smoothstep(wd_, wd_ + fwU_ * 1.2 + 0.02, abs(fract(uu_) - 0.5))) * on_ * (1.0 - smoothstep(0.6, 1.5, fwU_)); float far_ = smoothstep(0.6, 1.5, fwU_) * dens_ * 0.75 * smoothstep(-0.009, 0.0, hl_); float aH_ = clamp(max(strand_ * 0.88, far_), 0.0, 1.0) * bandL_ * LIS; diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * smoothstep(-0.006, 0.0, hl_) * LIS), uHair * (0.85 + 0.3 * hs_), aH_); } }\n  if (WET > 0.0) { if (vCar > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.43, 0.42) * (0.75 + 0.5 * vn3(vRest * 900.0)) * max(0.35, dot(diffuseColor.rgb, vec3(0.6))), clamp(vCar, 0.0, 1.0) * 0.6 * WET); if (vWet > 0.01) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.95, 0.84, 0.82), clamp(vWet, 0.0, 1.0) * WET); }\n  diffuseColor.rgb = mix(diffuseColor.rgb, uSkinAvg * UT * (0.97 + 0.06 * dot(diffuseColor.rgb, vec3(0.333))), clamp(vUni, 0.0, 1.0) * 0.9);\n  if (vMons.z > 0.3) { float pig = (1.0 - smoothstep(0.003, 0.024, abs(vMons.x))) * (1.0 - smoothstep(-0.108, -0.066, vMons.y)) * smoothstep(0.3, 0.5, vMons.z); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.68, 0.64), pig * PIG); }\n  { float dB = min(distance(vRest, uNL), distance(vRest, uNR)); float wz = (1.0 - smoothstep(0.07, 0.13, dB)) * smoothstep(uAR * 1.05, uAR * 1.5, dB); if (wz > 0.0) { vec3 q = vRest * 55.0; float ln = abs(sin(q.x * 1.1 + 1.7 * sin(q.y * 0.9 + q.z * 0.6)) * sin(q.y * 0.7 + 1.3 * sin(q.x * 0.8))); float vn = (1.0 - smoothstep(0.0, 0.07, ln)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.93, 0.98), vn * wz * VEIN); } }\n  { vec3 pm = vRest * 38.0; float m1 = sin(pm.x * 1.3 + sin(pm.y * 1.7 + pm.z)) * sin(pm.y * 1.1 + sin(pm.z * 1.9 + pm.x)) * sin(pm.z * 1.5 + sin(pm.x * 1.3)); vec3 pg = floor(vRest * 1400.0); float m2 = fract(sin(dot(pg, vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5; float pm_ = ( 1.0 - smoothstep( 0.025, 0.055, abs( vRest.x ) ) ) * smoothstep( 0.10, 0.13, vRest.y ) * ( 1.0 - smoothstep( 0.24, 0.28, vRest.y ) ) * ( 1.0 - smoothstep( -0.04, -0.01, vRest.z ) ); float mo_ = MOT * ( 1.0 - uPeriP * pm_ ); diffuseColor.rgb *= vec3(1.0 + 0.045 * m1 * mo_, 1.0 - 0.012 * m1 * mo_, 1.0 - 0.02 * m1 * mo_) * (1.0 + 0.035 * m2 * mo_); }\n  if (FESR > 0.0) { fesZ_ = smoothstep(-0.06, -0.13, vRest.z) * smoothstep(-0.19, -0.11, vRest.y) * (1.0 - smoothstep(0.16, 0.26, vRest.y)) * FESR; if (fesZ_ > 0.001) { float lo_ = vn3(vRest * 9.0 + 4.0) - 0.5, mi_ = vn3(vRest * 31.0 + 1.7) - 0.5; float pli_ = 1.0 - smoothstep(-0.150, -0.105, vRest.y); float cote_ = smoothstep(0.06, 0.13, abs(vRest.x)); vec3 tv_ = vec3(1.0 + 0.050 * lo_ + 0.030 * mi_, 1.0 + 0.034 * lo_ + 0.016 * mi_, 1.0 + 0.042 * lo_); tv_ *= mix(vec3(1.0), vec3(1.035, 1.025, 1.03), (1.0 - cote_) * (1.0 - pli_)); tv_ *= mix(vec3(1.0), vec3(1.01, 0.985, 0.97), cote_); diffuseColor.rgb *= mix(vec3(1.0), tv_, fesZ_); } }\n  if (vMons.z > 0.8) { float ax = abs(vMons.x); float up = 1.0 - smoothstep(MY0, MY1, vMons.y); float core = (1.0 - smoothstep(MW * 0.2, MW, ax)) * up; float halo = (1.0 - smoothstep(0.0, MW * 4.0, ax)) * (1.0 - smoothstep(MY0 - 0.004, MY1 + 0.012, vMons.y)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.80, 0.68, 0.65), halo * 0.5 * MO); diffuseColor.rgb = mix(diffuseColor.rgb, MC, core * 0.55 * MO); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMons.z > 0.3) { float ax = abs(vMons.x), gz = smoothstep(0.3, 0.58, vMons.z) * smoothstep(-0.124, -0.110, vMons.y); const float MZ = 1.0; vec2 q = vec2(ax, vMons.y), A = vec2(0.016, -0.104), B = vec2(0.135, 0.005), ab = B - A; float t = clamp(dot(q - A, ab) / dot(ab, ab), 0.0, 1.0); float dI = length(q - (A + ab * t)); float h = MB.x * exp(-(pow(ax * 1.1, 2.0) + pow(vMons.y + 0.074, 2.0)) / (0.028 * 0.028)) - MB.y * exp(-pow(dI / IW, 2.0)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) - MS * exp(-pow((vMons.y + 0.040 + 2.6 * ax * ax) / 0.009, 2.0)) * (1.0 - smoothstep(0.05, 0.10, ax)) - MB.z * exp(-pow(ax / (MW * 1.3), 2.0)) * (1.0 - smoothstep(MY0, MY1, vMons.y))  * MZ; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1); vec3 ng = normalize(cross(sx, sy)); float face = smoothstep(0.18, 0.5, abs(dot(normal, normalize(vViewPosition)))) * smoothstep(0.25, 0.6, abs(dot(ng, normalize(vViewPosition)))) * smoothstep(0.55, 0.85, abs(dot(ng, normal))); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), gm = abs(det) * 0.9; if (gl > gm) g *= gm / gl; normal = normalize(abs(det) * normal - g * face * gz); normal = normalize(mix(normal, normalize(vViewPosition), LIFT * smoothstep(0.3, 0.58, vMons.z))); }')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (fesZ_ > 0.001) { float fp2_ = length(fwidth(vRest)); float hf_ = 0.000030 * (vn3(vRest * 900.0) - 0.5) * (1.0 - smoothstep(0.0012, 0.003, fp2_ * 0.9)) + 0.000018 * (vn3(vRest * 2600.0) - 0.5) * (1.0 - smoothstep(0.0005, 0.0012, fp2_)) - 0.000025 * step(0.93, fract(sin(dot(floor(vRest * 1500.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * (1.0 - smoothstep(0.12, 0.34, length(fract(vRest * 1500.0) - 0.5))) * (1.0 - smoothstep(0.0004, 0.0009, fp2_)); hf_ *= fesZ_; vec3 sxf_ = dFdx(-vViewPosition), syf_ = dFdy(-vViewPosition); vec3 R1f_ = cross(syf_, normal), R2f_ = cross(normal, sxf_); float detf_ = dot(sxf_, R1f_); vec3 gf_ = sign(detf_) * (dFdx(hf_) * R1f_ + dFdy(hf_) * R2f_); float glf_ = length(gf_), gmf_ = abs(detf_) * 0.5; if (glf_ > gmf_) gf_ *= gmf_ / glf_; normal = normalize(abs(detf_) * normal - gf_); roughnessFactor = min(1.0, roughnessFactor * (1.0 + 0.18 * fesZ_ + 0.10 * fesZ_ * (vn3(vRest * 60.0) - 0.5))); }\n  roughnessFactor = mix(roughnessFactor, 0.09, clamp(max(vWet, vCar * 0.8), 0.0, 1.0) * 0.92 * WET);')
@@ -1483,11 +1496,12 @@ function squashPatch(sh) {
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n  material.clearcoat *= 1.0 - seinM_;\n  #endif')   // seins : sans le vernis transparent (reflets nets de plastique) ; satin doux de la peau seul
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  seinM_ = (1.0 - smoothstep(0.12, 0.24, min(distance(vRest, uNL), distance(vRest, uNR)))) * uSeinMat;\n  roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.5), nacM_ * 0.8);   // aréole et mamelon : satinés, pas vernis')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { float zu = clamp(vUni, 0.0, 1.0); if (zu > 0.01) { float bas = max(0.0, dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); diffuseColor.rgb *= 1.0 + 0.75 * zu * bas; } }\n' + NAC_NORM() + '')
+    .replace('#include <clearcoat_normal_fragment_begin>', '  normal = toucherNormale_(normal);\n#include <clearcoat_normal_fragment_begin>')   // creux du toucher par pixel (4 déc.)
     .replace('#include <emissivemap_fragment>', PEAU_R_GLSL + '\n#include <emissivemap_fragment>')
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0)) * (1.0 - 0.35 * brZ_) * (1.0 - 0.55 * arZ_);');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[' + TOUCH_N + ']; uniform vec4 uTn[' + TOUCH_N + ']; uniform int uTcN;\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  sh.vertexShader = 'varying vec3 vWpT_;\nuniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[' + TOUCH_N + ']; uniform vec4 uTn[' + TOUCH_N + ']; uniform int uTcN;\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   if (abs(aPack.w) > 0.001 && uMid.w < 9.0 && SIL > 0.0) { float sC_ = sign(aPack.w), dC_ = dot(uMid.xyz, transformed) - uMid.w, pC_ = sC_ * dC_; if (pC_ < 0.0008) transformed += uMid.xyz * sC_ * (0.0008 - pC_) * abs(aPack.w) * SIL; }   // contact des deux fesses : elles s appuient l une contre l autre au plan du milieu du bassin, jamais l une dans l autre
   vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vLis = aPack.x; vWet = aPack.y; vCar = aPack.z; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
@@ -1514,7 +1528,7 @@ function squashPatch(sh) {
         transformed = (inverse(modelMatrix) * wp).xyz;
       }
     }
-    bool tch = false;
+    bool tch = false; vec3 gT_ = vec3(0.0);
     for (int i = 0; i < ${TOUCH_N}; i++) { if (i >= uTcN) break;   // uTcN : nombre d'appuis actifs (0 presque tout le temps : la boucle ne coûte rien)   // 0 : ton doigt ; 1-2 : ses paumes ; 3-12 : pulpe de chacun de ses doigts ; 13-22 : leur dernière articulation (prise)
       float R = uTn[i].w;
       if (R <= 0.0001) continue;
@@ -1528,9 +1542,15 @@ function squashPatch(sh) {
       // 65 % ressortent en bourrelet (le reste se tasse en profondeur), etale assez large pour rester un relief doux (2,2 mm) et non une crete.
       float bourrelet = uTc[i].w * 0.26 * max(0.0, r - 0.75) * exp(-pow((r - 1.25) / 0.45, 2.0));
       wp.xyz -= uTn[i].xyz * (creux - bourrelet);
+      // (4 déc.) la NORMALE suit le creux : sans ça, un doigt enfoncé de 6 mm déplaçait 5 pixels et n'ombrait rien — le creux était invisible.
+      // Pente analytique du champ f(r) = creux − bourrelet (dérivée exacte des deux termes ci-dessus), portée dans le plan de la peau.
+      { float gb_ = exp(-pow((r - 1.25) / 0.45, 2.0)); float hb_ = max(0.0, r - 0.75);
+        float dfdr_ = uTc[i].w * (-4.4 * r * exp(-r * r * 2.2) - 0.26 * (step(0.75, r) * gb_ + hb_ * gb_ * (-2.0 * (r - 1.25) / 0.2025)));
+        if (r > 0.0001) gT_ += rad / (r * R) * (dfdr_ / R); }
       tch = true;
     }
-    if (tch) transformed = (inverse(modelMatrix) * wp).xyz;
+    if (tch) { transformed = (inverse(modelMatrix) * wp).xyz; transformedNormal = normalize(transformedNormal + mat3(viewMatrix) * gT_); }
+    vWpT_ = wp.xyz;
     vMk = marques_(wp.xyz);
   }`);
   sh.vertexShader = 'uniform vec3 uNL; uniform vec3 uNR; uniform vec3 uAxL; uniform vec3 uAxR; uniform float uErec;\n#define SEIN_FORME_ ' + (window.__seinReflexeForme ? 1 : 0) + '\n' + sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n' + SEIN_REFLEXE_GLSL);
@@ -3057,7 +3077,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: 'b534d47e898b', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: 'c5cebfaaaf2d', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
@@ -6543,6 +6563,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(recherche|cherche)\s+(sur\s+)?(google|duckduckgo)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /google/i.test(a[3]) ? 'google' : 'duckduckgo'; try { localStorage.setItem('aiko.recherche', v); } catch (_) {} addLog('ai', v === 'google' ? 'D\'accord : je cherche sur Google d\'abord.' : 'D\'accord : je cherche sur DuckDuckGo d\'abord.'); return; } }
   { const a = t.match(/^\s*(ta vraie voix|voix du t[ée]l[ée]phone)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /vraie/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.voixLocale', v); } catch (_) {} addLog('ai', v === 'on' ? 'D\'accord : je parle avec ma vraie voix.' : 'D\'accord : je reprends la voix du téléphone.'); return; } }
   { const a = t.match(/^\s*(claude en outil|pas de claude du tout)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /outil/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.claudeOutil', v); } catch (_) {} TOOLS.list = TOOLS.list.filter((x) => x.server !== 'Aide').concat(aideTools()); addLog('ai', v === 'on' ? 'D\'accord : je pense avec mes moteurs, et je demande à Claude seulement ce que je ne sais pas faire.' : 'D\'accord : plus du tout de Claude, je fais tout moi-même.'); return; } }
+  { const a = t.match(/^\s*zoom\s+au\s+toucher\s+(oui|non|on|off)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^(oui|on)$/i.test(a[1]); TL_ZOOM.on = v; try { localStorage.setItem('aiko.zoomToucher', v ? '1' : '0'); } catch (_) {} addLog('ai', v ? 'Quand tu me touches, je te laisse voir de près.' : 'D\'accord, la caméra ne bouge plus quand tu me touches.'); return; } }
   { const a = t.match(/^\s*relief\s+(auto|on|off|oui|non)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^(on|oui)$/i.test(a[1]) ? 'on' : /^(off|non)$/i.test(a[1]) ? 'off' : 'auto'; reliefRegler(v); setTimeout(() => addLog('ai', 'Relief ' + v + ' : ' + reliefEtatTexte() + '.'), v === 'off' ? 0 : 1500); return; } }
   { const a = t.match(/^\s*rendu\s+(neutre|aces|agx)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = a[1].toLowerCase(); try { localStorage.setItem('aiko.rendu', v); } catch (_) {} window.__tm = v; try { setRealistic(true); if (vrm) vrm.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m) m.needsUpdate = true; }); scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (m) m.needsUpdate = true; }); } catch (_) {} addLog('ai', v === 'neutre' ? 'Rendu neutre (Khronos) : les vraies couleurs de ma peau.' : v === 'agx' ? 'Rendu AgX : plus doux, moins saturé.' : 'Rendu ACES : celui d\'avant.'); return; } }
   { const a = t.match(/^\s*caract[èe]re\s+(docile|franche?)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^d/i.test(a[1]) ? 'docile' : 'franche'; try { store.set('aiko.caractere', v); } catch (_) {} addLog('ai', v === 'docile' ? 'D\'accord : je dis oui et je fais court.' : 'D\'accord : je redeviens franche, avec mes avis.'); return; } }
@@ -10890,9 +10911,39 @@ stage.addEventListener('pointerdown', (e) => {
   const zone = tlZone(h); if (!zone) return;
   e.stopPropagation(); try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   const now = performance.now();
-  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
+  TLIVE.act = { id: e.pointerId, t0: now, tl: now, p: h.point.clone(), p0: h.point.clone(), n: h.normal.clone(), zone, cx0: e.clientX, cy0: e.clientY, travel: 0, v: 0, vpk: 0, still: 0, pr: e.pressure, pt: e.pointerType, pinch: TLIVE.mode === 2, sum: { pla: 0, cha: 0, dou: 0, fri: 0, k: 0 }, pk: { pla: 0, cha: 0, dou: 0, fri: 0 }, style: TLIVE.mode === 2 ? 'pince' : 'pose', bone: surfTriBone(h.tri) };
   TLIVE.glance = 0.8;
+  tlZoomEntrer(e.clientX, e.clientY);
 }, { capture: true });
+/* ZOOM DE CONTACT (4 déc.) : de loin (vue corps entier, caméra à 4,5 m), un doigt qui s'enfonce de 6 mm fait 1 pixel : on ne voyait RIEN du toucher,
+   ni le creux, ni la chair qui se referme, ni la marque. Dès que le doigt se pose en mode toucher, la caméra s'approche en ~0,3 s vers le point touché
+   (le point reste sous le doigt), à distance intime ; après le lâcher, elle revient à sa vue d'avant si on n'a pas zoomé soi-même entre-temps.
+   Réglage : « zoom au toucher oui / non » (aiko.zoomToucher). */
+const TL_ZOOM = { on: (() => { try { return localStorage.getItem('aiko.zoomToucher') !== '0'; } catch (_) { return true; } })(), dist: 1.05, avant: null, pose: 0, retour: 0 };
+function tlZoomEntrer(cx, cy) {
+  if (!TL_ZOOM.on || typeof camZoomVers !== 'function') return;
+  clearTimeout(TL_ZOOM.retour);
+  if (TL_ZOOM.avant === null && CAM.dist > TL_ZOOM.dist + 0.3) { TL_ZOOM.avant = { dist: CAM.dist, px: CAM.px, py: CAM.py }; if (typeof AUTOCAM !== 'undefined') { AUTOCAM.hold = true; AUTOCAM.saved = null; } }
+  if (TL_ZOOM.avant) { camZoomVers(TL_ZOOM.dist, cx, cy); TL_ZOOM.pose = CAM.dist; }
+}
+const _tz = { v: null };
+function tlZoomSuivre(A) {                                                // pendant l'approche : le point touché reste SOUS le doigt (boucle fermée sur la projection réelle)
+  if (TL_ZOOM.avant === null || !A.p || typeof camPan !== 'function') return;
+  const cx = A.cx ?? A.cx0, cy = A.cy ?? A.cy0; if (cx === undefined) return;
+  const v = _tz.v || (_tz.v = new THREE.Vector3()); v.copy(A.p).project(camera);
+  const sx = stageRect.left + (v.x + 1) / 2 * stageRect.width, sy = stageRect.top + (1 - v.y) / 2 * stageRect.height;
+  const dx = cx - sx, dy = cy - sy; if (Math.abs(dx) + Math.abs(dy) < 1.5) return;
+  camPan(dx * 0.5, dy * 0.5, CAMS.dist); camSnap(['px', 'py']); TL_ZOOM.pose = CAM.dist;
+}
+function tlZoomSortir() {
+  if (TL_ZOOM.avant === null) return;
+  clearTimeout(TL_ZOOM.retour);
+  TL_ZOOM.retour = setTimeout(() => {
+    const A = TL_ZOOM.avant; TL_ZOOM.avant = null; if (!A || TLIVE.act) return;
+    if (Math.abs(CAM.dist - TL_ZOOM.pose) > 0.08) return;                // l'utilisateur a zoomé lui-même pendant le contact : on respecte sa vue
+    CAM.dist = A.dist; CAM.px = A.px; CAM.py = A.py; if (typeof camSnap === 'function') camSnap(['dist', 'px', 'py']);
+  }, 1400);
+}
 stage.addEventListener('pointermove', (e) => {
   const A = TLIVE.act; if (!A || e.pointerId !== A.id) return;
   e.stopPropagation();
@@ -10929,6 +10980,7 @@ function tlEnd(e) {
   A.style = style;
   tlLearn(A);
   TLIVE.last = A; TLIVE.act = null;
+  tlZoomSortir();
 }
 stage.addEventListener('pointerup', tlEnd, { capture: true });
 stage.addEventListener('pointercancel', tlEnd, { capture: true });
@@ -10956,11 +11008,16 @@ function tlSelfFeel(zone, style, F, v, dt, side) {
    Profondeur d'apres la force : un doigt qui appuie franchement sur un sein s'enfonce de l'ordre du centimetre ;
    la pince, elle, pince plus profond sur une petite surface. Tout passe par deux points envoyes au shader de peau. */
 const CREUX = [{ d: 0, R: 0 }];
+const TL_MOU = { poitrine: 1, soussein: 0.9, fesse: 1, ventre: 0.9, cuisse: 0.8, hanche: 0.7, bras: 0.5, mollet: 0.5, cou: 0.4, joue: 0.5, taille: 0.7, dos: 0.4, reins: 0.5, epaule: 0.35, levres: 0.5, pubis: 0.6, aine: 0.6, aisselle: 0.6, pied: 0.2, main: 0.2, avantbras: 0.3, poignet: 0.15, genou: 0.1, tibia: 0.08, coude: 0.1, front: 0.06, crane: 0.05, tempe: 0.08, nez: 0.15, menton: 0.12, machoire: 0.12, oreille: 0.3, oeil: 0.2, nuque: 0.3, cheveux: 0.05 };
+function tlMollesse(zone) { return TL_MOU[zone] ?? 0.4; }                                       // 0 = os sous la peau, 1 = chair molle (sein, fesse)
 function tlCreux(A, F, dt) {
   const T = window.__TOUCH;
   if (!T) return;
-  const vise = A && A.p && A.n ? Math.min(0.022, 0.004 + F * (A.pinch ? 0.030 : 0.020)) : 0;   // profondeur visee (m)
-  const rayon = A && A.pinch ? 0.018 : 0.034;                                                   // pince : petite surface ; paume : large
+  // (4 déc.) mesuré : un creux de 6 mm étalé sur 34 mm de rayon (pente ~10°) était INVISIBLE à l'écran. Ton doigt a la taille d'un doigt (rayon
+  // de pulpe ≈ 14 mm), et il s'enfonce selon ce qu'il y a dessous : chair molle jusqu'à 22 mm (sein, fesse, ventre, cuisse), os presque rien.
+  const mou = A ? tlMollesse(A.zone) : 0;
+  const vise = A && A.p && A.n ? Math.min(0.004 + 0.020 * mou, 0.003 + F * (A.pinch ? 0.030 : 0.024) * (0.3 + 0.7 * mou)) : 0;   // profondeur visee (m)
+  const rayon = A && A.pinch ? 0.012 : 0.021;                                                   // pulpe du doigt et chair entraînée autour ; pince : plus serré
   const c = CREUX[0], k = Math.min(1, dt * (vise > c.d ? 11 : 7));                              // s'enfonce vite, revient un peu plus lentement
   c.d += (vise - c.d) * k; c.R += (rayon - c.R) * k;
   if (c.d < 0.0002) { T.uTn.value[0].w = 0; return; }
@@ -10971,6 +11028,7 @@ function tlCreux(A, F, dt) {
 function touchLiveUpdate(dt, b) {
   const A = TLIVE.act, R = TLIVE.react;
   if (A) {
+    tlZoomSuivre(A);
     if (A.mv) tlMove(A);
     const held = (performance.now() - A.t0) / 1000;
     if (A.v < 1.5) A.still += dt; else A.still = 0;
@@ -10978,7 +11036,7 @@ function touchLiveUpdate(dt, b) {
     const prOk = A.pt !== 'mouse' && A.pr > 0 && A.pr !== 0.5 && A.pr !== 1;      // vraie pression mesurée par l'écran (stylet, écrans sensibles)
     let F, style;
     if (A.pinch) { F = Math.min(0.95, 0.3 + held * 0.26); style = 'pince'; }           // pincer : plus on reste, plus c'est fort
-    else { F = prOk ? 0.05 + A.pr * 0.75 : Math.min(0.45, 0.12 + Math.max(0, A.still - 0.6) * 0.15); style = A.v > 18 ? 'frotte' : A.v > 0.8 ? 'caresse' : 'pose'; }
+    else { F = prOk ? 0.05 + A.pr * 0.75 : Math.min(0.6, 0.14 + Math.max(0, A.still - 0.25) * 0.35); style = A.v > 18 ? 'frotte' : A.v > 0.8 ? 'caresse' : 'pose'; }   // souris / écran sans pression : rester appuyé = appuyer plus fort (0,14 → 0,6 en 1,5 s)
     A.style = style; A.F = F;
     const s = touchSense(A.zone, style, F, A.v);
     const tp = tlTemp(A.zone, held); s.frisson = Math.min(1, s.frisson + tp.fri); s.plaisir = Math.min(1, s.plaisir + tp.pla);   // température de ta main
@@ -11507,6 +11565,9 @@ window.__aq = AQ;
 const POIGNET_LIM = { bascule: 85 * Math.PI / 180, torsion: 95 * Math.PI / 180, _ax: new THREE.Vector3(), _tw: new THREE.Quaternion(), _sw: new THREE.Quaternion(), _q: new THREE.Quaternion(), n: 0 };
 function poignetsLimiter(b) {
   if (!b || window.__noPoignetLim) return false; let touche = false;
+  // UNIQUEMENT pendant ses gestes d'attente spontanés (là où la main se retournait). Partout ailleurs (pompes, roue, toucher, prises, danses),
+  // les poses voulues dépassent parfois ces butées et sont réglées ailleurs : mesuré le 4 déc., limiter partout enfonçait les mains au sol de 72 mm.
+  if (!(typeof gst !== 'undefined' && gst && gst.auto && !gst.touch && !(gst.name && /^touch/.test(gst.name)))) return false;
   for (const hk of ['l', 'r']) {
     const hand = b[hk + 'Hand']; if (!hand || !hand.parent) continue;
     if ((window.__srw && window.__srw[hk] > 0) || (typeof SLOCK !== 'undefined' && SLOCK[hk]) || (typeof PROPS_ST !== 'undefined' && PROPS_ST.held && PROPS_ST.hand === hk)) continue;   // main pilotée par le solveur de toucher / de prise : lui, il place la paume (mesuré : limiter après coup éloignait la paume de 16 à 31 mm)

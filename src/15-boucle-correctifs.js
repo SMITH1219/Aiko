@@ -101,6 +101,9 @@ window.__aq = AQ;
 const POIGNET_LIM = { bascule: 85 * Math.PI / 180, torsion: 95 * Math.PI / 180, _ax: new THREE.Vector3(), _tw: new THREE.Quaternion(), _sw: new THREE.Quaternion(), _q: new THREE.Quaternion(), n: 0 };
 function poignetsLimiter(b) {
   if (!b || window.__noPoignetLim) return false; let touche = false;
+  // UNIQUEMENT pendant ses gestes d'attente spontanés (là où la main se retournait). Partout ailleurs (pompes, roue, toucher, prises, danses),
+  // les poses voulues dépassent parfois ces butées et sont réglées ailleurs : mesuré le 4 déc., limiter partout enfonçait les mains au sol de 72 mm.
+  if (!(typeof gst !== 'undefined' && gst && gst.auto && !gst.touch && !(gst.name && /^touch/.test(gst.name)))) return false;
   for (const hk of ['l', 'r']) {
     const hand = b[hk + 'Hand']; if (!hand || !hand.parent) continue;
     if ((window.__srw && window.__srw[hk] > 0) || (typeof SLOCK !== 'undefined' && SLOCK[hk]) || (typeof PROPS_ST !== 'undefined' && PROPS_ST.held && PROPS_ST.hand === hk)) continue;   // main pilotée par le solveur de toucher / de prise : lui, il place la paume (mesuré : limiter après coup éloignait la paume de 16 à 31 mm)
