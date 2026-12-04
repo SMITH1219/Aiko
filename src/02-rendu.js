@@ -10,6 +10,16 @@ try {
   throw e;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2));
+/* Peau allégée sur les GPU à 256 vecteurs d'uniformes par sommet (≈ 43 % des téléphones Android, d'après web3dsurvey) : moins d'appuis
+   simultanés et de marques gardées, même rendu. Filet : si un programme de rendu ne se compile pas sur l'appareil, on note l'erreur
+   (visible dans « tes moteurs » et la console), on bascule en peau allégée et on recharge UNE fois. Cause probable du « toute blanche ». */
+const GPU_LIM = (() => { try { const gl = renderer.getContext(); return { vu: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS), fu: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), vary: gl.getParameter(gl.MAX_VARYING_VECTORS) }; } catch (_) { return { vu: 256, fu: 224, vary: 15 }; } })();
+const PEAU_LEGERE = GPU_LIM.vu < 512 || (() => { try { return localStorage.getItem('aiko.peauLegere') === '1'; } catch (_) { return false; } })();
+try { renderer.debug.onShaderError = (gl, program, vs, fs) => {
+  let log = ''; try { log = (gl.getProgramInfoLog(program) || '') + ' ' + (gl.getShaderInfoLog(vs) || '') + ' ' + (gl.getShaderInfoLog(fs) || ''); } catch (_) {}
+  window.__shaderErr = String(log).trim().slice(0, 400) || 'programme de rendu refusé'; console.error('Aiko — shader refusé par cet appareil :', window.__shaderErr, GPU_LIM);
+  try { if (localStorage.getItem('aiko.peauLegere') !== '1') { localStorage.setItem('aiko.peauLegere', '1'); if (!sessionStorage.getItem('aiko.recharge')) { sessionStorage.setItem('aiko.recharge', '1'); setTimeout(() => location.reload(), 600); } } } catch (_) {}
+}; } catch (_) {}
 { // perte du contexte WebGL (mémoire GPU saturée sur mobile) : on le signale, on laisse three.js le récupérer, sinon on recharge une fois
   const cv = renderer.domElement; let lostT = 0;
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { showToast('Affichage interrompu, je le relance…'); } catch (_) {}

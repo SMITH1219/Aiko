@@ -23,6 +23,7 @@ function moteursEtat() {
   S(() => { if (typeof INSP !== 'undefined' && INSP.on) o.inspection = { zone: INSP.zone, vue: INSP.vue }; });
   S(() => { if (typeof ATLAS !== 'undefined' && ATLAS.selection) o.atlas = String(ATLAS.selection.name || ATLAS.selection); });
   S(() => { if (typeof VOIX !== 'undefined' && VOIX.dernier) o.voix = VOIX.pol.voix; });
+  S(() => { o.rendu = { gpuUniformesSommet: GPU_LIM.vu, peauLegere: PEAU_LEGERE, erreurShader: window.__shaderErr || '' }; });
   return o;
 }
 function moteursPhrase() {

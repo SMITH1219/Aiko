@@ -264,7 +264,7 @@ const PRISE_DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], PRISE_R = [
 const CREUXD = { l: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })), r: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })) };
 const _cd = { o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], n: new THREE.Vector3(), f: new THREE.Vector3() };
 function creuxDoigts(b, hk, key, sty, w, dt) {
-  const T = window.__TOUCH; if (!T || T.uTc.value.length < 23) return;
+  const T = window.__TOUCH; if (!T || T.uTc.value.length < 13) return;   // peau allégée (13) : pulpes seulement, articulations calculées sans creux
   const St = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[sty]) || {}, actif = !!St.grip && w > 0.02 && !window.__noCreuxDoigts, mesure = w > 0.02 && sty != null;
   const set = b && b.hand && b.hand[hk], hand = hk === 'l' ? b && b.lHand : b && b.rHand, excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
   const soft = actif ? (SOUPLE[key] || 0) : 0, F = St.force ?? 0.6;
@@ -280,6 +280,7 @@ function creuxDoigts(b, hk, key, sty, w, dt) {
       }                                                                         // l'atteint pas ne creuse rien (vu : pouce à 13 mm au-dessus d'un creux de 18 mm)
       const vise = o && actif ? soft * Math.min(0.020, 0.004 + F * 0.024) * PRISE_POIDS[i] * (j ? 0.85 : 1) * (0.35 + 0.65 * rythme) * Math.min(1, w) : 0;
       const R = PRISE_R[i] * (j ? 0.9 : 1), k = Math.min(1, (dt || 0.016) * (vise > c.d ? 9 : 6)); c.d += (vise - c.d) * k; c.R += (R - c.R) * k;
+      if (!T.uTc.value[slot]) continue;
       if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; continue; }
       if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
       else T.uTc.value[slot].w = c.d;

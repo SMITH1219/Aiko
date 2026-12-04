@@ -214,12 +214,14 @@ async function directSampleRun(msgs, opts) {
         }
         const m = String(err && err.message || err), rlim = /\b(429|402)\b/.test(m); limited = limited || rlim;
         engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
-        if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
+        if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent
+        errs.push(e.name + ' : ' + m.slice(0, 80));   // (était resté DANS le commentaire : les erreurs ne s'affichaient jamais)
       }
     }
     if (opts && opts.images && opts.images.length && typeof oeilEnTexte === 'function' && !(opts && opts.signal && opts.signal.aborted)) {   // les moteurs censés voir ont tous échoué : ses yeux sur l'appareil décrivent, les moteurs de texte répondent
       try { msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); round = -1; continue; } catch (e) { errs.push('mes yeux : ' + String((e && e.message) || e).slice(0, 80)); }
     }
+    if (!limited && !round) { const b3 = brainState(), n3 = Date.now(); if (engineList().some((e) => { const u = (b3.eng[e.id] || {}).until || 0; return u > n3 && u - n3 <= 65000; })) limited = true; }   // ceux qui ont échoué n'étaient pas les seuls : un moteur en courte pause (Pollinations sans clé, 30 s) attend son tour au lieu d'abandonner
     if (!limited) break;
   }
   throw new Error('aucun de mes moteurs ne répond (' + errs.slice(-3).join(' · ') + '). Vérifie la connexion, ou ajoute ton moteur dans 👗 › Réglages › 🧠');

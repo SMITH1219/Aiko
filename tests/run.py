@@ -15,7 +15,7 @@ def brain_reply(body):
 async def page(br, fail_first=False, direct=True, gl=False, fail_n=0):
     pg=await br.new_page(viewport={'width':700,'height':1000}); pg.errs=[]; pg.n=0
     pg.on('pageerror',lambda e:pg.errs.append(str(e)))
-    await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
+    await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0');if(!localStorage.getItem('aiko.llm7'))localStorage.setItem('aiko.llm7','0');if(!localStorage.getItem('aiko.propre.mode'))localStorage.setItem('aiko.propre.mode','off')}catch(_){}")   # épreuves : seuls les moteurs Pollinations sont simulés ; LLM7 et son propre moteur (réseau réel) ont leurs épreuves à part   # sa vie autonome est coupée pendant les épreuves (sinon elle part se promener) ; elle a sa propre épreuve
     if direct: await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString());if(!localStorage.getItem('aiko.life'))localStorage.setItem('aiko.life',JSON.stringify({lastSeen:Date.now(),lastDay:new Date().toDateString()}))}")   # pas d accueil à l ouverture non plus : depuis « internet d abord », il passe par les mêmes moteurs que l épreuve et lui prenait sa première réponse   # page seulement (pas les bulles isolées du bac à essai)
     async def brain(r):
         pg.n+=1
@@ -81,7 +81,7 @@ async def main():
         ctx4d=await br.new_context(viewport={'width':700,'height':1000})   # page sans dessin : avec le rendu logiciel des épreuves, chaque image bloque la page ~1 s (rien à voir avec un téléphone)
         await ctx4d.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
         pg=await ctx4d.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e)))
-        await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")
+        await pg.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0');if(!localStorage.getItem('aiko.llm7'))localStorage.setItem('aiko.llm7','0');if(!localStorage.getItem('aiko.propre.mode'))localStorage.setItem('aiko.propre.mode','off')}catch(_){}")   # épreuves : seuls les moteurs Pollinations sont simulés ; LLM7 et son propre moteur (réseau réel) ont leurs épreuves à part
         await pg.add_init_script("if(window===window.top){window.__rlMax=400;localStorage.setItem('aiko.directOn','1');localStorage.setItem('aiko.wake',new Date().toDateString());localStorage.setItem('aiko.life',JSON.stringify({lastSeen:Date.now()-3*36e5,lastDay:new Date().toDateString()}))}")
         async def brain4d(r):
             q=urllib.parse.unquote(r.request.url)+(r.request.post_data or '')
@@ -232,7 +232,7 @@ async def main():
         ok('aucune erreur JS',not pg.errs,pg.errs); await pg.close()
         # 15 sol : page SANS DESSIN (les appels de dessin WebGL sont neutralises, la logique est identique) - toute la peau, toute la duree
         ctx2=await br.new_context(viewport={'width':200,'height':200})
-        await ctx2.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0')}catch(_){}")
+        await ctx2.add_init_script("try{localStorage.setItem('aiko.vie','0');localStorage.setItem('aiko.peau4k','0');if(!localStorage.getItem('aiko.llm7'))localStorage.setItem('aiko.llm7','0');if(!localStorage.getItem('aiko.propre.mode'))localStorage.setItem('aiko.propre.mode','off')}catch(_){}")   # épreuves : seuls les moteurs Pollinations sont simulés ; LLM7 et son propre moteur (réseau réel) ont leurs épreuves à part
         await ctx2.add_init_script("(()=>{for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]){if(!C)continue;for(const f of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])if(C.prototype[f])C.prototype[f]=function(){};}})()")
         p2=await ctx2.new_page(); p2.errs=[]; p2.on('pageerror',lambda e:p2.errs.append(str(e)))
         await p2.goto(URL, wait_until='domcontentloaded', timeout=300000)   # apres 20 min de tests la machine est chargee : on attend le DOM, puis le corps pret

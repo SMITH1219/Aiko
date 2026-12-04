@@ -509,12 +509,14 @@ async function directSampleRun(msgs, opts) {
         }
         const m = String(err && err.message || err), rlim = /\b(429|402)\b/.test(m); limited = limited || rlim;
         engineNote(e.id, false, Date.now() - t0, m, rlim, err && err.retryMs);
-        if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent errs.push(e.name + ' : ' + m.slice(0, 80));
+        if (rlim && e.anon) _anonPause(err && err.retryMs);   // la limite sans clé vaut pour toute l'adresse IP : tous les moteurs anonymes attendent
+        errs.push(e.name + ' : ' + m.slice(0, 80));   // (était resté DANS le commentaire : les erreurs ne s'affichaient jamais)
       }
     }
     if (opts && opts.images && opts.images.length && typeof oeilEnTexte === 'function' && !(opts && opts.signal && opts.signal.aborted)) {   // les moteurs censés voir ont tous échoué : ses yeux sur l'appareil décrivent, les moteurs de texte répondent
       try { msgs = await oeilEnTexte(msgs, opts.images); opts = Object.assign({}, opts, { images: null }); round = -1; continue; } catch (e) { errs.push('mes yeux : ' + String((e && e.message) || e).slice(0, 80)); }
     }
+    if (!limited && !round) { const b3 = brainState(), n3 = Date.now(); if (engineList().some((e) => { const u = (b3.eng[e.id] || {}).until || 0; return u > n3 && u - n3 <= 65000; })) limited = true; }   // ceux qui ont échoué n'étaient pas les seuls : un moteur en courte pause (Pollinations sans clé, 30 s) attend son tour au lieu d'abandonner
     if (!limited) break;
   }
   throw new Error('aucun de mes moteurs ne répond (' + errs.slice(-3).join(' · ') + '). Vérifie la connexion, ou ajoute ton moteur dans 👗 › Réglages › 🧠');
@@ -667,6 +669,16 @@ try {
   throw e;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2));
+/* Peau allégée sur les GPU à 256 vecteurs d'uniformes par sommet (≈ 43 % des téléphones Android, d'après web3dsurvey) : moins d'appuis
+   simultanés et de marques gardées, même rendu. Filet : si un programme de rendu ne se compile pas sur l'appareil, on note l'erreur
+   (visible dans « tes moteurs » et la console), on bascule en peau allégée et on recharge UNE fois. Cause probable du « toute blanche ». */
+const GPU_LIM = (() => { try { const gl = renderer.getContext(); return { vu: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS), fu: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), vary: gl.getParameter(gl.MAX_VARYING_VECTORS) }; } catch (_) { return { vu: 256, fu: 224, vary: 15 }; } })();
+const PEAU_LEGERE = GPU_LIM.vu < 512 || (() => { try { return localStorage.getItem('aiko.peauLegere') === '1'; } catch (_) { return false; } })();
+try { renderer.debug.onShaderError = (gl, program, vs, fs) => {
+  let log = ''; try { log = (gl.getProgramInfoLog(program) || '') + ' ' + (gl.getShaderInfoLog(vs) || '') + ' ' + (gl.getShaderInfoLog(fs) || ''); } catch (_) {}
+  window.__shaderErr = String(log).trim().slice(0, 400) || 'programme de rendu refusé'; console.error('Aiko — shader refusé par cet appareil :', window.__shaderErr, GPU_LIM);
+  try { if (localStorage.getItem('aiko.peauLegere') !== '1') { localStorage.setItem('aiko.peauLegere', '1'); if (!sessionStorage.getItem('aiko.recharge')) { sessionStorage.setItem('aiko.recharge', '1'); setTimeout(() => location.reload(), 600); } } } catch (_) {}
+}; } catch (_) {}
 { // perte du contexte WebGL (mémoire GPU saturée sur mobile) : on le signale, on laisse three.js le récupérer, sinon on recharge une fois
   const cv = renderer.domElement; let lostT = 0;
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { showToast('Affichage interrompu, je le relance…'); } catch (_) {}
@@ -1349,11 +1361,12 @@ const SQ = { uFloor: { value: 0 }, uHip: { value: new THREE.Vector2() }, uSquash
    (empreinte « négative », pétéchies au bord si le coup est fort), en rayons qui divergent ; une claque sans lésion des vaisseaux s'efface en quelques heures.
    30 segments (paume + 4 doigts par claque, 6 claques), en espace MONDE, calculé PAR SOMMET (varying vMk ; par fragment, la boucle faisait durer la compilation du shader 30 min sous SwiftShader, mesuré) : A = début (xyz) + rayon (w), B = fin (xyz) + intensité (w > 0 : rougeur ;
    w < 0 : blanchiment des premières secondes). Intensité 0 : aucun effet. */
-const MARQ_N = 16, MARQ_U = { N: { value: 0 }, A: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0.01)) }, B: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+const MARQ_N = (typeof PEAU_LEGERE !== 'undefined' && PEAU_LEGERE) ? 8 : 16, MARQ_U = { N: { value: 0 }, A: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0.01)) }, B: { value: Array.from({ length: MARQ_N }, () => new THREE.Vector4(0, 0, 0, 0)) } };
 const MARQ_GLSL = 'varying vec3 vMk;\n';
 const MARQ_VERT = 'uniform vec4 uMkA[' + MARQ_N + ']; uniform vec4 uMkB[' + MARQ_N + '];\nuniform int uMkN;\nvec3 marques_(vec3 pv) { vec3 m = vec3(0.0); for (int i = 0; i < ' + MARQ_N + '; i++) { if (i >= uMkN) break; float w = uMkB[i].w; if (abs(w) < 0.003) continue; vec3 a = uMkA[i].xyz, ab = uMkB[i].xyz - a; float t = clamp(dot(pv - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0); float x = length(pv - (a + ab * t)) / uMkA[i].w; if (x > 1.6) continue; float coeur = 1.0 - smoothstep(0.25, 1.15, x), bord = exp(-pow((x - 1.0) / 0.18, 2.0)); if (w > 0.0) { m.x = max(m.x, w * coeur); m.y = max(m.y, w * w * bord); } else m.z = max(m.z, -w * coeur); } if (m.x + m.y > 0.0) { vec3 q = floor(pv * 900.0); float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453), g = fract(sin(dot(floor(pv * 160.0), vec3(39.3, 11.7, 83.1))) * 43758.5453); m.xy *= 0.72 + 0.28 * g + 0.18 * (h - 0.5); } return m; }\n';
 const MARQ_APPLY = '{ vec3 mk_ = vMk; if (mk_.x + mk_.y + mk_.z > 0.002) { float r_ = clamp(0.62 * mk_.x + 0.75 * mk_.y, 0.0, 0.9); material.diffuseColor *= mix(vec3(1.0), vec3(0.97, 0.46, 0.44), r_); material.diffuseColor = mix(material.diffuseColor, material.diffuseColor * vec3(1.10, 1.06, 1.05), mk_.z); } }\n';
-const TOUCH = { uTcN: { value: 0 }, uTc: { value: Array.from({ length: 23 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: Array.from({ length: 23 }, () => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
+const TOUCH_N = (typeof PEAU_LEGERE !== 'undefined' && PEAU_LEGERE) ? 13 : 23;   // peau allégée : ton doigt, 2 paumes, 10 pulpes (sans les articulations)
+const TOUCH = { uTcN: { value: 0 }, uTc: { value: Array.from({ length: TOUCH_N }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTn: { value: Array.from({ length: TOUCH_N }, () => new THREE.Vector4(0, 0, 0, 0)) } };   // (un Vector4 neuf vaut w = 1 : rayon de 1 m, calcule pour rien)   // 0 : ton doigt ; 1, 2 : SES mains (gauche, droite) quand elle se touche
 window.__TOUCH = TOUCH;
 // Fesses : AUCUNE ombre (demande d'Aman, 3 déc.) — ni assombrissement peint, ni occlusion de sillon, ni ombre portée de la lumière (skinShadow → 1
 // sur la zone, uFesOmb), ni teinte sombre du pli, et le côté opposé à la lumière éclairci (fesW_, uFesWrap) ; la texture y est repeinte.
@@ -1377,7 +1390,7 @@ function squashPatch(sh) {
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= uAmbK; reflectedLight.indirectSpecular *= mix(1.0, uAmbK, 0.5); reflectedLight.directDiffuse *= uDirK; reflectedLight.directSpecular *= uDirK;\n#include <aomap_fragment>')
     .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('normal = normalize( tbn * mapN );', 'nDet_ = normalize( tbn * mapN ) - normal; normal = normalize( tbn * mapN );'))   // part des pores dans la normale : la diffusion la retire, mais garde tous les autres reliefs (aréoles, pubis)
     .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - PORE * clamp(vUni, 0.0, 1.0)) * (1.0 - 0.35 * brZ_) * (1.0 - 0.55 * arZ_);');
-  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[23]; uniform vec4 uTn[23]; uniform int uTcN;\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  sh.vertexShader = 'uniform float uFloor; uniform vec2 uHip; uniform float uSquash; uniform vec4 uSeat; uniform vec3 uSeatR; uniform vec4 uTc[' + TOUCH_N + ']; uniform vec4 uTn[' + TOUCH_N + ']; uniform int uTcN;\nuniform vec4 uMid; uniform float SIL; attribute vec4 aPack;\nattribute float aCurv; varying float vCurv; attribute float aAreo; varying float vAreo; varying vec3 vRest; attribute vec3 aMons; varying vec3 vMons; attribute float aCleft; varying float vCleft; attribute float aUni; varying float vUni; attribute float aScalp; varying float vScalp; varying float vLis; varying float vWet; varying float vCar; attribute vec3 aNg; varying vec3 vNg;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   if (abs(aPack.w) > 0.001 && uMid.w < 9.0 && SIL > 0.0) { float sC_ = sign(aPack.w), dC_ = dot(uMid.xyz, transformed) - uMid.w, pC_ = sC_ * dC_; if (pC_ < 0.0008) transformed += uMid.xyz * sC_ * (0.0008 - pC_) * abs(aPack.w) * SIL; }   // contact des deux fesses : elles s appuient l une contre l autre au plan du milieu du bassin, jamais l une dans l autre
   vCurv = aCurv; vCleft = aCleft; vUni = aUni; vScalp = aScalp; vLis = aPack.x; vWet = aPack.y; vCar = aPack.z; vAreo = aAreo; vRest = position; vMons = aMons;
   vNg = vec3( 0.0 );
@@ -1405,7 +1418,7 @@ function squashPatch(sh) {
       }
     }
     bool tch = false;
-    for (int i = 0; i < 23; i++) { if (i >= uTcN) break;   // uTcN : nombre d'appuis actifs (0 presque tout le temps : la boucle ne coûte rien)   // 0 : ton doigt ; 1-2 : ses paumes ; 3-12 : pulpe de chacun de ses doigts ; 13-22 : leur dernière articulation (prise)
+    for (int i = 0; i < ${TOUCH_N}; i++) { if (i >= uTcN) break;   // uTcN : nombre d'appuis actifs (0 presque tout le temps : la boucle ne coûte rien)   // 0 : ton doigt ; 1-2 : ses paumes ; 3-12 : pulpe de chacun de ses doigts ; 13-22 : leur dernière articulation (prise)
       float R = uTn[i].w;
       if (R <= 0.0001) continue;
       vec3 d3 = wp.xyz - uTc[i].xyz;
@@ -2943,7 +2956,7 @@ window.addEventListener('drop', (e) => {
    - tout est vérifié avant d'appliquer (tailles, présence) ; en cas de doute : calcul normal.
    Ce qui a été modifié sur place est réécrit sur place (les systèmes qui tiennent une référence la gardent), comme le calcul l'aurait fait.
    Désactivable : localStorage 'aiko.corpsCache' = '0'. */
-const CORPS_CACHE = { sig: '89c7575b9d2d', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
+const CORPS_CACHE = { sig: 'ffc6e2cefb13', db: null, ouvert: null, hits: 0, calculs: 0, ecrits: 0, refus: {}, erreurs: [] };
 function _ccObjets() { return { AREO, CUISSES, FESSE_BR, LIS, MONS, SEIN_LOD, TETON, VENTRE }; }   // tous les objets globaux que la chaîne écrit (relevé dans le code)
 function _ccActif() { try { return localStorage.getItem('aiko.corpsCache') !== '0' && typeof indexedDB !== 'undefined'; } catch (_) { return false; } }
 const _CC_T = [['isVector2', 'Vector2'], ['isVector3', 'Vector3'], ['isVector4', 'Vector4'], ['isQuaternion', 'Quaternion'], ['isColor', 'Color'], ['isMatrix3', 'Matrix3'], ['isMatrix4', 'Matrix4']];
@@ -5345,13 +5358,25 @@ function registrePhrase() {
 /* ── Connecteurs de la personne (Google Agenda, Drive, Gmail, Notion, Base44…) : Aiko s'en sert pour répondre ──
    Elle écrit [outil: Serveur | outil | {arguments JSON}] ; la page exécute avec ses droits et lui rend le résultat.
    Toute action qui modifie quelque chose (créer, envoyer, supprimer…) attend d'abord son accord. */
-const TOOLS = { mcp: null, list: [], schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*' } };
+const TOOLS = { mcp: null, list: [], schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
+/* Claude comme OUTIL, jamais comme Aiko (demande d'Aman, 4 déc.) : elle pense et parle avec ses propres moteurs ; pour une tâche qu'elle ne sait pas
+   faire seule (long document, code difficile, analyse, traduction délicate), elle peut demander à Claude, présent seulement dans l'app Claude.
+   Claude reçoit la tâche nue, sans sa persona ni sa mémoire ; elle reçoit le résultat et répond avec SES mots. Réglage : aiko.claudeOutil = off. */
+function aideTools() { let off = false; try { off = localStorage.getItem('aiko.claudeOutil') === 'off'; } catch (_) {} return (typeof cap !== 'undefined' && cap.claude && !off) ? [
+  { server: 'Aide', name: 'claude', desc: 'demander à un assistant extérieur une tâche que tu ne sais pas faire seule (long texte à analyser, code difficile, calcul, traduction) ; jamais pour parler à ta place ni pour ce que tu ressens', ro: true, builtin: true } ] : []; }
+async function runAideTool(tc) {
+  const t = String((tc.input && tc.input.tache) || '').slice(0, 6000); if (!t) return 'Précise la tâche.';
+  const note = addLog('sys', '↻ aide extérieure (Claude)…');
+  try { const r = await cap.claude([{ role: 'user', content: 'Tâche à accomplir, réponds directement avec le résultat, en français :\n' + t }], { maxTokens: 1500 }); note.textContent = '✓ aide extérieure (Claude)';
+    const out = String((r && (r.text || r.content)) || ''); return out ? 'Résultat de l\'aide (reformule-le avec tes mots, à ta façon) : ' + out.slice(0, 8000) : 'L\'aide n\'a rien rendu : fais sans.'; }
+  catch (e) { note.textContent = '✗ aide extérieure'; return 'L\'aide extérieure n\'est pas disponible (' + String((e && e.message) || e).slice(0, 80) + ') : fais sans, avec tes propres moyens.'; }
+}
 // ---- Ses propres outils Internet (hors de Claude) : recherche (Wikipédia + DuckDuckGo) et lecture de pages ----
 const WEB_OK = !/claude\.(ai|com)|claudeusercontent/.test(location.host);
 function webTools() { return WEB_OK ? [
   { server: 'Web', name: 'recherche', desc: 'chercher sur internet (faits, définitions, personnes, lieux, sujets d\'actualité)', ro: true, builtin: true },
   { server: 'Web', name: 'lire', desc: 'lire le texte d\'une page web précise (url)', ro: true, builtin: true } ] : []; }
-TOOLS.list = webTools().concat(codeTools());
+TOOLS.list = webTools().concat(codeTools(), aideTools());
 async function webJSON(u, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function webSearch(q) {
   q = String(q || '').trim().slice(0, 200); if (!q) return 'Requête vide.';
@@ -5454,7 +5479,7 @@ async function toolsRefresh() {
   if (!TOOLS.mcp) return;
   try {
     const r = await TOOLS.mcp.listTools();
-    TOOLS.list = webTools().concat(codeTools());
+    TOOLS.list = webTools().concat(codeTools(), aideTools());
     for (const sv of (r && r.servers) || []) {
       if (sv.kind === 'artifact') continue;
       for (const t of sv.tools || []) {
@@ -5526,7 +5551,7 @@ async function runTool(tc) {
   const def = TOOLS.list.find((t) => t.server === tc.server && t.name === tc.tool);
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
-  if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : runWebTool(tc);
+  if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
   if (!def.ro && !(await askUser(label + ' ' + JSON.stringify(tc.input).slice(0, 160)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
@@ -5597,7 +5622,8 @@ async function askClaude(text, onText, photo, hidden) {
   const C = (window.claude && typeof window.claude.use === 'function') ? window.claude : { use: () => Promise.resolve(null) };   // hors claude.ai : pas de capacités, mais 📎 / documents / modèle perso marchent quand même
   const get = (n) => Promise.resolve(C.use(n)).catch(() => null);
   get('sample').then(async (x) => {
-    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
+    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();
+    TOOLS.list = TOOLS.list.filter((t) => t.server !== 'Aide').concat(aideTools());   // Claude devient un outil parmi les siens (jamais sa voix)   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
   });   // photos : ses moteurs internet qui voient (Pollinations openai, ton moteur) suffisent ; Claude n'est plus requis
   async function shrink(file) {             // photo réduite à 1024 px et en JPEG : envoi rapide
     const url = URL.createObjectURL(file);
@@ -6414,6 +6440,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(installe ton (propre )?moteur|charge ton (propre )?moteur|ton propre moteur|ton moteur)\s*[?.!]?\s*$/i); if (a && typeof propreCharger === 'function') { meLine.dataset.local = '1'; if (/^(installe|charge)/i.test(a[1])) { try { if (propreMode() === 'off') localStorage.setItem('aiko.propre.mode', 'dabord'); } catch (_) {} addLog('ai', 'Je m\'installe mon propre moteur (' + propreChoix().poids + ', une seule fois) : je te dis quand il est prêt.'); propreCharger(true); } else addLog('ai', propreResume()); return; } }
   { const a = t.match(/^\s*(recherche|cherche)\s+(sur\s+)?(google|duckduckgo)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /google/i.test(a[3]) ? 'google' : 'duckduckgo'; try { localStorage.setItem('aiko.recherche', v); } catch (_) {} addLog('ai', v === 'google' ? 'D\'accord : je cherche sur Google d\'abord.' : 'D\'accord : je cherche sur DuckDuckGo d\'abord.'); return; } }
   { const a = t.match(/^\s*(ta vraie voix|voix du t[ée]l[ée]phone)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /vraie/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.voixLocale', v); } catch (_) {} addLog('ai', v === 'on' ? 'D\'accord : je parle avec ma vraie voix.' : 'D\'accord : je reprends la voix du téléphone.'); return; } }
+  { const a = t.match(/^\s*(claude en outil|pas de claude du tout)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /outil/i.test(a[1]) ? 'on' : 'off'; try { localStorage.setItem('aiko.claudeOutil', v); } catch (_) {} TOOLS.list = TOOLS.list.filter((x) => x.server !== 'Aide').concat(aideTools()); addLog('ai', v === 'on' ? 'D\'accord : je pense avec mes moteurs, et je demande à Claude seulement ce que je ne sais pas faire.' : 'D\'accord : plus du tout de Claude, je fais tout moi-même.'); return; } }
   { const a = t.match(/^\s*caract[èe]re\s+(docile|franche?)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; const v = /^d/i.test(a[1]) ? 'docile' : 'franche'; try { store.set('aiko.caractere', v); } catch (_) {} addLog('ai', v === 'docile' ? 'D\'accord : je dis oui et je fais court.' : 'D\'accord : je redeviens franche, avec mes avis.'); return; } }
   { const a = t.match(/^\s*(tes moteurs|[ée]tat de tes moteurs|ton cerveau est branch[ée] [àa] quoi)\s*[?.!]?\s*$/i); if (a && typeof moteursPhrase === 'function') { meLine.dataset.local = '1'; addLog('ai', (moteursPhrase() || 'Mes autres moteurs sont au repos.') + '\n' + JSON.stringify(moteursEtat())); return; } }
   { const a = t.match(/^\s*(tes sens|tes sensations|ton sensoriel)\s*[?.!]?\s*$/i); if (a && typeof sensTexte === 'function') { meLine.dataset.local = '1'; addLog('ai', sensTexte()); return; } }
@@ -10156,7 +10183,7 @@ const PRISE_DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], PRISE_R = [
 const CREUXD = { l: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })), r: Array.from({ length: 10 }, () => ({ d: 0, R: 0 })) };
 const _cd = { o: {}, pts: [{ p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }, { p: new THREE.Vector3(), r: 0 }], n: new THREE.Vector3(), f: new THREE.Vector3() };
 function creuxDoigts(b, hk, key, sty, w, dt) {
-  const T = window.__TOUCH; if (!T || T.uTc.value.length < 23) return;
+  const T = window.__TOUCH; if (!T || T.uTc.value.length < 13) return;   // peau allégée (13) : pulpes seulement, articulations calculées sans creux
   const St = (typeof TOUCH_STYLES !== 'undefined' && TOUCH_STYLES[sty]) || {}, actif = !!St.grip && w > 0.02 && !window.__noCreuxDoigts, mesure = w > 0.02 && sty != null;
   const set = b && b.hand && b.hand[hk], hand = hk === 'l' ? b && b.lHand : b && b.rHand, excl = SURF.xb && SURF.xb[hk] ? 3 : (hk === 'l' ? 1 : 2);
   const soft = actif ? (SOUPLE[key] || 0) : 0, F = St.force ?? 0.6;
@@ -10172,6 +10199,7 @@ function creuxDoigts(b, hk, key, sty, w, dt) {
       }                                                                         // l'atteint pas ne creuse rien (vu : pouce à 13 mm au-dessus d'un creux de 18 mm)
       const vise = o && actif ? soft * Math.min(0.020, 0.004 + F * 0.024) * PRISE_POIDS[i] * (j ? 0.85 : 1) * (0.35 + 0.65 * rythme) * Math.min(1, w) : 0;
       const R = PRISE_R[i] * (j ? 0.9 : 1), k = Math.min(1, (dt || 0.016) * (vise > c.d ? 9 : 6)); c.d += (vise - c.d) * k; c.R += (R - c.R) * k;
+      if (!T.uTc.value[slot]) continue;
       if (c.d < 0.0002) { if (vise < 0.0002) c.d = 0; T.uTn.value[slot].w = 0; continue; }
       if (o) { T.uTc.value[slot].set(o.point.x, o.point.y, o.point.z, c.d); T.uTn.value[slot].set(o.normal.x, o.normal.y, o.normal.z, c.R); }
       else T.uTc.value[slot].w = c.d;
@@ -14291,6 +14319,7 @@ function moteursEtat() {
   S(() => { if (typeof INSP !== 'undefined' && INSP.on) o.inspection = { zone: INSP.zone, vue: INSP.vue }; });
   S(() => { if (typeof ATLAS !== 'undefined' && ATLAS.selection) o.atlas = String(ATLAS.selection.name || ATLAS.selection); });
   S(() => { if (typeof VOIX !== 'undefined' && VOIX.dernier) o.voix = VOIX.pol.voix; });
+  S(() => { o.rendu = { gpuUniformesSommet: GPU_LIM.vu, peauLegere: PEAU_LEGERE, erreurShader: window.__shaderErr || '' }; });
   return o;
 }
 function moteursPhrase() {

@@ -1,13 +1,25 @@
 /* ── Connecteurs de la personne (Google Agenda, Drive, Gmail, Notion, Base44…) : Aiko s'en sert pour répondre ──
    Elle écrit [outil: Serveur | outil | {arguments JSON}] ; la page exécute avec ses droits et lui rend le résultat.
    Toute action qui modifie quelque chose (créer, envoyer, supprimer…) attend d'abord son accord. */
-const TOOLS = { mcp: null, list: [], schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*' } };
+const TOOLS = { mcp: null, list: [], schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
+/* Claude comme OUTIL, jamais comme Aiko (demande d'Aman, 4 déc.) : elle pense et parle avec ses propres moteurs ; pour une tâche qu'elle ne sait pas
+   faire seule (long document, code difficile, analyse, traduction délicate), elle peut demander à Claude, présent seulement dans l'app Claude.
+   Claude reçoit la tâche nue, sans sa persona ni sa mémoire ; elle reçoit le résultat et répond avec SES mots. Réglage : aiko.claudeOutil = off. */
+function aideTools() { let off = false; try { off = localStorage.getItem('aiko.claudeOutil') === 'off'; } catch (_) {} return (typeof cap !== 'undefined' && cap.claude && !off) ? [
+  { server: 'Aide', name: 'claude', desc: 'demander à un assistant extérieur une tâche que tu ne sais pas faire seule (long texte à analyser, code difficile, calcul, traduction) ; jamais pour parler à ta place ni pour ce que tu ressens', ro: true, builtin: true } ] : []; }
+async function runAideTool(tc) {
+  const t = String((tc.input && tc.input.tache) || '').slice(0, 6000); if (!t) return 'Précise la tâche.';
+  const note = addLog('sys', '↻ aide extérieure (Claude)…');
+  try { const r = await cap.claude([{ role: 'user', content: 'Tâche à accomplir, réponds directement avec le résultat, en français :\n' + t }], { maxTokens: 1500 }); note.textContent = '✓ aide extérieure (Claude)';
+    const out = String((r && (r.text || r.content)) || ''); return out ? 'Résultat de l\'aide (reformule-le avec tes mots, à ta façon) : ' + out.slice(0, 8000) : 'L\'aide n\'a rien rendu : fais sans.'; }
+  catch (e) { note.textContent = '✗ aide extérieure'; return 'L\'aide extérieure n\'est pas disponible (' + String((e && e.message) || e).slice(0, 80) + ') : fais sans, avec tes propres moyens.'; }
+}
 // ---- Ses propres outils Internet (hors de Claude) : recherche (Wikipédia + DuckDuckGo) et lecture de pages ----
 const WEB_OK = !/claude\.(ai|com)|claudeusercontent/.test(location.host);
 function webTools() { return WEB_OK ? [
   { server: 'Web', name: 'recherche', desc: 'chercher sur internet (faits, définitions, personnes, lieux, sujets d\'actualité)', ro: true, builtin: true },
   { server: 'Web', name: 'lire', desc: 'lire le texte d\'une page web précise (url)', ro: true, builtin: true } ] : []; }
-TOOLS.list = webTools().concat(codeTools());
+TOOLS.list = webTools().concat(codeTools(), aideTools());
 async function webJSON(u, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function webSearch(q) {
   q = String(q || '').trim().slice(0, 200); if (!q) return 'Requête vide.';
@@ -110,7 +122,7 @@ async function toolsRefresh() {
   if (!TOOLS.mcp) return;
   try {
     const r = await TOOLS.mcp.listTools();
-    TOOLS.list = webTools().concat(codeTools());
+    TOOLS.list = webTools().concat(codeTools(), aideTools());
     for (const sv of (r && r.servers) || []) {
       if (sv.kind === 'artifact') continue;
       for (const t of sv.tools || []) {
@@ -182,7 +194,7 @@ async function runTool(tc) {
   const def = TOOLS.list.find((t) => t.server === tc.server && t.name === tc.tool);
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
-  if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : runWebTool(tc);
+  if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
   if (!def.ro && !(await askUser(label + ' ' + JSON.stringify(tc.input).slice(0, 160)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
@@ -253,7 +265,8 @@ async function askClaude(text, onText, photo, hidden) {
   const C = (window.claude && typeof window.claude.use === 'function') ? window.claude : { use: () => Promise.resolve(null) };   // hors claude.ai : pas de capacités, mais 📎 / documents / modèle perso marchent quand même
   const get = (n) => Promise.resolve(C.use(n)).catch(() => null);
   get('sample').then(async (x) => {
-    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
+    cap.claude = x; cap.sample = sansClaude() ? null : x; setStatus();
+    TOOLS.list = TOOLS.list.filter((t) => t.server !== 'Aide').concat(aideTools());   // Claude devient un outil parmi les siens (jamais sa voix)   // réglage « sans Claude » : la capacité est gardée de côté, jamais utilisée
   });   // photos : ses moteurs internet qui voient (Pollinations openai, ton moteur) suffisent ; Claude n'est plus requis
   async function shrink(file) {             // photo réduite à 1024 px et en JPEG : envoi rapide
     const url = URL.createObjectURL(file);
