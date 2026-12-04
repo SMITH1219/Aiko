@@ -102,6 +102,32 @@ async function polDecouvrir(force) {
     c = { t: Date.now(), k: pk.slice(-6), ids, vision }; localStorage.setItem('aiko.polModels', JSON.stringify(c)); return c;
   } catch (_) { return c; }
 }
+/* LLM7 sans clé : modèles de conversation NON « pro » lus sur api.llm7.io/v1/models (gardés 24 h), sinon les deux gratuits connus. */
+const LLM7_DEFAUT = [{ id: 'gpt-oss:20b', vision: false }, { id: 'mistral-Nemo-Instruct-2407', vision: false }];
+const LLM7_RANG = [/gpt-oss:120b/i, /deepseek/i, /glm/i, /gemini/i, /^gpt-/i, /qwen/i, /kimi/i, /gpt-oss/i, /llama/i, /gemma/i, /mistral/i];   // du plus fort au plus léger ; inconnu = milieu
+function llm7Modeles() {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.llm7Models')); } catch (_) {}
+  const L = c && Array.isArray(c.m) && c.m.length ? c.m : LLM7_DEFAUT;
+  return L.filter((m) => m && m.id && !/claude|anthropic|codestral|code\b/i.test(m.id)).map((m) => { let r = LLM7_RANG.findIndex((x) => x.test(m.id)); if (r < 0) r = 5;
+    return { id: m.id, vision: !!m.vision, q: Math.max(2, 4 - r * 0.2), eid: m.id === 'mistral-Nemo-Instruct-2407' ? 'llm7-nemo' : 'llm7-' + m.id.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 28) }; })
+    .sort((a, b) => b.q - a.q).slice(0, 4);
+}
+let _llm7Decouv = 0;
+async function llm7Decouvrir(force) {
+  let c = null; try { c = JSON.parse(localStorage.getItem('aiko.llm7Models')); } catch (_) {}
+  if (!force && c && Date.now() - (c.t || 0) < 864e5) return c;
+  if (Date.now() - _llm7Decouv < 600000) return c; _llm7Decouv = Date.now();
+  try {
+    const r = await fetch('https://api.llm7.io/v1/models'); if (!r.ok) return c;
+    const j = await r.json(), D = Array.isArray(j) ? j : ((j && j.data) || []);
+    const palier = (x) => String(x.tier || x.plan || x.access || x.level || (x.pricing && x.pricing.tier) || '').toLowerCase();
+    if (!D.some((x) => palier(x))) return c;   // palier illisible : on ne devine pas, on garde les gratuits connus
+    const m = D.filter((x) => x && x.id && palier(x) && !/pro|paid|premium/.test(palier(x)) && (!x.type || x.type === 'chat'))
+      .map((x) => { const im = (x.modalities && x.modalities.input) || x.input_modalities || []; return { id: String(x.id), vision: Array.isArray(im) && im.includes('image') }; });
+    if (!m.length) return c;
+    c = { t: Date.now(), m }; localStorage.setItem('aiko.llm7Models', JSON.stringify(c)); return c;
+  } catch (_) { return c; }
+}
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && (c.model === DIRECT_DEFAULT.model || c.model === 'openai'));   // 'openai' : ancien défaut sans clé (remplacé par openai-fast)
@@ -111,13 +137,13 @@ function engineList() {
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
   let pk = ''; try { pk = localStorage.getItem('aiko.polkey') || ''; } catch (_) {}
   if (pk) { for (const m of polModeles()) L.push({ id: 'polgen-' + m.id, name: 'Pollinations · ' + m.id + ' (ta clé)', url: 'https://gen.pollinations.ai/v1', model: m.id, key: pk, vision: m.vision, q: m.q }); polDecouvrir(); }   // nouvelle adresse officielle : clé gratuite requise (pk_…)
-  /* Moteurs sans clé ni compte (ajout du 4 déc., demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused »,
-     30 demandes/min par adresse IP. Pas de drapeau anon : la règle « 30 s entre deux demandes » ne vaut que pour Pollinations. Lexa les note sur leurs vrais
-     résultats et met en pause celui qui échoue. Non vérifié depuis l'atelier (réseau fermé) : identifiants de modèles d'après leur documentation publique. */
+  /* Moteurs sans clé ni compte (demande d'Aman qui n'a pas de clé) : LLM7.io, passerelle compatible OpenAI, clé anonyme documentée « unused ».
+     Corrigé le 5 déc. : sa doc (docs.llm7.io/guides/models) dit « pro is available on paid plans only », et sa liste officielle classe
+     gpt-oss:120b et minimax-m3 en « pro » : les deux moteurs placés en tête la veille étaient donc payants, chaque message commençait par
+     deux refus. Gratuits (« turbo ») : gpt-oss:20b et mistral-Nemo. La liste réelle est relue une fois par jour (llm7Decouvrir) : si un
+     modèle gratuit apparaît ou disparaît chez eux, elle suit sans nouvelle version. */
   let sansLlm7 = false; try { sansLlm7 = localStorage.getItem('aiko.llm7') === '0'; } catch (_) {}
-  if (!sansLlm7) { L.push({ id: 'llm7-oss120', name: 'LLM7 · gpt-oss 120b (sans clé)', url: 'https://api.llm7.io/v1', model: 'gpt-oss:120b', key: 'unused', vision: false, q: 4 });   // liste officielle api.llm7.io/v1/models (4 déc.) : modèles non réservés au paiement
-    L.push({ id: 'llm7-minimax', name: 'LLM7 · minimax-m3 (sans clé)', url: 'https://api.llm7.io/v1', model: 'minimax-m3', key: 'unused', vision: false, q: 4 });
-    L.push({ id: 'llm7-nemo', name: 'LLM7 · mistral-nemo (sans clé)', url: 'https://api.llm7.io/v1', model: 'mistral-Nemo-Instruct-2407', key: 'unused', vision: false, q: 2 }); }
+  if (!sansLlm7) { for (const m of llm7Modeles()) L.push({ id: m.eid, name: 'LLM7 · ' + m.id + ' (sans clé)', url: 'https://api.llm7.io/v1', model: m.id, key: 'unused', vision: m.vision, q: m.q }); llm7Decouvrir(); }
   L.push({ id: 'pol-openai', name: 'Pollinations · openai-fast', url: DIRECT_DEFAULT.url, model: 'openai-fast', key: '', anon: true, q: 2 });
   L.push({ id: 'pol-mistral', name: 'Pollinations · mistral', url: DIRECT_DEFAULT.url, model: 'mistral', key: '', vision: false, anon: true, q: 1 });
   L.push({ id: 'pol-get', name: 'Pollinations · secours', get: true, vision: false, anon: true, q: -5 });   // secours appauvri (7 derniers échanges) : toujours en dernier pour la conversation
