@@ -88,7 +88,8 @@ function adaptRes() {
   if (AQ.n < 40 && AQ.acc < 2500) return;
   const avg = AQ.acc / AQ.n; AQ.acc = 0; AQ.n = 0; if (AQ.cool > 0) AQ.cool--;
   let nx = AQ.cur;
-  if (avg > 28 && AQ.cur > 0.75) { nx = Math.max(0.75, AQ.cur - 0.25); AQ.cool = 4; }
+  if (avg > 28 && reliefCoupeSiLent()) { AQ.cool = 4; }                                // d'abord couper le relief, la netteté reste
+  else if (avg > 28 && AQ.cur > 0.75) { nx = Math.max(0.75, AQ.cur - 0.25); AQ.cool = 4; }
   else if (avg < 15 && AQ.cur < AQ.max && AQ.cool === 0) nx = Math.min(AQ.max, AQ.cur + 0.25);
   if (nx !== AQ.cur) { AQ.cur = nx; renderer.setPixelRatio(nx); resize(); }
 }
@@ -492,7 +493,7 @@ function animateFrame() {
   }
   try { autoCamUpdate(0); } catch (e) {}
   updateCamera();
-  { const _p = performance.now(); if (!window.__norender) renderer.render(scene, camera); PERF.cur.rendu += performance.now() - _p; }   // __norender : épreuves de mouvement sans affichage (calcul seul, très rapide)
+  { const _p = performance.now(); if (!window.__norender) { if (!reliefRendu()) renderer.render(scene, camera); } PERF.cur.rendu += performance.now() - _p; }   // __norender : épreuves de mouvement sans affichage (calcul seul, très rapide)
   PERF.cur.tot += performance.now() - _pf0; PERF.cur.n++; perfTick();
 }
 

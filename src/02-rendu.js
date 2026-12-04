@@ -259,6 +259,7 @@ stage.addEventListener('wheel', (e) => {
 function resize() {
   const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
   renderer.setSize(w, h);
+  try { reliefTaille(); } catch (_) {}
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   stageRect = stage.getBoundingClientRect();
