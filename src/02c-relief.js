@@ -3,7 +3,7 @@
    sillon et pli des fesses, aisselles, creux du genou, entre les doigts, contact du corps avec un meuble.
    - La profondeur vient du rendu principal lui-même (pas d'un second rendu de la scène) : les creux du toucher, la chair qui bouge et les
      cheveux sont donc pris tels qu'on les voit ; les normales sont reconstruites depuis la profondeur.
-   - Réglage : « relief auto / on / off » dans le chat (aiko.relief). Auto = actif sauf GPU modeste (peau allégée) ; si l'affichage
+   - Réglage : « relief auto / on / off » dans le chat (aiko.relief). Auto = actif seulement une fois l'affichage mesuré fluide, sauf GPU modeste (peau allégée) ; si l'affichage
      rame deux fois de suite, le relief se coupe AVANT qu'on baisse la netteté.
    - Si quoi que ce soit échoue (chargement, compilation), on revient au rendu direct d'avant, sans rien casser. */
 const RELIEF = { mode: 'auto', etat: 'non', actif: false, comp: null, gtao: null, lentT: 0, echec: '', coupe: '', ech: 1 };
@@ -70,6 +70,9 @@ function reliefRegler(mode) {
   RELIEF.mode = mode; RELIEF.coupe = ''; try { localStorage.setItem('aiko.relief', mode); } catch (_) {}
   if (reliefVoulu()) { if (RELIEF.etat === 'ok') RELIEF.actif = true; else reliefCharger(); } else RELIEF.actif = false;
   return mode;
+}
+function reliefSiFluide() {                                                                     // appelé par la résolution adaptative après une fenêtre FLUIDE (≥ 50 images/s) à pleine netteté
+  if (RELIEF.mode === 'auto' && RELIEF.etat === 'non' && reliefVoulu()) reliefCharger();           // en auto, le relief ne démarre jamais sur un appareil qui peine déjà sans lui (épreuve « bac à essai » ralentie, 4 déc.)
 }
 function reliefCoupeSiLent() {                                                                   // appelé par la résolution adaptative quand l'affichage rame ; vrai = « j'ai géré, ne baisse pas la netteté cette fois »
   if (!RELIEF.actif || RELIEF.mode !== 'auto') return false;
