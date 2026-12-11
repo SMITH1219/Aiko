@@ -1,13 +1,10 @@
 {
- "le": "2026-12-11T21:03:30.219756+00:00",
+ "le": "2026-12-11T21:13:39.981608+00:00",
  "cerveau": false,
  "outils": [
   {
    "slug": "career-site-jobs-feed",
-   "preparation": {
-    "etape": "envoye",
-    "ok": true
-   },
+   "mise_a_jour": "nouvelle_version_en_ligne",
    "etat": "ESSAI"
   },
   {
