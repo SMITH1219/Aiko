@@ -132,6 +132,12 @@ class ApifyAPI:
     def modifier_acteur(self, ident: str, champs: Dict[str, Any]) -> Dict[str, Any]:
         return self._req("PUT", f"/acts/{self._id(ident)}", champs)["data"]
 
+    def creer_tache(self, corps: Dict[str, Any]) -> Dict[str, Any]:
+        return self._req("POST", "/actor-tasks", corps)["data"]
+
+    def modifier_tache(self, ident_tache: str, champs: Dict[str, Any]) -> Dict[str, Any]:
+        return self._req("PUT", f"/actor-tasks/{self._id(ident_tache)}", champs)["data"]
+
     def ecrire_version(self, ident: str, version: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return self._req("PUT", f"/acts/{self._id(ident)}/versions/{version['versionNumber']}", version)["data"]
@@ -258,6 +264,17 @@ def _catalogue() -> List[Dict[str, Any]]:
                    "seoDescription": "Track company hiring as a sales and investment signal: open jobs, velocity, departments, salaries and new or closed jobs, from Greenhouse, Lever, Ashby and SmartRecruiters.",
                    "categories": ["LEAD_GENERATION", "JOBS"]},
          "essai": entree_test_apify(se),
+         "exemples": [
+             {"nom": "saas-hiring-monitor", "titre": "Monitor hiring at fast-growing SaaS companies",
+              "description": "Track open jobs, hiring velocity and new or closed roles at Stripe, Notion, Datadog and OpenAI every week, from their careers pages.",
+              "entree": {"companies": ["stripe.com", "notion.so", "datadoghq.com", "openai.com"], "trackChanges": True}},
+             {"nom": "european-scaleups-hiring", "titre": "Hiring signals for European scale-ups",
+              "description": "See which European companies are hiring, in which countries and departments, from Personio, Recruitee and other careers pages.",
+              "entree": {"companies": ["personio.com", "bunq.com"], "trackChanges": True}},
+             {"nom": "enterprise-hiring-by-country", "titre": "Enterprise hiring by country and department",
+              "description": "Break down thousands of open jobs at a large enterprise by country, department and posting date, with salaries when published.",
+              "entree": {"companies": ["smartrecruiters:BoschGroup"], "trackChanges": True}},
+         ],
          "cles_requises": []},
         {"slug": ao.SLUG, "module": ao, "evenements": {"tender-notice": ao.PRIX_1000 / 1000},
          "evenement_principal": "tender-notice",
@@ -267,6 +284,14 @@ def _catalogue() -> List[Dict[str, Any]]:
                    "seoDescription": "Monitor public procurement tenders from TED, UK Find a Tender and CanadaBuys. Keywords, CPV, country, relevance score, only-new alerts.",
                    "categories": ["LEAD_GENERATION", "AUTOMATION"]},
          "essai": entree_test_apify(ao),
+         "exemples": [
+             {"nom": "it-software-tenders-eu", "titre": "IT and software public tenders in Europe",
+              "description": "New public tenders for software and IT services from TED, UK Find a Tender and CanadaBuys, published in the last 7 days.",
+              "entree": {"keywords": ["software", "IT services"], "publishedWithinDays": 7, "onlyNew": True}},
+             {"nom": "construction-tenders-uk", "titre": "Construction public tenders in the UK",
+              "description": "Open UK construction tenders from Find a Tender with deadlines, values and buyers, refreshed daily.",
+              "entree": {"keywords": ["construction"], "sources": ["uk-fts"], "publishedWithinDays": 7, "onlyNew": True}},
+         ],
          "cles_requises": []},
         {"slug": vi.SLUG, "module": vi, "evenements": {k: v / 1000 for k, v in vi.PRIX_1000.items()},
          "evenement_principal": "openai-answer",
@@ -458,6 +483,31 @@ class Pilote:
             return "PUBLIC"
         return "ESSAI"
 
+    def publier_exemples(self, outil: Dict[str, Any], utilisateur: str) -> Optional[Dict[str, Any]]:
+        """Exemples publics (« task examples ») : une page par cas d'usage, avec entrée pré-remplie, qui renvoie vers
+        l'outil. Apify les autorise seulement pour un outil déjà public (10 au plus par outil). Fait une seule fois ;
+        en cas d'échec, réessayé le lendemain."""
+        exemples = outil.get("exemples") or []
+        slug = outil["slug"]
+        if not exemples or self.conn.execute("SELECT 1 FROM journal WHERE slug=? AND action='EXEMPLES_PUBLIES'", (slug,)).fetchone():
+            return None
+        e = self._etat(slug)
+        act = (self.api.acteur(e["ident"]) or {}).get("id")
+        faits, erreurs = [], []
+        for ex in exemples[:10]:
+            nom = f"{slug}-{ex['nom']}"[:63]
+            try:
+                t = self.api.creer_tache({"actId": act, "name": nom, "title": ex["titre"], "description": ex["description"],
+                                          "input": ex["entree"],
+                                          "publicConfig": {"inputSchemaFields": list(ex["entree"]), "datasetView": "overview",
+                                                           "seoTitle": ex["titre"][:60], "seoDescription": ex["description"][:160]}})
+                self.api.modifier_tache(t["id"], {"isPublic": True})
+                faits.append(nom)
+            except ErreurApify as err:
+                erreurs.append(f"{nom} : {err}"[:300])
+        self._noter(slug, "EXEMPLES_PUBLIES" if faits and not erreurs else "EXEMPLES_KO", {"publies": faits, "erreurs": erreurs})
+        return {"publies": faits, "erreurs": erreurs}
+
     # ---------------------------------------------------------------- 5. surveillance et réparation
     def mesurer(self, outil: Dict[str, Any]) -> Dict[str, Any]:
         e = self._etat(outil["slug"])
@@ -606,6 +656,9 @@ class Pilote:
                 if e["etat"] == "ESSAI":
                     ligne["etat"] = self.decider_publication(outil)
                 elif e["etat"] == "PUBLIC":
+                    ex = self.publier_exemples(outil, utilisateur)
+                    if ex:
+                        ligne["exemples"] = ex
                     m = self.surveiller(outil, reparer)
                     ligne.update(m)
                     ligne["verdict"] = self.juger(outil, m)
