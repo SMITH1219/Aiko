@@ -160,8 +160,18 @@ class ApifyAPI:
         except ErreurApify:
             return ""
 
-    def nb_elements(self, dataset_id: str) -> int:
-        return int(self._req("GET", f"/datasets/{dataset_id}")["data"].get("itemCount") or 0)
+    def nb_elements(self, dataset_id: str, attente_s: Optional[float] = None) -> int:
+        """Nombre d'éléments réellement présents. Le compteur « itemCount » d'Apify se met à jour avec retard juste après
+        la fin d'un run (vu le 11 déc. 2026 : 20 avis livrés, itemCount = 0) : on lit donc les éléments eux-mêmes, et on
+        réessaie quelques secondes avant de conclure à zéro."""
+        fin = time.time() + (float(os.environ.get("AIKO_ATTENTE_DATASET_S", "20")) if attente_s is None else attente_s)
+        while True:
+            items = self._req("GET", f"/datasets/{dataset_id}/items", params={"limit": 1000, "clean": "true", "format": "json"})
+            n = len(items) if isinstance(items, list) else 0
+            n = max(n, int((self._req("GET", f"/datasets/{dataset_id}").get("data") or {}).get("itemCount") or 0))
+            if n or time.time() >= fin:
+                return n
+            time.sleep(3)
 
 
 # ============================================================ cerveau d'Aiko
