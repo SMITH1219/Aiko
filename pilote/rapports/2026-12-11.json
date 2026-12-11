@@ -1,10 +1,16 @@
 {
- "le": "2026-12-11T18:48:25.916182+00:00",
+ "le": "2026-12-11T18:51:28.666061+00:00",
  "cerveau": false,
  "outils": [
   {
    "slug": "public-tenders-monitor",
-   "erreur": "PUT /acts/aiko-data~public-tenders-monitor → HTTP 400 : {\n  \"error\": {\n    \"type\": \"schema-validation\",\n    \"message\": \"Invalid value provided in updatedActor: GOVERNMENT_AND_PUBLIC_DATA is not an allowed value Received \\\"GOVERNMENT_AND_PUBLIC_DATA\\\"\"\n  }\n}"
+   "preparation": {
+    "etape": "monetisation",
+    "ok": false,
+    "a_faire_par_aman": "Apify Console > Development > My Actors > public-tenders-monitor > onglet Publication > Monetization : remplir les coordonnées de facturation et le moyen de paiement (PayPal conseillé), puis Development > Insights > Payouts > Verify identity. Le pilote reprend seul le lendemain.",
+    "detail": "PUT /acts/aiko-data~public-tenders-monitor → HTTP 400 : {\n  \"error\": {\n    \"type\": \"cannot-monetize-without-payout-billing-info\",\n    \"message\": \"To monetize your Actor, you need to set your payout billing info at https://console.apify.com/actors/W5gK15AR5IsWKu0W0/publication.\"\n  }\n}"
+   },
+   "etat": "ATTENTE"
   },
   {
    "slug": "ai-visibility-tracker",
