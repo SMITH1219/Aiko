@@ -307,6 +307,18 @@ def _catalogue() -> List[Dict[str, Any]]:
              {"nom": "remote-jobs-feed", "titre": "Daily feed of new remote jobs from company careers pages",
               "description": "Only the new remote openings since your last run, from the careers pages of the companies you follow.",
               "entree": {"companies": ["openai.com", "notion.so"], "remoteOnly": True, "onlyNew": True}},
+             {"nom": "sales-jobs-europe", "titre": "Sales and account executive jobs in Europe",
+              "description": "Open sales, account executive and business development jobs in Germany, the UK, France and the Netherlands at fast-growing tech companies.",
+              "entree": {"companies": ["stripe.com", "datadoghq.com", "bunq.com", "personio.com"], "keywords": ["sales", "account executive", "business development"], "countries": ["DE", "GB", "FR", "NL"]}},
+             {"nom": "ai-startup-jobs", "titre": "Jobs at AI companies straight from their careers pages",
+              "description": "Every open role at leading AI companies, with department, location and published salary ranges, from their own careers pages.",
+              "entree": {"companies": ["openai.com", "notion.so"], "postedWithinDays": 30}},
+             {"nom": "jobs-with-salary-ranges", "titre": "Tech jobs with published salary ranges",
+              "description": "Open roles that publish a salary range, with minimum, maximum and currency, from the careers pages of tech companies.",
+              "entree": {"companies": ["openai.com", "notion.so", "datadoghq.com"], "keywords": ["engineer", "manager"]}},
+             {"nom": "new-jobs-this-week", "titre": "New jobs posted this week at companies you follow",
+              "description": "Jobs posted in the last 7 days on the careers pages of the companies you track, for recruiters and job boards.",
+              "entree": {"companies": ["stripe.com", "rippling.com", "lever:palantir"], "postedWithinDays": 7}},
          ],
          "cles_requises": []},
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
@@ -324,6 +336,12 @@ def _catalogue() -> List[Dict[str, Any]]:
              {"nom": "european-scaleups-hiring", "titre": "Hiring signals for European scale-ups",
               "description": "See which European companies are hiring, in which countries and departments, from Personio, Recruitee and other careers pages.",
               "entree": {"companies": ["personio.com", "bunq.com"], "trackChanges": True}},
+             {"nom": "sales-prospecting-hiring-intent", "titre": "Find companies hiring sales teams (buying intent)",
+              "description": "Spot companies opening sales and support roles: a strong signal that they are growing and buying new tools.",
+              "entree": {"companies": ["rippling.com", "datadoghq.com", "personio.com", "bunq.com"], "trackChanges": True}},
+             {"nom": "investor-portfolio-hiring", "titre": "Track hiring velocity across a startup portfolio",
+              "description": "Weekly hiring velocity, departments and new or closed roles for a list of startups, for investors and analysts.",
+              "entree": {"companies": ["notion.so", "openai.com", "rippling.com", "stripe.com"], "trackChanges": True}},
              {"nom": "enterprise-hiring-by-country", "titre": "Enterprise hiring by country and department",
               "description": "Break down thousands of open jobs at a large enterprise by country, department and posting date, with salaries when published.",
               "entree": {"companies": ["smartrecruiters:BoschGroup"], "trackChanges": True}},
@@ -546,12 +564,19 @@ class Pilote:
         en cas d'échec, réessayé le lendemain."""
         exemples = outil.get("exemples") or []
         slug = outil["slug"]
-        if not exemples or self.conn.execute("SELECT 1 FROM journal WHERE slug=? AND action='EXEMPLES_PUBLIES'", (slug,)).fetchone():
+        deja = set()
+        for (d,) in self.conn.execute("SELECT detail FROM journal WHERE slug=? AND action IN ('EXEMPLES_PUBLIES','EXEMPLES_KO')", (slug,)):
+            try:
+                deja |= set(json.loads(d).get("publies") or [])
+            except ValueError:
+                pass
+        exemples = [ex for ex in exemples if f"{slug}-{ex['nom']}"[:63] not in deja][: max(0, 10 - len(deja))]
+        if not exemples:
             return None
         e = self._etat(slug)
         act = (self.api.acteur(e["ident"]) or {}).get("id")
         faits, erreurs = [], []
-        for ex in exemples[:10]:
+        for ex in exemples:
             nom = f"{slug}-{ex['nom']}"[:63]
             try:
                 t = self.api.creer_tache({"actId": act, "name": nom, "title": ex["titre"], "description": ex["description"],
