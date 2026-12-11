@@ -240,6 +240,7 @@ def _empreinte_source(module: Any) -> str:
         if f.is_file() and not (set(rel.parts) & EXCLUS) and f.suffix in (".py", ".json"):
             h.update(rel.as_posix().encode())
             h.update(f.read_bytes())
+    h.update((Path(__file__).resolve().parent / "fabrique.py").read_bytes())   # gabarit commun (schémas, Dockerfile)
     return h.hexdigest()[:16]
 
 

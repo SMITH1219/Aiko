@@ -122,7 +122,7 @@ class AikoAutonomousFactory:
         (d / ".actor" / "actor.json").write_text(json.dumps(actor_json, indent=2, ensure_ascii=False), encoding="utf-8")
 
         input_schema = input_schema or {
-            "title": f"{title} — entrée", "type": "object", "schemaVersion": 1,
+            "title": f"{title} input", "type": "object", "schemaVersion": 1,
             "properties": {
                 "urls": {"title": "URLs", "type": "array", "editor": "stringList", "prefill": ["https://example.com"],
                          "description": "URLs publiques à traiter (les doublons sont ignorés)."},
@@ -143,12 +143,12 @@ class AikoAutonomousFactory:
             "actorSpecification": 1,
             "fields": {"type": "object", "required": dataset_required if dataset_required is not None else [link_field],
                        "properties": {k: {"type": jtype.get(t, ["string", "null"])} for k, t in champs.items()}},
-            "views": {"overview": {"title": "Résultats", "transformation": {"fields": list(champs)},
+            "views": {"overview": {"title": "Results", "transformation": {"fields": list(champs)},
                                    "display": {"component": "table", "properties": {link_field: {"label": "URL", "format": "link"}} if link_field == "url" else {}}}},
         }
         (d / ".actor" / "dataset_schema.json").write_text(json.dumps(dataset_schema, indent=2, ensure_ascii=False), encoding="utf-8")
         output_schema = {"actorOutputSchemaVersion": 1, "title": f"{title} — sortie",
-                         "properties": {"results": {"type": "string", "title": "Résultats",
+                         "properties": {"results": {"type": "string", "title": "Results",
                                                     "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"},
                                         **(output_extra or {})}}
         (d / ".actor" / "output_schema.json").write_text(json.dumps(output_schema, indent=2, ensure_ascii=False), encoding="utf-8")
