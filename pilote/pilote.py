@@ -33,6 +33,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -181,6 +182,32 @@ class ApifyAPI:
 
 
 # ============================================================ cerveau d'Aiko
+LLM7_URL = "https://api.llm7.io/v1/chat/completions"
+LLM7_MODELES = ("gpt-oss:20b", "mistral-Nemo-Instruct-2407")   # gratuits sans clé (relevé du 11 déc. 2026), comme dans Aiko
+
+
+def cerveau_sans_cle() -> Optional[Callable[[List[Dict[str, str]]], str]]:
+    """Repli sans clé : LLM7, le même moteur gratuit qu'Aiko utilise. Quota gratuit faible et variable : chaque appel
+    peut échouer ; la réparation reste alors « impossible » et l'alerte e-mail part comme avant. Désactivable par
+    AIKO_SANS_CERVEAU_GRATUIT=1."""
+    if os.environ.get("AIKO_SANS_CERVEAU_GRATUIT") == "1":
+        return None
+
+    def demander(messages: List[Dict[str, str]]) -> str:
+        derniere = None
+        for modele in LLM7_MODELES:
+            corps = json.dumps({"model": modele, "messages": messages, "temperature": 0.2, "max_tokens": 6000}).encode()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(LLM7_URL, corps, {"Content-Type": "application/json"}),
+                                            timeout=180) as r:
+                    texte = (json.load(r)["choices"][0]["message"].get("content") or "").strip()
+                if texte:
+                    return texte
+            except Exception as e:   # quota atteint, modèle retiré, réseau : on essaie le suivant
+                derniere = e
+        raise RuntimeError(f"cerveau gratuit indisponible ({type(derniere).__name__ if derniere else 'réponse vide'})")
+    return demander
+
 def cerveau_depuis_env() -> Optional[Callable[[List[Dict[str, str]]], str]]:
     """Même cerveau que le lanceur : AIKO_LLM_* si défini, sinon la clé de cle.txt avec OpenRouter."""
     cle = os.environ.get("AIKO_LLM_KEY", "").strip()
@@ -191,7 +218,7 @@ def cerveau_depuis_env() -> Optional[Callable[[List[Dict[str, str]]], str]]:
     url = os.environ.get("AIKO_LLM_URL", "").rstrip("/") or LLM_URL_DEFAUT
     modele = os.environ.get("AIKO_LLM_MODEL", "").strip() or LLM_MODELE_DEFAUT
     if not cle and "localhost" not in url and "127.0.0.1" not in url:
-        return None
+        return cerveau_sans_cle()
 
     def demander(messages: List[Dict[str, str]]) -> str:
         corps = json.dumps({"model": modele, "messages": messages, "temperature": 0.2, "max_tokens": 4000}).encode()
@@ -355,6 +382,7 @@ class Pilote:
         self.travail.mkdir(parents=True, exist_ok=True)
         self.catalogue = catalogue if catalogue is not None else _catalogue()
         self.dernier_essai: Dict[str, Any] = {}
+        self.alertes: List[Dict[str, Any]] = []
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         with self.conn:
             self.conn.executescript("""
@@ -537,6 +565,37 @@ class Pilote:
         self._noter(slug, "EXEMPLES_PUBLIES" if faits and not erreurs else "EXEMPLES_KO", {"publies": faits, "erreurs": erreurs})
         return {"publies": faits, "erreurs": erreurs}
 
+    def questions_clients(self, outil: Dict[str, Any], utilisateur: str) -> Dict[str, Any]:
+        """Questions ouvertes par les clients (onglet Issues, public) et présence dans la recherche du Store.
+        Apify n'offre pas d'API pour les Issues : on lit la page publique. Les nouvelles questions vont dans
+        self.alertes (une seule fois chacune) ; le workflow en fait un ticket GitHub, donc un e-mail pour Aman."""
+        slug = outil["slug"]
+        res: Dict[str, Any] = {}
+        try:
+            req = urllib.request.Request(f"https://apify.com/{utilisateur}/{slug}/issues",
+                                         headers={"User-Agent": "Mozilla/5.0 (AikoPilote)"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                h = r.read().decode("utf-8", errors="replace").replace('\\"', '"')
+            m = re.search(r'"openIssuesCount"\s*:\s*(\d+)', h)
+            res["questions_ouvertes"] = int(m.group(1)) if m else None
+            for im in re.finditer(r'\{"_id":"([A-Za-z0-9]+)","title":"((?:[^"\\]|\\.){1,300})","status":"OPEN"', h):
+                ident, titre = im.group(1), im.group(2)
+                if not self.conn.execute("SELECT 1 FROM journal WHERE action='QUESTION_SIGNALEE' AND detail LIKE ?",
+                                         (f'%"{ident}"%',)).fetchone():
+                    self.alertes.append({"outil": slug, "id": ident, "titre": titre,
+                                         "lien": f"https://apify.com/{utilisateur}/{slug}/issues/{ident}"})
+                    self._noter(slug, "QUESTION_SIGNALEE", {"id": ident, "titre": titre})
+        except Exception as e:
+            res["questions_ouvertes"] = f"illisible ({type(e).__name__})"
+        try:
+            u = "https://api.apify.com/v2/store?" + urllib.parse.urlencode({"search": slug.replace("-", " "), "limit": 100})
+            with urllib.request.urlopen(u, timeout=60) as r:
+                items = json.load(r)["data"]["items"]
+            res["liste_dans_le_store"] = any(x.get("username") == utilisateur and x.get("name") == slug for x in items)
+        except Exception as e:
+            res["liste_dans_le_store"] = f"illisible ({type(e).__name__})"
+        return res
+
     # ---------------------------------------------------------------- 5. surveillance et réparation
     def mesurer(self, outil: Dict[str, Any]) -> Dict[str, Any]:
         e = self._etat(outil["slug"])
@@ -699,6 +758,7 @@ class Pilote:
                     ex = self.publier_exemples(outil, utilisateur)
                     if ex:
                         ligne["exemples"] = ex
+                    ligne.update(self.questions_clients(outil, utilisateur))
                     m = self.surveiller(outil, reparer)
                     ligne.update(m)
                     ligne["verdict"] = self.juger(outil, m)
@@ -755,6 +815,7 @@ def main() -> int:
     (donnees / "rapports" / f"{datetime.now(timezone.utc).date().isoformat()}.json").write_text(
         json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(r, ensure_ascii=False))
+    (donnees / "alertes.json").write_text(json.dumps(p.alertes, ensure_ascii=False), encoding="utf-8")
     # Un outil en vente en panne non réparée : code d'échec, pour que GitHub prévienne Aman par e-mail.
     pannes = [o["slug"] for o in r.get("outils", []) if o.get("etat") == "PUBLIC" and o.get("controle_quotidien") == "echec"
               and o.get("action") != "repare"]
