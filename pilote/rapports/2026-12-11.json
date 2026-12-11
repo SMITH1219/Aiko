@@ -1,9 +1,11 @@
 {
- "le": "2026-12-11T21:41:14.288469+00:00",
- "cerveau": false,
+ "le": "2026-12-11T21:46:18.866848+00:00",
+ "cerveau": true,
  "outils": [
   {
    "slug": "career-site-jobs-feed",
+   "questions_ouvertes": 0,
+   "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
    "utilisateurs_30j": 0,
    "lancements_ok": 0,
@@ -15,6 +17,8 @@
   },
   {
    "slug": "hiring-signals-by-company",
+   "questions_ouvertes": 0,
+   "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
    "utilisateurs_30j": 0,
    "lancements_ok": 0,
@@ -26,6 +30,8 @@
   },
   {
    "slug": "public-tenders-monitor",
+   "questions_ouvertes": 0,
+   "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
    "utilisateurs_30j": 0,
    "lancements_ok": 0,
