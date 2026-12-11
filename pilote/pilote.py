@@ -243,6 +243,13 @@ def _empreinte_source(module: Any) -> str:
     return h.hexdigest()[:16]
 
 
+def publier_maintenant() -> set:
+    f = ICI / "publier_maintenant.txt"
+    if not f.exists():
+        return set()
+    return {l.strip() for l in f.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+
+
 def entree_test_apify(module: Any) -> Dict[str, Any]:
     """L'entrée exacte du test quotidien d'Apify : les valeurs « prefill » du schéma d'entrée. Apify lance chaque outil
     public avec elle chaque jour ; il doit réussir en moins de 5 minutes avec au moins un résultat, sinon il est
@@ -494,10 +501,13 @@ class Pilote:
             return "ESSAI"
         n = e["essais_ok"] + 1
         self._maj(slug, essais_ok=n)
-        if self.horloge() - datetime.fromisoformat(e["essai_debut"]) >= DUREE_ESSAI and n >= ESSAIS_MIN:
+        # Publication anticipée : décision d'Aman (fichier publier_maintenant.txt, un slug par ligne). Les essais réussis
+        # restent exigés ; seule l'attente de 48 h est levée, pour les outils nommés.
+        anticipe = slug in publier_maintenant()
+        if n >= ESSAIS_MIN and (anticipe or self.horloge() - datetime.fromisoformat(e["essai_debut"]) >= DUREE_ESSAI):
             self.api.modifier_acteur(e["ident"], {"isPublic": True})
             self._maj(slug, etat="PUBLIC", public_le=self.horloge().isoformat())
-            self._noter(slug, "PUBLIE", {"essais_reussis": n})
+            self._noter(slug, "PUBLIE", {"essais_reussis": n, "anticipe": anticipe})
             return "PUBLIC"
         return "ESSAI"
 
