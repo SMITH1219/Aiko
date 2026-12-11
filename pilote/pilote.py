@@ -594,6 +594,17 @@ class Pilote:
         m = self.mesurer(outil)
         total = m["lancements_ok"] + m["lancements_ko"]
         m["incident"] = total >= LANCEMENTS_MIN_INCIDENT and m["lancements_ko"] / total > SEUIL_ECHECS
+        if not m["incident"]:
+            # Contrôle quotidien, même sans clients : même entrée et même limite que le test automatique d'Apify.
+            # Une panne silencieuse (source qui change de format) est vue avant qu'Apify marque l'outil « en maintenance ».
+            if self.essai_plateforme(outil):
+                m["controle_quotidien"] = "ok"
+                return m
+            m["controle_quotidien"] = "echec"
+            self._noter(outil["slug"], "CONTROLE_QUOTIDIEN_KO", self.dernier_essai)
+            m["action"] = ("repare" if reparer(outil) else "reparation_impossible") if reparer is not None \
+                else "reparation_impossible_sans_cerveau"
+            return m
         if m["incident"]:
             self._noter(outil["slug"], "INCIDENT", m)
             if self.essai_plateforme(outil):
@@ -744,6 +755,12 @@ def main() -> int:
     (donnees / "rapports" / f"{datetime.now(timezone.utc).date().isoformat()}.json").write_text(
         json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(r, ensure_ascii=False))
+    # Un outil en vente en panne non réparée : code d'échec, pour que GitHub prévienne Aman par e-mail.
+    pannes = [o["slug"] for o in r.get("outils", []) if o.get("etat") == "PUBLIC" and o.get("controle_quotidien") == "echec"
+              and o.get("action") != "repare"]
+    if pannes:
+        print("PANNE outils en vente : " + ", ".join(pannes), file=sys.stderr)
+        return 2
     return 0
 
 
