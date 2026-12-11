@@ -43,6 +43,25 @@ Schedule it daily or weekly with **Track changes** on to get a monitoring feed.
 $0.02 per company report ($20 per 1,000 companies). Companies without a careers page on one of the six platforms are
 skipped and **not charged**. Set a maximum cost per run in Apify Console; the Actor stops before exceeding it.
 
+## Example output (one company)
+```json
+{"company_input": "recruitee:bunq", "ats": "recruitee", "board": "bunq", "open_jobs": 21,
+ "jobs_posted_last_30_days": 13, "new_jobs_since_last_check": 2, "closed_jobs_since_last_check": 1,
+ "remote_share": 0.0, "top_departments": [{"name": "Support & Operations", "open_jobs": 8}],
+ "top_countries": [{"name": "NL", "open_jobs": 11}], "latest_job_titles": ["Finance AI & Automation Analyst"]}
+```
+
+## Use cases
+- **Sales prospecting**: find companies hiring sales, support or engineering in your target country (buying intent).
+- **Investors and analysts**: track hiring velocity of a portfolio or a watchlist week by week.
+- **Recruiting agencies**: spot companies scaling a department before they call an agency.
+- **AI agents (MCP)**: one compact row per company, cheap to read in an agent context.
+
+## FAQ
+**How do I find a company's slug?** Paste the URL of its careers page; the Actor detects the platform.
+**What if a company uses another ATS (Workday, Taleo…)?** It is skipped and not charged.
+**How often should I run it?** Daily or weekly with Track changes on; each run reports what changed since the last one.
+
 ## Data and privacy
 Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Recruitee provide for careers pages.
 Company-level data only: no recruiter names, no contacts, no e-mails. Countries are reported only when the job board
