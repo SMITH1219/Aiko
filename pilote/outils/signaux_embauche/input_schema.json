@@ -7,7 +7,7 @@
       "title": "Companies",
       "type": "array",
       "editor": "stringList",
-      "description": "One company per line: a careers-page slug (stripe), an explicit board (greenhouse:stripe, lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq) or the URL of its careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio or Recruitee, or just the company website (bunq.com). Companies with no such page are skipped and not charged.",
+      "description": "One company per line: a careers-page slug (stripe), an explicit board (greenhouse:stripe, lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq) or the URL of its careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Rippling, Breezy or Pinpoint, or just the company website (bunq.com). Companies with no such page are skipped and not charged.",
       "prefill": ["stripe", "lever:palantir", "https://jobs.ashbyhq.com/openai"]
     },
     "trackChanges": {

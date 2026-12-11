@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import domaine, liens_ats, lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
+from src.extractor import normaliser_rippling, normaliser_breezy, normaliser_pinpoint, domaine, liens_ats, lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
 
 ICI = Path(__file__).parent
 GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
@@ -12,7 +12,7 @@ J = date(2026, 12, 11)
 
 
 def test_lire_entree():
-    assert lire_entree("Stripe") == [(a, "stripe") for a in ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee")]
+    assert lire_entree("Stripe") == [(a, "stripe") for a in ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint")]
     assert lire_entree("https://personio.jobs.personio.de/job/2919711") == [("personio", "personio")]
     assert lire_entree("https://bunq.recruitee.com/o/x") == [("recruitee", "bunq")]
     assert lire_entree("https://jobs.smartrecruiters.com/BoschGroup/744000166712189") == [("smartrecruiters", "BoschGroup")]
@@ -98,3 +98,13 @@ def test_site_web_et_liens():
     assert ("greenhouse", "datadog") in lire_entree("https://www.datadoghq.com")
     html = '<a href="https://bunq.recruitee.com/o/x">a</a> <a href="https://bunq.recruitee.com/o/y">b</a> boards.greenhouse.io/embed/job_board?for=acme'
     assert liens_ats(html)[0] == ("recruitee", "bunq") and ("greenhouse", "acme") in liens_ats(html)
+
+
+def test_rippling_breezy_pinpoint_reels():
+    lire = lambda n: json.loads((ICI / "fixtures" / n).read_text(encoding="utf-8"))
+    r = normaliser_rippling(lire("rippling_rippling.json"))
+    assert r and len({x["id"] for x in r}) == len(r) and all(x["title"] and x["url"].startswith("https://ats.rippling.com/") for x in r)
+    b = normaliser_breezy(lire("breezy_breezy.json"))
+    assert b and b[0]["country"] == "US" and b[0]["published_at"]
+    p = normaliser_pinpoint(lire("pinpoint_workwithus.json"))
+    assert p and p[0]["title"] and p[0]["remote"] is True and p[0]["department"]

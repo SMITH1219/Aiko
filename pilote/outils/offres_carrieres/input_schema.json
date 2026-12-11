@@ -7,7 +7,7 @@
       "title": "Companies",
       "type": "array",
       "editor": "stringList",
-      "description": "One company per line: its website (notion.so), a careers-page URL, a slug (stripe) or an explicit board (lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq). Companies with no careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio or Recruitee are skipped and not charged.",
+      "description": "One company per line: its website (notion.so), a careers-page URL, a slug (stripe) or an explicit board (lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq). Companies with no careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Rippling, Breezy or Pinpoint are skipped and not charged.",
       "prefill": ["stripe", "lever:palantir"]
     },
     "keywords": {

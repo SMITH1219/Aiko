@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee")
+ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint")
 
 URL_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/departments",
@@ -20,6 +20,9 @@ URL_API = {
     "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}",
     "personio": "https://{slug}.jobs.personio.de/xml",
     "recruitee": "https://{slug}.recruitee.com/api/offers/",
+    "rippling": "https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs",
+    "breezy": "https://{slug}.breezy.hr/json",
+    "pinpoint": "https://{slug}.pinpointhq.com/postings.json",
 }
 MAX_OFFRES_SMARTRECRUITERS = 10000   # 100 pages de 100 au plus par entreprise
 
@@ -30,6 +33,9 @@ _MOTIFS = [
     ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_.-]+)", re.I)),
     ("personio", re.compile(r"([A-Za-z0-9-]+)\.jobs\.personio\.(?:de|com)", re.I)),
     ("recruitee", re.compile(r"([A-Za-z0-9-]+)\.recruitee\.com", re.I)),
+    ("rippling", re.compile(r"ats\.rippling\.com/([A-Za-z0-9_-]+)", re.I)),
+    ("breezy", re.compile(r"([A-Za-z0-9-]+)\.breezy\.hr", re.I)),
+    ("pinpoint", re.compile(r"([A-Za-z0-9-]+)\.pinpointhq\.com", re.I)),
 ]
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _REMOTE = re.compile(r"\b(remote|télétravail|teletravail|anywhere|home[- ]?based|distributed)\b", re.I)
@@ -241,7 +247,53 @@ def normaliser_recruitee(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
-NORMALISER = {"greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
+def normaliser_rippling(rep: Any) -> List[Dict[str, Any]]:
+    """Rippling ne publie ni date ni salaire dans la liste ; plusieurs lieux = plusieurs lignes du même uuid, réunies ici."""
+    par_id: Dict[str, Dict[str, Any]] = {}
+    for j in rep if isinstance(rep, list) else []:
+        lieu = ((j.get("workLocation") or {}).get("label") or "").strip() or None
+        o = par_id.get(str(j.get("uuid")))
+        if o:
+            if lieu and lieu not in (o["location"] or ""):
+                o["location"] = f"{o['location']}; {lieu}" if o["location"] else lieu
+            continue
+        par_id[str(j.get("uuid"))] = {
+            "id": str(j.get("uuid")), "title": (j.get("name") or "").strip(), "department": (j.get("department") or {}).get("label") or None,
+            "location": lieu, "country": None, "remote": bool(lieu and _REMOTE.search(lieu)), "published_at": None,
+            "url": j.get("url"), "salary_min": None, "salary_max": None, "salary_currency": None}
+    return [o for o in par_id.values() if o["title"]]
+
+
+def normaliser_breezy(rep: Any) -> List[Dict[str, Any]]:
+    out = []
+    for j in rep if isinstance(rep, list) else []:
+        loc = j.get("location") or {}
+        out.append({
+            "id": str(j.get("id")), "title": (j.get("name") or "").strip(), "department": j.get("department") or None,
+            "location": loc.get("name") or None, "country": code_pays((loc.get("country") or {}).get("id")),
+            "remote": bool(loc.get("is_remote")), "published_at": _jour(j.get("published_date")), "url": j.get("url"),
+            "salary_min": None, "salary_max": None, "salary_currency": None})
+    return [o for o in out if o["title"]]
+
+
+def normaliser_pinpoint(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
+    out = []
+    for j in rep.get("data") or []:
+        loc = j.get("location") or {}
+        visible = bool(j.get("compensation_visible"))
+        out.append({
+            "id": str(j.get("id")), "title": (j.get("title") or "").strip(),
+            "department": ((j.get("job") or {}).get("department") or {}).get("name") or None,
+            "location": loc.get("name") or loc.get("city") or None, "country": None,
+            "remote": (j.get("workplace_type") or "").lower() == "remote", "published_at": None, "url": j.get("url"),
+            "salary_min": j.get("compensation_minimum") if visible else None,
+            "salary_max": j.get("compensation_maximum") if visible else None,
+            "salary_currency": j.get("compensation_currency") if visible else None})
+    return [o for o in out if o["title"]]
+
+
+NORMALISER = {"rippling": normaliser_rippling, "breezy": normaliser_breezy, "pinpoint": normaliser_pinpoint,
+              "greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
               "smartrecruiters": normaliser_smartrecruiters, "personio": normaliser_personio, "recruitee": normaliser_recruitee}
 
 
@@ -277,7 +329,9 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
         "board_url": {"greenhouse": f"https://boards.greenhouse.io/{slug}", "lever": f"https://jobs.lever.co/{slug}",
                       "ashby": f"https://jobs.ashbyhq.com/{slug}",
                       "smartrecruiters": f"https://jobs.smartrecruiters.com/{slug}",
-                      "personio": f"https://{slug}.jobs.personio.de", "recruitee": f"https://{slug}.recruitee.com"}[ats],
+                      "personio": f"https://{slug}.jobs.personio.de", "recruitee": f"https://{slug}.recruitee.com",
+                      "rippling": f"https://ats.rippling.com/{slug}/jobs", "breezy": f"https://{slug}.breezy.hr",
+                      "pinpoint": f"https://{slug}.pinpointhq.com"}[ats],
         "checked_at": aujourd_hui.isoformat(), "first_check": premier,
         "open_jobs": max(n, total_annonce or 0), "jobs_analyzed": n,
         "new_jobs_since_last_check": None if sans_delta else len(nouvelles),

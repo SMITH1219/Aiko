@@ -50,11 +50,11 @@ salary_max_median, new_job_titles, latest_job_titles, latest_jobs (title, depart
 ## Input
 One company per line: a careers-page slug (`stripe`), an explicit board (`greenhouse:stripe`, `lever:palantir`,
 `ashby:openai`, `smartrecruiters:BoschGroup`, `personio:acme`, `recruitee:bunq`), the URL of the company's careers page on one of
-these six platforms, or simply the company's website (`bunq.com`): the Actor looks for its careers page. Personio and Recruitee cover many European small and mid-sized companies.
+these nine platforms, or simply the company's website (`bunq.com`): the Actor looks for its careers page. Personio and Recruitee cover many European small and mid-sized companies.
 Schedule it daily or weekly with **Track changes** on to get a monitoring feed.
 
 ## Pricing
-$0.02 per company report ($20 per 1,000 companies). Companies without a careers page on one of the six platforms are
+$0.02 per company report ($20 per 1,000 companies). Companies without a careers page on one of the nine platforms are
 skipped and **not charged**. Set a maximum cost per run in Apify Console; the Actor stops before exceeding it.
 
 ## FAQ
@@ -63,7 +63,7 @@ skipped and **not charged**. Set a maximum cost per run in Apify Console; the Ac
 **How often should I run it?** Daily or weekly with Track changes on; each run reports what changed since the last one.
 
 ## Data and privacy
-Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Recruitee provide for careers pages.
+Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Rippling, Breezy and Pinpoint provide for careers pages.
 Company-level data only: no recruiter names, no contacts, no e-mails. Countries are reported only when the job board
 provides them (Lever, Ashby, SmartRecruiters and Recruitee); Greenhouse locations are given as published.
 """

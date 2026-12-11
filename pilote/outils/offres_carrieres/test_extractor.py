@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import filtrer_offres, ligne_offre, lire_entree, normaliser_ashby, normaliser_lever, normaliser_recruitee
+from src.extractor import normaliser_rippling, normaliser_breezy, normaliser_pinpoint, filtrer_offres, ligne_offre, lire_entree, normaliser_ashby, normaliser_lever, normaliser_recruitee
 
 ICI = Path(__file__).parent
 AB = json.loads((ICI / "fixtures" / "ashby_openai.json").read_text(encoding="utf-8"))
@@ -33,3 +33,13 @@ def test_ligne_sans_donnee_personnelle():
     lignes = [ligne_offre("bunq.com", "recruitee", "bunq", x) for x in o]
     assert lignes and all(l["job_id"] and l["title"] and l["url"] for l in lignes)
     assert "@" not in json.dumps(lignes)
+
+
+def test_rippling_breezy_pinpoint_reels():
+    lire = lambda n: json.loads((ICI / "fixtures" / n).read_text(encoding="utf-8"))
+    r = normaliser_rippling(lire("rippling_rippling.json"))
+    assert r and len({x["id"] for x in r}) == len(r) and all(x["title"] and x["url"].startswith("https://ats.rippling.com/") for x in r)
+    b = normaliser_breezy(lire("breezy_breezy.json"))
+    assert b and b[0]["country"] == "US" and b[0]["published_at"]
+    p = normaliser_pinpoint(lire("pinpoint_workwithus.json"))
+    assert p and p[0]["title"] and p[0]["remote"] is True and p[0]["department"]

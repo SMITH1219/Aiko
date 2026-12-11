@@ -59,7 +59,8 @@ async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Opti
                 vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
                        (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs")) or \
                        (ats == "smartrecruiters" and not data.get("content")) or \
-                       (ats == "personio" and not data.get("positions")) or (ats == "recruitee" and not data.get("offers"))
+                       (ats == "personio" and not data.get("positions")) or (ats == "recruitee" and not data.get("offers")) or \
+                       (ats in ("rippling", "breezy") and not data) or (ats == "pinpoint" and not data.get("data"))
                 return None if vide else data
             if r.status_code in (404, 400, 403):
                 return None
@@ -93,7 +94,7 @@ async def _trouver(client: httpx.AsyncClient, entree: str) -> Optional[Tuple[str
     candidats = lire_entree(entree)
     dom = domaine(entree)
     if dom and not any(entree.lower().find(h) >= 0 for h in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
-                                                             "personio.", "recruitee.com")):
+                                                             "personio.", "recruitee.com", "rippling.com", "breezy.hr", "pinpointhq.com")):
         candidats = (await _liens_du_site(client, dom)) + candidats
     for ats, slug in candidats:
         data = await _lire(client, ats, slug)
