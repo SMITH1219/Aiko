@@ -245,7 +245,7 @@ def _catalogue() -> List[Dict[str, Any]]:
                    "description": "Find and monitor public tenders from the official EU (TED), UK (Find a Tender) and Canada (CanadaBuys) sources, scored 0-100 against your company profile.",
                    "seoTitle": "Public Tenders Monitor — EU TED, UK, Canada",
                    "seoDescription": "Monitor public procurement tenders from TED, UK Find a Tender and CanadaBuys. Keywords, CPV, country, relevance score, only-new alerts.",
-                   "categories": ["GOVERNMENT_AND_PUBLIC_DATA", "GENERATE_LEADS", "B2B_AND_COMPANY_DATA"]},
+                   "categories": ["LEAD_GENERATION", "AUTOMATION"]},
          "essai": entree_test_apify(ao),
          "cles_requises": []},
         {"slug": vi.SLUG, "module": vi, "evenements": {k: v / 1000 for k, v in vi.PRIX_1000.items()},
@@ -254,7 +254,7 @@ def _catalogue() -> List[Dict[str, Any]]:
                    "description": "Check if OpenAI and Perplexity answers mention your brand, at which position, next to which competitors and with which sources.",
                    "seoTitle": "AI Visibility Tracker for OpenAI & Perplexity",
                    "seoDescription": "Track brand mentions in AI answers: position, competitors and cited sources from OpenAI and Perplexity, with daily monitoring.",
-                   "categories": ["BRAND_MONITORING", "SEO_ANALYTICS", "AI_AND_ML"]},
+                   "categories": ["SEO_TOOLS", "AI"]},
          "essai": entree_test_apify(vi),
          "cles_requises": ["OPENAI_API_KEY", "PERPLEXITY_API_KEY"]},
     ]
