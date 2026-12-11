@@ -1,0 +1,97 @@
+"""Hiring Signals by Company — point d'entrée Apify (SDK Python 4.3, pay-per-event).
+
+Une ligne par entreprise : combien elle recrute, où, dans quels départements, à quelle vitesse, avec quels salaires
+publiés, et ce qui a changé depuis le dernier passage. Sources : API publiques des pages carrières Greenhouse,
+Lever et Ashby (pas de navigateur, pas de proxy). Aucune donnée personnelle.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import os
+import random
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
+from apify import Actor
+
+from .extractor import NORMALISER, URL_API, lire_entree, rapport
+
+EVENEMENT = "company-report"
+UA = "HiringSignalsByCompany/1.0 (Apify Actor)"
+ECHELLE_ATTENTE = float(os.environ.get("AIKO_BACKOFF_SCALE", "1"))
+MAGASIN_SUIVI = "aiko-hiring-signals-seen"
+URL_SURCHARGE = {a: os.environ.get(f"AIKO_{a.upper()}_URL") for a in URL_API}   # pour les tests
+
+
+async def _lire(client: httpx.AsyncClient, ats: str, slug: str) -> Optional[Any]:
+    """Réponse JSON de l'ATS, ou None si l'entreprise n'y a pas de page (404) ou si la page est vide."""
+    url = (URL_SURCHARGE.get(ats) or URL_API[ats]).format(slug=slug)
+    for essai in range(4):
+        try:
+            r = await client.get(url, timeout=60, headers={"User-Agent": UA, "Accept": "application/json"})
+            if r.status_code == 200:
+                data = r.json()
+                vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
+                       (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs"))
+                return None if vide else data
+            if r.status_code in (404, 400, 403):
+                return None
+        except (httpx.HTTPError, ValueError) as e:
+            Actor.log.warning(f"{ats}/{slug} : réseau ({type(e).__name__}), nouvel essai")
+        await asyncio.sleep((2 ** (essai + 1) + random.random()) * ECHELLE_ATTENTE)
+    return None
+
+
+async def _trouver(client: httpx.AsyncClient, entree: str) -> Optional[Tuple[str, str, Any]]:
+    for ats, slug in lire_entree(entree):
+        data = await _lire(client, ats, slug)
+        if data is not None:
+            return ats, slug, data
+    return None
+
+
+async def main() -> None:
+    async with Actor:
+        e = await Actor.get_input() or {}
+        entreprises = [c.strip() for c in (e.get("companies") or []) if isinstance(c, str) and c.strip()]
+        entreprises = list(dict.fromkeys(entreprises))[:500]
+        suivi = bool(e.get("trackChanges", True))
+        max_titres = max(0, min(int(e.get("maxJobTitles", 25) or 25), 100))
+        if not entreprises:
+            await Actor.fail(status_message="Ajoutez au moins une entreprise (ex. stripe, lever:palantir ou l'URL de sa page carrières).")
+            return
+        magasin = await Actor.open_key_value_store(name=MAGASIN_SUIVI) if suivi else None
+        aujourd_hui = datetime.now(timezone.utc).date()
+        livres, introuvables = 0, []
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            for entree in entreprises:
+                reste = Actor.get_charging_manager().calculate_max_event_charge_count_within_limit(EVENEMENT)
+                if reste is not None and reste <= 0:
+                    Actor.log.info("Budget du client atteint : arrêt.")
+                    break
+                trouve = await _trouver(client, entree)
+                if not trouve:
+                    introuvables.append(entree)      # rien n'est facturé pour une entreprise introuvable
+                    continue
+                ats, slug, data = trouve
+                offres = NORMALISER[ats](data)
+                cle = "jobs-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
+                avant = (await magasin.get_value(cle)) if magasin else None
+                ligne = rapport(entree, ats, slug, offres, avant, aujourd_hui, max_titres)
+                res = await Actor.push_data(ligne, charged_event_name=EVENEMENT)   # 1 entreprise analysée = 1 événement
+                livres += 1
+                if magasin:
+                    await magasin.set_value(cle, [o["id"] for o in offres])
+                if res is not None and res.event_charge_limit_reached:
+                    Actor.log.info("Budget du client atteint : arrêt.")
+                    break
+                await asyncio.sleep(0.2 * ECHELLE_ATTENTE)
+        if introuvables:
+            Actor.log.warning("Aucune page Greenhouse, Lever ou Ashby trouvée pour : " + ", ".join(introuvables[:50]))
+        await Actor.set_status_message(f"{livres} entreprises analysées, {len(introuvables)} introuvables (non facturées).")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,57 @@
+import json
+from datetime import date
+from pathlib import Path
+from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, rapport
+
+ICI = Path(__file__).parent
+GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
+LV = json.loads((ICI / "fixtures" / "lever_palantir.json").read_text(encoding="utf-8"))       # vraie réponse Lever (réduite)
+AB = json.loads((ICI / "fixtures" / "ashby_openai.json").read_text(encoding="utf-8"))         # vraie réponse Ashby (réduite)
+J = date(2026, 12, 11)
+
+
+def test_lire_entree():
+    assert lire_entree("Stripe") == [("greenhouse", "stripe"), ("lever", "stripe"), ("ashby", "stripe")]
+    assert lire_entree("lever:palantir") == [("lever", "palantir")]
+    assert lire_entree("https://jobs.ashbyhq.com/openai") == [("ashby", "openai")]
+    assert lire_entree("https://boards.greenhouse.io/stripe/jobs/123") == [("greenhouse", "stripe")]
+    assert lire_entree("https://job-boards.eu.greenhouse.io/acme") == [("greenhouse", "acme")]
+    assert lire_entree("https://jobs.eu.lever.co/acme") == [("lever", "acme")]
+    assert lire_entree("") == [] and lire_entree("bad:stripe") == [] and lire_entree("a b/c?d") == []
+
+
+def test_greenhouse_reel_sans_doublon():
+    o = normaliser_greenhouse(GH)
+    assert o and len({x["id"] for x in o}) == len(o)
+    assert all(x["title"] and x["url"] and x["published_at"] for x in o)
+
+
+def test_lever_reel():
+    o = normaliser_lever(LV)
+    assert len(o) == len(LV) and all(x["title"] and x["url"].startswith("https://jobs.lever.co/palantir/") for x in o)
+    assert any(x["country"] for x in o) and all(len(x["published_at"]) == 10 for x in o)
+
+
+def test_ashby_reel_salaires():
+    o = normaliser_ashby(AB)
+    assert o and all(x["url"].startswith("https://jobs.ashbyhq.com/openai/") for x in o)
+    s = [x for x in o if x["salary_min"]]
+    assert s and s[0]["salary_currency"] == "USD" and s[0]["salary_max"] >= s[0]["salary_min"]
+
+
+def test_rapport_premier_passage_puis_delta():
+    o = normaliser_ashby(AB)
+    r1 = rapport("openai", "ashby", "openai", o, None, J)
+    assert r1["first_check"] and r1["new_jobs_since_last_check"] is None and r1["closed_jobs_since_last_check"] is None
+    assert r1["open_jobs"] == len(o) and r1["top_departments"] and r1["salary_currency"] == "USD"
+    assert 0 <= r1["remote_share"] <= 1 and r1["jobs_posted_last_7_days"] <= r1["jobs_posted_last_30_days"] <= r1["jobs_posted_last_90_days"]
+    avant = [x["id"] for x in o[:30]] + ["ferme-1", "ferme-2"]
+    r2 = rapport("openai", "ashby", "openai", o, avant, J)
+    assert r2["new_jobs_since_last_check"] == len(o) - 30 and r2["closed_jobs_since_last_check"] == 2
+    assert len(r2["new_job_titles"]) == min(len(o) - 30, 25)
+
+
+def test_aucune_donnee_personnelle():
+    lignes = json.dumps([rapport("x", a, "x", f, None, J) for a, f in
+                         (("greenhouse", normaliser_greenhouse(GH)), ("lever", normaliser_lever(LV)), ("ashby", normaliser_ashby(AB)))])
+    assert "@" not in lignes and "recruiter" not in lignes.lower() and "email" not in lignes.lower()

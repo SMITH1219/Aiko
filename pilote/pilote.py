@@ -238,7 +238,17 @@ def entree_test_apify(module: Any) -> Dict[str, Any]:
 def _catalogue() -> List[Dict[str, Any]]:
     from outils.appels_offres import construire as ao
     from outils.visibilite_ia import construire as vi
+    from outils.signaux_embauche import construire as se
     return [
+        {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
+         "evenement_principal": "company-report",
+         "fiche": {"title": "Hiring Signals by Company — Greenhouse, Lever & Ashby",
+                   "description": "One row per company: open jobs, hiring velocity, departments, countries, remote share, published salaries and new or closed jobs since your last check.",
+                   "seoTitle": "Hiring Signals by Company — Greenhouse, Lever, Ashby",
+                   "seoDescription": "Track company hiring as a sales and investment signal: open jobs, velocity, departments, salaries and new or closed jobs, from Greenhouse, Lever and Ashby.",
+                   "categories": ["LEAD_GENERATION", "JOBS"]},
+         "essai": entree_test_apify(se),
+         "cles_requises": []},
         {"slug": ao.SLUG, "module": ao, "evenements": {"tender-notice": ao.PRIX_1000 / 1000},
          "evenement_principal": "tender-notice",
          "fiche": {"title": "Public Tenders Monitor — EU, UK & Canada",

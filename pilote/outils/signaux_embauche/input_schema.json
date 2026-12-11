@@ -1,0 +1,29 @@
+{
+  "title": "Hiring Signals by Company input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "companies": {
+      "title": "Companies",
+      "type": "array",
+      "editor": "stringList",
+      "description": "One company per line: a careers-page slug (stripe), an explicit board (greenhouse:stripe, lever:palantir, ashby:openai) or the URL of its Greenhouse, Lever or Ashby careers page. Companies with no such page are skipped and not charged.",
+      "prefill": ["stripe", "lever:palantir", "https://jobs.ashbyhq.com/openai"]
+    },
+    "trackChanges": {
+      "title": "Track changes between runs",
+      "type": "boolean",
+      "default": true,
+      "description": "Remember each company's open jobs so the next run reports new and closed jobs since the last check. Schedule the Actor daily or weekly for monitoring."
+    },
+    "maxJobTitles": {
+      "title": "Job titles per company",
+      "type": "integer",
+      "default": 25,
+      "minimum": 0,
+      "maximum": 100,
+      "description": "How many newest job titles (and new job titles) to include in each company report."
+    }
+  },
+  "required": ["companies"]
+}
