@@ -381,7 +381,21 @@ class Pilote:
             # Apify n'accepte un prix qu'une fois les coordonnées de versement remplies (étape réservée au titulaire du
             # compte). Sans prix, l'outil ne sera JAMAIS rendu public : il ne rapporterait rien.
             self._noter(slug, "MONETISATION_A_ACTIVER", str(err))
-            return {"etape": "monetisation", "ok": False, "a_faire_par_aman": (
+            # En attendant, on prouve que l'outil marche VRAIMENT sur Apify (run privé, mêmes critères que le test quotidien).
+            essai = None
+            try:
+                run = self.api.lancer(ident, outil["essai"])
+                n = self.api.nb_elements(run["defaultDatasetId"]) if run.get("defaultDatasetId") else 0
+                duree = None
+                if run.get("startedAt") and run.get("finishedAt"):
+                    duree = (datetime.fromisoformat(run["finishedAt"].replace("Z", "+00:00"))
+                             - datetime.fromisoformat(run["startedAt"].replace("Z", "+00:00"))).total_seconds()
+                essai = {"statut": run.get("status"), "elements": n, "duree_s": duree,
+                         "ok": run.get("status") == "SUCCEEDED" and n >= 1 and (duree is None or duree <= DUREE_MAX_TEST_S)}
+            except ErreurApify as e2:
+                essai = {"ok": False, "erreur": str(e2)}
+            self._noter(slug, "ESSAI_PRIVE_OK" if essai.get("ok") else "ESSAI_PRIVE_KO", essai)
+            return {"etape": "monetisation", "ok": False, "essai_prive": essai, "a_faire_par_aman": (
                 f"Apify Console > Development > My Actors > {slug} > onglet Publication > Monetization : remplir les "
                 "coordonnées de facturation et le moyen de paiement (PayPal conseillé), puis Development > Insights > "
                 "Payouts > Verify identity. Le pilote reprend seul le lendemain."), "detail": str(err)}
