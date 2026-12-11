@@ -32,8 +32,14 @@ jobs:
           PYTHONIOENCODING: utf-8
         working-directory: pilote
         run: |
-          python3 pilote.py verifier
-          python3 pilote.py journee
+          set -o pipefail
+          if [ -z "$APIFY_TOKEN" ]; then
+            echo '{"erreur": "Secret APIFY_TOKEN absent dans GitHub (Settings > Secrets and variables > Actions)"}' | tee "$AIKO_PILOTE_DATA/derniere_verification.json"
+            exit 1
+          fi
+          python3 pilote.py verifier 2>&1 | tee "$AIKO_PILOTE_DATA/derniere_verification.json"
+          python3 pilote.py journee 2>&1 | tail -c 20000 > "$AIKO_PILOTE_DATA/derniere_journee.txt"; code=$?
+          cat "$AIKO_PILOTE_DATA/derniere_journee.txt"; exit $code
       - name: Garder la mémoire
         if: always()
         working-directory: memoire
