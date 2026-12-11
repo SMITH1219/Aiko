@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import normaliser_rippling, normaliser_breezy, normaliser_pinpoint, domaine, liens_ats, lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
+from src.extractor import normaliser_teamtailor, teamtailor_depuis_rss, normaliser_rippling, normaliser_breezy, normaliser_pinpoint, domaine, liens_ats, lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
 
 ICI = Path(__file__).parent
 GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
@@ -12,7 +12,7 @@ J = date(2026, 12, 11)
 
 
 def test_lire_entree():
-    assert lire_entree("Stripe") == [(a, "stripe") for a in ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint")]
+    assert lire_entree("Stripe") == [(a, "stripe") for a in ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint", "teamtailor")]
     assert lire_entree("https://personio.jobs.personio.de/job/2919711") == [("personio", "personio")]
     assert lire_entree("https://bunq.recruitee.com/o/x") == [("recruitee", "bunq")]
     assert lire_entree("https://jobs.smartrecruiters.com/BoschGroup/744000166712189") == [("smartrecruiters", "BoschGroup")]
@@ -108,3 +108,9 @@ def test_rippling_breezy_pinpoint_reels():
     assert b and b[0]["country"] == "US" and b[0]["published_at"]
     p = normaliser_pinpoint(lire("pinpoint_workwithus.json"))
     assert p and p[0]["title"] and p[0]["remote"] is True and p[0]["department"]
+
+
+def test_teamtailor_reel():
+    o = normaliser_teamtailor(teamtailor_depuis_rss((ICI / "fixtures" / "teamtailor_career.xml").read_text(encoding="utf-8")))
+    assert len(o) == 17 and all(x["title"] and x["url"].startswith("https://career.teamtailor.com/jobs/") and x["published_at"] for x in o)
+    assert any(x["country"] and len(x["country"]) == 2 for x in o) and any(x["department"] for x in o)

@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint")
+ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint", "teamtailor")
 
 URL_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/departments",
@@ -23,6 +23,7 @@ URL_API = {
     "rippling": "https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs",
     "breezy": "https://{slug}.breezy.hr/json",
     "pinpoint": "https://{slug}.pinpointhq.com/postings.json",
+    "teamtailor": "https://{slug}.teamtailor.com/jobs.rss",
 }
 MAX_OFFRES_SMARTRECRUITERS = 10000   # 100 pages de 100 au plus par entreprise
 
@@ -35,6 +36,7 @@ _MOTIFS = [
     ("recruitee", re.compile(r"([A-Za-z0-9-]+)\.recruitee\.com", re.I)),
     ("rippling", re.compile(r"ats\.rippling\.com/([A-Za-z0-9_-]+)", re.I)),
     ("breezy", re.compile(r"([A-Za-z0-9-]+)\.breezy\.hr", re.I)),
+    ("teamtailor", re.compile(r"([A-Za-z0-9-]+)\.teamtailor\.com", re.I)),
     ("pinpoint", re.compile(r"([A-Za-z0-9-]+)\.pinpointhq\.com", re.I)),
 ]
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
@@ -247,6 +249,37 @@ def normaliser_recruitee(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
+def teamtailor_depuis_rss(texte: str) -> Dict[str, Any]:
+    """Flux RSS public des pages carrières Teamtailor → {"items": [...]} (descriptions non lues)."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    ns = "{https://teamtailor.com/locations}"
+    items = []
+    for it in ET.fromstring(texte).findall("channel/item"):
+        lieux = it.findall(f"{ns}locations/{ns}location")
+        premier = lieux[0] if lieux else None
+        try:
+            jour = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc).date().isoformat()
+        except (TypeError, ValueError):
+            jour = None
+        items.append({"id": it.findtext("guid") or it.findtext("link"), "title": (it.findtext("title") or "").strip(),
+                      "url": it.findtext("link"), "published_at": jour, "remote": (it.findtext("remoteStatus") or "").lower(),
+                      "department": (it.findtext(f"{ns}department") or "").strip() or None,
+                      "city": (premier.findtext(f"{ns}city") or "").strip() if premier is not None else "",
+                      "country": (premier.findtext(f"{ns}country") or "").strip() if premier is not None else ""})
+    return {"items": items}
+
+
+def normaliser_teamtailor(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
+    out = []
+    for j in rep.get("items") or []:
+        out.append({"id": str(j.get("id")), "title": j.get("title") or "", "department": j.get("department"),
+                    "location": j.get("city") or None, "country": code_pays(j.get("country")),
+                    "remote": j.get("remote") in ("fully", "remote"), "published_at": j.get("published_at"), "url": j.get("url"),
+                    "salary_min": None, "salary_max": None, "salary_currency": None})
+    return [o for o in out if o["title"]]
+
+
 def normaliser_rippling(rep: Any) -> List[Dict[str, Any]]:
     """Rippling ne publie ni date ni salaire dans la liste ; plusieurs lieux = plusieurs lignes du même uuid, réunies ici."""
     par_id: Dict[str, Dict[str, Any]] = {}
@@ -292,7 +325,7 @@ def normaliser_pinpoint(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
-NORMALISER = {"rippling": normaliser_rippling, "breezy": normaliser_breezy, "pinpoint": normaliser_pinpoint,
+NORMALISER = {"teamtailor": normaliser_teamtailor, "rippling": normaliser_rippling, "breezy": normaliser_breezy, "pinpoint": normaliser_pinpoint,
               "greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
               "smartrecruiters": normaliser_smartrecruiters, "personio": normaliser_personio, "recruitee": normaliser_recruitee}
 
@@ -331,7 +364,8 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
                       "smartrecruiters": f"https://jobs.smartrecruiters.com/{slug}",
                       "personio": f"https://{slug}.jobs.personio.de", "recruitee": f"https://{slug}.recruitee.com",
                       "rippling": f"https://ats.rippling.com/{slug}/jobs", "breezy": f"https://{slug}.breezy.hr",
-                      "pinpoint": f"https://{slug}.pinpointhq.com"}[ats],
+                      "pinpoint": f"https://{slug}.pinpointhq.com",
+                      "teamtailor": f"https://{slug}.teamtailor.com"}[ats],
         "checked_at": aujourd_hui.isoformat(), "first_check": premier,
         "open_jobs": max(n, total_annonce or 0), "jobs_analyzed": n,
         "new_jobs_since_last_check": None if sans_delta else len(nouvelles),

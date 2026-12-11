@@ -20,7 +20,7 @@ README = """# Career Site Jobs Feed — jobs straight from company careers pages
 
 **Get every open job from the companies you care about, straight from their own careers pages.** Paste company
 websites, get one clean row per job: title, department, location, country, remote, posting date, link and published
-salary. Nine careers platforms covered: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Rippling, Breezy and Pinpoint.
+salary. Ten careers platforms covered: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Teamtailor, Rippling, Breezy and Pinpoint.
 
 ## Use cases
 - **Job boards and aggregators**: a fresh feed of first-party jobs, without the reposts of big job sites.
@@ -43,7 +43,7 @@ salary. Nine careers platforms covered: Greenhouse, Lever, Ashby, SmartRecruiter
 - **Only new jobs**: schedule it daily and receive only the openings you have not seen yet.
 
 ## Pricing
-$5 per 1,000 jobs delivered ($0.005 per job). Companies without a careers page on the nine platforms are skipped and
+$5 per 1,000 jobs delivered ($0.005 per job). Companies without a careers page on the ten platforms are skipped and
 not charged. Set a maximum cost per run in Apify Console; the Actor stops before exceeding it.
 
 ## FAQ
@@ -57,7 +57,7 @@ browser, no proxy, first-party data.
 def construire(travail: str, base: str = ":memory:"):
     f = AikoAutonomousFactory(workspace_dir=travail, db_path=base)
     d = f.scaffold_apify_actor(
-        SLUG, "Career Site Jobs Feed — 9 ATS platforms",
+        SLUG, "Career Site Jobs Feed — 10 ATS platforms",
         "Every open job from the companies you choose, straight from their careers pages (Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee): filters, salaries, only-new feed.",
         "Jobs data", PRIX_1000,
         (ICI / "extractor.py").read_text(encoding="utf-8"), (ICI / "test_extractor.py").read_text(encoding="utf-8"),

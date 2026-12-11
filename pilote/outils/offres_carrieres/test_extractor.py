@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import normaliser_rippling, normaliser_breezy, normaliser_pinpoint, filtrer_offres, ligne_offre, lire_entree, normaliser_ashby, normaliser_lever, normaliser_recruitee
+from src.extractor import normaliser_teamtailor, teamtailor_depuis_rss, normaliser_rippling, normaliser_breezy, normaliser_pinpoint, filtrer_offres, ligne_offre, lire_entree, normaliser_ashby, normaliser_lever, normaliser_recruitee
 
 ICI = Path(__file__).parent
 AB = json.loads((ICI / "fixtures" / "ashby_openai.json").read_text(encoding="utf-8"))
@@ -43,3 +43,9 @@ def test_rippling_breezy_pinpoint_reels():
     assert b and b[0]["country"] == "US" and b[0]["published_at"]
     p = normaliser_pinpoint(lire("pinpoint_workwithus.json"))
     assert p and p[0]["title"] and p[0]["remote"] is True and p[0]["department"]
+
+
+def test_teamtailor_reel():
+    o = normaliser_teamtailor(teamtailor_depuis_rss((ICI / "fixtures" / "teamtailor_career.xml").read_text(encoding="utf-8")))
+    assert len(o) == 17 and all(x["title"] and x["url"].startswith("https://career.teamtailor.com/jobs/") and x["published_at"] for x in o)
+    assert any(x["country"] and len(x["country"]) == 2 for x in o) and any(x["department"] for x in o)

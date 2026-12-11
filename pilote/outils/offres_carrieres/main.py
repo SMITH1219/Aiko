@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from apify import Actor
 
-from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, domaine, liens_ats, lire_entree, personio_depuis_xml
+from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, domaine, liens_ats, lire_entree, personio_depuis_xml, teamtailor_depuis_rss
 from .extractor import filtrer_offres, ligne_offre
 
 EVENEMENT = "job-listing"
@@ -55,12 +55,12 @@ async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Opti
         try:
             r = await client.get(url, timeout=60, headers={"User-Agent": UA, "Accept": "application/json"})
             if r.status_code == 200:
-                data = personio_depuis_xml(r.text) if ats == "personio" else r.json()
+                data = personio_depuis_xml(r.text) if ats == "personio" else teamtailor_depuis_rss(r.text) if ats == "teamtailor" else r.json()
                 vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
                        (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs")) or \
                        (ats == "smartrecruiters" and not data.get("content")) or \
                        (ats == "personio" and not data.get("positions")) or (ats == "recruitee" and not data.get("offers")) or \
-                       (ats in ("rippling", "breezy") and not data) or (ats == "pinpoint" and not data.get("data"))
+                       (ats in ("rippling", "breezy") and not data) or (ats == "pinpoint" and not data.get("data")) or (ats == "teamtailor" and not data.get("items"))
                 return None if vide else data
             if r.status_code in (404, 400, 403):
                 return None
@@ -94,7 +94,7 @@ async def _trouver(client: httpx.AsyncClient, entree: str) -> Optional[Tuple[str
     candidats = lire_entree(entree)
     dom = domaine(entree)
     if dom and not any(entree.lower().find(h) >= 0 for h in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
-                                                             "personio.", "recruitee.com", "rippling.com", "breezy.hr", "pinpointhq.com")):
+                                                             "personio.", "recruitee.com", "rippling.com", "breezy.hr", "pinpointhq.com", "teamtailor.com")):
         candidats = (await _liens_du_site(client, dom)) + candidats
     for ats, slug in candidats:
         data = await _lire(client, ats, slug)
