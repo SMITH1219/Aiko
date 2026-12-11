@@ -169,10 +169,6 @@ async def main() -> None:
             cle = cle_suivi(a)
             if cle in vus:
                 continue
-            reste = Actor.get_charging_manager().calculate_max_event_charge_count_within_limit(EVENEMENT)
-            if reste is not None and reste <= 0:
-                Actor.log.info("Budget du client atteint : arrêt.")
-                break
             a["licence"] = LICENCE[a["source"]]
             res = await Actor.push_data(a, charged_event_name=EVENEMENT)   # 1 avis livré = 1 événement facturé
             livres += 1

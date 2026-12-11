@@ -148,7 +148,7 @@ class ApifyAPI:
         return b
 
     def lancer(self, ident: str, entree: Dict[str, Any], attente_max_s: int = 900) -> Dict[str, Any]:
-        run = self._req("POST", f"/acts/{self._id(ident)}/runs", entree, {"waitForFinish": 60})["data"]
+        run = self._req("POST", f"/acts/{self._id(ident)}/runs", entree, {"waitForFinish": 60, "maxTotalChargeUsd": 1})["data"]
         fin = time.time() + attente_max_s
         while run.get("status") in ("READY", "RUNNING") and time.time() < fin:
             run = self._req("GET", f"/actor-runs/{run['id']}", params={"waitForFinish": 60})["data"]
@@ -425,7 +425,11 @@ class Pilote:
                      - datetime.fromisoformat(run["startedAt"].replace("Z", "+00:00"))).total_seconds()
         ok = run.get("status") == "SUCCEEDED" and n >= 1 and (duree is None or duree <= DUREE_MAX_TEST_S)
         self.dernier_essai = {"run_id": run.get("id"), "statut": run.get("status"), "elements": n, "duree_s": duree}
-        self._noter(outil["slug"], "ESSAI_OK" if ok else "ESSAI_KO", {"statut": run.get("status"), "elements": n, "duree_s": duree})
+        detail = {"statut": run.get("status"), "elements": n, "duree_s": duree}
+        if not ok:   # garder la fin du journal du run pour comprendre l'échec (jamais de clé dedans : le jeton n'est pas journalisé)
+            detail["message"] = run.get("statusMessage")
+            detail["journal"] = self.api.journal_run(run["id"])[-2500:] if run.get("id") else ""
+        self._noter(outil["slug"], "ESSAI_OK" if ok else "ESSAI_KO", detail)
         return ok
 
     # ---------------------------------------------------------------- 4. passage public

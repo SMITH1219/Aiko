@@ -90,10 +90,6 @@ async def main() -> None:
         livres, introuvables = 0, []
         async with httpx.AsyncClient(follow_redirects=True) as client:
             for entree in entreprises:
-                reste = Actor.get_charging_manager().calculate_max_event_charge_count_within_limit(EVENEMENT)
-                if reste is not None and reste <= 0:
-                    Actor.log.info("Budget du client atteint : arrêt.")
-                    break
                 trouve = await _trouver(client, entree)
                 if not trouve:
                     introuvables.append(entree)      # rien n'est facturé pour une entreprise introuvable
