@@ -1,17 +1,19 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, rapport
+from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, rapport
 
 ICI = Path(__file__).parent
 GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
 LV = json.loads((ICI / "fixtures" / "lever_palantir.json").read_text(encoding="utf-8"))       # vraie réponse Lever (réduite)
 AB = json.loads((ICI / "fixtures" / "ashby_openai.json").read_text(encoding="utf-8"))         # vraie réponse Ashby (réduite)
+SR = json.loads((ICI / "fixtures" / "smartrecruiters_bosch.json").read_text(encoding="utf-8"))  # vraie réponse SmartRecruiters (réduite)
 J = date(2026, 12, 11)
 
 
 def test_lire_entree():
-    assert lire_entree("Stripe") == [("greenhouse", "stripe"), ("lever", "stripe"), ("ashby", "stripe")]
+    assert lire_entree("Stripe") == [("greenhouse", "stripe"), ("lever", "stripe"), ("ashby", "stripe"), ("smartrecruiters", "stripe")]
+    assert lire_entree("https://jobs.smartrecruiters.com/BoschGroup/744000166712189") == [("smartrecruiters", "BoschGroup")]
     assert lire_entree("lever:palantir") == [("lever", "palantir")]
     assert lire_entree("https://jobs.ashbyhq.com/openai") == [("ashby", "openai")]
     assert lire_entree("https://boards.greenhouse.io/stripe/jobs/123") == [("greenhouse", "stripe")]
@@ -53,5 +55,21 @@ def test_rapport_premier_passage_puis_delta():
 
 def test_aucune_donnee_personnelle():
     lignes = json.dumps([rapport("x", a, "x", f, None, J) for a, f in
-                         (("greenhouse", normaliser_greenhouse(GH)), ("lever", normaliser_lever(LV)), ("ashby", normaliser_ashby(AB)))])
-    assert "@" not in lignes and "recruiter" not in lignes.lower() and "email" not in lignes.lower()
+                         (("greenhouse", normaliser_greenhouse(GH)), ("lever", normaliser_lever(LV)), ("ashby", normaliser_ashby(AB)),
+                          ("smartrecruiters", normaliser_smartrecruiters(SR)))])
+    assert "@" not in lignes and "creator" not in lignes and "hiringmanager" not in lignes.lower() and "email" not in lignes.lower()
+
+
+def test_smartrecruiters_reel():
+    o = normaliser_smartrecruiters(SR)
+    assert len(o) == len(SR["content"]) and all(x["url"].startswith("https://jobs.smartrecruiters.com/BoschGroup/") for x in o)
+    assert all(x["country"] and x["country"].isupper() and len(x["country"]) == 2 for x in o)
+    r = rapport("bosch", "smartrecruiters", "BoschGroup", o, None, J)
+    assert r["top_countries"] and r["top_departments"] and r["open_jobs"] == len(o)
+
+
+def test_tres_grande_entreprise_tronquee():
+    o = normaliser_smartrecruiters(SR)
+    r = rapport("bosch", "smartrecruiters", "BoschGroup", o, [x["id"] for x in o[:5]], J, total_annonce=5074)
+    assert r["open_jobs"] == 5074 and r["jobs_analyzed"] == len(o)
+    assert r["new_jobs_since_last_check"] is None and r["closed_jobs_since_last_check"] is None   # delta faux évité

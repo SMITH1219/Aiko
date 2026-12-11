@@ -242,10 +242,10 @@ def _catalogue() -> List[Dict[str, Any]]:
     return [
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
          "evenement_principal": "company-report",
-         "fiche": {"title": "Hiring Signals by Company — Greenhouse, Lever & Ashby",
+         "fiche": {"title": "Hiring Signals by Company — 4 job-board platforms",
                    "description": "One row per company: open jobs, hiring velocity, departments, countries, remote share, published salaries and new or closed jobs since your last check.",
-                   "seoTitle": "Hiring Signals by Company — Greenhouse, Lever, Ashby",
-                   "seoDescription": "Track company hiring as a sales and investment signal: open jobs, velocity, departments, salaries and new or closed jobs, from Greenhouse, Lever and Ashby.",
+                   "seoTitle": "Hiring Signals: Greenhouse, Lever, Ashby, SmartRecruiters",
+                   "seoDescription": "Track company hiring as a sales and investment signal: open jobs, velocity, departments, salaries and new or closed jobs, from Greenhouse, Lever, Ashby and SmartRecruiters.",
                    "categories": ["LEAD_GENERATION", "JOBS"]},
          "essai": entree_test_apify(se),
          "cles_requises": []},

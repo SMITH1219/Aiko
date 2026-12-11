@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from apify import Actor
 
-from .extractor import NORMALISER, URL_API, lire_entree, rapport
+from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, lire_entree, rapport
 
 EVENEMENT = "company-report"
 UA = "HiringSignalsByCompany/1.0 (Apify Actor)"
@@ -27,14 +27,37 @@ URL_SURCHARGE = {a: os.environ.get(f"AIKO_{a.upper()}_URL") for a in URL_API}   
 
 async def _lire(client: httpx.AsyncClient, ats: str, slug: str) -> Optional[Any]:
     """Réponse JSON de l'ATS, ou None si l'entreprise n'y a pas de page (404) ou si la page est vide."""
-    url = (URL_SURCHARGE.get(ats) or URL_API[ats]).format(slug=slug)
+    if ats == "smartrecruiters":
+        return await _lire_smartrecruiters(client, slug)
+    return await _get(client, ats, (URL_SURCHARGE.get(ats) or URL_API[ats]).format(slug=slug), slug)
+
+
+async def _lire_smartrecruiters(client: httpx.AsyncClient, slug: str) -> Optional[Dict[str, Any]]:
+    """Pages de 100 offres réunies ; une entreprise inconnue répond 200 avec totalFound = 0."""
+    tout: List[Dict[str, Any]] = []
+    total = None
+    for offset in range(0, MAX_OFFRES_SMARTRECRUITERS, 100):
+        url = (URL_SURCHARGE.get("smartrecruiters") or URL_API["smartrecruiters"]).format(slug=slug, offset=offset)
+        page = await _get(client, "smartrecruiters", url, slug)
+        if not page:
+            break
+        total = int(page.get("totalFound") or 0)
+        tout += page.get("content") or []
+        if not page.get("content") or len(tout) >= total:
+            break
+        await asyncio.sleep(0.2 * ECHELLE_ATTENTE)
+    return {"content": tout, "totalFound": total} if tout else None
+
+
+async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Optional[Any]:
     for essai in range(4):
         try:
             r = await client.get(url, timeout=60, headers={"User-Agent": UA, "Accept": "application/json"})
             if r.status_code == 200:
                 data = r.json()
                 vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
-                       (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs"))
+                       (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs")) or \
+                       (ats == "smartrecruiters" and not data.get("content"))
                 return None if vide else data
             if r.status_code in (404, 400, 403):
                 return None
@@ -79,7 +102,8 @@ async def main() -> None:
                 offres = NORMALISER[ats](data)
                 cle = "jobs-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
                 avant = (await magasin.get_value(cle)) if magasin else None
-                ligne = rapport(entree, ats, slug, offres, avant, aujourd_hui, max_titres)
+                total = data.get("totalFound") if isinstance(data, dict) else None
+                ligne = rapport(entree, ats, slug, offres, avant, aujourd_hui, max_titres, total)
                 res = await Actor.push_data(ligne, charged_event_name=EVENEMENT)   # 1 entreprise analysée = 1 événement
                 livres += 1
                 if magasin:
@@ -89,7 +113,7 @@ async def main() -> None:
                     break
                 await asyncio.sleep(0.2 * ECHELLE_ATTENTE)
         if introuvables:
-            Actor.log.warning("Aucune page Greenhouse, Lever ou Ashby trouvée pour : " + ", ".join(introuvables[:50]))
+            Actor.log.warning("Aucune page Greenhouse, Lever, Ashby ou SmartRecruiters trouvée pour : " + ", ".join(introuvables[:50]))
         await Actor.set_status_message(f"{livres} entreprises analysées, {len(introuvables)} introuvables (non facturées).")
 
 

@@ -7,7 +7,7 @@
       "title": "Companies",
       "type": "array",
       "editor": "stringList",
-      "description": "One company per line: a careers-page slug (stripe), an explicit board (greenhouse:stripe, lever:palantir, ashby:openai) or the URL of its Greenhouse, Lever or Ashby careers page. Companies with no such page are skipped and not charged.",
+      "description": "One company per line: a careers-page slug (stripe), an explicit board (greenhouse:stripe, lever:palantir, ashby:openai, smartrecruiters:BoschGroup) or the URL of its Greenhouse, Lever, Ashby or SmartRecruiters careers page. Companies with no such page are skipped and not charged.",
       "prefill": ["stripe", "lever:palantir", "https://jobs.ashbyhq.com/openai"]
     },
     "trackChanges": {

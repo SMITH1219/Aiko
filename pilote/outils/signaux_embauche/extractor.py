@@ -11,18 +11,21 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-ATS = ("greenhouse", "lever", "ashby")
+ATS = ("greenhouse", "lever", "ashby", "smartrecruiters")
 
 URL_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/departments",
     "lever": "https://api.lever.co/v0/postings/{slug}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}",
 }
+MAX_OFFRES_SMARTRECRUITERS = 10000   # 100 pages de 100 au plus par entreprise
 
 _MOTIFS = [
     ("greenhouse", re.compile(r"(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io/(?:embed/job_board\?for=)?([A-Za-z0-9_-]+)", re.I)),
     ("lever", re.compile(r"jobs\.(?:eu\.)?lever\.co/([A-Za-z0-9_.-]+)", re.I)),
     ("ashby", re.compile(r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)", re.I)),
+    ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_.-]+)", re.I)),
 ]
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _REMOTE = re.compile(r"\b(remote|télétravail|teletravail|anywhere|home[- ]?based|distributed)\b", re.I)
@@ -113,7 +116,27 @@ def normaliser_ashby(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
-NORMALISER = {"greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby}
+def normaliser_smartrecruiters(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """rep = {"content": [...]} (pages déjà réunies). Le champ « creator » (recruteur) n'est jamais lu."""
+    out = []
+    for j in rep.get("content") or []:
+        loc = j.get("location") or {}
+        pays = (loc.get("country") or "").upper() or None
+        lieu = loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("region")) if x) or None
+        dep = (j.get("department") or {}).get("label") or (j.get("function") or {}).get("label") or None
+        ident = (j.get("company") or {}).get("identifier") or ""
+        out.append({
+            "id": str(j.get("id")), "title": (j.get("name") or "").strip(), "department": dep,
+            "location": lieu, "country": pays, "remote": bool(loc.get("remote")),
+            "published_at": _jour(j.get("releasedDate")),
+            "url": f"https://jobs.smartrecruiters.com/{ident}/{j.get('id')}" if ident else None,
+            "salary_min": None, "salary_max": None, "salary_currency": None,
+        })
+    return [o for o in out if o["title"]]
+
+
+NORMALISER = {"greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
+              "smartrecruiters": normaliser_smartrecruiters}
 
 
 def _top(compteur: Counter, n: int = 10) -> List[Dict[str, Any]]:
@@ -121,13 +144,17 @@ def _top(compteur: Counter, n: int = 10) -> List[Dict[str, Any]]:
 
 
 def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_avant: Optional[Iterable[str]],
-            aujourd_hui: date, max_titres: int = 25) -> Dict[str, Any]:
-    """Une ligne « signal » par entreprise. vus_avant=None : premier passage (pas de delta calculable)."""
+            aujourd_hui: date, max_titres: int = 25, total_annonce: Optional[int] = None) -> Dict[str, Any]:
+    """Une ligne « signal » par entreprise. vus_avant=None : premier passage (pas de delta calculable).
+    total_annonce : nombre d'offres annoncé par l'ATS quand toutes n'ont pas pu être lues (très grandes entreprises) ;
+    les répartitions portent alors sur l'échantillon lu et le delta n'est pas calculé (il serait faux)."""
     ids = {o["id"] for o in offres}
+    tronque = bool(total_annonce and total_annonce > len(offres))
     premier = vus_avant is None
     avant = set(vus_avant or [])
-    nouvelles = [o for o in offres if o["id"] not in avant] if not premier else []
-    fermees = len(avant - ids) if not premier else None
+    sans_delta = premier or tronque
+    nouvelles = [o for o in offres if o["id"] not in avant] if not sans_delta else []
+    fermees = len(avant - ids) if not sans_delta else None
 
     def depuis(jours: int) -> int:
         return sum(1 for o in offres if o["published_at"] and (aujourd_hui - date.fromisoformat(o["published_at"])).days <= jours)
@@ -142,10 +169,11 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
     return {
         "company_input": entree, "ats": ats, "board": slug,
         "board_url": {"greenhouse": f"https://boards.greenhouse.io/{slug}", "lever": f"https://jobs.lever.co/{slug}",
-                      "ashby": f"https://jobs.ashbyhq.com/{slug}"}[ats],
+                      "ashby": f"https://jobs.ashbyhq.com/{slug}",
+                      "smartrecruiters": f"https://jobs.smartrecruiters.com/{slug}"}[ats],
         "checked_at": aujourd_hui.isoformat(), "first_check": premier,
-        "open_jobs": n,
-        "new_jobs_since_last_check": None if premier else len(nouvelles),
+        "open_jobs": max(n, total_annonce or 0), "jobs_analyzed": n,
+        "new_jobs_since_last_check": None if sans_delta else len(nouvelles),
         "closed_jobs_since_last_check": fermees,
         "jobs_posted_last_7_days": depuis(7), "jobs_posted_last_30_days": depuis(30), "jobs_posted_last_90_days": depuis(90),
         "remote_share": round(sum(1 for o in offres if o["remote"]) / n, 3) if n else 0.0,
