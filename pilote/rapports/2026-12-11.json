@@ -1,15 +1,13 @@
 {
- "le": "2026-12-11T19:57:14.006548+00:00",
+ "le": "2026-12-11T19:59:25.694750+00:00",
  "cerveau": false,
  "outils": [
   {
    "slug": "hiring-signals-by-company",
-   "mise_a_jour": "nouvelle_version_en_ligne",
    "etat": "ESSAI"
   },
   {
    "slug": "public-tenders-monitor",
-   "mise_a_jour": "retour_version_saine",
    "etat": "ESSAI"
   },
   {
