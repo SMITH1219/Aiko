@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
+from src.extractor import domaine, liens_ats, lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
 
 ICI = Path(__file__).parent
 GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
@@ -89,3 +89,12 @@ def test_recruitee_reel_sans_boite_mail():
     o = normaliser_recruitee(rep)
     assert o and all(x["country"] == x["country"].upper() and x["published_at"] for x in o)
     assert "@" not in json.dumps(rapport("bunq", "recruitee", "bunq", o, None, J))
+
+
+def test_site_web_et_liens():
+    assert domaine("stripe.com") == "stripe.com" and domaine("https://www.bunq.com/careers") == "bunq.com"
+    assert domaine("stripe") is None and domaine("lever:palantir") is None
+    assert lire_entree("https://www.bunq.com/careers")[0] == ("greenhouse", "bunq")
+    assert ("greenhouse", "datadog") in lire_entree("https://www.datadoghq.com")
+    html = '<a href="https://bunq.recruitee.com/o/x">a</a> <a href="https://bunq.recruitee.com/o/y">b</a> boards.greenhouse.io/embed/job_board?for=acme'
+    assert liens_ats(html)[0] == ("recruitee", "bunq") and ("greenhouse", "acme") in liens_ats(html)

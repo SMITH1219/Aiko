@@ -44,12 +44,45 @@ def lire_entree(valeur: str) -> List[Tuple[str, str]]:
         m = motif.search(v)
         if m:
             return [(ats, m.group(1))]
+    dom = domaine(v)
+    if dom:   # « stripe.com » ou « https://www.bunq.com/careers » : le nom de domaine sert de slug probable
+        tige = dom.split(".")[-2] if dom.count(".") >= 1 else dom
+        variantes = [tige]
+        for pre in ("get", "try", "join", "use"):
+            if tige.startswith(pre) and len(tige) > len(pre) + 2:
+                variantes.append(tige[len(pre):])
+        for suf in ("hq", "app", "inc", "labs", "group"):
+            if tige.endswith(suf) and len(tige) > len(suf) + 2:
+                variantes.append(tige[: -len(suf)])
+        return [(a, v) for v in dict.fromkeys(variantes) if _SLUG.match(v) for a in ATS]
     if ":" in v and not v.lower().startswith("http"):
         ats, _, slug = v.partition(":")
         ats, slug = ats.strip().lower(), slug.strip()
         return [(ats, slug)] if ats in ATS and _SLUG.match(slug) else []
     slug = v.lower().replace(" ", "")
     return [(a, slug) for a in ATS] if _SLUG.match(slug) else []
+
+
+_DOMAINE = re.compile(r"^(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?:[/:?#].*)?$", re.I)
+
+
+def domaine(v: str) -> Optional[str]:
+    """Nom de domaine d'une entrée « site web » (pas une page carrières reconnue), sinon None."""
+    m = _DOMAINE.match((v or "").strip())
+    return m.group(1).lower() if m else None
+
+
+def liens_ats(html: str) -> List[Tuple[str, str]]:
+    """Pages carrières Greenhouse, Lever, Ashby, SmartRecruiters, Personio ou Recruitee citées dans une page web,
+    de la plus citée à la moins citée."""
+    vus: Counter = Counter()
+    for ats, motif in _MOTIFS:
+        for m in motif.finditer(html or ""):
+            slug = m.group(1)
+            if slug.lower() in ("embed", "v1", "api", "www", "jobs", "careers", "o"):
+                continue
+            vus[(ats, slug)] += 1
+    return [k for k, _ in vus.most_common(5)]
 
 
 def _jour(texte: Any) -> Optional[str]:

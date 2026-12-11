@@ -35,8 +35,8 @@ salary_max_median, new_job_titles, latest_job_titles, latest_jobs (title, depart
 
 ## Input
 One company per line: a careers-page slug (`stripe`), an explicit board (`greenhouse:stripe`, `lever:palantir`,
-`ashby:openai`, `smartrecruiters:BoschGroup`, `personio:acme`, `recruitee:bunq`) or the URL of the company's careers page on one of
-these six platforms. Personio and Recruitee cover many European small and mid-sized companies.
+`ashby:openai`, `smartrecruiters:BoschGroup`, `personio:acme`, `recruitee:bunq`), the URL of the company's careers page on one of
+these six platforms, or simply the company's website (`bunq.com`): the Actor looks for its careers page. Personio and Recruitee cover many European small and mid-sized companies.
 Schedule it daily or weekly with **Track changes** on to get a monitoring feed.
 
 ## Pricing

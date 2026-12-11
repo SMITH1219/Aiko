@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from apify import Actor
 
-from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, lire_entree, personio_depuis_xml, rapport
+from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, domaine, liens_ats, lire_entree, personio_depuis_xml, rapport
 
 EVENEMENT = "company-report"
 UA = "HiringSignalsByCompany/1.0 (Apify Actor)"
@@ -70,8 +70,31 @@ async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Opti
     return None
 
 
+async def _liens_du_site(client: httpx.AsyncClient, dom: str) -> List[Tuple[str, str]]:
+    """Cherche sur le site de l'entreprise (accueil, /careers, /jobs) un lien vers sa page carrières hébergée."""
+    trouves: List[Tuple[str, str]] = []
+    for chemin in ("/careers", "/jobs", "/"):
+        try:
+            r = await client.get(f"https://{dom}{chemin}", timeout=20,
+                                 headers={"User-Agent": "Mozilla/5.0 (compatible; HiringSignalsByCompany/1.0)"})
+            if r.status_code == 200:
+                for c in liens_ats(r.text[:2_000_000]):
+                    if c not in trouves:
+                        trouves.append(c)
+                if trouves:
+                    break
+        except Exception:
+            continue
+    return trouves
+
+
 async def _trouver(client: httpx.AsyncClient, entree: str) -> Optional[Tuple[str, str, Any]]:
-    for ats, slug in lire_entree(entree):
+    candidats = lire_entree(entree)
+    dom = domaine(entree)
+    if dom and not any(entree.lower().find(h) >= 0 for h in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
+                                                             "personio.", "recruitee.com")):
+        candidats = (await _liens_du_site(client, dom)) + candidats
+    for ats, slug in candidats:
         data = await _lire(client, ats, slug)
         if data is not None:
             return ats, slug, data
