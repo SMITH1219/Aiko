@@ -1,4 +1,4 @@
-"""Hiring Signals by Company — logique pure (sans réseau) : lecture des API publiques Greenhouse, Lever et Ashby,
+"""Career Site Jobs Feed (et Hiring Signals by Company) — logique pure (sans réseau) : lecture des API publiques Greenhouse, Lever et Ashby,
 normalisation des offres, et rapport « signal » par entreprise (volume, vélocité, départements, pays, télétravail,
 salaires publiés, nouvelles offres et offres fermées depuis le dernier passage).
 
@@ -124,12 +124,37 @@ def normaliser_lever(rep: Any) -> List[Dict[str, Any]]:
         sal = j.get("salaryRange") or {}
         out.append({
             "id": str(j.get("id")), "title": (j.get("text") or "").strip(), "department": cat.get("department") or cat.get("team") or None,
-            "location": lieu or None, "country": j.get("country") or None,
+            "location": lieu or None, "country": code_pays(j.get("country")),
             "remote": (j.get("workplaceType") or "").lower() == "remote" or bool(_REMOTE.search(lieu)),
             "published_at": _jour(j.get("createdAt")), "url": j.get("hostedUrl"),
             "salary_min": sal.get("min"), "salary_max": sal.get("max"), "salary_currency": sal.get("currency"),
         })
     return [o for o in out if o["title"]]
+
+
+_PAYS = {"united states": "US", "united states of america": "US", "usa": "US", "united kingdom": "GB", "uk": "GB",
+         "england": "GB", "germany": "DE", "deutschland": "DE", "france": "FR", "switzerland": "CH", "schweiz": "CH",
+         "suisse": "CH", "netherlands": "NL", "the netherlands": "NL", "spain": "ES", "italy": "IT", "ireland": "IE",
+         "canada": "CA", "australia": "AU", "india": "IN", "singapore": "SG", "japan": "JP", "china": "CN",
+         "brazil": "BR", "mexico": "MX", "poland": "PL", "portugal": "PT", "sweden": "SE", "denmark": "DK",
+         "norway": "NO", "finland": "FI", "austria": "AT", "belgium": "BE", "israel": "IL", "south korea": "KR",
+         "korea": "KR", "united arab emirates": "AE", "uae": "AE", "czech republic": "CZ", "czechia": "CZ",
+         "romania": "RO", "greece": "GR", "turkey": "TR", "türkiye": "TR", "argentina": "AR", "colombia": "CO",
+         "chile": "CL", "new zealand": "NZ", "south africa": "ZA", "philippines": "PH", "indonesia": "ID",
+         "vietnam": "VN", "thailand": "TH", "malaysia": "MY", "hong kong": "HK", "taiwan": "TW", "luxembourg": "LU",
+         "estonia": "EE", "lithuania": "LT", "latvia": "LV", "hungary": "HU", "ukraine": "UA", "serbia": "RS",
+         "croatia": "HR", "bulgaria": "BG", "slovakia": "SK", "slovenia": "SI", "egypt": "EG", "nigeria": "NG",
+         "kenya": "KE", "saudi arabia": "SA", "qatar": "QA", "pakistan": "PK", "bangladesh": "BD"}
+
+
+def code_pays(valeur: Optional[str]) -> Optional[str]:
+    """Code ISO à 2 lettres ; un nom de pays connu est converti, un nom inconnu est gardé tel quel."""
+    if not valeur:
+        return None
+    v = valeur.strip()
+    if len(v) == 2 and v.isalpha():
+        return v.upper()
+    return _PAYS.get(v.lower(), v)
 
 
 def normaliser_ashby(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -146,7 +171,7 @@ def normaliser_ashby(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
                 break
         out.append({
             "id": str(j.get("id")), "title": (j.get("title") or "").strip(), "department": j.get("department") or j.get("team") or None,
-            "location": lieu or None, "country": adr.get("addressCountry") or None,
+            "location": lieu or None, "country": code_pays(adr.get("addressCountry")),
             "remote": bool(j.get("isRemote")) or (j.get("workplaceType") or "").lower() == "remote",
             "published_at": _jour(j.get("publishedAt")), "url": j.get("jobUrl"),
             "salary_min": smin, "salary_max": smax, "salary_currency": devise,
@@ -270,3 +295,32 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
         "latest_job_titles": [o["title"] for o in recentes[:max_titres]],
         "latest_jobs": [{k: o[k] for k in ("title", "department", "location", "published_at", "url")} for o in recentes[:max_titres]],
     }
+
+
+def filtrer_offres(offres: List[Dict[str, Any]], mots: List[str], pays: List[str], jours: Optional[int], teletravail: bool,
+                   aujourd_hui: date) -> List[Dict[str, Any]]:
+    """Mots-clés (titre ou département, insensible à la casse), pays (codes à 2 lettres ou noms tels que publiés),
+    ancienneté maximale en jours, télétravail seulement."""
+    mots_b = [m.lower() for m in mots]
+    pays_b = {(code_pays(p) or "").upper() for p in pays}
+    out = []
+    for o in offres:
+        texte = f"{o['title']} {o.get('department') or ''}".lower()
+        if mots_b and not any(m in texte for m in mots_b):
+            continue
+        if pays_b and (code_pays(o.get("country")) or "").upper() not in pays_b:
+            continue
+        if jours and (not o["published_at"] or (aujourd_hui - date.fromisoformat(o["published_at"])).days > jours):
+            continue
+        if teletravail and not o["remote"]:
+            continue
+        out.append(o)
+    return out
+
+
+def ligne_offre(entree: str, ats: str, slug: str, o: Dict[str, Any]) -> Dict[str, Any]:
+    """Une ligne par offre, prête pour un tableur, un CRM ou un agent IA. Aucune donnée personnelle."""
+    return {"company_input": entree, "ats": ats, "board": slug, "job_id": o["id"], "title": o["title"],
+            "department": o.get("department"), "location": o.get("location"), "country": o.get("country"),
+            "remote": o["remote"], "published_at": o["published_at"], "url": o.get("url"),
+            "salary_min": o.get("salary_min"), "salary_max": o.get("salary_max"), "salary_currency": o.get("salary_currency")}

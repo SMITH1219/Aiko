@@ -1,0 +1,56 @@
+{
+  "title": "Career Site Jobs Feed input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "companies": {
+      "title": "Companies",
+      "type": "array",
+      "editor": "stringList",
+      "description": "One company per line: its website (notion.so), a careers-page URL, a slug (stripe) or an explicit board (lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq). Companies with no careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio or Recruitee are skipped and not charged.",
+      "prefill": ["stripe", "lever:palantir"]
+    },
+    "keywords": {
+      "title": "Keywords",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Keep jobs whose title or department contains any of these words (e.g. engineer, sales, marketing). Empty = all jobs.",
+      "default": []
+    },
+    "countries": {
+      "title": "Countries",
+      "type": "array",
+      "editor": "stringList",
+      "description": "2-letter codes (US, GB, DE, CH…). Applies where the careers platform publishes the country (Lever, Ashby, SmartRecruiters, Recruitee). Empty = all.",
+      "default": []
+    },
+    "postedWithinDays": {
+      "title": "Posted within (days)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Only jobs posted in the last N days. Empty = all open jobs."
+    },
+    "remoteOnly": {
+      "title": "Remote jobs only",
+      "type": "boolean",
+      "default": false,
+      "description": "Keep only jobs marked as remote by the careers platform."
+    },
+    "onlyNew": {
+      "title": "Only new jobs",
+      "type": "boolean",
+      "default": false,
+      "description": "Return only jobs not delivered by your previous runs. Schedule the Actor daily for a feed of new openings."
+    },
+    "maxJobs": {
+      "title": "Maximum jobs",
+      "type": "integer",
+      "default": 1000,
+      "minimum": 1,
+      "maximum": 50000,
+      "description": "Stop after this many jobs (you only pay for jobs delivered)."
+    }
+  },
+  "required": ["companies"]
+}

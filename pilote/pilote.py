@@ -255,7 +255,25 @@ def _catalogue() -> List[Dict[str, Any]]:
     from outils.appels_offres import construire as ao
     from outils.visibilite_ia import construire as vi
     from outils.signaux_embauche import construire as se
+    from outils.offres_carrieres import construire as oc
     return [
+        {"slug": oc.SLUG, "module": oc, "evenements": {"job-listing": oc.PRIX_1000 / 1000},
+         "evenement_principal": "job-listing",
+         "fiche": {"title": "Career Site Jobs Feed — 6 ATS platforms",
+                   "description": "Every open job from the companies you choose, straight from their careers pages: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee. Filters, salaries, only-new feed.",
+                   "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby & more",
+                   "seoDescription": "Scrape open jobs from company careers pages on Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Recruitee. Filters, salaries, daily new-jobs feed.",
+                   "categories": ["JOBS", "LEAD_GENERATION"]},
+         "essai": entree_test_apify(oc),
+         "exemples": [
+             {"nom": "engineering-jobs-us-saas", "titre": "Engineering jobs at top SaaS companies",
+              "description": "Open engineering jobs at Stripe, Notion, Datadog and OpenAI, straight from their careers pages, posted in the last 30 days.",
+              "entree": {"companies": ["stripe.com", "notion.so", "datadoghq.com", "openai.com"], "keywords": ["engineer"], "postedWithinDays": 30}},
+             {"nom": "remote-jobs-feed", "titre": "Daily feed of new remote jobs from company careers pages",
+              "description": "Only the new remote openings since your last run, from the careers pages of the companies you follow.",
+              "entree": {"companies": ["openai.com", "notion.so"], "remoteOnly": True, "onlyNew": True}},
+         ],
+         "cles_requises": []},
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
          "evenement_principal": "company-report",
          "fiche": {"title": "Hiring Signals by Company — 6 job-board platforms",
