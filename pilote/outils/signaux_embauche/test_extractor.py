@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from pathlib import Path
-from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, rapport
+from src.extractor import lire_entree, normaliser_ashby, normaliser_greenhouse, normaliser_lever, normaliser_smartrecruiters, normaliser_personio, normaliser_recruitee, personio_depuis_xml, rapport
 
 ICI = Path(__file__).parent
 GH = json.loads((ICI / "fixtures" / "greenhouse_stripe.json").read_text(encoding="utf-8"))   # vraie réponse Greenhouse (11 déc. 2026, réduite)
@@ -12,7 +12,9 @@ J = date(2026, 12, 11)
 
 
 def test_lire_entree():
-    assert lire_entree("Stripe") == [("greenhouse", "stripe"), ("lever", "stripe"), ("ashby", "stripe"), ("smartrecruiters", "stripe")]
+    assert lire_entree("Stripe") == [(a, "stripe") for a in ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee")]
+    assert lire_entree("https://personio.jobs.personio.de/job/2919711") == [("personio", "personio")]
+    assert lire_entree("https://bunq.recruitee.com/o/x") == [("recruitee", "bunq")]
     assert lire_entree("https://jobs.smartrecruiters.com/BoschGroup/744000166712189") == [("smartrecruiters", "BoschGroup")]
     assert lire_entree("lever:palantir") == [("lever", "palantir")]
     assert lire_entree("https://jobs.ashbyhq.com/openai") == [("ashby", "openai")]
@@ -73,3 +75,17 @@ def test_tres_grande_entreprise_tronquee():
     r = rapport("bosch", "smartrecruiters", "BoschGroup", o, [x["id"] for x in o[:5]], J, total_annonce=5074)
     assert r["open_jobs"] == 5074 and r["jobs_analyzed"] == len(o)
     assert r["new_jobs_since_last_check"] is None and r["closed_jobs_since_last_check"] is None   # delta faux évité
+
+
+def test_personio_reel():
+    rep = personio_depuis_xml((ICI / "fixtures" / "personio_personio.xml").read_text(encoding="utf-8"))
+    o = normaliser_personio(rep, "personio")
+    assert len(o) == 30 and all(x["title"] and x["url"].startswith("https://personio.jobs.personio.de/job/") and x["published_at"] for x in o)
+    assert rapport("personio", "personio", "personio", o, None, J)["top_departments"]
+
+
+def test_recruitee_reel_sans_boite_mail():
+    rep = json.loads((ICI / "fixtures" / "recruitee_bunq.json").read_text(encoding="utf-8"))
+    o = normaliser_recruitee(rep)
+    assert o and all(x["country"] == x["country"].upper() and x["published_at"] for x in o)
+    assert "@" not in json.dumps(rapport("bunq", "recruitee", "bunq", o, None, J))

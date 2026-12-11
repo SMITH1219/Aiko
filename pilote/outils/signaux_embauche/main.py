@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from apify import Actor
 
-from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, lire_entree, rapport
+from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, lire_entree, personio_depuis_xml, rapport
 
 EVENEMENT = "company-report"
 UA = "HiringSignalsByCompany/1.0 (Apify Actor)"
@@ -54,14 +54,17 @@ async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Opti
         try:
             r = await client.get(url, timeout=60, headers={"User-Agent": UA, "Accept": "application/json"})
             if r.status_code == 200:
-                data = r.json()
+                data = personio_depuis_xml(r.text) if ats == "personio" else r.json()
                 vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
                        (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs")) or \
-                       (ats == "smartrecruiters" and not data.get("content"))
+                       (ats == "smartrecruiters" and not data.get("content")) or \
+                       (ats == "personio" and not data.get("positions")) or (ats == "recruitee" and not data.get("offers"))
                 return None if vide else data
             if r.status_code in (404, 400, 403):
                 return None
-        except (httpx.HTTPError, ValueError) as e:
+        except Exception as e:   # réseau, JSON ou XML illisible (page HTML à la place du flux) : nouvel essai puis abandon
+            if type(e).__name__ == "ParseError":
+                return None
             Actor.log.warning(f"{ats}/{slug} : réseau ({type(e).__name__}), nouvel essai")
         await asyncio.sleep((2 ** (essai + 1) + random.random()) * ECHELLE_ATTENTE)
     return None
@@ -95,7 +98,7 @@ async def main() -> None:
                     introuvables.append(entree)      # rien n'est facturé pour une entreprise introuvable
                     continue
                 ats, slug, data = trouve
-                offres = NORMALISER[ats](data)
+                offres = NORMALISER[ats](data, slug) if ats == "personio" else NORMALISER[ats](data)
                 cle = "jobs-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
                 avant = (await magasin.get_value(cle)) if magasin else None
                 total = data.get("totalFound") if isinstance(data, dict) else None
@@ -109,7 +112,7 @@ async def main() -> None:
                     break
                 await asyncio.sleep(0.2 * ECHELLE_ATTENTE)
         if introuvables:
-            Actor.log.warning("Aucune page Greenhouse, Lever, Ashby ou SmartRecruiters trouvée pour : " + ", ".join(introuvables[:50]))
+            Actor.log.warning("Aucune page carrières (Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee) trouvée pour : " + ", ".join(introuvables[:50]))
         await Actor.set_status_message(f"{livres} entreprises analysées, {len(introuvables)} introuvables (non facturées).")
 
 

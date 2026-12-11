@@ -11,13 +11,15 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-ATS = ("greenhouse", "lever", "ashby", "smartrecruiters")
+ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee")
 
 URL_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/departments",
     "lever": "https://api.lever.co/v0/postings/{slug}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true",
     "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}",
+    "personio": "https://{slug}.jobs.personio.de/xml",
+    "recruitee": "https://{slug}.recruitee.com/api/offers/",
 }
 MAX_OFFRES_SMARTRECRUITERS = 10000   # 100 pages de 100 au plus par entreprise
 
@@ -26,6 +28,8 @@ _MOTIFS = [
     ("lever", re.compile(r"jobs\.(?:eu\.)?lever\.co/([A-Za-z0-9_.-]+)", re.I)),
     ("ashby", re.compile(r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)", re.I)),
     ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_.-]+)", re.I)),
+    ("personio", re.compile(r"([A-Za-z0-9-]+)\.jobs\.personio\.(?:de|com)", re.I)),
+    ("recruitee", re.compile(r"([A-Za-z0-9-]+)\.recruitee\.com", re.I)),
 ]
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _REMOTE = re.compile(r"\b(remote|télétravail|teletravail|anywhere|home[- ]?based|distributed)\b", re.I)
@@ -54,7 +58,8 @@ def _jour(texte: Any) -> Optional[str]:
     try:
         if isinstance(texte, (int, float)) or (isinstance(texte, str) and texte.isdigit()):
             return datetime.fromtimestamp(int(texte) / 1000, tz=timezone.utc).date().isoformat()
-        return datetime.fromisoformat(str(texte).replace("Z", "+00:00")).astimezone(timezone.utc).date().isoformat()
+        t = str(texte).strip().replace(" UTC", "+00:00").replace("Z", "+00:00")
+        return datetime.fromisoformat(t).astimezone(timezone.utc).date().isoformat()
     except (ValueError, OverflowError, OSError):
         return None
 
@@ -135,8 +140,51 @@ def normaliser_smartrecruiters(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
+def personio_depuis_xml(texte: str) -> Dict[str, Any]:
+    """Flux XML public des pages carrières Personio → {"positions": [...]} (descriptions non lues)."""
+    import xml.etree.ElementTree as ET
+    racine = ET.fromstring(texte)
+    postes = []
+    for p in racine.findall("position"):
+        autres = [o.text.strip() for o in p.findall("additionalOffices/office") if o.text and o.text.strip()]
+        postes.append({c: (p.findtext(c) or "").strip() for c in ("id", "name", "office", "department", "createdAt",
+                                                                   "subcompany", "occupationCategory")} | {"additionalOffices": autres})
+    return {"positions": postes}
+
+
+def normaliser_personio(rep: Dict[str, Any], slug: str = "") -> List[Dict[str, Any]]:
+    out = []
+    for j in rep.get("positions") or []:
+        lieu = j.get("office") or None
+        out.append({
+            "id": str(j.get("id")), "title": j.get("name") or "", "department": j.get("department") or None,
+            "location": lieu, "country": None, "remote": bool(lieu and _REMOTE.search(lieu)),
+            "published_at": _jour(j.get("createdAt")),
+            "url": f"https://{slug}.jobs.personio.de/job/{j.get('id')}" if slug else None,
+            "salary_min": None, "salary_max": None, "salary_currency": None,
+        })
+    return [o for o in out if o["title"]]
+
+
+def normaliser_recruitee(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """L'adresse de la boîte de candidature (mailbox_email) n'est jamais lue."""
+    out = []
+    for j in rep.get("offers") or []:
+        if j.get("status") not in (None, "published"):
+            continue
+        sal = j.get("salary") or {}
+        out.append({
+            "id": str(j.get("id")), "title": (j.get("title") or "").strip(), "department": j.get("department") or None,
+            "location": j.get("location") or j.get("city") or None, "country": (j.get("country_code") or "").upper() or None,
+            "remote": bool(j.get("remote")), "published_at": _jour(j.get("published_at") or j.get("created_at")),
+            "url": j.get("careers_url"), "salary_min": sal.get("min"), "salary_max": sal.get("max"),
+            "salary_currency": sal.get("currency"),
+        })
+    return [o for o in out if o["title"]]
+
+
 NORMALISER = {"greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
-              "smartrecruiters": normaliser_smartrecruiters}
+              "smartrecruiters": normaliser_smartrecruiters, "personio": normaliser_personio, "recruitee": normaliser_recruitee}
 
 
 def _top(compteur: Counter, n: int = 10) -> List[Dict[str, Any]]:
@@ -170,7 +218,8 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
         "company_input": entree, "ats": ats, "board": slug,
         "board_url": {"greenhouse": f"https://boards.greenhouse.io/{slug}", "lever": f"https://jobs.lever.co/{slug}",
                       "ashby": f"https://jobs.ashbyhq.com/{slug}",
-                      "smartrecruiters": f"https://jobs.smartrecruiters.com/{slug}"}[ats],
+                      "smartrecruiters": f"https://jobs.smartrecruiters.com/{slug}",
+                      "personio": f"https://{slug}.jobs.personio.de", "recruitee": f"https://{slug}.recruitee.com"}[ats],
         "checked_at": aujourd_hui.isoformat(), "first_check": premier,
         "open_jobs": max(n, total_annonce or 0), "jobs_analyzed": n,
         "new_jobs_since_last_check": None if sans_delta else len(nouvelles),

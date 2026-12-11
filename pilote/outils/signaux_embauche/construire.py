@@ -19,7 +19,7 @@ CHAMPS = {"company_input": "string", "ats": "string", "board": "string", "checke
           "jobs_with_published_salary": "integer", "salary_currency": "string", "salary_min_median": "number",
           "salary_max_median": "number", "new_job_titles": "array", "latest_job_titles": "array", "latest_jobs": "array"}
 
-README = """# Hiring Signals by Company — Greenhouse, Lever, Ashby & SmartRecruiters
+README = """# Hiring Signals by Company — Greenhouse, Lever, Ashby, SmartRecruiters, Personio & Recruitee
 
 **One row per company, not thousands of job rows.** Give a list of companies and get, for each one, a clean hiring signal:
 how many jobs are open, how fast they are posting, in which departments and countries, how much of it is remote,
@@ -35,17 +35,18 @@ salary_max_median, new_job_titles, latest_job_titles, latest_jobs (title, depart
 
 ## Input
 One company per line: a careers-page slug (`stripe`), an explicit board (`greenhouse:stripe`, `lever:palantir`,
-`ashby:openai`, `smartrecruiters:BoschGroup`) or the URL of the company's Greenhouse, Lever, Ashby or SmartRecruiters careers page.
+`ashby:openai`, `smartrecruiters:BoschGroup`, `personio:acme`, `recruitee:bunq`) or the URL of the company's careers page on one of
+these six platforms. Personio and Recruitee cover many European small and mid-sized companies.
 Schedule it daily or weekly with **Track changes** on to get a monitoring feed.
 
 ## Pricing
-$0.02 per company report ($20 per 1,000 companies). Companies without a Greenhouse, Lever, Ashby or SmartRecruiters careers page are
+$0.02 per company report ($20 per 1,000 companies). Companies without a careers page on one of the six platforms are
 skipped and **not charged**. Set a maximum cost per run in Apify Console; the Actor stops before exceeding it.
 
 ## Data and privacy
-Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby and SmartRecruiters provide for careers pages.
+Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Recruitee provide for careers pages.
 Company-level data only: no recruiter names, no contacts, no e-mails. Countries are reported only when the job board
-provides them (Lever, Ashby and SmartRecruiters); Greenhouse locations are given as published.
+provides them (Lever, Ashby, SmartRecruiters and Recruitee); Greenhouse locations are given as published.
 """
 
 
