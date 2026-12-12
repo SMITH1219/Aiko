@@ -294,10 +294,10 @@ def _catalogue() -> List[Dict[str, Any]]:
     return [
         {"slug": oc.SLUG, "module": oc, "evenements": {"job-listing": oc.PRIX_1000 / 1000},
          "evenement_principal": "job-listing",
-         "fiche": {"title": "Career Site Jobs Feed — 10 ATS platforms",
-                   "description": "Every open job from the companies you choose, straight from their careers pages: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee. Filters, salaries, only-new feed.",
-                   "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby & more",
-                   "seoDescription": "Scrape open jobs from company careers pages on Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Recruitee. Filters, salaries, daily new-jobs feed.",
+         "fiche": {"title": "Career Site Jobs Feed — 11 ATS platforms",
+                   "description": "Every open job from the companies you choose, straight from their careers pages on 11 ATS: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, BambooHR and more. Salaries, filters, only-new feed. $5 per 1,000 jobs.",
+                   "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby, BambooHR",
+                   "seoDescription": "Open jobs from company careers pages on 11 ATS (Greenhouse, Lever, Ashby, SmartRecruiters, Personio, BambooHR...). Salaries, filters, daily new-jobs feed, $5/1,000.",
                    "categories": ["JOBS", "LEAD_GENERATION"]},
          "essai": entree_test_apify(oc),
          "exemples": [
@@ -323,8 +323,8 @@ def _catalogue() -> List[Dict[str, Any]]:
          "cles_requises": []},
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
          "evenement_principal": "company-report",
-         "fiche": {"title": "Hiring Signals by Company — 10 job-board platforms",
-                   "description": "One row per company: open jobs, hiring velocity, departments, countries, remote share, published salaries and new or closed jobs since your last check, from 10 careers-page platforms.",
+         "fiche": {"title": "Hiring Signals by Company — 11 job-board platforms",
+                   "description": "One row per company: open jobs, hiring velocity, departments, countries, remote share, published salaries and new or closed jobs since your last check, from 11 careers-page platforms.",
                    "seoTitle": "Hiring Signals: Greenhouse, Lever, Ashby, SmartRecruiters",
                    "seoDescription": "Track company hiring as a sales and investment signal: open jobs, velocity, departments, salaries and new or closed jobs, from Greenhouse, Lever, Ashby and SmartRecruiters.",
                    "categories": ["LEAD_GENERATION", "JOBS"]},
@@ -539,6 +539,31 @@ class Pilote:
         self._noter(outil["slug"], "ESSAI_OK" if ok else "ESSAI_KO", detail)
         return ok
 
+    def synchroniser_fiche(self, outil: Dict[str, Any]) -> Optional[str]:
+        """La fiche publique (titre, descriptions, catégories) n'était posée qu'à la première préparation : quand le
+        catalogue évolue (ex. 6 → 11 plateformes), la page du Store restait fausse. On la remet d'aplomb, sans toucher
+        au reste (visibilité, prix)."""
+        e = self._etat(outil["slug"])
+        fiche = outil.get("fiche") or {}
+        champs = {k: fiche[k] for k in ("title", "description", "seoTitle", "seoDescription", "categories") if k in fiche}
+        with self.conn:
+            r = self.conn.execute("SELECT detail FROM journal WHERE slug=? AND action='FICHE_REECRITE' ORDER BY le DESC LIMIT 1",
+                                (outil["slug"],)).fetchone()
+        if r:   # une fiche réécrite par le cerveau (verdict J+30) prime sur celle du catalogue
+            try:
+                champs.update({k: v for k, v in json.loads(r[0]).items() if k in champs})
+            except (ValueError, TypeError, AttributeError):
+                pass
+        if not e or not e.get("ident") or not champs:
+            return None
+        actuel = self.api.acteur(e["ident"]) or {}
+        diff = {k: v for k, v in champs.items() if actuel.get(k) != v}
+        if not diff:
+            return None
+        self.api.modifier_acteur(e["ident"], diff)
+        self._noter(outil["slug"], "FICHE_MISE_A_JOUR", sorted(diff))
+        return "fiche_mise_a_jour"
+
     # ---------------------------------------------------------------- 4. passage public
     def decider_publication(self, outil: Dict[str, Any]) -> str:
         slug = outil["slug"]
@@ -743,6 +768,7 @@ class Pilote:
             if nouvelle:
                 self.api.modifier_acteur(e["ident"], nouvelle)
                 outil["fiche"].update(nouvelle)
+                self._noter(outil["slug"], "FICHE_REECRITE", nouvelle)   # gardée : la synchro quotidienne ne la défait pas
             else:
                 verdict += "_IMPOSSIBLE"
         self._maj(outil["slug"], verdicts=",".join(sorted(faits | {f"J{j}" for j in atteintes})))
@@ -780,6 +806,9 @@ class Pilote:
                 if e["etat"] == "ESSAI":
                     ligne["etat"] = self.decider_publication(outil)
                 elif e["etat"] == "PUBLIC":
+                    fi = self.synchroniser_fiche(outil)
+                    if fi:
+                        ligne["fiche"] = fi
                     ex = self.publier_exemples(outil, utilisateur)
                     if ex:
                         ligne["exemples"] = ex
