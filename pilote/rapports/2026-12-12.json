@@ -1,10 +1,10 @@
 {
- "le": "2026-12-12T08:03:33.611632+00:00",
+ "le": "2026-12-12T11:05:30.031631+00:00",
  "cerveau": true,
  "outils": [
   {
    "slug": "career-site-jobs-feed",
-   "mise_a_jour": "nouvelle_version_en_ligne",
+   "fiche": "fiche_mise_a_jour",
    "questions_ouvertes": 0,
    "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
@@ -18,7 +18,7 @@
   },
   {
    "slug": "hiring-signals-by-company",
-   "mise_a_jour": "nouvelle_version_en_ligne",
+   "fiche": "fiche_mise_a_jour",
    "questions_ouvertes": 0,
    "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
