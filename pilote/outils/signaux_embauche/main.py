@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from apify import Actor
 
-from .extractor import MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, domaine, liens_ats, lire_entree, personio_depuis_xml, teamtailor_depuis_rss, rapport
+from .extractor import MAX_DETAILS_BAMBOOHR, MAX_OFFRES_SMARTRECRUITERS, NORMALISER, URL_API, domaine, liens_ats, lire_entree, personio_depuis_xml, teamtailor_depuis_rss, rapport
 
 EVENEMENT = "company-report"
 UA = "HiringSignalsByCompany/1.0 (Apify Actor)"
@@ -29,6 +29,8 @@ async def _lire(client: httpx.AsyncClient, ats: str, slug: str) -> Optional[Any]
     """Réponse JSON de l'ATS, ou None si l'entreprise n'y a pas de page (404) ou si la page est vide."""
     if ats == "smartrecruiters":
         return await _lire_smartrecruiters(client, slug)
+    if ats == "bamboohr":
+        return await _lire_bamboohr(client, slug)
     return await _get(client, ats, (URL_SURCHARGE.get(ats) or URL_API[ats]).format(slug=slug), slug)
 
 
@@ -49,17 +51,40 @@ async def _lire_smartrecruiters(client: httpx.AsyncClient, slug: str) -> Optiona
     return {"content": tout, "totalFound": total} if tout else None
 
 
+async def _lire_bamboohr(client: httpx.AsyncClient, slug: str) -> Optional[Dict[str, Any]]:
+    """Liste publique, puis la fiche de chaque offre (100 au plus) pour la date de publication, le salaire et le pays."""
+    liste = await _get(client, "bamboohr", (URL_SURCHARGE.get("bamboohr") or URL_API["bamboohr"]).format(slug=slug), slug)
+    if not liste:
+        return None
+    base = (URL_SURCHARGE.get("bamboohr") or URL_API["bamboohr"]).format(slug=slug).rsplit("/list", 1)[0]
+    sem = asyncio.Semaphore(4)
+
+    async def fiche(j: Dict[str, Any]) -> None:
+        async with sem:
+            try:
+                r = await client.get(f"{base}/{j.get('id')}/detail", timeout=30, headers={"User-Agent": UA, "Accept": "application/json"})
+                if r.status_code == 200 and "json" in r.headers.get("content-type", ""):
+                    j["_detail"] = (r.json().get("result") or {}).get("jobOpening") or {}
+            except Exception:   # la fiche manque : l'offre reste, sans date ni salaire
+                pass
+    await asyncio.gather(*(fiche(j) for j in (liste.get("result") or [])[:MAX_DETAILS_BAMBOOHR]))
+    return liste
+
+
 async def _get(client: httpx.AsyncClient, ats: str, url: str, slug: str) -> Optional[Any]:
     for essai in range(4):
         try:
             r = await client.get(url, timeout=60, headers={"User-Agent": UA, "Accept": "application/json"})
+            if r.status_code == 200 and ats == "bamboohr" and "json" not in r.headers.get("content-type", ""):
+                return None   # entreprise inconnue : BambooHR renvoie vers sa page d'accueil
             if r.status_code == 200:
                 data = personio_depuis_xml(r.text) if ats == "personio" else teamtailor_depuis_rss(r.text) if ats == "teamtailor" else r.json()
                 vide = (ats == "greenhouse" and not any(d.get("jobs") for d in data.get("departments") or [])) or \
                        (ats == "lever" and not data) or (ats == "ashby" and not data.get("jobs")) or \
                        (ats == "smartrecruiters" and not data.get("content")) or \
                        (ats == "personio" and not data.get("positions")) or (ats == "recruitee" and not data.get("offers")) or \
-                       (ats in ("rippling", "breezy") and not data) or (ats == "pinpoint" and not data.get("data")) or (ats == "teamtailor" and not data.get("items"))
+                       (ats in ("rippling", "breezy") and not data) or (ats == "pinpoint" and not data.get("data")) or (ats == "teamtailor" and not data.get("items")) or \
+                       (ats == "bamboohr" and not data.get("result"))
                 return None if vide else data
             if r.status_code in (404, 400, 403):
                 return None
@@ -93,7 +118,7 @@ async def _trouver(client: httpx.AsyncClient, entree: str) -> Optional[Tuple[str
     candidats = lire_entree(entree)
     dom = domaine(entree)
     if dom and not any(entree.lower().find(h) >= 0 for h in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
-                                                             "personio.", "recruitee.com", "rippling.com", "breezy.hr", "pinpointhq.com", "teamtailor.com")):
+                                                             "personio.", "recruitee.com", "rippling.com", "breezy.hr", "pinpointhq.com", "teamtailor.com", "bamboohr.com")):
         candidats = (await _liens_du_site(client, dom)) + candidats
     for ats, slug in candidats:
         data = await _lire(client, ats, slug)
@@ -122,7 +147,7 @@ async def main() -> None:
                     introuvables.append(entree)      # rien n'est facturé pour une entreprise introuvable
                     continue
                 ats, slug, data = trouve
-                offres = NORMALISER[ats](data, slug) if ats == "personio" else NORMALISER[ats](data)
+                offres = NORMALISER[ats](data, slug) if ats in ("personio", "bamboohr") else NORMALISER[ats](data)
                 cle = "jobs-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
                 avant = (await magasin.get_value(cle)) if magasin else None
                 total = data.get("totalFound") if isinstance(data, dict) else None

@@ -1,0 +1,247 @@
+{
+ "meta": {
+  "totalCount": 5
+ },
+ "result": [
+  {
+   "id": "160",
+   "jobOpeningName": "Chief Technology Officer (CTO)",
+   "departmentId": "18686",
+   "departmentLabel": "Information Technology",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "New York",
+    "state": "New York"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2",
+   "_detail": {
+    "jobOpeningShareUrl": "https://nycballet.bamboohr.com/careers/160",
+    "jobOpeningName": "Chief Technology Officer (CTO)",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": "18450",
+    "departmentId": "18686",
+    "departmentLabel": "Information Technology",
+    "employmentStatusLabel": "Full-Time",
+    "employmentType": null,
+    "location": {
+     "city": "New York",
+     "state": "New York",
+     "postalCode": "10023",
+     "addressCountry": "United States"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": "$220K - $240K ",
+    "datePosted": "2026-03-30",
+    "minimumExperience": "Executive",
+    "locationType": "2",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": true
+   }
+  },
+  {
+   "id": "192",
+   "jobOpeningName": "Winter/Spring Intern - Grant Writing",
+   "departmentId": "18617",
+   "departmentLabel": "Development",
+   "employmentStatusLabel": "Internship",
+   "employmentType": null,
+   "location": {
+    "city": "New York",
+    "state": "New York"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2",
+   "_detail": {
+    "jobOpeningShareUrl": "https://nycballet.bamboohr.com/careers/192",
+    "jobOpeningName": "Winter/Spring Intern - Grant Writing",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": "18455",
+    "departmentId": "18617",
+    "departmentLabel": "Development",
+    "employmentStatusLabel": "Internship",
+    "employmentType": null,
+    "location": {
+     "city": "New York",
+     "state": "New York",
+     "postalCode": "10023",
+     "addressCountry": "United States"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": "$19.00 per hour",
+    "datePosted": "2026-11-19",
+    "minimumExperience": "Entry-level",
+    "locationType": "2",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": false
+   }
+  },
+  {
+   "id": "196",
+   "jobOpeningName": "Winter / Spring Intern - Major Gifts",
+   "departmentId": "18617",
+   "departmentLabel": "Development",
+   "employmentStatusLabel": "Internship",
+   "employmentType": null,
+   "location": {
+    "city": "New York",
+    "state": "New York"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2",
+   "_detail": {
+    "jobOpeningShareUrl": "https://nycballet.bamboohr.com/careers/196",
+    "jobOpeningName": "Winter / Spring Intern - Major Gifts",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": "18455",
+    "departmentId": "18617",
+    "departmentLabel": "Development",
+    "employmentStatusLabel": "Internship",
+    "employmentType": null,
+    "location": {
+     "city": "New York",
+     "state": "New York",
+     "postalCode": "10023",
+     "addressCountry": "United States"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": "$19.00 per hour",
+    "datePosted": "2026-11-27",
+    "minimumExperience": "Entry-level",
+    "locationType": "2",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": true
+   }
+  },
+  {
+   "id": "198",
+   "jobOpeningName": "Winter / Spring Intern - Venue Operations",
+   "departmentId": "18670",
+   "departmentLabel": "Theater Management",
+   "employmentStatusLabel": "Internship",
+   "employmentType": null,
+   "location": {
+    "city": "New York",
+    "state": "New York"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "0",
+   "_detail": {
+    "jobOpeningShareUrl": "https://nycballet.bamboohr.com/careers/198",
+    "jobOpeningName": "Winter / Spring Intern - Venue Operations",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": "18455",
+    "departmentId": "18670",
+    "departmentLabel": "Theater Management",
+    "employmentStatusLabel": "Internship",
+    "employmentType": null,
+    "location": {
+     "city": "New York",
+     "state": "New York",
+     "postalCode": "10023",
+     "addressCountry": "United States"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": "$19.00 per hour",
+    "datePosted": "2026-11-27",
+    "minimumExperience": "Entry-level",
+    "locationType": "0",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": true
+   }
+  },
+  {
+   "id": "200",
+   "jobOpeningName": "Assistant to the Executive Director & Development Associate",
+   "departmentId": "18583",
+   "departmentLabel": "Executive Offices",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "New York",
+    "state": "New York"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2",
+   "_detail": {
+    "jobOpeningShareUrl": "https://nycballet.bamboohr.com/careers/200",
+    "jobOpeningName": "Assistant to the Executive Director & Development Associate",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": null,
+    "departmentId": "18583",
+    "departmentLabel": "Executive Offices",
+    "employmentStatusLabel": "Full-Time",
+    "employmentType": null,
+    "location": {
+     "city": "New York",
+     "state": "New York",
+     "postalCode": "10023",
+     "addressCountry": "United States"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": "$55K - $65K Annually",
+    "datePosted": "2026-12-08",
+    "minimumExperience": "Experienced",
+    "locationType": "2",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": true
+   }
+  }
+ ]
+}

@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint", "teamtailor")
+ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "personio", "recruitee", "rippling", "breezy", "pinpoint", "teamtailor", "bamboohr")
 
 URL_API = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/departments",
@@ -24,6 +24,7 @@ URL_API = {
     "breezy": "https://{slug}.breezy.hr/json",
     "pinpoint": "https://{slug}.pinpointhq.com/postings.json",
     "teamtailor": "https://{slug}.teamtailor.com/jobs.rss",
+    "bamboohr": "https://{slug}.bamboohr.com/careers/list",
 }
 MAX_OFFRES_SMARTRECRUITERS = 10000   # 100 pages de 100 au plus par entreprise
 
@@ -38,7 +39,9 @@ _MOTIFS = [
     ("breezy", re.compile(r"([A-Za-z0-9-]+)\.breezy\.hr", re.I)),
     ("teamtailor", re.compile(r"([A-Za-z0-9-]+)\.teamtailor\.com", re.I)),
     ("pinpoint", re.compile(r"([A-Za-z0-9-]+)\.pinpointhq\.com", re.I)),
+    ("bamboohr", re.compile(r"([A-Za-z0-9-]+)\.bamboohr\.com", re.I)),
 ]
+MAX_DETAILS_BAMBOOHR = 100   # fiches détaillées lues par entreprise (date de publication, salaire, pays)
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 _REMOTE = re.compile(r"\b(remote|télétravail|teletravail|anywhere|home[- ]?based|distributed)\b", re.I)
 
@@ -96,6 +99,8 @@ def liens_ats(html: str) -> List[Tuple[str, str]]:
 def _jour(texte: Any) -> Optional[str]:
     if texte in (None, ""):
         return None
+    if isinstance(texte, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", texte.strip()):
+        return texte.strip()   # date seule : gardée telle quelle (pas de décalage de fuseau)
     try:
         if isinstance(texte, (int, float)) or (isinstance(texte, str) and texte.isdigit()):
             return datetime.fromtimestamp(int(texte) / 1000, tz=timezone.utc).date().isoformat()
@@ -325,9 +330,55 @@ def normaliser_pinpoint(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [o for o in out if o["title"]]
 
 
+_MONTANT = re.compile(r"([$€£]|CHF|USD|EUR|GBP|CAD|AUD)?\s*([0-9][0-9,.\s]*)\s*([kK])?")
+_DEVISE = {"$": "USD", "€": "EUR", "£": "GBP"}
+
+
+def salaire_texte(texte: Optional[str]) -> Tuple[Optional[float], Optional[float], Optional[str]]:
+    """« $220K - $240K » → (220000, 240000, "USD") ; salaire horaire/mensuel ou texte illisible → (None, None, None)."""
+    if not texte or not isinstance(texte, str):
+        return None, None, None
+    if re.search(r"\b(hour|hr|day|week|month|heure|jour|semaine|mois)\b", texte, re.I):
+        return None, None, None   # salaire horaire ou mensuel : on ne le mélange pas aux salaires annuels
+    vals, devise = [], None
+    for sym, nombre, k in _MONTANT.findall(texte):
+        n = nombre.replace(",", "").replace(" ", "").rstrip(".")
+        if not n or not re.match(r"^[0-9]+(\.[0-9]+)?$", n):
+            continue
+        v = float(n) * (1000 if k else 1)
+        if v < 1:
+            continue
+        vals.append(v)
+        devise = devise or _DEVISE.get(sym, sym or None)
+    if not vals:
+        return None, None, None
+    return min(vals), max(vals), devise
+
+
+def normaliser_bamboohr(rep: Dict[str, Any], slug: str = "") -> List[Dict[str, Any]]:
+    """Liste publique /careers/list, complétée par la fiche /careers/{id}/detail quand elle a été lue (clé « _detail »)."""
+    out = []
+    for j in rep.get("result") or []:
+        d = j.get("_detail") or {}
+        loc = d.get("location") or j.get("location") or {}
+        ats_loc = d.get("atsLocation") or j.get("atsLocation") or {}
+        lieu = ", ".join(x for x in (loc.get("city") or ats_loc.get("city"), loc.get("state") or ats_loc.get("state")) if x) or None
+        mini, maxi, dev = salaire_texte(d.get("compensation"))
+        remote = j.get("isRemote") is True
+        jid = str(j.get("id"))
+        out.append({
+            "id": jid, "title": (j.get("jobOpeningName") or "").strip(), "department": j.get("departmentLabel") or None,
+            "location": lieu, "country": code_pays(loc.get("addressCountry") or ats_loc.get("country")),
+            "remote": bool(remote or (lieu and _REMOTE.search(lieu))), "published_at": _jour(d.get("datePosted")),
+            "url": d.get("jobOpeningShareUrl") or (f"https://{slug}.bamboohr.com/careers/{jid}" if slug else None),
+            "salary_min": mini, "salary_max": maxi, "salary_currency": dev})
+    return [o for o in out if o["title"]]
+
+
 NORMALISER = {"teamtailor": normaliser_teamtailor, "rippling": normaliser_rippling, "breezy": normaliser_breezy, "pinpoint": normaliser_pinpoint,
               "greenhouse": normaliser_greenhouse, "lever": normaliser_lever, "ashby": normaliser_ashby,
-              "smartrecruiters": normaliser_smartrecruiters, "personio": normaliser_personio, "recruitee": normaliser_recruitee}
+              "smartrecruiters": normaliser_smartrecruiters, "personio": normaliser_personio, "recruitee": normaliser_recruitee,
+              "bamboohr": normaliser_bamboohr}
 
 
 def _top(compteur: Counter, n: int = 10) -> List[Dict[str, Any]]:
@@ -365,7 +416,8 @@ def rapport(entree: str, ats: str, slug: str, offres: List[Dict[str, Any]], vus_
                       "personio": f"https://{slug}.jobs.personio.de", "recruitee": f"https://{slug}.recruitee.com",
                       "rippling": f"https://ats.rippling.com/{slug}/jobs", "breezy": f"https://{slug}.breezy.hr",
                       "pinpoint": f"https://{slug}.pinpointhq.com",
-                      "teamtailor": f"https://{slug}.teamtailor.com"}[ats],
+                      "teamtailor": f"https://{slug}.teamtailor.com",
+                      "bamboohr": f"https://{slug}.bamboohr.com/careers"}[ats],
         "checked_at": aujourd_hui.isoformat(), "first_check": premier,
         "open_jobs": max(n, total_annonce or 0), "jobs_analyzed": n,
         "new_jobs_since_last_check": None if sans_delta else len(nouvelles),

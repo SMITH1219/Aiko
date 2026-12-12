@@ -1,0 +1,151 @@
+{
+ "meta": {
+  "totalCount": 3
+ },
+ "result": [
+  {
+   "id": "42",
+   "jobOpeningName": "ACCOUNT MANAGER 2",
+   "departmentId": "18587",
+   "departmentLabel": "Sales & Client Relations",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "Kingston",
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2",
+   "_detail": {
+    "jobOpeningShareUrl": "https://canopy.bamboohr.com/careers/42",
+    "jobOpeningName": "ACCOUNT MANAGER 2",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": null,
+    "departmentId": "18587",
+    "departmentLabel": "Sales & Client Relations",
+    "employmentStatusLabel": "Full-Time",
+    "employmentType": null,
+    "location": {
+     "city": "Kingston",
+     "state": null,
+     "postalCode": "10",
+     "addressCountry": "Jamaica"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": null,
+    "datePosted": "2024-05-07",
+    "minimumExperience": "Mid-level",
+    "locationType": "2",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": false
+   }
+  },
+  {
+   "id": "45",
+   "jobOpeningName": "Sales Officer-FIP",
+   "departmentId": "18587",
+   "departmentLabel": "Sales & Client Relations",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "Kingston",
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "0",
+   "_detail": {
+    "jobOpeningShareUrl": "https://canopy.bamboohr.com/careers/45",
+    "jobOpeningName": "Sales Officer-FIP",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": null,
+    "departmentId": "18587",
+    "departmentLabel": "Sales & Client Relations",
+    "employmentStatusLabel": "Full-Time",
+    "employmentType": null,
+    "location": {
+     "city": "Kingston",
+     "state": null,
+     "postalCode": "10",
+     "addressCountry": "Jamaica"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": null,
+    "datePosted": "2025-02-20",
+    "minimumExperience": "Experienced",
+    "locationType": "0",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": false
+   }
+  },
+  {
+   "id": "52",
+   "jobOpeningName": "Manager, Claims & Provider Relations",
+   "departmentId": "18579",
+   "departmentLabel": "Claims & Provider Relations",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "Kingston",
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "0",
+   "_detail": {
+    "jobOpeningShareUrl": "https://canopy.bamboohr.com/careers/52",
+    "jobOpeningName": "Manager, Claims & Provider Relations",
+    "jobOpeningStatus": "Open",
+    "jobCategoryId": null,
+    "departmentId": "18579",
+    "departmentLabel": "Claims & Provider Relations",
+    "employmentStatusLabel": "Full-Time",
+    "employmentType": null,
+    "location": {
+     "city": "Kingston",
+     "state": null,
+     "postalCode": "10",
+     "addressCountry": "Jamaica"
+    },
+    "atsLocation": {
+     "country": null,
+     "countryId": null,
+     "state": null,
+     "city": null
+    },
+    "compensation": null,
+    "datePosted": "2026-02-22",
+    "minimumExperience": "Senior Manager/Supervisor",
+    "locationType": "0",
+    "seekPromoted": false,
+    "aiProcessingDisclosureEnabled": false
+   }
+  }
+ ]
+}

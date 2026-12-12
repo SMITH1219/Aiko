@@ -49,3 +49,21 @@ def test_teamtailor_reel():
     o = normaliser_teamtailor(teamtailor_depuis_rss((ICI / "fixtures" / "teamtailor_career.xml").read_text(encoding="utf-8")))
     assert len(o) == 17 and all(x["title"] and x["url"].startswith("https://career.teamtailor.com/jobs/") and x["published_at"] for x in o)
     assert any(x["country"] and len(x["country"]) == 2 for x in o) and any(x["department"] for x in o)
+
+
+BB = json.loads((ICI / "fixtures" / "bamboohr_nycballet.json").read_text(encoding="utf-8"))   # vraie réponse BambooHR (12 déc. 2026, liste + fiches, sans descriptions)
+BC = json.loads((ICI / "fixtures" / "bamboohr_canopy.json").read_text(encoding="utf-8"))
+
+
+def test_bamboohr_reel():
+    from src.extractor import normaliser_bamboohr, salaire_texte
+    o = normaliser_bamboohr(BB, "nycballet")
+    assert len(o) == 5 and all(x["title"] and x["published_at"] and x["country"] == "US" for x in o)
+    cto = [x for x in o if x["title"].startswith("Chief Technology")][0]
+    assert (cto["salary_min"], cto["salary_max"], cto["salary_currency"]) == (220000, 240000, "USD")
+    assert cto["url"] == "https://nycballet.bamboohr.com/careers/160" and cto["location"] == "New York, New York"
+    assert all(x["salary_min"] is None for x in o if "Intern" in x["title"])   # 19 $ de l'heure : pas mélangé aux salaires annuels
+    assert salaire_texte("$55K - $65K Annually") == (55000, 65000, "USD") and salaire_texte(None) == (None, None, None)
+    c = normaliser_bamboohr(BC, "canopy")
+    assert len(c) == 3 and all(x["country"] == "Jamaica" and x["salary_min"] is None for x in c)
+    assert lire_entree("https://nycballet.bamboohr.com/careers/160") == [("bamboohr", "nycballet")]

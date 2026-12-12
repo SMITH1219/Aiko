@@ -63,7 +63,7 @@ skipped and **not charged**. Set a maximum cost per run in Apify Console; the Ac
 **How often should I run it?** Daily or weekly with Track changes on; each run reports what changed since the last one.
 
 ## Data and privacy
-Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Teamtailor, Rippling, Breezy and Pinpoint provide for careers pages.
+Data comes from the **public job-board APIs** that Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Teamtailor, Rippling, Breezy, Pinpoint and BambooHR provide for careers pages.
 Company-level data only: no recruiter names, no contacts, no e-mails. Countries are reported only when the job board
 provides them (Lever, Ashby, SmartRecruiters and Recruitee); Greenhouse locations are given as published.
 """
