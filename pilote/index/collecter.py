@@ -40,7 +40,10 @@ CREDIT = "Board directory: StoreSignal ATS job boards directory (CC BY 4.0), htt
 OFFRES_PAR_FICHIER = 40000
 JOURS_REPRISE = 2            # un site illisible garde ses offres précédentes pendant 2 jours au plus
 CHUTE_MAX = 0.6              # en dessous de 60 % du total précédent : on ne publie pas
-MEME_HOTE = {"greenhouse": 10, "lever": 6, "ashby": 8, "smartrecruiters": 6, "rippling": 6, "pinpoint": 6}
+MEME_HOTE = {"greenhouse": 10, "lever": 6, "ashby": 8, "smartrecruiters": 6, "rippling": 6, "pinpoint": 6,
+             # mesuré le 13 déc. 2026 depuis GitHub : lues trop vite, ces trois plateformes refusent (Personio 7 958 × 429,
+             # Recruitee 2 063 × 429, Teamtailor 894 × 403) ; le second passage lent rattrape le reste
+             "personio": 4, "recruitee": 6, "teamtailor": 4}
 PAR_ATS_DEFAUT = 16          # ATS à un sous-domaine par entreprise (BambooHR, Personio, Recruitee, Teamtailor, Breezy)
 DELAI_SITE_S = 150
 CLES = (("a", "ats"), ("s", "board"), ("c", "company"), ("i", "id"), ("t", "title"), ("d", "department"), ("l", "location"),
