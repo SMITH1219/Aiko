@@ -1,0 +1,19 @@
+name: Sonde Workday
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["pilote/index/sonde_workday.py"]
+permissions:
+  contents: read
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "httpx>=0.27"
+      - run: python3 pilote/index/sonde_workday.py
