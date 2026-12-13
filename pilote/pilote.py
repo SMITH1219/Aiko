@@ -295,7 +295,7 @@ def _catalogue() -> List[Dict[str, Any]]:
         {"slug": oc.SLUG, "module": oc, "evenements": {"job-listing": oc.PRIX_1000 / 1000},
          "evenement_principal": "job-listing",
          "fiche": {"title": "Career Site Jobs API: Greenhouse, Lever, Ashby & 8 more ATS",
-                   "description": "Search 600,000+ open jobs from 20,000+ company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR, Personio and 5 more ATS. Filter by keyword, country, remote, salary. Daily refresh, only-new mode. $5 per 1,000 jobs.",
+                   "description": "Search 600,000+ open jobs from 20,000+ company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR, Personio and 5 more ATS. Full descriptions, salaries, filters by keyword, country, remote. Daily refresh, only-new mode. $5 per 1,000 jobs.",
                    "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby jobs, daily",
                    "seoDescription": "Jobs API for 600K+ open jobs from company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR and 6 more ATS. Keyword, country, salary. $5/1,000",
                    "categories": ["JOBS", "LEAD_GENERATION"]},
@@ -332,7 +332,7 @@ def _catalogue() -> List[Dict[str, Any]]:
               "description": "Only the new account executive and sales manager openings in the UK since your last run, from company careers pages.",
               "entree": {"keywords": ["account executive", "sales manager"], "countries": ["GB"], "onlyNew": True, "maxJobs": 100}},
          ],
-         "cles_requises": [], "cles_facultatives": ["AIKO_INDEX_URL"]},
+         "cles_requises": [], "cles_facultatives": ["AIKO_INDEX_URL"], "champ_a_verifier": "description"},
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
          "evenement_principal": "company-report",
          "fiche": {"title": "Hiring Signals by Company — 11 job-board platforms",
@@ -545,6 +545,13 @@ class Pilote:
         ok = run.get("status") == "SUCCEEDED" and n >= 1 and (duree is None or duree <= DUREE_MAX_TEST_S)
         self.dernier_essai = {"run_id": run.get("id"), "statut": run.get("status"), "elements": n, "duree_s": duree}
         detail = {"statut": run.get("status"), "elements": n, "duree_s": duree}
+        if outil.get("champ_a_verifier") and run.get("defaultDatasetId"):   # ex. le texte des annonces est-il bien livré ?
+            try:
+                items = self.api._req("GET", f"/datasets/{run['defaultDatasetId']}/items",
+                                      params={"limit": 100, "clean": "true", "format": "json", "fields": outil["champ_a_verifier"]})
+                detail["avec_" + outil["champ_a_verifier"]] = sum(1 for x in items if isinstance(x, dict) and x.get(outil["champ_a_verifier"])) if isinstance(items, list) else 0
+            except ErreurApify:
+                detail["avec_" + outil["champ_a_verifier"]] = "inconnu"
         if "AIKO_INDEX_URL" in outil.get("cles_facultatives", []) and run.get("id"):   # l'adresse secrète de l'index a-t-elle servi ?
             try:
                 trouve = re.search(r"Index source: (\w+)", self.api.journal_run(run["id"]))

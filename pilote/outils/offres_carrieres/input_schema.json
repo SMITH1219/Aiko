@@ -47,6 +47,13 @@
       "default": false,
       "description": "Keep only jobs that publish a salary range."
     },
+    "includeDescription": {
+      "title": "Include the full job description",
+      "type": "boolean",
+      "default": false,
+      "description": "Add the full job description to every job (plain text and HTML), read live from the company careers page. Same price per job; runs take a little longer.",
+      "prefill": true
+    },
     "companies": {
       "title": "Companies (optional)",
       "type": "array",

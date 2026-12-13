@@ -14,22 +14,25 @@ SLUG = "career-site-jobs-feed"
 PRIX_1000 = 5.0          # $ pour 1 000 offres livrées
 CHAMPS = {"company": "string", "company_input": "string", "ats": "string", "board": "string", "job_id": "string", "title": "string",
           "department": "string", "location": "string", "country": "string", "remote": "boolean",
-          "published_at": "string", "salary_min": "number", "salary_max": "number", "salary_currency": "string"}
+          "published_at": "string", "salary_min": "number", "salary_max": "number", "salary_currency": "string",
+          "description": "string", "description_html": "string"}
 
 README = """# Career Site Jobs API — Greenhouse, Lever, Ashby and 8 more ATS, searchable and refreshed daily
 
 **Search 600,000+ open jobs taken straight from 20,000+ company careers pages, refreshed every day.** Type a job
 title, pick countries, and get one clean row per job: company, title, department, location, country, remote, posting
-date, link and published salary. No company list needed. $5 per 1,000 jobs, nothing else to pay.
+date, link, published salary and the full job description. No company list needed. $5 per 1,000 jobs, nothing else to pay.
 
 - **What it does**: searches a daily index of tens of thousands of company careers pages on 11 platforms (Greenhouse,
   Lever, Ashby, SmartRecruiters, Personio, Recruitee, Teamtailor, Rippling, Breezy, Pinpoint, BambooHR), or reads the
   careers pages of the companies you list, live.
-- **What you get**: first-party jobs, without the reposts and expired ads of job sites. Most recent first.
+- **What you get**: first-party jobs, without the reposts and expired ads of job sites. Most recent first, with the
+  full job description (plain text and HTML) read live from the employer's careers page.
 - **What it costs**: $0.005 per job delivered. A run that finds nothing costs nothing.
 
 ## Use cases
-- **Job boards and aggregators**: a fresh daily feed of first-party jobs for a niche (remote, a country, a profession).
+- **Job boards and aggregators**: a fresh daily feed of first-party jobs with full descriptions and direct apply links
+  for a niche (remote, a country, a profession). Schedule it daily with "Only new jobs" to add each job once.
 - **Recruiting agencies**: every new opening for the roles you place, each morning.
 - **Sales teams**: find companies hiring for the roles your product serves (hiring = budget).
 - **AI agents (MCP)**: search jobs by title, country or company in one call.
@@ -39,7 +42,8 @@ date, link and published salary. No company list needed. $5 per 1,000 jobs, noth
 {"company": "Notion", "ats": "ashby", "board": "notion", "job_id": "8fb1615c-…",
  "title": "Software Engineer, Infrastructure", "department": "Engineering", "location": "San Francisco",
  "country": "US", "remote": false, "published_at": "2026-12-05", "url": "https://jobs.ashbyhq.com/notion/…",
- "salary_min": 180000, "salary_max": 240000, "salary_currency": "USD"}
+ "salary_min": 180000, "salary_max": 240000, "salary_currency": "USD",
+ "description": "About the role\\nYou will build and run the systems that…", "description_html": "<h3>About the role</h3><p>…"}
 ```
 
 ## Input
@@ -47,6 +51,7 @@ date, link and published salary. No company list needed. $5 per 1,000 jobs, noth
 - **Filters**: countries (2-letter codes), locations (`Berlin`), posted within N days, remote only, published salary only.
 - **Companies (optional)**: leave empty to search the whole index. Or list websites (`notion.so`), careers-page URLs,
   slugs (`stripe`) or boards (`lever:palantir`) to read those careers pages live.
+- **Include the full job description**: adds `description` (plain text) and `description_html` to every job, at no extra cost.
 - **Only new jobs**: schedule it daily and receive only the openings you have not received yet.
 - **Maximum jobs**: the most recent matching jobs are delivered first, up to this number.
 

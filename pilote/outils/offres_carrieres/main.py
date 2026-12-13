@@ -12,9 +12,11 @@ import asyncio
 import gzip
 import hashlib
 import heapq
+import html as html_lib
 import json
 import os
 import random
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -72,6 +74,9 @@ def nombre(v: Any) -> Optional[float]:
 def ligne(entree: str, ats: str, slug: str, o: Dict[str, Any], societe: str) -> Dict[str, Any]:
     l = {**ligne_offre(entree, ats, slug, o), "company": societe}
     l["salary_min"], l["salary_max"] = nombre(l.get("salary_min")), nombre(l.get("salary_max"))
+    for c in ("description", "description_html"):
+        if o.get(c):
+            l[c] = o[c]
     return l
 
 
@@ -120,6 +125,144 @@ async def chercher_index(client: httpx.AsyncClient, mots: List[str], pays: List[
 
 def cle_vue(o: Dict[str, Any]) -> str:
     return hashlib.sha256(f"{o.get('ats')}:{o.get('board')}:{o.get('id')}".encode()).hexdigest()[:14]
+
+
+# ----------------------------------------------------------------- texte des annonces (option includeDescription)
+MAX_DESCRIPTION = 30000        # caractères gardés par annonce
+URL_DESCRIPTIONS = {
+    "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{slug}/postings/{id}",
+    "bamboohr": "https://{slug}.bamboohr.com/careers/{id}/detail",
+    "rippling": "https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs/{id}",
+}
+_BLOC = re.compile(r"</(p|div|li|ul|ol|h[1-6]|tr|section)>|<br\s*/?>", re.I)
+_BALISE = re.compile(r"<[^>]+>")
+_SCRIPT = re.compile(r"<(script|style)\b.*?</\1>", re.I | re.S)
+_JSONLD = re.compile(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
+
+
+def texte_brut(h: Optional[str]) -> str:
+    """HTML d'une annonce → texte lisible (un saut de ligne par bloc), sans balises ni scripts."""
+    if not h:
+        return ""
+    t = _BALISE.sub("", _BLOC.sub("\n", _SCRIPT.sub("", h)))
+    t = html_lib.unescape(t).replace("\xa0", " ")
+    lignes = [re.sub(r"[ \t]+", " ", l).strip() for l in t.split("\n")]
+    return "\n".join(l for l in lignes if l)[:MAX_DESCRIPTION]
+
+
+def _morceaux(*parts: Any) -> str:
+    return "\n".join(str(x) for x in parts if x)
+
+
+def descriptions_depuis(ats: str, brut: Any) -> Dict[str, str]:
+    """Réponse brute d'une page carrières → {identifiant de l'offre: annonce en HTML}. Fonction pure, testée sur de vraies réponses."""
+    out: Dict[str, str] = {}
+    try:
+        if ats == "greenhouse":
+            for j in brut.get("jobs") or []:
+                out[str(j.get("id"))] = html_lib.unescape(j.get("content") or "")
+        elif ats == "lever":
+            for j in brut if isinstance(brut, list) else []:
+                listes = "".join(f"<h3>{l.get('text') or ''}</h3><ul>{l.get('content') or ''}</ul>" for l in j.get("lists") or [])
+                out[str(j.get("id"))] = _morceaux(j.get("description") or j.get("descriptionPlain"), listes, j.get("additional"))
+        elif ats == "ashby":
+            for j in brut.get("jobs") or []:
+                out[str(j.get("id"))] = j.get("descriptionHtml") or j.get("descriptionPlain") or ""
+        elif ats == "recruitee":
+            for j in brut.get("offers") or []:
+                out[str(j.get("id"))] = _morceaux(j.get("description"), j.get("requirements"))
+        elif ats == "pinpoint":
+            for j in brut.get("data") or []:
+                out[str(j.get("id"))] = _morceaux(
+                    j.get("description"),
+                    *(f"<h3>{j.get(c + '_header') or ''}</h3>{j.get(c)}" for c in ("key_responsibilities", "skills_knowledge_expertise", "benefits") if j.get(c)))
+        elif ats == "personio":
+            import xml.etree.ElementTree as ET
+            for pos in ET.fromstring(brut).findall("position"):
+                out[(pos.findtext("id") or "").strip()] = "".join(
+                    f"<h3>{(d.findtext('name') or '').strip()}</h3>{(d.findtext('value') or '').strip()}"
+                    for d in pos.findall("jobDescriptions/jobDescription"))
+        elif ats == "teamtailor":
+            import xml.etree.ElementTree as ET
+            for it in ET.fromstring(brut).findall("channel/item"):
+                out[str(it.findtext("guid") or it.findtext("link"))] = it.findtext("description") or ""
+        elif ats == "smartrecruiters":
+            s = (brut.get("jobAd") or {}).get("sections") or {}
+            out[str(brut.get("id"))] = "".join(f"<h3>{(s.get(c) or {}).get('title') or ''}</h3>{(s.get(c) or {}).get('text') or ''}"
+                                               for c in ("jobDescription", "qualifications", "additionalInformation") if (s.get(c) or {}).get("text"))
+        elif ats == "bamboohr":
+            out["_"] = ((brut.get("result") or {}).get("jobOpening") or {}).get("description") or ""
+        elif ats == "rippling":
+            d = brut.get("description") or {}
+            out["_"] = _morceaux(d.get("role"), d.get("company")) if isinstance(d, dict) else str(d or "")
+        elif ats == "breezy":
+            m = _JSONLD.search(brut or "")
+            out["_"] = html_lib.unescape((json.loads(m.group(1)) or {}).get("description") or "") if m else ""
+    except Exception:       # réponse inattendue : pas de description, l'offre reste livrée
+        return out
+    return {k: v for k, v in out.items() if v}
+
+
+async def _brut(client: httpx.AsyncClient, url: str, json_attendu: bool) -> Any:
+    for essai in range(3):
+        try:
+            r = await client.get(url, timeout=45, headers={"User-Agent": UA, "Accept": "application/json" if json_attendu else "*/*"})
+            if r.status_code == 200:
+                return r.json() if json_attendu else r.text
+            if r.status_code in (400, 401, 403, 404, 410):
+                return None
+        except Exception:
+            pass
+        await asyncio.sleep((1.5 ** essai + random.random()) * ECHELLE_ATTENTE)
+    return None
+
+
+async def joindre_descriptions(client: httpx.AsyncClient, offres: List[Dict[str, Any]]) -> int:
+    """Ajoute à chaque offre « description » (texte) et « description_html », relus en direct sur la page carrières.
+    Une lecture par entreprise quand la plateforme publie tout d'un coup, sinon une par offre. Rend le nombre d'annonces trouvées."""
+    par_site: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+    for o in offres:
+        par_site.setdefault((o["ats"], o["board"]), []).append(o)
+    sem_sites, sem_offres = asyncio.Semaphore(8), asyncio.Semaphore(12)
+    trouvees = 0
+
+    def poser(o: Dict[str, Any], h: Optional[str]) -> None:
+        nonlocal trouvees
+        if h:
+            o["description_html"] = h[:MAX_DESCRIPTION]
+            o["description"] = texte_brut(h)
+            trouvees += 1
+
+    async def une_offre(ats: str, slug: str, o: Dict[str, Any]) -> None:
+        async with sem_offres:
+            if ats == "breezy":
+                brut = await _brut(client, o.get("url") or "", False) if o.get("url") else None
+            else:
+                gabarit = (os.environ.get(f"AIKO_{ats.upper()}_DESC_URL") or URL_DESCRIPTIONS[ats])
+                brut = await _brut(client, gabarit.format(slug=slug, id=o["id"]), True)
+            if brut is not None:
+                d = descriptions_depuis(ats, brut)
+                poser(o, d.get("_") or d.get(str(o["id"])))
+
+    async def un_site(ats: str, slug: str, lot: List[Dict[str, Any]]) -> None:
+        if ats in ("smartrecruiters", "bamboohr", "rippling", "breezy"):
+            await asyncio.gather(*(une_offre(ats, slug, o) for o in lot))
+            return
+        async with sem_sites:
+            if ats == "greenhouse":
+                url = (os.environ.get("AIKO_GREENHOUSE_DESC_URL") or URL_DESCRIPTIONS["greenhouse"]).format(slug=slug)
+            else:
+                url = (URL_SURCHARGE.get(ats) or URL_API[ats]).format(slug=slug)
+            brut = await _brut(client, url, ats not in ("personio", "teamtailor"))
+        if brut is None:
+            return
+        d = descriptions_depuis(ats, brut)
+        for o in lot:
+            poser(o, d.get(str(o["id"])))
+
+    await asyncio.gather(*(un_site(a, s, lot) for (a, s), lot in par_site.items()))
+    return trouvees
 
 
 async def _lire(client: httpx.AsyncClient, ats: str, slug: str) -> Optional[Any]:
@@ -236,6 +379,7 @@ async def main() -> None:
         plafond = max(1, min(int(e.get("maxJobs", 1000) or 1000), 50000))
         lieux = [x.strip().lower() for x in (e.get("locations") or []) if isinstance(x, str) and x.strip()][:30]
         salaire = bool(e.get("salaryOnly", False))
+        avec_texte = bool(e.get("includeDescription", False))
         magasin = await Actor.open_key_value_store(name=MAGASIN_SUIVI) if nouveaux else None
         aujourd_hui = datetime.now(timezone.utc).date()
         if not entreprises:          # mode recherche : dans l'index collecté chaque jour
@@ -253,6 +397,9 @@ async def main() -> None:
             livres = 0
             for debut in range(0, len(offres), LOT):          # par lots : un appel pour 500 offres, facturées une à une
                 lot = offres[debut:debut + LOT]
+                if avec_texte:
+                    async with httpx.AsyncClient(follow_redirects=True) as client_texte:
+                        await joindre_descriptions(client_texte, lot)
                 res = await Actor.push_data([ligne(o.get("company") or o["board"], o["ats"], o["board"], o, o.get("company") or o["board"])
                                              for o in lot], charged_event_name=EVENEMENT)
                 # hors facturation à l'événement (essais locaux), charged_count vaut 0 sans que la limite soit atteinte
@@ -284,11 +431,13 @@ async def main() -> None:
                 vus = set((await magasin.get_value(cle)) or []) if magasin else set()
                 nouveaux_ids = []
                 arret = False
-                for o in sorted(offres, key=lambda o: o["published_at"] or "", reverse=True):
-                    if livres >= plafond:
-                        break
-                    if o["id"] in vus:
-                        continue
+                a_livrer = [o for o in sorted(offres, key=lambda o: o["published_at"] or "", reverse=True)
+                            if o["id"] not in vus][:max(0, plafond - livres)]
+                if avec_texte and a_livrer:
+                    for o in a_livrer:
+                        o["ats"], o["board"] = ats, slug
+                    await joindre_descriptions(client, a_livrer)
+                for o in a_livrer:
                     res = await Actor.push_data(ligne(entree, ats, slug, o, slug), charged_event_name=EVENEMENT)   # 1 offre livrée = 1 événement
                     livres += 1
                     nouveaux_ids.append(o["id"])
