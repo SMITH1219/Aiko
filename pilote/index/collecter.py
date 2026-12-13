@@ -42,7 +42,7 @@ JOURS_REPRISE = 2            # un site illisible garde ses offres précédentes 
 CHUTE_MAX = 0.6              # en dessous de 60 % du total précédent : on ne publie pas
 MEME_HOTE = {"greenhouse": 10, "lever": 6, "ashby": 8, "smartrecruiters": 6, "rippling": 6, "pinpoint": 6}
 PAR_ATS_DEFAUT = 16          # ATS à un sous-domaine par entreprise (BambooHR, Personio, Recruitee, Teamtailor, Breezy)
-DELAI_SITE_S = 240
+DELAI_SITE_S = 150
 CLES = (("a", "ats"), ("s", "board"), ("c", "company"), ("i", "id"), ("t", "title"), ("d", "department"), ("l", "location"),
         ("p", "country"), ("r", "remote"), ("j", "published_at"), ("u", "url"), ("n", "salary_min"), ("x", "salary_max"),
         ("v", "salary_currency"))
@@ -73,7 +73,9 @@ def lire_annuaire(texte: str) -> List[Dict[str, str]]:
         ats, slug = (r.get("ats") or "").strip(), (r.get("slug") or "").strip()
         if ats in E.ATS and slug and (ats, slug) not in vus:
             vus.add((ats, slug))
-            sites.append({"ats": ats, "slug": slug, "societe": (r.get("company_name") or "").strip()})
+            annonce = (r.get("open_jobs") or "0").strip()
+            sites.append({"ats": ats, "slug": slug, "societe": (r.get("company_name") or "").strip(),
+                          "annonce": int(annonce) if annonce.isdigit() else 0})
     return sites
 
 
@@ -110,21 +112,32 @@ def lignes_precedentes(dossier: Path, manifeste: Dict[str, Any], a_reprendre: se
     return out
 
 
-async def collecter(sites: List[Dict[str, str]], budget_s: float, journal=print) -> Tuple[Dict[str, List[str]], Dict[str, str]]:
-    """Lit chaque site. Rend (lignes par site lu, statut par site : « ok », « vide » ou « echec »)."""
-    sems: Dict[str, asyncio.Semaphore] = {a: asyncio.Semaphore(MEME_HOTE.get(a, PAR_ATS_DEFAUT)) for a in E.ATS}
+async def collecter(sites: List[Dict[str, str]], budget_s: float, journal=print, avant: Optional[Dict[str, Any]] = None,
+                    budget_2e_s: float = 0) -> Tuple[Dict[str, List[str]], Dict[str, str], Dict[str, Dict[str, int]]]:
+    """Lit chaque site. Rend (lignes par site lu, statut par site : « ok », « vide » ou « echec », codes HTTP par plateforme).
+    Second passage, lent (2 sites à la fois par plateforme), pour les sites en échec et pour ceux qui répondent « vide »
+    alors qu'ils avaient des offres la veille ou en annoncent dans l'annuaire : certaines plateformes refusent
+    (403/429) une partie des lectures quand elles arrivent trop vite."""
     lignes: Dict[str, List[str]] = {}
     statut: Dict[str, str] = {}
+    http: Dict[str, Counter] = {a: Counter() for a in E.ATS}
     debut = time.time()
     fait = 0
 
-    async def un(client: httpx.AsyncClient, s: Dict[str, str]) -> None:
+    async def compter(reponse: httpx.Response) -> None:
+        hote = reponse.request.url.host or ""
+        for a in E.ATS:
+            if a in hote:
+                http[a][str(reponse.status_code)] += 1
+                break
+
+    async def un(client: httpx.AsyncClient, s: Dict[str, str], sems: Dict[str, asyncio.Semaphore], limite: float, pause: float) -> None:
         nonlocal fait
         ats, slug = s["ats"], s["slug"]
         cle = f"{ats}:{slug}"
         async with sems[ats]:
-            if time.time() - debut > budget_s:
-                statut[cle] = "echec"        # hors budget : repris de la veille
+            if time.time() - debut > limite:
+                statut.setdefault(cle, "echec")        # hors budget : repris de la veille
                 return
             try:
                 data = await asyncio.wait_for(M._lire(client, ats, slug), timeout=DELAI_SITE_S)
@@ -137,14 +150,25 @@ async def collecter(sites: List[Dict[str, str]], budget_s: float, journal=print)
                     statut[cle] = "ok" if lignes[cle] else "vide"
             except Exception:
                 statut[cle] = "echec"
+            if pause:
+                await asyncio.sleep(pause)
         fait += 1
         if fait % 2000 == 0:
-            journal(f"{fait}/{len(sites)} sites, {sum(len(v) for v in lignes.values())} offres, {time.time() - debut:.0f} s")
+            journal(f"{fait} lectures, {sum(len(v) for v in lignes.values())} offres, {time.time() - debut:.0f} s")
 
     limites = httpx.Limits(max_connections=120, max_keepalive_connections=60)
-    async with httpx.AsyncClient(timeout=30, follow_redirects=True, limits=limites) as client:
-        await asyncio.gather(*(un(client, s) for s in sites))
-    return lignes, statut
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True, limits=limites, event_hooks={"response": [compter]}) as client:
+        sems = {a: asyncio.Semaphore(MEME_HOTE.get(a, PAR_ATS_DEFAUT)) for a in E.ATS}
+        await asyncio.gather(*(un(client, s, sems, budget_s, 0) for s in sites))
+        if budget_2e_s:
+            avant = avant or {}
+            douteux = [s for s in sites if statut.get(f"{s['ats']}:{s['slug']}") == "echec"
+                       or (statut.get(f"{s['ats']}:{s['slug']}") == "vide"
+                           and ((avant.get(f"{s['ats']}:{s['slug']}") or {}).get("n") or s.get("annonce")))]
+            journal(f"second passage : {len(douteux)} sites à relire lentement")
+            lents = {a: asyncio.Semaphore(2) for a in E.ATS}
+            await asyncio.gather(*(un(client, s, lents, budget_s + budget_2e_s, 0.25) for s in douteux))
+    return lignes, statut, {a: dict(v) for a, v in http.items() if v}
 
 
 def ecrire(sortie: Path, lignes: Dict[str, List[str]], etat_sites: Dict[str, Any], stats: Dict[str, Any]) -> Dict[str, Any]:
@@ -213,7 +237,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     p.add_argument("--precedent")
     p.add_argument("--annuaire", default=os.environ.get("AIKO_ANNUAIRE", ANNUAIRE))
     p.add_argument("--echantillon", type=int, default=0)
-    p.add_argument("--budget-min", type=float, default=50)
+    p.add_argument("--budget-min", type=float, default=35)
+    p.add_argument("--budget-2e-min", type=float, default=25)
     a = p.parse_args(list(argv) if argv is not None else None)
     precedent = Path(a.precedent) if a.precedent else None
     if a.annuaire.startswith("http"):
@@ -228,10 +253,15 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     print(f"{len(sites)} sites à lire")
     manifeste_prec, etat_prec = lire_precedent(precedent)
     debut = time.time()
-    lignes, statut = asyncio.run(collecter(sites, a.budget_min * 60))
+    lignes, statut, http = asyncio.run(collecter(sites, a.budget_min * 60, avant=etat_prec, budget_2e_s=a.budget_2e_min * 60))
     lignes, etat, stats = assembler(sites, lignes, statut, precedent, manifeste_prec, etat_prec, datetime.now(timezone.utc).date())
     total = sum(len(v) for v in lignes.values())
     stats["duree_s"] = round(time.time() - debut)
+    stats["http_par_plateforme"] = http
+    par = {}
+    for s in sites:
+        par.setdefault(s["ats"], Counter())[statut.get(f"{s['ats']}:{s['slug']}", "echec")] += 1
+    stats["sites_par_plateforme"] = {k: dict(v) for k, v in sorted(par.items())}
     avant = int(manifeste_prec.get("offres") or 0)
     if not a.echantillon and avant and total < CHUTE_MAX * avant:
         print(json.dumps({"erreur": "chute anormale, index précédent conservé", "offres": total, "avant": avant, **stats}))
