@@ -80,9 +80,20 @@ def ligne(entree: str, ats: str, slug: str, o: Dict[str, Any], societe: str) -> 
     return l
 
 
-def garder(o: Dict[str, Any], lieux: List[str], salaire: bool) -> bool:
+def garder(o: Dict[str, Any], lieux: List[str], salaire: bool, exclus: Optional[List[str]] = None, salaire_min: Optional[float] = None,
+           plateformes: Optional[set] = None) -> bool:
+    if plateformes and o.get("ats") not in plateformes:
+        return False
+    if exclus:
+        texte = f"{o.get('title') or ''} {o.get('department') or ''}".lower()
+        if any(x in texte for x in exclus):
+            return False
     if salaire and o.get("salary_min") is None and o.get("salary_max") is None:
         return False
+    if salaire_min:
+        haut = nombre(o.get("salary_max")) or nombre(o.get("salary_min"))
+        if haut is None or haut < salaire_min:
+            return False
     if lieux:
         lieu = (o.get("location") or "").lower()
         if not any(x in lieu for x in lieux):
@@ -90,13 +101,31 @@ def garder(o: Dict[str, Any], lieux: List[str], salaire: bool) -> bool:
     return True
 
 
+def plafonner_par_societe(offres: List[Dict[str, Any]], maxi: Optional[int], plafond: int) -> List[Dict[str, Any]]:
+    """Garde au plus « maxi » offres par entreprise (les plus récentes d'abord), puis le plafond global."""
+    if not maxi:
+        return offres[:plafond]
+    vus: Dict[str, int] = {}
+    out = []
+    for o in offres:
+        cle = f"{o.get('ats')}:{o.get('board')}"
+        if vus.get(cle, 0) < maxi:
+            vus[cle] = vus.get(cle, 0) + 1
+            out.append(o)
+            if len(out) >= plafond:
+                break
+    return out
+
+
 async def chercher_index(client: httpx.AsyncClient, mots: List[str], pays: List[str], jours: Optional[int], teletravail: bool,
                          lieux: List[str], salaire: bool, societes: List[str], plafond: int, vus: set,
-                         aujourd_hui) -> Tuple[List[Dict[str, Any]], int, Dict[str, Any]]:
+                         aujourd_hui, exclus: Optional[List[str]] = None, salaire_min: Optional[float] = None,
+                         plateformes: Optional[set] = None, max_par_societe: Optional[int] = None) -> Tuple[List[Dict[str, Any]], int, Dict[str, Any]]:
     """Les offres de l'index qui passent les filtres, les plus récentes d'abord (plafond). Rend (offres, total, manifeste)."""
     manifeste = (await _get_index(client, "manifeste")).json()
     tas: List[Tuple[str, int, Dict[str, Any]]] = []
     total = n = 0
+    taille = plafond if not max_par_societe else max(plafond * 5, 5000)     # marge pour le plafond par entreprise
     for f in manifeste.get("fichiers", []):
         brut = gzip.decompress((await _get_index(client, f["nom"])).content).decode("utf-8")
         for texte in brut.split("\n"):          # pas splitlines() : un titre peut contenir un séparateur Unicode (U+2028)
@@ -108,19 +137,20 @@ async def chercher_index(client: httpx.AsyncClient, mots: List[str], pays: List[
                 continue
             if societes and not any(s in (o.get("company") or "").lower() or s == (o.get("board") or "").lower() for s in societes):
                 continue
-            if not garder(o, lieux, salaire) or not filtrer_offres([o], mots, pays, jours, teletravail, aujourd_hui):
+            if not garder(o, lieux, salaire, exclus, salaire_min, plateformes) or not filtrer_offres([o], mots, pays, jours, teletravail, aujourd_hui):
                 continue
             total += 1
             if cle_vue(o) in vus:
                 continue
             n += 1
             element = (o.get("published_at") or "", n, o)
-            if len(tas) < plafond:
+            if len(tas) < taille:
                 heapq.heappush(tas, element)
             else:
                 heapq.heappushpop(tas, element)
         await asyncio.sleep(0)
-    return [o for _, _, o in sorted(tas, key=lambda e: (e[0], -e[1]), reverse=True)], total, manifeste
+    tries = [o for _, _, o in sorted(tas, key=lambda e: (e[0], -e[1]), reverse=True)]
+    return plafonner_par_societe(tries, max_par_societe, plafond), total, manifeste
 
 
 def cle_vue(o: Dict[str, Any]) -> str:
@@ -380,16 +410,23 @@ async def main() -> None:
         lieux = [x.strip().lower() for x in (e.get("locations") or []) if isinstance(x, str) and x.strip()][:30]
         salaire = bool(e.get("salaryOnly", False))
         avec_texte = bool(e.get("includeDescription", False))
+        exclus = [x.strip().lower() for x in (e.get("excludeKeywords") or []) if isinstance(x, str) and x.strip()][:50]
+        plateformes = {x.strip().lower() for x in (e.get("platforms") or []) if isinstance(x, str) and x.strip()} & set(URL_API)
+        societes = [x.strip().lower() for x in (e.get("companyNames") or []) if isinstance(x, str) and x.strip()][:200]
+        salaire_min = float(e["minSalary"]) if e.get("minSalary") not in (None, "", 0) else None
+        max_par_societe = int(e["maxJobsPerCompany"]) if e.get("maxJobsPerCompany") not in (None, "", 0) else None
         magasin = await Actor.open_key_value_store(name=MAGASIN_SUIVI) if nouveaux else None
         aujourd_hui = datetime.now(timezone.utc).date()
         if not entreprises:          # mode recherche : dans l'index collecté chaque jour
-            filtres = json.dumps([sorted(m.lower() for m in mots), sorted(pays), jours, teletravail, lieux, salaire], sort_keys=True)
+            filtres = json.dumps([sorted(m.lower() for m in mots), sorted(pays), jours, teletravail, lieux, salaire, exclus,
+                                  sorted(plateformes), societes, salaire_min], sort_keys=True)
             cle = "seen-index-" + hashlib.sha256(filtres.encode()).hexdigest()[:16]
             vus = set((await magasin.get_value(cle)) or []) if magasin else set()
             async with httpx.AsyncClient(follow_redirects=True) as client:
                 try:
                     offres, total, manifeste = await chercher_index(client, [m.lower() for m in mots], pays, jours, teletravail,
-                                                                    lieux, salaire, [], plafond, vus, aujourd_hui)
+                                                                    lieux, salaire, societes, plafond, vus, aujourd_hui, exclus,
+                                                                    salaire_min, plateformes, max_par_societe)
                 except Exception as err:
                     await Actor.fail(status_message=f"Job index temporarily unavailable ({type(err).__name__}). Nothing was charged; please retry.")
                     return
@@ -425,14 +462,14 @@ async def main() -> None:
                     continue
                 ats, slug, data = trouve
                 offres = NORMALISER[ats](data, slug) if ats in ("personio", "bamboohr") else NORMALISER[ats](data)
-                offres = [o for o in filtrer_offres(offres, mots, pays, jours, teletravail, aujourd_hui) if garder(o, lieux, salaire)]
+                offres = [o for o in filtrer_offres(offres, mots, pays, jours, teletravail, aujourd_hui) if garder(o, lieux, salaire, exclus, salaire_min)]
                 trouves += len(offres)
                 cle = "seen-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
                 vus = set((await magasin.get_value(cle)) or []) if magasin else set()
                 nouveaux_ids = []
                 arret = False
                 a_livrer = [o for o in sorted(offres, key=lambda o: o["published_at"] or "", reverse=True)
-                            if o["id"] not in vus][:max(0, plafond - livres)]
+                            if o["id"] not in vus][:max(0, min(plafond - livres, max_par_societe or plafond))]
                 if avec_texte and a_livrer:
                     for o in a_livrer:
                         o["ats"], o["board"] = ats, slug

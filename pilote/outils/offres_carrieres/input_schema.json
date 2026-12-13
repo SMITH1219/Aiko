@@ -13,6 +13,13 @@
       ],
       "default": []
     },
+    "excludeKeywords": {
+      "title": "Exclude keywords",
+      "type": "array",
+      "editor": "stringList",
+      "default": [],
+      "description": "Drop jobs whose title or department contains any of these words (e.g. intern, senior, sales)."
+    },
     "countries": {
       "title": "Countries",
       "type": "array",
@@ -47,12 +54,67 @@
       "default": false,
       "description": "Keep only jobs that publish a salary range."
     },
+    "minSalary": {
+      "title": "Minimum published salary",
+      "type": "integer",
+      "minimum": 1,
+      "description": "Keep only jobs whose published salary reaches this amount (in the job's own currency, yearly where the employer publishes a yearly range). Jobs without a published salary are dropped."
+    },
     "includeDescription": {
       "title": "Include the full job description",
       "type": "boolean",
       "default": false,
       "description": "Add the full job description to every job (plain text and HTML), read live from the company careers page. Same price per job; runs take a little longer.",
       "prefill": true
+    },
+    "companyNames": {
+      "title": "Company names (search filter)",
+      "type": "array",
+      "editor": "stringList",
+      "default": [],
+      "description": "Search the index only for these companies: part of the company name or its board identifier (e.g. stripe, notion, bosch)."
+    },
+    "platforms": {
+      "title": "Careers platforms",
+      "type": "array",
+      "editor": "select",
+      "default": [],
+      "items": {
+        "type": "string",
+        "enum": [
+          "greenhouse",
+          "lever",
+          "ashby",
+          "smartrecruiters",
+          "personio",
+          "recruitee",
+          "rippling",
+          "breezy",
+          "pinpoint",
+          "teamtailor",
+          "bamboohr"
+        ],
+        "enumTitles": [
+          "Greenhouse",
+          "Lever",
+          "Ashby",
+          "SmartRecruiters",
+          "Personio",
+          "Recruitee",
+          "Rippling",
+          "Breezy",
+          "Pinpoint",
+          "Teamtailor",
+          "BambooHR"
+        ]
+      },
+      "description": "Keep only jobs from these careers platforms. Empty = all 11."
+    },
+    "maxJobsPerCompany": {
+      "title": "Maximum jobs per company",
+      "type": "integer",
+      "minimum": 1,
+      "description": "Limit how many jobs one company can take in the results, so a single large employer does not fill your feed."
     },
     "companies": {
       "title": "Companies (optional)",

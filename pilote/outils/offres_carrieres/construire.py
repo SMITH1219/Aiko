@@ -48,7 +48,8 @@ date, link, published salary and the full job description. No company list neede
 
 ## Input
 - **Keywords**: words or phrases in the job title or department (`software engineer`, `account executive`).
-- **Filters**: countries (2-letter codes), locations (`Berlin`), posted within N days, remote only, published salary only.
+- **Filters**: exclude keywords, countries (2-letter codes), locations (`Berlin`), posted within N days, remote only,
+  published salary only, minimum salary, company names, careers platform, maximum jobs per company.
 - **Companies (optional)**: leave empty to search the whole index. Or list websites (`notion.so`), careers-page URLs,
   slugs (`stripe`) or boards (`lever:palantir`) to read those careers pages live.
 - **Include the full job description**: adds `description` (plain text) and `description_html` to every job, at no extra cost.
