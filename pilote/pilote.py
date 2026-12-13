@@ -297,7 +297,7 @@ def _catalogue() -> List[Dict[str, Any]]:
          "fiche": {"title": "Career Site Jobs API: Greenhouse, Lever, Ashby & 8 more ATS",
                    "description": "Search 600,000+ open jobs from 20,000+ company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR, Personio and 5 more ATS. Filter by keyword, country, remote, salary. Daily refresh, only-new mode. $5 per 1,000 jobs.",
                    "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby jobs, daily",
-                   "seoDescription": "Jobs API for 600K+ open jobs from company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR and 6 more ATS. Keyword, country, salary. $5/1,000.",
+                   "seoDescription": "Jobs API for 600K+ open jobs from company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR and 6 more ATS. Keyword, country, salary. $5/1,000",
                    "categories": ["JOBS", "LEAD_GENERATION"]},
          "essai": entree_test_apify(oc),
          "exemples": [
