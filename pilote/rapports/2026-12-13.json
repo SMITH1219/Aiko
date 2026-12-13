@@ -1,10 +1,11 @@
 {
- "le": "2026-12-13T18:58:49.883771+00:00",
+ "le": "2026-12-13T19:09:58.971560+00:00",
  "cerveau": true,
  "outils": [
   {
    "slug": "career-site-jobs-feed",
    "mise_a_jour": "nouvelle_version_en_ligne",
+   "fiche": "fiche_mise_a_jour",
    "questions_ouvertes": 0,
    "liste_dans_le_store": false,
    "utilisateurs_7j": 0,
