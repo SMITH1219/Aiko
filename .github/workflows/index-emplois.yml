@@ -1,0 +1,33 @@
+name: Index des offres d'emploi
+on:
+  schedule:
+    - cron: "40 3 * * *"   # chaque nuit, avant le pilote
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["pilote/index/.lancer"]   # Claude relance la collecte en modifiant ce fichier
+permissions:
+  contents: read
+concurrency: index-emplois
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "httpx>=0.27" "apify>=4.3,<5" pycountry geonamescache
+      - name: Index de la veille (lu sans clé)
+        run: python3 pilote/index/publier.py telecharger --dossier precedent
+      - name: Collecte des pages carrières
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          set -o pipefail
+          python3 pilote/index/collecter.py --sortie sortie --precedent precedent 2>&1 | grep -v "nouvel essai"
+      - name: Mise en ligne dans le magasin Apify, puis relecture sans clé
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python3 pilote/index/publier.py publier --dossier sortie
