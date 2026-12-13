@@ -545,6 +545,12 @@ class Pilote:
         ok = run.get("status") == "SUCCEEDED" and n >= 1 and (duree is None or duree <= DUREE_MAX_TEST_S)
         self.dernier_essai = {"run_id": run.get("id"), "statut": run.get("status"), "elements": n, "duree_s": duree}
         detail = {"statut": run.get("status"), "elements": n, "duree_s": duree}
+        if "AIKO_INDEX_URL" in outil.get("cles_facultatives", []) and run.get("id"):   # l'adresse secrète de l'index a-t-elle servi ?
+            try:
+                trouve = re.search(r"Index source: (\w+)", self.api.journal_run(run["id"]))
+                detail["source_index"] = trouve.group(1) if trouve else "inconnue"
+            except ErreurApify:
+                detail["source_index"] = "inconnue"
         if not ok:   # garder la fin du journal du run pour comprendre l'échec (jamais de clé dedans : le jeton n'est pas journalisé)
             detail["message"] = run.get("statusMessage")
             detail["journal"] = self.api.journal_run(run["id"])[-2500:] if run.get("id") else ""

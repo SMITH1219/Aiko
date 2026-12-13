@@ -34,6 +34,7 @@ URL_SURCHARGE = {a: os.environ.get(f"AIKO_{a.upper()}_URL") for a in URL_API}   
 URLS_INDEX = [u for u in (os.environ.get("AIKO_INDEX_URL"),
                            os.environ.get("AIKO_INDEX_SECOURS", "https://api.apify.com/v2/key-value-stores/aiko-data~jobs-index/records")) if u]
 LOT = 500   # offres envoyées (et facturées) par appel
+SOURCE_INDEX = {"par": "none"}   # adresse qui a répondu (jamais l'adresse elle-même) : contrôlé par le pilote
 CLES_INDEX = {"a": "ats", "s": "board", "c": "company", "i": "id", "t": "title", "d": "department", "l": "location",
               "p": "country", "r": "remote", "j": "published_at", "u": "url", "n": "salary_min", "x": "salary_max",
               "v": "salary_currency"}
@@ -45,6 +46,7 @@ async def _get_index(client: httpx.AsyncClient, cle: str) -> httpx.Response:
             try:
                 r = await client.get(f"{base}/{cle}", timeout=120, headers={"User-Agent": UA})
                 if r.status_code == 200:
+                    SOURCE_INDEX["par"] = "secret" if base == os.environ.get("AIKO_INDEX_URL") else "name"
                     return r
             except httpx.HTTPError:
                 pass
@@ -247,6 +249,7 @@ async def main() -> None:
                 except Exception as err:
                     await Actor.fail(status_message=f"Job index temporarily unavailable ({type(err).__name__}). Nothing was charged; please retry.")
                     return
+            Actor.log.info(f"Index source: {SOURCE_INDEX['par']}")
             livres = 0
             for debut in range(0, len(offres), LOT):          # par lots : un appel pour 500 offres, facturées une à une
                 lot = offres[debut:debut + LOT]
