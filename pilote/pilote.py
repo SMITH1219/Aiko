@@ -332,7 +332,7 @@ def _catalogue() -> List[Dict[str, Any]]:
               "description": "Only the new account executive and sales manager openings in the UK since your last run, from company careers pages.",
               "entree": {"keywords": ["account executive", "sales manager"], "countries": ["GB"], "onlyNew": True, "maxJobs": 100}},
          ],
-         "cles_requises": []},
+         "cles_requises": [], "cles_facultatives": ["AIKO_INDEX_URL"]},
         {"slug": se.SLUG, "module": se, "evenements": {"company-report": se.PRIX_1000 / 1000},
          "evenement_principal": "company-report",
          "fiche": {"title": "Hiring Signals by Company — 11 job-board platforms",
@@ -459,7 +459,7 @@ class Pilote:
 
     @staticmethod
     def _cles(outil: Dict[str, Any]) -> Dict[str, str]:
-        return {c: os.environ[c] for c in outil["cles_requises"] if os.environ.get(c)}
+        return {c: os.environ[c] for c in outil["cles_requises"] + outil.get("cles_facultatives", []) if os.environ.get(c)}
 
     def envoyer_sources(self, ident: str, nom: str, fichiers: List[Dict[str, str]], cles: Dict[str, str]) -> Dict[str, Any]:
         """Crée l'outil s'il n'existe pas, écrit sa version (fichiers + clés en secrets chiffrés), lance la construction."""
@@ -799,6 +799,12 @@ class Pilote:
         except ErreurApify as err:
             rapport["erreur"] = str(err)
             return rapport
+        try:    # adresse de l'index des offres : son identifiant est un secret, donné à l'outil comme variable chiffrée
+            magasin = self.api._req("GET", f"/key-value-stores/{utilisateur}~jobs-index")["data"]
+            os.environ["AIKO_INDEX_URL"] = f"{self.api.base}/key-value-stores/{magasin['id']}/records"
+            rapport["index"] = {"en_ligne": True, "acces": magasin.get("generalAccess")}
+        except (ErreurApify, KeyError, TypeError):
+            rapport["index"] = {"en_ligne": False}
         for outil in self.catalogue:
             ligne: Dict[str, Any] = {"slug": outil["slug"]}
             try:

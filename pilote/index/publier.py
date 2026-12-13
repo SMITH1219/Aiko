@@ -1,6 +1,7 @@
-"""Met l'index en ligne dans un magasin Apify lisible sans compte (« anyone with name can read »), et le relit.
+"""Met l'index en ligne dans un magasin Apify lisible par son seul identifiant (« anyone with ID can read »), et le relit.
+L'identifiant est un secret : il n'est ni affiché ni écrit dans le dépôt (public), le pilote le donne à l'outil.
 
-    python3 publier.py telecharger --dossier DOSSIER      # index en ligne -> dossier (sans clé) ; rien s'il n'existe pas
+    python3 publier.py telecharger --dossier DOSSIER      # index en ligne -> dossier (APIFY_TOKEN) ; rien s'il n'existe pas
     python3 publier.py publier --dossier DOSSIER          # dossier -> en ligne (APIFY_TOKEN), puis vérification sans clé
 
 Mise à jour sans coupure : les fichiers d'offres portent le nom de leur génération, le manifeste est écrit en dernier,
@@ -10,6 +11,7 @@ Le jeton n'est jamais affiché.
 from __future__ import annotations
 
 import argparse
+import calendar
 import gzip
 import json
 import os
@@ -23,9 +25,10 @@ import httpx
 API = os.environ.get("AIKO_APIFY_API_BASE", "https://api.apify.com/v2").rstrip("/")
 MAGASIN = "jobs-index"
 COMPTE = os.environ.get("AIKO_COMPTE_APIFY", "aiko-data")
+ACCES = "ANYONE_WITH_ID_CAN_READ"
 
 
-def url_publique(compte: str = COMPTE, magasin: str = MAGASIN) -> str:
+def url_par_nom(compte: str = COMPTE, magasin: str = MAGASIN) -> str:
     return f"{API}/key-value-stores/{compte}~{magasin}/records"
 
 
@@ -44,11 +47,12 @@ def _essais(fonction, fois: int = 4):
     raise RuntimeError("inatteignable")
 
 
-def telecharger(dossier: Path, base: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def telecharger(dossier: Path, jeton: str = "", base: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Copie l'index en ligne dans le dossier (manifeste, état des sites, fichiers d'offres). None s'il n'existe pas."""
-    base = base or url_publique()
+    base = base or url_par_nom()
+    h = {"Authorization": f"Bearer {jeton}"} if jeton else {}
     dossier.mkdir(parents=True, exist_ok=True)
-    with httpx.Client(timeout=120, follow_redirects=True) as c:
+    with httpx.Client(timeout=120, follow_redirects=True, headers=h) as c:
         r = _essais(lambda: c.get(f"{base}/manifeste"))
         if r.status_code != 200:
             return None
@@ -70,9 +74,8 @@ def publier(dossier: Path, jeton: str) -> Dict[str, Any]:
         moi = _essais(lambda: c.get(f"{API}/users/me", headers=h)).raise_for_status().json()["data"]["username"]
         magasin = _essais(lambda: c.post(f"{API}/key-value-stores", params={"name": MAGASIN}, headers=h)).raise_for_status().json()["data"]
         ident = magasin["id"]
-        if magasin.get("generalAccess") != "ANYONE_WITH_NAME_CAN_READ":
-            _essais(lambda: c.put(f"{API}/key-value-stores/{ident}", headers=h,
-                                  json={"generalAccess": "ANYONE_WITH_NAME_CAN_READ"})).raise_for_status()
+        if magasin.get("generalAccess") != ACCES:
+            _essais(lambda: c.put(f"{API}/key-value-stores/{ident}", headers=h, json={"generalAccess": ACCES})).raise_for_status()
         ancien = _essais(lambda: c.get(f"{API}/key-value-stores/{ident}/records/manifeste", headers=h))
         gardes = {f["nom"] for f in ancien.json().get("fichiers", [])} if ancien.status_code == 200 else set()
 
@@ -98,7 +101,7 @@ def publier(dossier: Path, jeton: str) -> Dict[str, Any]:
             if not page.get("isTruncated") or not depuis:
                 break
     # vérification en conditions réelles : relire sans clé, comme le fera l'outil chez un client
-    base = url_publique(moi)
+    base = f"{API}/key-value-stores/{ident}/records"
     with httpx.Client(timeout=120, follow_redirects=True) as c:
         m = _essais(lambda: c.get(f"{base}/manifeste"))
         if m.status_code != 200 or m.json().get("collecte") != manifeste["collecte"]:
@@ -109,7 +112,7 @@ def publier(dossier: Path, jeton: str) -> Dict[str, Any]:
         if len(lignes) != premier["offres"] or "t" not in json.loads(lignes[0]):
             raise SystemExit(f"Premier fichier illisible sans clé (HTTP {f.status_code}, {len(lignes)} lignes).")
     return {"compte": moi, "magasin": MAGASIN, "generation": generation, "offres": manifeste["offres"],
-            "fichiers": len(manifeste["fichiers"]), "anciens_fichiers_supprimes": supprimes, "lecture_sans_cle": "ok", "url": base}
+            "fichiers": len(manifeste["fichiers"]), "anciens_fichiers_supprimes": supprimes, "lecture_sans_cle": "ok"}
 
 
 def main() -> int:
@@ -118,8 +121,14 @@ def main() -> int:
     p.add_argument("--dossier", required=True)
     a = p.parse_args()
     if a.action == "telecharger":
-        m = telecharger(Path(a.dossier))
-        print(json.dumps({"index_en_ligne": bool(m), "offres": (m or {}).get("offres"), "collecte": (m or {}).get("collecte")}))
+        m = telecharger(Path(a.dossier), os.environ.get("APIFY_TOKEN", ""))
+        age = None
+        if m and m.get("collecte"):
+            age = round((time.time() - calendar.timegm(time.strptime(m["collecte"], "%Y-%m-%dT%H:%M:%SZ"))) / 3600, 1)
+        print(json.dumps({"index_en_ligne": bool(m), "offres": (m or {}).get("offres"), "collecte": (m or {}).get("collecte"), "age_h": age}))
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as g:
+                g.write(f"frais={'oui' if age is not None and age < 20 else 'non'}\n")
         return 0
     jeton = os.environ.get("APIFY_TOKEN", "")
     if not jeton:

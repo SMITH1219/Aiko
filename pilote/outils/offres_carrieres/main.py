@@ -29,7 +29,11 @@ UA = "CareerSiteJobsFeed/1.0 (Apify Actor)"
 ECHELLE_ATTENTE = float(os.environ.get("AIKO_BACKOFF_SCALE", "1"))
 MAGASIN_SUIVI = "aiko-career-jobs-seen"
 URL_SURCHARGE = {a: os.environ.get(f"AIKO_{a.upper()}_URL") for a in URL_API}   # pour les tests
-URL_INDEX = os.environ.get("AIKO_INDEX_URL", "https://api.apify.com/v2/key-value-stores/aiko-data~jobs-index/records")
+# Adresse de l'index : secret posé par le pilote au déploiement (l'identifiant du magasin n'est écrit nulle part
+# en clair, sinon n'importe qui lirait l'index sans passer par l'outil) ; l'adresse par nom ne sert que de secours.
+URLS_INDEX = [u for u in (os.environ.get("AIKO_INDEX_URL"),
+                           os.environ.get("AIKO_INDEX_SECOURS", "https://api.apify.com/v2/key-value-stores/aiko-data~jobs-index/records")) if u]
+LOT = 500   # offres envoyées (et facturées) par appel
 CLES_INDEX = {"a": "ats", "s": "board", "c": "company", "i": "id", "t": "title", "d": "department", "l": "location",
               "p": "country", "r": "remote", "j": "published_at", "u": "url", "n": "salary_min", "x": "salary_max",
               "v": "salary_currency"}
@@ -37,12 +41,13 @@ CLES_INDEX = {"a": "ats", "s": "board", "c": "company", "i": "id", "t": "title",
 
 async def _get_index(client: httpx.AsyncClient, cle: str) -> httpx.Response:
     for essai in range(4):
-        try:
-            r = await client.get(f"{URL_INDEX}/{cle}", timeout=120, headers={"User-Agent": UA})
-            if r.status_code == 200:
-                return r
-        except httpx.HTTPError:
-            pass
+        for base in URLS_INDEX:
+            try:
+                r = await client.get(f"{base}/{cle}", timeout=120, headers={"User-Agent": UA})
+                if r.status_code == 200:
+                    return r
+            except httpx.HTTPError:
+                pass
         await asyncio.sleep((2 ** essai + random.random()) * ECHELLE_ATTENTE)
     raise RuntimeError(f"index illisible ({cle})")
 
@@ -243,11 +248,14 @@ async def main() -> None:
                     await Actor.fail(status_message=f"Job index temporarily unavailable ({type(err).__name__}). Nothing was charged; please retry.")
                     return
             livres = 0
-            for o in offres:
-                res = await Actor.push_data(ligne(o.get("company") or o["board"], o["ats"], o["board"], o, o.get("company") or o["board"]),
-                                            charged_event_name=EVENEMENT)
-                livres += 1
-                vus.add(cle_vue(o))
+            for debut in range(0, len(offres), LOT):          # par lots : un appel pour 500 offres, facturées une à une
+                lot = offres[debut:debut + LOT]
+                res = await Actor.push_data([ligne(o.get("company") or o["board"], o["ats"], o["board"], o, o.get("company") or o["board"])
+                                             for o in lot], charged_event_name=EVENEMENT)
+                # hors facturation à l'événement (essais locaux), charged_count vaut 0 sans que la limite soit atteinte
+                envoyes = len(lot) if res is None or (not res.charged_count and not res.event_charge_limit_reached) else min(len(lot), res.charged_count)
+                livres += envoyes
+                vus.update(cle_vue(o) for o in lot[:envoyes])
                 if res is not None and res.event_charge_limit_reached:
                     Actor.log.info("Budget du client atteint : arrêt.")
                     break

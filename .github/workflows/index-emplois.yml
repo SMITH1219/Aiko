@@ -2,6 +2,7 @@ name: Index des offres d'emploi
 on:
   schedule:
     - cron: "40 3 * * *"   # chaque nuit, avant le pilote
+    - cron: "40 10 * * *"  # rattrapage : ne fait rien si l'index a moins de 20 h (GitHub saute parfois un passage)
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -19,15 +20,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "httpx>=0.27" "apify>=4.3,<5" pycountry geonamescache
-      - name: Index de la veille (lu sans clé)
+      - name: Index de la veille
+        id: veille
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python3 pilote/index/publier.py telecharger --dossier precedent
       - name: Collecte des pages carrières
+        if: github.event_name != 'schedule' || steps.veille.outputs.frais != 'oui'
         env:
           PYTHONIOENCODING: utf-8
         run: |
           set -o pipefail
           python3 pilote/index/collecter.py --sortie sortie --precedent precedent 2>&1 | grep -v "nouvel essai"
       - name: Mise en ligne dans le magasin Apify, puis relecture sans clé
+        if: github.event_name != 'schedule' || steps.veille.outputs.frais != 'oui'
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python3 pilote/index/publier.py publier --dossier sortie
