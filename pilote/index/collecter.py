@@ -48,13 +48,22 @@ CLES = (("a", "ats"), ("s", "board"), ("c", "company"), ("i", "id"), ("t", "titl
         ("v", "salary_currency"))
 
 
+def _nombre(v: Any) -> Optional[float]:
+    try:
+        n = float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+    return int(n) if n is not None and n == int(n) else n
+
+
 def ligne_index(ats: str, slug: str, societe: str, o: Dict[str, Any]) -> Dict[str, Any]:
     """Une offre au format court de l'index (clés d'une lettre, champs vides omis)."""
     plein = {"ats": ats, "board": slug, "company": societe or slug, "id": str(o["id"]), "title": o["title"],
              "department": o.get("department"), "location": o.get("location"),
              "country": E.code_pays(o.get("country")) if o.get("country") else pays_depuis_lieu(o.get("location")),
              "remote": 1 if o.get("remote") else 0, "published_at": o.get("published_at"), "url": o.get("url"),
-             "salary_min": o.get("salary_min"), "salary_max": o.get("salary_max"), "salary_currency": o.get("salary_currency")}
+             "salary_min": _nombre(o.get("salary_min")), "salary_max": _nombre(o.get("salary_max")),
+             "salary_currency": o.get("salary_currency")}
     return {c: plein[long] for c, long in CLES if plein[long] not in (None, "")}
 
 

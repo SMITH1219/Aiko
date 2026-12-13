@@ -1,13 +1,18 @@
 """Career Site Jobs Feed — point d'entrée Apify (SDK Python 4.3, pay-per-event).
 
-Une ligne par offre d'emploi, lue directement sur les pages carrières des entreprises (Greenhouse, Lever, Ashby,
-SmartRecruiters, Personio, Recruitee) par leurs API publiques : filtres mots-clés, pays, ancienneté, télétravail,
-et mode « nouvelles offres seulement ». Aucune donnée personnelle.
+Une ligne par offre d'emploi lue sur les pages carrières des entreprises (11 plateformes). Deux modes :
+- recherche : sans liste d'entreprises, on cherche dans l'index collecté chaque jour sur des dizaines de milliers de
+  pages carrières (mots-clés, pays, lieu, ancienneté, télétravail, salaire publié) ;
+- entreprises : avec une liste, on lit en direct la page carrières de chacune.
+Mode « nouvelles offres seulement » dans les deux cas. Aucune donnée personnelle.
 """
 from __future__ import annotations
 
 import asyncio
+import gzip
 import hashlib
+import heapq
+import json
 import os
 import random
 from datetime import datetime, timezone
@@ -24,6 +29,90 @@ UA = "CareerSiteJobsFeed/1.0 (Apify Actor)"
 ECHELLE_ATTENTE = float(os.environ.get("AIKO_BACKOFF_SCALE", "1"))
 MAGASIN_SUIVI = "aiko-career-jobs-seen"
 URL_SURCHARGE = {a: os.environ.get(f"AIKO_{a.upper()}_URL") for a in URL_API}   # pour les tests
+URL_INDEX = os.environ.get("AIKO_INDEX_URL", "https://api.apify.com/v2/key-value-stores/aiko-data~jobs-index/records")
+CLES_INDEX = {"a": "ats", "s": "board", "c": "company", "i": "id", "t": "title", "d": "department", "l": "location",
+              "p": "country", "r": "remote", "j": "published_at", "u": "url", "n": "salary_min", "x": "salary_max",
+              "v": "salary_currency"}
+
+
+async def _get_index(client: httpx.AsyncClient, cle: str) -> httpx.Response:
+    for essai in range(4):
+        try:
+            r = await client.get(f"{URL_INDEX}/{cle}", timeout=120, headers={"User-Agent": UA})
+            if r.status_code == 200:
+                return r
+        except httpx.HTTPError:
+            pass
+        await asyncio.sleep((2 ** essai + random.random()) * ECHELLE_ATTENTE)
+    raise RuntimeError(f"index illisible ({cle})")
+
+
+def offre_index(court: Dict[str, Any]) -> Dict[str, Any]:
+    """Une ligne courte de l'index remise au format des offres lues en direct."""
+    o: Dict[str, Any] = {long: court.get(c) for c, long in CLES_INDEX.items()}
+    o["remote"] = bool(o["remote"])
+    return o
+
+
+def nombre(v: Any) -> Optional[float]:
+    """Salaire en nombre (certaines plateformes le publient en texte) ; None s'il n'est pas lisible."""
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def ligne(entree: str, ats: str, slug: str, o: Dict[str, Any], societe: str) -> Dict[str, Any]:
+    l = {**ligne_offre(entree, ats, slug, o), "company": societe}
+    l["salary_min"], l["salary_max"] = nombre(l.get("salary_min")), nombre(l.get("salary_max"))
+    return l
+
+
+def garder(o: Dict[str, Any], lieux: List[str], salaire: bool) -> bool:
+    if salaire and o.get("salary_min") is None and o.get("salary_max") is None:
+        return False
+    if lieux:
+        lieu = (o.get("location") or "").lower()
+        if not any(x in lieu for x in lieux):
+            return False
+    return True
+
+
+async def chercher_index(client: httpx.AsyncClient, mots: List[str], pays: List[str], jours: Optional[int], teletravail: bool,
+                         lieux: List[str], salaire: bool, societes: List[str], plafond: int, vus: set,
+                         aujourd_hui) -> Tuple[List[Dict[str, Any]], int, Dict[str, Any]]:
+    """Les offres de l'index qui passent les filtres, les plus récentes d'abord (plafond). Rend (offres, total, manifeste)."""
+    manifeste = (await _get_index(client, "manifeste")).json()
+    tas: List[Tuple[str, int, Dict[str, Any]]] = []
+    total = n = 0
+    for f in manifeste.get("fichiers", []):
+        brut = gzip.decompress((await _get_index(client, f["nom"])).content).decode("utf-8")
+        for texte in brut.split("\n"):          # pas splitlines() : un titre peut contenir un séparateur Unicode (U+2028)
+            if not texte or (mots and not any(m in texte.lower() for m in mots)):      # tri rapide avant de décoder la ligne
+                continue
+            try:
+                o = offre_index(json.loads(texte))
+            except ValueError:
+                continue
+            if societes and not any(s in (o.get("company") or "").lower() or s == (o.get("board") or "").lower() for s in societes):
+                continue
+            if not garder(o, lieux, salaire) or not filtrer_offres([o], mots, pays, jours, teletravail, aujourd_hui):
+                continue
+            total += 1
+            if cle_vue(o) in vus:
+                continue
+            n += 1
+            element = (o.get("published_at") or "", n, o)
+            if len(tas) < plafond:
+                heapq.heappush(tas, element)
+            else:
+                heapq.heappushpop(tas, element)
+        await asyncio.sleep(0)
+    return [o for _, _, o in sorted(tas, key=lambda e: (e[0], -e[1]), reverse=True)], total, manifeste
+
+
+def cle_vue(o: Dict[str, Any]) -> str:
+    return hashlib.sha256(f"{o.get('ats')}:{o.get('board')}:{o.get('id')}".encode()).hexdigest()[:14]
 
 
 async def _lire(client: httpx.AsyncClient, ats: str, slug: str) -> Optional[Any]:
@@ -138,11 +227,35 @@ async def main() -> None:
         teletravail = bool(e.get("remoteOnly", False))
         nouveaux = bool(e.get("onlyNew", False))
         plafond = max(1, min(int(e.get("maxJobs", 1000) or 1000), 50000))
-        if not entreprises:
-            await Actor.fail(status_message="Ajoutez au moins une entreprise (site web, slug ou URL de sa page carrières).")
-            return
+        lieux = [x.strip().lower() for x in (e.get("locations") or []) if isinstance(x, str) and x.strip()][:30]
+        salaire = bool(e.get("salaryOnly", False))
         magasin = await Actor.open_key_value_store(name=MAGASIN_SUIVI) if nouveaux else None
         aujourd_hui = datetime.now(timezone.utc).date()
+        if not entreprises:          # mode recherche : dans l'index collecté chaque jour
+            filtres = json.dumps([sorted(m.lower() for m in mots), sorted(pays), jours, teletravail, lieux, salaire], sort_keys=True)
+            cle = "seen-index-" + hashlib.sha256(filtres.encode()).hexdigest()[:16]
+            vus = set((await magasin.get_value(cle)) or []) if magasin else set()
+            async with httpx.AsyncClient(follow_redirects=True) as client:
+                try:
+                    offres, total, manifeste = await chercher_index(client, [m.lower() for m in mots], pays, jours, teletravail,
+                                                                    lieux, salaire, [], plafond, vus, aujourd_hui)
+                except Exception as err:
+                    await Actor.fail(status_message=f"Job index temporarily unavailable ({type(err).__name__}). Nothing was charged; please retry.")
+                    return
+            livres = 0
+            for o in offres:
+                res = await Actor.push_data(ligne(o.get("company") or o["board"], o["ats"], o["board"], o, o.get("company") or o["board"]),
+                                            charged_event_name=EVENEMENT)
+                livres += 1
+                vus.add(cle_vue(o))
+                if res is not None and res.event_charge_limit_reached:
+                    Actor.log.info("Budget du client atteint : arrêt.")
+                    break
+            if magasin:
+                await magasin.set_value(cle, list(vus)[-200000:])
+            await Actor.set_status_message(f"{livres} jobs delivered out of {total} matching, from an index of "
+                                           f"{manifeste.get('offres')} open jobs refreshed {str(manifeste.get('collecte'))[:10]}.")
+            return
         livres, introuvables, trouves = 0, [], 0
         async with httpx.AsyncClient(follow_redirects=True) as client:
             for entree in entreprises:
@@ -154,7 +267,7 @@ async def main() -> None:
                     continue
                 ats, slug, data = trouve
                 offres = NORMALISER[ats](data, slug) if ats in ("personio", "bamboohr") else NORMALISER[ats](data)
-                offres = filtrer_offres(offres, mots, pays, jours, teletravail, aujourd_hui)
+                offres = [o for o in filtrer_offres(offres, mots, pays, jours, teletravail, aujourd_hui) if garder(o, lieux, salaire)]
                 trouves += len(offres)
                 cle = "seen-" + hashlib.sha256(f"{ats}:{slug}".encode()).hexdigest()[:16]
                 vus = set((await magasin.get_value(cle)) or []) if magasin else set()
@@ -165,7 +278,7 @@ async def main() -> None:
                         break
                     if o["id"] in vus:
                         continue
-                    res = await Actor.push_data(ligne_offre(entree, ats, slug, o), charged_event_name=EVENEMENT)   # 1 offre livrée = 1 événement
+                    res = await Actor.push_data(ligne(entree, ats, slug, o, slug), charged_event_name=EVENEMENT)   # 1 offre livrée = 1 événement
                     livres += 1
                     nouveaux_ids.append(o["id"])
                     if res is not None and res.event_charge_limit_reached:
@@ -179,7 +292,7 @@ async def main() -> None:
                 await asyncio.sleep(0.2 * ECHELLE_ATTENTE)
         if introuvables:
             Actor.log.warning("Aucune page carrières trouvée (non facturé) pour : " + ", ".join(introuvables[:50]))
-        await Actor.set_status_message(f"{livres} offres livrées ({trouves} correspondantes), {len(introuvables)} entreprises introuvables.")
+        await Actor.set_status_message(f"{livres} jobs delivered ({trouves} matching), {len(introuvables)} companies not found (not charged).")
 
 
 if __name__ == "__main__":

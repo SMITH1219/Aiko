@@ -105,7 +105,7 @@ def publier(dossier: Path, jeton: str) -> Dict[str, Any]:
             raise SystemExit(f"Index publié mais illisible sans clé (HTTP {m.status_code}) : accès public du magasin à vérifier.")
         premier = manifeste["fichiers"][0]
         f = _essais(lambda: c.get(f"{base}/{premier['nom']}"))
-        lignes = gzip.decompress(f.content).decode("utf-8").splitlines() if f.status_code == 200 else []
+        lignes = gzip.decompress(f.content).decode("utf-8").rstrip("\n").split("\n") if f.status_code == 200 else []
         if len(lignes) != premier["offres"] or "t" not in json.loads(lignes[0]):
             raise SystemExit(f"Premier fichier illisible sans clé (HTTP {f.status_code}, {len(lignes)} lignes).")
     return {"compte": moi, "magasin": MAGASIN, "generation": generation, "offres": manifeste["offres"],

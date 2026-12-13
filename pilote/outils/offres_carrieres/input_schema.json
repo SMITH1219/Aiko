@@ -3,25 +3,28 @@
   "type": "object",
   "schemaVersion": 1,
   "properties": {
-    "companies": {
-      "title": "Companies",
-      "type": "array",
-      "editor": "stringList",
-      "description": "One company per line: its website (notion.so), a careers-page URL, a slug (stripe) or an explicit board (lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, recruitee:bunq). Companies with no careers page on Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Teamtailor, Rippling, Breezy or Pinpoint are skipped and not charged.",
-      "prefill": ["stripe", "lever:palantir"]
-    },
     "keywords": {
       "title": "Keywords",
       "type": "array",
       "editor": "stringList",
-      "description": "Keep jobs whose title or department contains any of these words (e.g. engineer, sales, marketing). Empty = all jobs.",
+      "description": "Keep jobs whose title or department contains any of these words or phrases (e.g. software engineer, sales, nurse). Empty = all jobs.",
+      "prefill": [
+        "software engineer"
+      ],
       "default": []
     },
     "countries": {
       "title": "Countries",
       "type": "array",
       "editor": "stringList",
-      "description": "2-letter codes (US, GB, DE, CH…). Applies where the careers platform publishes the country (Lever, Ashby, SmartRecruiters, Recruitee). Empty = all.",
+      "description": "2-letter codes (US, GB, DE, CH…). The country is published by the careers platform or derived from the job location. Empty = all.",
+      "default": []
+    },
+    "locations": {
+      "title": "Locations",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Keep jobs whose location contains any of these texts (e.g. Berlin, California, Zürich). Empty = all.",
       "default": []
     },
     "postedWithinDays": {
@@ -29,6 +32,7 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 365,
+      "prefill": 7,
       "description": "Only jobs posted in the last N days. Empty = all open jobs."
     },
     "remoteOnly": {
@@ -37,20 +41,33 @@
       "default": false,
       "description": "Keep only jobs marked as remote by the careers platform."
     },
+    "salaryOnly": {
+      "title": "Jobs with a published salary only",
+      "type": "boolean",
+      "default": false,
+      "description": "Keep only jobs that publish a salary range."
+    },
+    "companies": {
+      "title": "Companies (optional)",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Leave empty to search the whole index of company careers pages, refreshed daily. Or list companies to read their careers pages live, one per line: a website (notion.so), a careers-page URL, a slug (stripe) or an explicit board (lever:palantir, ashby:openai, smartrecruiters:BoschGroup, personio:acme, bamboohr:acme). Companies with no careers page on the 11 supported platforms are skipped and not charged.",
+      "default": []
+    },
     "onlyNew": {
       "title": "Only new jobs",
       "type": "boolean",
       "default": false,
-      "description": "Return only jobs not delivered by your previous runs. Schedule the Actor daily for a feed of new openings."
+      "description": "Return only jobs not delivered by your previous runs with the same filters. Schedule the Actor daily for a feed of new openings."
     },
     "maxJobs": {
       "title": "Maximum jobs",
       "type": "integer",
       "default": 1000,
+      "prefill": 100,
       "minimum": 1,
       "maximum": 50000,
-      "description": "Stop after this many jobs (you only pay for jobs delivered)."
+      "description": "Stop after this many jobs, most recent first (you only pay for jobs delivered)."
     }
-  },
-  "required": ["companies"]
+  }
 }
