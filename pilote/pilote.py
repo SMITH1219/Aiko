@@ -294,10 +294,10 @@ def _catalogue() -> List[Dict[str, Any]]:
     return [
         {"slug": oc.SLUG, "module": oc, "evenements": {"job-listing": oc.PRIX_1000 / 1000},
          "evenement_principal": "job-listing",
-         "fiche": {"title": "Career Site Jobs Feed — 600K+ jobs from 11 ATS, daily",
-                   "description": "Search 600,000+ open jobs from 20,000+ company careers pages, refreshed daily: Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR and more. Filter by keyword, country, remote, salary. $5 per 1,000 jobs.",
-                   "seoTitle": "Jobs API: 600K+ jobs from company career sites, daily",
-                   "seoDescription": "Search 600K+ open jobs from company careers pages on 11 ATS (Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR...). Keyword, country, remote, salary. $5/1,000.",
+         "fiche": {"title": "Career Site Jobs API: Greenhouse, Lever, Ashby & 8 more ATS",
+                   "description": "Search 600,000+ open jobs from 20,000+ company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR, Personio and 5 more ATS. Filter by keyword, country, remote, salary. Daily refresh, only-new mode. $5 per 1,000 jobs.",
+                   "seoTitle": "Career Site Jobs API: Greenhouse, Lever, Ashby jobs, daily",
+                   "seoDescription": "Jobs API for 600K+ open jobs from company career sites on Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR and 6 more ATS. Keyword, country, salary. $5/1,000.",
                    "categories": ["JOBS", "LEAD_GENERATION"]},
          "essai": entree_test_apify(oc),
          "exemples": [

@@ -16,7 +16,7 @@ CHAMPS = {"company": "string", "company_input": "string", "ats": "string", "boar
           "department": "string", "location": "string", "country": "string", "remote": "boolean",
           "published_at": "string", "salary_min": "number", "salary_max": "number", "salary_currency": "string"}
 
-README = """# Career Site Jobs Feed — search open jobs from company careers pages
+README = """# Career Site Jobs API — Greenhouse, Lever, Ashby and 8 more ATS, searchable and refreshed daily
 
 **Search 600,000+ open jobs taken straight from 20,000+ company careers pages, refreshed every day.** Type a job
 title, pick countries, and get one clean row per job: company, title, department, location, country, remote, posting
@@ -69,7 +69,7 @@ https://github.com/storesignalhq/ats-job-boards
 def construire(travail: str, base: str = ":memory:"):
     f = AikoAutonomousFactory(workspace_dir=travail, db_path=base)
     d = f.scaffold_apify_actor(
-        SLUG, "Career Site Jobs Feed — 600K+ jobs from 11 ATS, daily",
+        SLUG, "Career Site Jobs API: Greenhouse, Lever, Ashby & 8 more ATS",
         "Search open jobs from tens of thousands of company careers pages, refreshed daily (Greenhouse, Lever, Ashby, SmartRecruiters, Personio, BambooHR and more): keywords, countries, salaries, only-new feed.",
         "Jobs data", PRIX_1000,
         (ICI / "extractor.py").read_text(encoding="utf-8"), (ICI / "test_extractor.py").read_text(encoding="utf-8"),
