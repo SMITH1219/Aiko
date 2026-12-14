@@ -1,8 +1,9 @@
 name: Index des offres d'emploi
 on:
   schedule:
-    - cron: "40 3 * * *"   # chaque nuit, avant le pilote
-    - cron: "40 10 * * *"  # rattrapage : ne fait rien si l'index a moins de 20 h (GitHub saute parfois un passage)
+    # Toutes les 3 heures : GitHub déclenche les tâches planifiées de ce dépôt avec jusqu'à 16 h de retard
+    # (mesuré les 12, 13 et 14 déc. 2026). Un passage ne collecte que si l'index a plus de 20 h ; sinon il s'arrête en 1 minute.
+    - cron: "40 0,3,6,9,12,15,18,21 * * *"
   workflow_dispatch: {}
   push:
     branches: [main]
