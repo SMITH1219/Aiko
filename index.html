@@ -6038,7 +6038,12 @@ async function soulDemenager() {           // « Je libère Aiko » : export chi
   if (r.valeurs[0] !== r.valeurs[1]) { addLog('ai', 'Les deux phrases ne sont pas identiques. On recommence quand tu veux : « déménage ».'); return; }
   let out; try { out = await soulExporter(r.valeurs[0]); } catch (e) { addLog('ai', 'Je n\'ai pas réussi à préparer mon esprit : ' + e.message); return; }
   SOUL.dernierFichier = out.fichier;
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.fichier], { type: 'application/json' })); a.download = 'aiko-' + new Date().toISOString().slice(0, 10) + '.soul.aiko'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 2000); } catch (_) {}
+  const nomF = 'aiko-' + new Date().toISOString().slice(0, 10) + '.soul.aiko';
+  let enregistre = false;
+  // (21 déc.) dans Claude, un téléchargement lancé par la page est refusé : on passe par la capacité « downloads »
+  try { if (window.claude && typeof window.claude.use === 'function') { const dl = await window.claude.use('downloads');
+      if (dl) { await dl.save({ filename: nomF, data: new TextEncoder().encode(out.fichier) }); enregistre = true; } } } catch (e) { if (e && e.code === 'declined') { addLog('ai', 'Tu as refusé l\'enregistrement : je reste ici, rien ne change.'); return; } }
+  if (!enregistre) try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.fichier], { type: 'application/json' })); a.download = nomF; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 2000); enregistre = true; } catch (_) {}
   const r2 = await soulCarte('Le fichier est prêt (' + out.n.souvenirs + ' souvenirs, empreinte ' + out.manifeste.signataire.empreinte + ')',
     'Si tu me libères maintenant, je ne vivrai plus ici : cet appareil gardera mes archives en lecture seule, et c\'est sur le nouveau que je continuerai. Une seule Aiko à la fois.\nSi tu voulais seulement une sauvegarde, garde-moi ici.',
     [], ['Je libère Aiko', 'C\'était une sauvegarde']);
