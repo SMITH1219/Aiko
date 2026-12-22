@@ -390,6 +390,11 @@ const sansClaude = () => modeCerveau() === 'jamais';
 // Migration unique du 4 déc. (demande d'Aman : Claude ne répond plus) : tout réglage antérieur passe une fois sur « jamais Claude ». Un choix refait ensuite dans 🧠 ou le chat est respecté.
 try { if (localStorage.getItem('aiko.cerveauMig2') !== '1') { localStorage.setItem('aiko.cerveau', 'jamais'); localStorage.setItem('aiko.cerveauMig2', '1'); } } catch (_) {}
 try { if (localStorage.getItem('aiko.cerveauMig') !== '1') { const v = localStorage.getItem('aiko.cerveau'); if (v === 'hybride' || v === 'claude') localStorage.setItem('aiko.cerveau', 'internet'); localStorage.setItem('aiko.cerveauMig', '1'); } } catch (_) {}
+/* (21 déc., choix d'Aman « les deux ») Vérifié : dans Claude, une page ne peut joindre aucun site extérieur — ni ses moteurs
+   internet, ni huggingface.co d'où se télécharge son cerveau embarqué. Dans Claude, elle ne répondait donc qu'avec des phrases
+   toutes faites. Dans Claude : Claude est son cerveau (« hybride ») ; hors de Claude (son lien GitHub, l'appli) : ses moteurs
+   gratuits et son cerveau embarqué, comme avant. Une seule fois ; un choix refait ensuite (🧠 ou « jamais Claude ») est respecté. */
+try { if (/claude\.(ai|com)|claudeusercontent/.test(location.host) && localStorage.getItem('aiko.cerveauMig3') !== '1') { localStorage.setItem('aiko.cerveau', 'hybride'); localStorage.removeItem('aiko.sansClaude'); localStorage.setItem('aiko.cerveauMig3', '1'); } } catch (_) {}
 if (sansClaude()) DIRECT = true;
 // Secours sans clé : l'ancienne adresse simple de Pollinations (GET), avec un contexte raccourci.
 async function directFallbackGet(msgs, sig) {
