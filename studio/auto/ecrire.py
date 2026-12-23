@@ -3,30 +3,34 @@
 Le cerveau ne reçoit que la fiche de faits sourcés et n'a le droit d'utiliser qu'eux. Chaque sortie est contrôlée par du
 code ; en cas d'échec, l'erreur lui est renvoyée et il recommence (3 essais). Rien n'est accepté sans contrôle.
 Usage : python3 ecrire.py <numéro du sujet dans faits.json> <dossier de sortie>   (AIKO_LLM_KEY/URL/MODEL si définis, sinon moteur gratuit)"""
-import json, os, re, sys, urllib.request
+import json, os, re, sys, urllib.request, urllib.error
 ICI = os.path.dirname(os.path.abspath(__file__)); TAB = os.path.join(ICI, "..", "video-01", "tableau"); sys.path.insert(0, TAB)
 import icones as IC
 DESSINS = sorted(set(IC.ICONES) - {"svg", "fleche", "doodle", "bonhomme", "oeuf", "voiture", "casque", "colline", "croix"} | {"policier", "homme", "inconnus", "ovni", "ovni_feu", "taxi", "voiture_police", "non", "question"})
 SCENES = sorted(IC.SCENES)
 def cerveau():
+    """Essaie dans l'ordre : GitHub Models (gratuit, jeton intégré du flux), la clé AIKO_LLM_KEY si elle existe, puis le moteur gratuit sans clé."""
+    import time
     cle = os.environ.get("AIKO_LLM_KEY", "").strip(); url = os.environ.get("AIKO_LLM_URL", "").rstrip("/"); modele = os.environ.get("AIKO_LLM_MODEL", "").strip()
-    essais = [(url or "https://openrouter.ai/api/v1", modele or "mistralai/mistral-small-3.2-24b-instruct", cle)] if cle else []
-    jeton = os.environ.get("GITHUB_TOKEN", "").strip()   # GitHub Models : gratuit, sans clé à créer, avec le jeton intégré du flux (permission models: read)
+    jeton = os.environ.get("GITHUB_TOKEN", "").strip(); essais = []
     if jeton: essais += [("https://models.github.ai/inference", m, jeton) for m in ("openai/gpt-4o", "openai/gpt-4o-mini")]
-    essais += [("https://api.llm7.io/v1", m, "") for m in ("gpt-oss:20b", "mistral-Nemo-Instruct-2407")]
+    if cle: essais += [(url or "https://openrouter.ai/api/v1", modele or "mistralai/mistral-small-3.2-24b-instruct", cle)]
+    essais += [("https://api.llm7.io/v1", "gpt-oss:20b", "")]
     def demander(messages):
-        import time
-        err = None
-        for u, m, c in essais * 2:   # quota gratuit variable : quatre tours, avec une attente qui s'allonge
-            if err is not None: time.sleep(25)
-            try:
-                h = {"Content-Type": "application/json"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
-                corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000}).encode()
-                with urllib.request.urlopen(urllib.request.Request(f"{u}/chat/completions", corps, h), timeout=180) as r:
-                    t = (json.load(r)["choices"][0]["message"].get("content") or "").strip()
-                if t: return t, m
-            except Exception as e: err = e
-        raise RuntimeError(f"aucun cerveau disponible ({type(err).__name__}: {str(err)[:120]})")
+        errs = []
+        for tour in range(2):
+            for u, m, c in essais:
+                try:
+                    h = {"Content-Type": "application/json"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
+                    corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000}).encode()
+                    with urllib.request.urlopen(urllib.request.Request(f"{u}/chat/completions", corps, h), timeout=180) as r:
+                        t = (json.load(r)["choices"][0]["message"].get("content") or "").strip()
+                    if t: return t, m
+                    errs.append(f"{m}: réponse vide")
+                except urllib.error.HTTPError as e: errs.append(f"{m}: HTTP {e.code} {e.read()[:160].decode('utf-8', 'replace')}")
+                except Exception as e: errs.append(f"{m}: {type(e).__name__} {str(e)[:100]}")
+            time.sleep(20)
+        raise RuntimeError("aucun cerveau disponible | " + " | ".join(errs))
     return demander
 INTERDIT = re.compile(r"welcome back|hey guys|subscribe|in today'?s video|scientists (are )?baffled|defies explanation|shouldn'?t be possible", re.I)
 def lignes(t): return [l.strip(" -•\t") for l in re.sub(r"^```\w*|```$", "", t.strip(), flags=re.M).split("\n") if l.strip(" -•\t")]
