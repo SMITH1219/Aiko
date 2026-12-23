@@ -74,3 +74,16 @@ Le vérificateur contrôle : le débit, la longueur des phrases, la part de phra
 Calage : le récit L passe tous les contrôles. Le récit R échoue sur la prudence (5,8) et le doute (2,7) : ces deux seuils sont une exigence de vérité de la chaîne d'Aiko, pas une condition de succès. Le récit P est rejeté pour formules sans source, comme voulu.
 
 Ce que le vérificateur ne voit pas : si un fait est vrai, si le récit est prenant, si l'image est belle. Ces trois points restent à juger par une personne.
+
+## Ce qui accroche et retient (recherche du 23 déc. 2026)
+Sources : aide YouTube 9314415 (moments clés de rétention), 12942217 (onglet Contenu), 7628154 (impressions et taux de clics) ; transcription vidIQ de « Truly EVIL Human Experiments That Actually Happened » de Chat History (10,4 M de vues, 17 min 17).
+1. Les 30 premières secondes décident : YouTube mesure la part du public encore là à 30 s ; une vidéo qui en garde 50 % ou plus est citée comme repère. Le début doit tenir la promesse du titre et de la vignette.
+2. Le titre et la vignette décident du clic : la moitié des chaînes et vidéos ont un taux de clics entre 2 % et 10 %. À lire seulement après assez d'impressions.
+3. Le meilleur d'abord : YouTube conseille d'avancer le contenu fort, car le public diminue au fil de la vidéo.
+4. Modèle mesuré (Chat History) : 2 737 mots en 17 min 17 (158 mots/min, le nôtre 153) ; le premier sujet commence à 0:00 sans introduction ; ton de conversation avec des apartés drôles dans presque chaque passage ; dernière phrase qui envoie vers une autre vidéo.
+Règles ajoutées pour les prochaines vidéos :
+- sujet le plus fort en premier ; les 30 premières secondes livrent déjà un fait étonnant ;
+- un aparté de ton (une remarque, une comparaison de tous les jours) par sujet, sans inventer de fait ;
+- dernière phrase : renvoi vers une autre vidéo de la chaîne ;
+- titres au superlatif en liste (formes de Chat History) ;
+- après chaque mise en ligne, relever à 7 jours : part du public à 30 s, taux de clics, durée moyenne vue ; corriger la recette avec ces trois chiffres.
