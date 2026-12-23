@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "b9120688-7e06-4e4c-bb20-16edb9d13ce3",
-  "currentRevision": "2552c1dc-b375-47c5-9828-4d9d69c394d2",
+  "currentRevision": "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b",
   "pendingChanges": false,
   "files": {
     "build.py": {
@@ -13,8 +13,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "1b3fbf23bdd67cbfcd362106321b8e7e9e59ca9e327f8f4e444e65d3c38f5f64",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/1b/1b3fbf23bdd67cbfcd362106321b8e7e9e59ca9e327f8f4e444e65d3c38f5f64"
+      "hash": "c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c6/c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7"
     },
     "item1.txt": {
       "hash": "3a9404071755aa1078cdd8eb832dd9841bd6469db2809bfab23f4d0f20e412fe",
@@ -25,12 +25,88 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
     },
     "temps.json": {
-      "hash": "1bf02302e05408d671563121cfc452e2e723f9d87036a96fbddc0f2503a3e791",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/1b/1bf02302e05408d671563121cfc452e2e723f9d87036a96fbddc0f2503a3e791"
+      "hash": "d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/d3/d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8"
     },
     "voix.wav": {
-      "hash": "afcab0f59edf40de7046cffac731bd7f796c5b00a17b75686cd85b68ed5f79d5",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/af/afcab0f59edf40de7046cffac731bd7f796c5b00a17b75686cd85b68ed5f79d5"
+      "hash": "600d17e046f5ce72378740dc639d306d40e77868c6b81d8ec6f724d92b1a2722",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/60/600d17e046f5ce72378740dc639d306d40e77868c6b81d8ec6f724d92b1a2722"
+    },
+    "__pycache__/icones.cpython-313.pyc": {
+      "hash": "c45cdab3952e12462c9df14a1d59974e953d7a4ca243b0bf9a6f005ebaa480ed",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c4/c45cdab3952e12462c9df14a1d59974e953d7a4ca243b0bf9a6f005ebaa480ed"
+    },
+    "chapitres.txt": {
+      "hash": "37ef39e95359c17ee02c48f4a69acd286037028ded3c3ed73dffe6a7bbdad28b",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/37/37ef39e95359c17ee02c48f4a69acd286037028ded3c3ed73dffe6a7bbdad28b"
+    },
+    "faits.json": {
+      "hash": "5e488a8d3ad347e8a9674aef04351e92d3d71e50383b422af770ed9ca9f3db19",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/5e/5e488a8d3ad347e8a9674aef04351e92d3d71e50383b422af770ed9ca9f3db19"
+    },
+    "icones.py": {
+      "hash": "a37b613bd42dcd495f2d0a77ddcfa7713b139c06f1bfd9e97800c81c14c4872c",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/a3/a37b613bd42dcd495f2d0a77ddcfa7713b139c06f1bfd9e97800c81c14c4872c"
+    },
+    "items/1-socorro-1964.plan": {
+      "hash": "6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6e/6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad"
+    },
+    "items/1-socorro-1964.txt": {
+      "hash": "48a4c2d5fbc3f051dffed5dc82d60f1fa4392f8b7046027551d8f31b5c328b91",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/48/48a4c2d5fbc3f051dffed5dc82d60f1fa4392f8b7046027551d8f31b5c328b91"
+    },
+    "items/2-tehran-1976.plan": {
+      "hash": "091f37f9c2811d8ec22b69af6463150b21923bb241fd87fc41fad841ef204ec2",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/09/091f37f9c2811d8ec22b69af6463150b21923bb241fd87fc41fad841ef204ec2"
+    },
+    "items/2-tehran-1976.txt": {
+      "hash": "cf6325422da9378aaa8c0c6e33cf3491fb5464cde37a0ae178d0cc9d09c7f0ad",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/cf/cf6325422da9378aaa8c0c6e33cf3491fb5464cde37a0ae178d0cc9d09c7f0ad"
+    },
+    "items/3-rendlesham-1980.plan": {
+      "hash": "6c65ae5409a0b52648e0bcdb1b6573f0597dd65263001cd71a5411b4b21543a8",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6c/6c65ae5409a0b52648e0bcdb1b6573f0597dd65263001cd71a5411b4b21543a8"
+    },
+    "items/3-rendlesham-1980.txt": {
+      "hash": "4a4a0f455c5b46a7315ac55b1710e203e051d0077bbf7d9e3948e415c4462e2f",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4a/4a4a0f455c5b46a7315ac55b1710e203e051d0077bbf7d9e3948e415c4462e2f"
+    },
+    "items/4-alaska-1986.plan": {
+      "hash": "545bd77cd8b4813789f24046161f74db8537651cacbac89937433e18dac86c69",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/54/545bd77cd8b4813789f24046161f74db8537651cacbac89937433e18dac86c69"
+    },
+    "items/4-alaska-1986.txt": {
+      "hash": "b945240172fd90136432ebd8865308a33147687c8955ca3a2c7e1028e787497b",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/b9/b945240172fd90136432ebd8865308a33147687c8955ca3a2c7e1028e787497b"
+    },
+    "items/5-phoenix-1997.plan": {
+      "hash": "9dd5fc17b09a30bd0e3bf4ccb095c7dd48d7c9fd7efd0d60b8c632656fd6262c",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9d/9dd5fc17b09a30bd0e3bf4ccb095c7dd48d7c9fd7efd0d60b8c632656fd6262c"
+    },
+    "items/5-phoenix-1997.txt": {
+      "hash": "aff5ca62840cad03625ad5263340c0203908b84903df377de5cff6216a385399",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/af/aff5ca62840cad03625ad5263340c0203908b84903df377de5cff6216a385399"
+    },
+    "items/6-nimitz-2004.plan": {
+      "hash": "713edfa16dba0035d09c598ca3644a6ad54889b83ccd383387a80f9fb1589467",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/71/713edfa16dba0035d09c598ca3644a6ad54889b83ccd383387a80f9fb1589467"
+    },
+    "items/6-nimitz-2004.txt": {
+      "hash": "4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4b/4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4"
+    },
+    "moteur.py": {
+      "hash": "9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9a/9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715"
+    },
+    "script_complet.txt": {
+      "hash": "b6736f4382552761150ccf5ee09ca7c37303a6c09411701d008d8112df8157dc",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/b6/b6736f4382552761150ccf5ee09ca7c37303a6c09411701d008d8112df8157dc"
+    },
+    "sous-titres.srt": {
+      "hash": "69d731d5212fe06a183c4fae544d8fe0b7949057ba1c8594c579e47d0b976327",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/69/69d731d5212fe06a183c4fae544d8fe0b7949057ba1c8594c579e47d0b976327"
     }
   },
   "revisions": {
@@ -137,6 +213,105 @@
           "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/af/afcab0f59edf40de7046cffac731bd7f796c5b00a17b75686cd85b68ed5f79d5"
         }
       }
+    },
+    "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798036305561,
+      "endedAt": 1798036305673,
+      "files": {
+        "__pycache__/icones.cpython-313.pyc": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c4/c45cdab3952e12462c9df14a1d59974e953d7a4ca243b0bf9a6f005ebaa480ed"
+        },
+        "chapitres.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/37/37ef39e95359c17ee02c48f4a69acd286037028ded3c3ed73dffe6a7bbdad28b"
+        },
+        "faits.json": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/5e/5e488a8d3ad347e8a9674aef04351e92d3d71e50383b422af770ed9ca9f3db19"
+        },
+        "icones.py": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/a3/a37b613bd42dcd495f2d0a77ddcfa7713b139c06f1bfd9e97800c81c14c4872c"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/1b/1b3fbf23bdd67cbfcd362106321b8e7e9e59ca9e327f8f4e444e65d3c38f5f64",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c6/c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7"
+        },
+        "items/1-socorro-1964.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6e/6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad"
+        },
+        "items/1-socorro-1964.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/48/48a4c2d5fbc3f051dffed5dc82d60f1fa4392f8b7046027551d8f31b5c328b91"
+        },
+        "items/2-tehran-1976.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/09/091f37f9c2811d8ec22b69af6463150b21923bb241fd87fc41fad841ef204ec2"
+        },
+        "items/2-tehran-1976.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/cf/cf6325422da9378aaa8c0c6e33cf3491fb5464cde37a0ae178d0cc9d09c7f0ad"
+        },
+        "items/3-rendlesham-1980.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6c/6c65ae5409a0b52648e0bcdb1b6573f0597dd65263001cd71a5411b4b21543a8"
+        },
+        "items/3-rendlesham-1980.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4a/4a4a0f455c5b46a7315ac55b1710e203e051d0077bbf7d9e3948e415c4462e2f"
+        },
+        "items/4-alaska-1986.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/54/545bd77cd8b4813789f24046161f74db8537651cacbac89937433e18dac86c69"
+        },
+        "items/4-alaska-1986.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/b9/b945240172fd90136432ebd8865308a33147687c8955ca3a2c7e1028e787497b"
+        },
+        "items/5-phoenix-1997.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9d/9dd5fc17b09a30bd0e3bf4ccb095c7dd48d7c9fd7efd0d60b8c632656fd6262c"
+        },
+        "items/5-phoenix-1997.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/af/aff5ca62840cad03625ad5263340c0203908b84903df377de5cff6216a385399"
+        },
+        "items/6-nimitz-2004.plan": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/71/713edfa16dba0035d09c598ca3644a6ad54889b83ccd383387a80f9fb1589467"
+        },
+        "items/6-nimitz-2004.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4b/4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4"
+        },
+        "moteur.py": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9a/9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715"
+        },
+        "script_complet.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/b6/b6736f4382552761150ccf5ee09ca7c37303a6c09411701d008d8112df8157dc"
+        },
+        "sous-titres.srt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/69/69d731d5212fe06a183c4fae544d8fe0b7949057ba1c8594c579e47d0b976327"
+        },
+        "temps.json": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/1b/1bf02302e05408d671563121cfc452e2e723f9d87036a96fbddc0f2503a3e791",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/d3/d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8"
+        },
+        "voix.wav": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/af/afcab0f59edf40de7046cffac731bd7f796c5b00a17b75686cd85b68ed5f79d5",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/60/600d17e046f5ce72378740dc639d306d40e77868c6b81d8ec6f724d92b1a2722"
+        }
+      }
     }
   },
   "checks": {
@@ -151,15 +326,15 @@
   },
   "renders": {
     "latest": {
-      "id": "e431996a-6be8-4c02-b9d8-cde61f57ee4f",
-      "completedAt": 1798035191427,
-      "output": "/tmp/studio/v3/Extrait v2 tableau blanc Socorro.mp4",
+      "id": "36e61e4b-d7c8-489e-b642-547505a4cd35",
+      "completedAt": 1798036525920,
+      "output": "/tmp/studio/v5/p_330.mp4",
       "status": "completed",
-      "revision": "2552c1dc-b375-47c5-9828-4d9d69c394d2"
+      "revision": "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b"
     },
     "retainedRevisions": [
-      "2552c1dc-b375-47c5-9828-4d9d69c394d2",
-      "9d7d6c23-7423-49da-9dc9-a8b13da50e0b"
+      "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b",
+      "2552c1dc-b375-47c5-9828-4d9d69c394d2"
     ]
   },
   "pendingArtifactCleanup": []

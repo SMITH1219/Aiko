@@ -1,0 +1,138 @@
+# -*- coding: utf-8 -*-
+"""Moteur automatique du format tableau blanc.
+Entrées : items/N-nom.txt (une phrase par ligne), items/N-nom.plan (une ligne par phrase : ce qu'on montre),
+          un dossier de voix <voix>/N/sNN.wav (une par phrase).
+Sorties : index.html (film HyperFrames), voix.wav (voix + bruitages + musique), temps.json, chapitres.txt, sous-titres.srt.
+Aucune position n'est écrite à la main : le moteur range les éléments sur une grille, donc rien ne se chevauche.
+Syntaxe d'une ligne de plan : unités séparées par « ; ».
+  icone:mot clé   dessin de la bibliothèque + mot-clé surligné dessous (mot-clé facultatif)
+  T:TEXTE         grand texte        X:mot clé   mot-clé seul        M:humeur   le personnage réagit (choc, pense, hausse)
+  > devant une unité : flèche depuis l'unité précédente.   # en début de ligne : nouvelle page.
+Usage : python3 moteur.py <dossier des voix>"""
+import glob, json, os, re, sys, numpy as np, soundfile as sf
+import icones as IC
+ICI = os.path.dirname(os.path.abspath(__file__)); VOIX = sys.argv[1] if len(sys.argv) > 1 else "/tmp/studio/v4"
+TITRES = {}
+ALIAS = {"policier": lambda: IC.bonhomme(True), "policier_peur": lambda: IC.bonhomme(True, "haut", "peur"), "homme": lambda: IC.bonhomme(False), "homme_peur": lambda: IC.bonhomme(False, "haut", "peur"),
+         "inconnus": lambda: IC.bonhomme(False, "bas", "rien", "?"), "ovni": lambda: IC.oeuf(), "ovni_feu": lambda: IC.oeuf(True, True).replace('height="320" viewBox="-210.0 -160.0 420 320"', 'height="470" viewBox="-210 -150 420 470"'), "taxi": lambda: IC.voiture(False, True), "voiture_police": lambda: IC.voiture(True),
+         "question": None, "non": lambda: IC.croix()}
+SR, GAP = 24000, .22
+# ---------- lecture des sujets, des plans et des voix ----------
+SUJ = []
+for f in sorted(glob.glob(os.path.join(ICI, "items", "*.txt"))):
+    num = os.path.basename(f).split("-")[0]; ph = [l.strip() for l in open(f, encoding="utf-8") if l.strip()]
+    pl = [l.rstrip("\n") for l in open(f[:-4] + ".plan", encoding="utf-8") if l.strip()]
+    titre = pl[0][6:].strip() if pl[0].startswith("TITRE:") else os.path.basename(f)[2:-4]; pl = pl[1:] if pl[0].startswith("TITRE:") else pl
+    assert len(pl) == len(ph), f"{f} : {len(ph)} phrases mais {len(pl)} lignes de plan"
+    SUJ.append((num, titre, ph, pl))
+sons, t, PH = [np.zeros(int(SR * .25), dtype=np.float32)], .25, []
+for k, (num, titre, ph, pl) in enumerate(SUJ):
+    if k: sons.append(np.zeros(int(SR * .5), dtype=np.float32)); t += .5
+    for i, (texte, plan) in enumerate(zip(ph, pl)):
+        s, _ = sf.read(f"{VOIX}/{num}/s{i:02d}.wav", dtype="float32"); PH.append(dict(sujet=k, i=i, debut=t, duree=len(s) / SR, texte=texte, plan=plan))
+        t += len(s) / SR + GAP; sons += [s, np.zeros(int(SR * GAP), dtype=np.float32)]
+sons.append(np.zeros(int(SR * 1.5), dtype=np.float32)); audio = np.concatenate(sons); TOTAL = len(audio) / SR
+
+# ---------- mise en page automatique ----------
+COLS, RANGS = [340, 880, 1420], [410, 770]
+def unite(u):
+    u = u.strip(); fl = u.startswith(">"); u = u[1:].strip() if fl else u
+    typ, _, arg = u.partition(":"); typ, arg = typ.strip(), arg.strip()
+    return dict(fl=fl, typ=typ, arg=arg)
+pages, cour = [], None
+for p in PH:
+    us = [unite(u) for u in p["plan"].lstrip("#").split(";") if u.strip()]
+    grille = [u for u in us if u["typ"] != "M"]
+    if cour is None or p["plan"].startswith("#") or p["i"] == 0 or len(cour["el"]) + len(grille) > 6:
+        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else 0, el=[], masc=[]); pages.append(cour)
+    n = max(1, len(us))
+    for j, u in enumerate(us):
+        u["t"] = p["debut"] + p["duree"] * .85 * j / n
+        if u["typ"] == "M": cour["masc"].append(u)
+        else: u["case"] = len(cour["el"]); cour["el"].append(u)
+for a, b in zip(pages, pages[1:] + [None]): a["fin"] = b["debut"] if b else TOTAL
+
+def dessin(u):
+    if u["typ"] == "T": return f'<div class="gros" style="font-size:{min(130, 760 // max(4, len(u["arg"])))}px">{u["arg"]}</div>', ""
+    if u["typ"] == "X": return f'<div class="mot seul" style="font-size:{min(56, 1000 // max(1, len(u["arg"])))}px">{u["arg"]}</div>', ""
+    if u["typ"] == "question": return '<div class="gros" style="font-size:230px">?</div>', u["arg"]
+    f = ALIAS.get(u["typ"]) or getattr(IC, u["typ"], None)
+    assert f, f'dessin inconnu : {u["typ"]}'
+    return f(), u["arg"]
+ANIM = {"radar": ('.bal', '{rotation:0}', '{rotation:360,svgOrigin:"0 0",duration:2.4,repeat:8,ease:"none"}'), "phare": ('.fais', '{opacity:.1}', '{opacity:.7,duration:.6,repeat:20,yoyo:true}'),
+        "horloge": ('.aig', '{rotation:0}', '{rotation:360,svgOrigin:"0 0",duration:1.6,ease:"power1.inOut"}'), "fusees": ('.fz', '{y:"-=0"}', '{y:"+=26",duration:5,ease:"none"}'),
+        "flamme": ('svg', '{scaleY:.92}', '{scaleY:1.08,transformOrigin:"50% 100%",duration:.14,repeat:60,yoyo:true}'), "ovni_feu": ('.feu', '{opacity:1,scaleY:.8}', '{scaleY:1.2,transformOrigin:"50% 0%",duration:.12,repeat:70,yoyo:true}'),
+        "buisson": ('.fum', '{y:20,opacity:0}', '{y:-30,opacity:1,duration:.9,repeat:8}')}
+GLISSE = {"avion_chasse": -260, "avion_ligne": -260, "voiture_police": -200, "taxi": -200, "missile": -220, "navire": -120}
+html, js, SONS, n = [], [], [], 0
+for k, pg in enumerate(pages):
+    num, titre = SUJ[pg["sujet"]][0], SUJ[pg["sujet"]][1]; corps = []
+    for u in pg["el"]:
+        n += 1; i = f"e{n}"; x, y = COLS[u["case"] % 3], RANGS[u["case"] // 3]; h, label = dessin(u)
+        lab = f'<div class="mot" style="font-size:{min(40, 900 // max(1, len(label)))}px">{label}</div>' if label else ""
+        corps.append(f'<div id="{i}" class="el" style="left:{x}px;top:{y}px"><div class="des">{h}</div>{lab}</div>')
+        dx = GLISSE.get(u["typ"], 0)
+        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:.5,x:{dx}}});tl.to("#{i}",{{opacity:1,scale:1,x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
+        js.append(f'tl.fromTo("#{i} .des",{{y:-5}},{{y:5,duration:1.3,repeat:{int((pg["fin"]-u["t"])/1.3)+1},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.35:.2f});')
+        if u["typ"] in ANIM:
+            sel, a, b = ANIM[u["typ"]]; js.append(f'tl.fromTo("#{i} {sel}",{a},{b[:-1]},immediateRender:false}},{u["t"]+.2:.2f});')
+        if u["typ"] == "T": js.append(f'tl.fromTo("#{i}",{{rotation:-3}},{{rotation:3,duration:.07,repeat:9,yoyo:true,immediateRender:false}},{u["t"]+.3:.2f});tl.set("#{i}",{{rotation:0}},{u["t"]+1.1:.2f});')
+        if u["fl"] and u["case"] % 3:
+            n += 1; f2 = f"e{n}"; corps.append(f'<div id="{f2}" class="el" style="left:{x-270}px;top:{y-10}px">{IC.fleche(150, 0, -30)}</div>')
+            js.append(f'gsap.set("#{f2}",{{xPercent:-50,yPercent:-50,scaleX:.2}});tl.to("#{f2}",{{opacity:1,scaleX:1,duration:.25,ease:"power2.out"}},{u["t"]-.1:.2f});')
+        SONS.append((u["t"], "thump" if u["typ"] == "T" else "pop"))
+    for j, u in enumerate(pg["masc"]):
+        n += 1; i = f"e{n}"; corps.append(f'<div id="{i}" class="el" style="left:1765px;top:925px">{IC.doodle(u["arg"] or "choc")}</div>')
+        fin = pg["masc"][j + 1]["t"] if j + 1 < len(pg["masc"]) else None
+        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:.6}});tl.to("#{i}",{{opacity:1,scale:1.15,duration:.3,ease:"back.out(2.2)"}},{u["t"]:.2f});' + (f'tl.set("#{i}",{{opacity:0}},{fin:.2f});' if fin else ""))
+        SONS.append((u["t"], "pop"))
+    html.append(f'<div id="pg{k}" class="page clip" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}"><div class="titre"><b>{num}</b>{titre}</div>{"".join(corps)}</div>')
+    js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
+CSS = """*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Trebuchet MS',Verdana,Arial,sans-serif}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff}.page{position:absolute;inset:0;opacity:0}
+.el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des svg{height:250px;width:auto}
+.titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:800 54px 'Trebuchet MS',Verdana,sans-serif;color:#111}
+.titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
+.mot{background:#ffd84d;color:#111;font:800 40px 'Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}
+.gros{font:900 130px 'Trebuchet MS',Verdana,sans-serif;white-space:nowrap;letter-spacing:3px;color:#111}"""
+doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body>'
+       f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
+       f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
+       '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
+open(os.path.join(ICI, "index.html"), "w", encoding="utf-8").write(doc)
+
+# ---------- le son : voix + bruitages + musique d'origine (synthèse, aucun échantillon repris) ----------
+rng = np.random.default_rng(7); N = len(audio); piste = np.zeros(N + SR * 2, dtype=np.float32)
+def pose(tt, x, v=1.0):
+    i = int(tt * SR); piste[i:i + len(x)] += (x * v).astype(np.float32)[:len(piste) - i]
+def env(m, d): return np.exp(-np.arange(m) / (SR * d))
+def pop():
+    m = int(SR * .07); f = np.linspace(700, 1500, m); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, .018)
+def coup(f0=62, d=.09, long=.35):
+    m = int(SR * long); f = f0 * (1 + 1.5 * env(m, .02)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, d)
+POP, COUP = pop(), coup()
+for tt, typ in SONS: pose(tt, POP if typ == "pop" else COUP, .10 if typ == "pop" else .45)
+bpm = 84; bt = 60 / bpm; accords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
+mus = np.zeros_like(piste); K0 = coup(52, .12, .4); ch = rng.standard_normal(int(SR * .04)) * env(int(SR * .04), .008)
+for b in range(int(TOTAL / bt) + 2):
+    i = int(b * bt * SR)
+    if b % 2 == 0 and i + len(K0) < len(mus): mus[i:i + len(K0)] += K0 * .5
+    j = int((b + .5) * bt * SR)
+    if j + len(ch) < len(mus): mus[j:j + len(ch)] += ch * .05
+    if b % 4 == 0:
+        m = int(SR * bt * 4); tps = np.arange(m) / SR; e = np.minimum(1, tps / .6) * np.minimum(1, (m / SR - tps) / .8)
+        x = sum(np.sin(2 * np.pi * f * tps) + .3 * np.sin(2 * np.pi * 2 * f * tps) for f in accords[(b // 4) % 4]) * e / 3
+        q = min(m, len(mus) - i); mus[i:i + q] += x[:q] * .22
+fond = np.ones_like(mus); q = int(SR * 1.5); fond[N - q:N] = np.linspace(1, 0, q); fond[N:] = 0
+mixe = audio + piste[:N] + (mus * fond)[:N] * .16; mixe = mixe / max(1.0, np.abs(mixe).max() / .97)
+sf.write(os.path.join(ICI, "voix.wav"), mixe.astype(np.float32), SR)
+
+# ---------- fichiers d'accompagnement ----------
+def hms(x): return f"{int(x // 60)}:{int(x % 60):02d}"
+deb = {}
+for p in PH: deb.setdefault(p["sujet"], p["debut"])
+open(os.path.join(ICI, "chapitres.txt"), "w", encoding="utf-8").write("\n".join(f"{hms(0 if s == 0 else d)} {SUJ[s][1]}" for s, d in deb.items()) + "\n")
+def st(x): return f"{int(x // 3600):02d}:{int(x % 3600 // 60):02d}:{int(x % 60):02d},{int(x * 1000 % 1000):03d}"
+open(os.path.join(ICI, "sous-titres.srt"), "w", encoding="utf-8").write("\n".join(f"{i+1}\n{st(p['debut'])} --> {st(p['debut'] + p['duree'])}\n{p['texte']}\n" for i, p in enumerate(PH)))
+json.dump({"total": round(TOTAL, 2), "phrases": [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in p.items()} for p in PH]}, open(os.path.join(ICI, "temps.json"), "w"), ensure_ascii=False, indent=1)
+print(f"{TOTAL:.1f} s ({hms(TOTAL)}), {len(SUJ)} sujets, {len(PH)} phrases, {len(pages)} pages, {len(SONS)} éléments, un toutes les {TOTAL/len(SONS):.1f} s")

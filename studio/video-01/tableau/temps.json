@@ -1,130 +1,933 @@
 {
- "total": 75.26,
+ "total": 502.3,
  "phrases": [
   {
+   "sujet": 0,
+   "i": 0,
    "debut": 0.25,
    "duree": 1.69,
-   "texte": "Socorro, New Mexico."
+   "texte": "Socorro, New Mexico.",
+   "plan": "T:1964 ; epingle:socorro, new mexico"
   },
   {
+   "sujet": 0,
+   "i": 1,
    "debut": 2.16,
    "duree": 3.31,
-   "texte": "April 24th, 1964."
+   "texte": "April 24th, 1964.",
+   "plan": "calendrier:april 24 ; horloge:5:50 pm"
   },
   {
+   "sujet": 0,
+   "i": 2,
    "debut": 5.68,
    "duree": 3.78,
-   "texte": "Police sergeant Lonnie Zamora is chasing a speeding car."
+   "texte": "Police sergeant Lonnie Zamora is chasing a speeding car.",
+   "plan": "#voiture_police:sgt. lonnie zamora ; >taxi:speeding"
   },
   {
+   "sujet": 0,
+   "i": 3,
    "debut": 9.68,
    "duree": 1.41,
-   "texte": "Then he hears a roar."
+   "texte": "Then he hears a roar.",
+   "plan": "T:ROAR ; M:choc"
   },
   {
+   "sujet": 0,
+   "i": 4,
    "debut": 11.31,
    "duree": 2.11,
-   "texte": "And he sees a flame in the sky."
+   "texte": "And he sees a flame in the sky.",
+   "plan": "flamme:a flame in the sky"
   },
   {
+   "sujet": 0,
+   "i": 5,
    "debut": 13.64,
    "duree": 2.65,
-   "texte": "He thinks a dynamite shack has exploded."
+   "texte": "He thinks a dynamite shack has exploded.",
+   "plan": "cabane:dynamite shack ; question"
   },
   {
+   "sujet": 0,
+   "i": 6,
    "debut": 16.5,
    "duree": 2.84,
-   "texte": "So he drops the chase, and drives toward it."
+   "texte": "So he drops the chase, and drives toward it.",
+   "plan": "#policier:drops the chase ; >flamme"
   },
   {
+   "sujet": 0,
+   "i": 7,
    "debut": 19.56,
    "duree": 2.77,
-   "texte": "From a ridge, he sees something shiny in a gully."
+   "texte": "From a ridge, he sees something shiny in a gully.",
+   "plan": "crete:from a ridge ; >etincelle:something shiny"
   },
   {
+   "sujet": 0,
+   "i": 8,
    "debut": 22.55,
    "duree": 2.56,
-   "texte": "His first thought: an overturned car."
+   "texte": "His first thought: an overturned car.",
+   "plan": "bulle:an overturned car?"
   },
   {
+   "sujet": 0,
+   "i": 9,
    "debut": 25.33,
    "duree": 1.24,
-   "texte": "But it is oval."
+   "texte": "But it is oval.",
+   "plan": "#ovni:oval"
   },
   {
+   "sujet": 0,
+   "i": 10,
    "debut": 26.79,
    "duree": 1.51,
-   "texte": "Whitish, like aluminum."
+   "texte": "Whitish, like aluminum.",
+   "plan": "X:like aluminum"
   },
   {
+   "sujet": 0,
+   "i": 11,
    "debut": 28.53,
    "duree": 4.61,
-   "texte": "And next to it, he reported, stand two small figures in white coveralls."
+   "texte": "And next to it, he reported, stand two small figures in white coveralls.",
+   "plan": "petit:two figures ; X:white coveralls ; M:pense"
   },
   {
+   "sujet": 0,
+   "i": 12,
    "debut": 33.35,
-   "duree": 1.26,
-   "texte": "He gets closer."
+   "duree": 4.1,
+   "texte": "He gets closer. By his account, to within about a hundred feet.",
+   "plan": "#policier:about 100 feet ; >ovni"
   },
   {
-   "debut": 34.83,
+   "sujet": 0,
+   "i": 13,
+   "debut": 37.67,
    "duree": 3.67,
-   "texte": "Then come loud thumps, a roar, and a blue and orange flame."
+   "texte": "Then come loud thumps, a roar, and a blue and orange flame.",
+   "plan": "T:THUMP ; T:ROAR ; ovni_feu:blue and orange flame"
   },
   {
-   "debut": 38.72,
+   "sujet": 0,
+   "i": 14,
+   "debut": 41.56,
    "duree": 4.5,
-   "texte": "The object lifts off, clears the shack by about three feet, and is gone."
+   "texte": "The object lifts off, clears the shack by about three feet, and is gone.",
+   "plan": "#ovni_feu:lifts off ; >cabane:clears it by ≈ 3 ft ; X:gone ; M:choc"
   },
   {
-   "debut": 43.44,
+   "sujet": 0,
+   "i": 15,
+   "debut": 46.28,
    "duree": 2.86,
-   "texte": "Minutes later, a state police sergeant arrives."
+   "texte": "Minutes later, a state police sergeant arrives.",
+   "plan": "#policier:sgt. chavez, state police"
   },
   {
-   "debut": 46.52,
+   "sujet": 0,
+   "i": 16,
+   "debut": 49.36,
    "duree": 1.69,
-   "texte": "The brush is still smoldering."
+   "texte": "The brush is still smoldering.",
+   "plan": "buisson:still smoldering"
   },
   {
-   "debut": 48.43,
-   "duree": 2.9,
-   "texte": "In the ground, the file describes four impressions."
+   "sujet": 0,
+   "i": 17,
+   "debut": 51.26,
+   "duree": 7.89,
+   "texte": "In the ground, the file describes four impressions. An Army explosives expert reported no crater, and no residue.",
+   "plan": "marques:four impressions ; non:no crater, no residue ; M:pense"
   },
   {
-   "debut": 51.55,
+   "sujet": 0,
+   "i": 18,
+   "debut": 59.38,
    "duree": 4.39,
-   "texte": "That evening, an Army captain and an FBI agent take his statement."
+   "texte": "That evening, an Army captain and an FBI agent take his statement.",
+   "plan": "#homme:army captain ; homme:fbi agent ; memo:his statement"
   },
   {
-   "debut": 56.16,
+   "sujet": 0,
+   "i": 19,
+   "debut": 63.99,
    "duree": 2.86,
-   "texte": "The Air Force sends its own investigators."
+   "texte": "The Air Force sends its own investigators.",
+   "plan": "dossier:project blue book"
   },
   {
-   "debut": 59.24,
+   "sujet": 0,
+   "i": 20,
+   "debut": 67.07,
    "duree": 1.71,
-   "texte": "They check for a secret test."
+   "texte": "They check for a secret test.",
+   "plan": "fusee:a secret test?"
   },
   {
-   "debut": 61.17,
+   "sujet": 0,
+   "i": 21,
+   "debut": 69.0,
    "duree": 1.81,
-   "texte": "White Sands says there was none."
+   "texte": "White Sands says there was none.",
+   "plan": "non:white sands: no tests"
   },
   {
-   "debut": 63.2,
+   "sujet": 0,
+   "i": 22,
+   "debut": 71.03,
    "duree": 4.44,
-   "texte": "Skeptics say hoax. A college president called it a candle in a balloon."
+   "texte": "Skeptics say hoax. A college president called it a candle in a balloon.",
+   "plan": "#T:HOAX? ; ballon:“a candle in a balloon”"
   },
   {
-   "debut": 67.86,
+   "sujet": 0,
+   "i": 23,
+   "debut": 75.69,
    "duree": 2.26,
-   "texte": "But no student ever came forward."
+   "texte": "But no student ever came forward.",
+   "plan": "inconnus:no student came forward"
   },
   {
-   "debut": 70.34,
+   "sujet": 0,
+   "i": 24,
+   "debut": 78.17,
    "duree": 3.5,
-   "texte": "And the Air Force file still says one word. Unknown."
+   "texte": "And the Air Force file still says one word. Unknown.",
+   "plan": "dossier:air force file ; T:UNKNOWN ; M:hausse"
+  },
+  {
+   "sujet": 1,
+   "i": 0,
+   "debut": 82.39,
+   "duree": 4.22,
+   "texte": "September 19th, 1976. Tehran, Iran.",
+   "plan": "T:1976 ; epingle:tehran, iran"
+  },
+  {
+   "sujet": 1,
+   "i": 1,
+   "debut": 86.83,
+   "duree": 1.49,
+   "texte": "Half past midnight.",
+   "plan": "horloge:12:30 am"
+  },
+  {
+   "sujet": 1,
+   "i": 2,
+   "debut": 88.55,
+   "duree": 6.7,
+   "texte": "Four phone calls come in from citizens in the Shemiran district. They all report a bright light in the sky.",
+   "plan": "telephone:four phone calls ; orbe:a bright light"
+  },
+  {
+   "sujet": 1,
+   "i": 3,
+   "debut": 95.46,
+   "duree": 3.31,
+   "texte": "An Air Force officer steps outside, and sees it too.",
+   "plan": "#homme:air force officer ; >orbe"
+  },
+  {
+   "sujet": 1,
+   "i": 4,
+   "debut": 98.99,
+   "duree": 4.54,
+   "texte": "He scrambles an F-4 Phantom jet. It takes off at half past one.",
+   "plan": "avion_chasse:f-4 phantom ; horloge:1:30 am"
+  },
+  {
+   "sujet": 1,
+   "i": 5,
+   "debut": 103.76,
+   "duree": 4.63,
+   "texte": "According to the report, the crew can see the object from seventy miles away.",
+   "plan": "X:seen from 70 miles"
+  },
+  {
+   "sujet": 1,
+   "i": 6,
+   "debut": 108.6,
+   "duree": 7.4,
+   "texte": "As the jet gets close, the pilot, Lieutenant Nazeri, reports that he has lost all instruments and communications.",
+   "plan": "#avion_chasse:lt. nazeri ; panneau:instruments lost ; M:choc"
+  },
+  {
+   "sujet": 1,
+   "i": 7,
+   "debut": 116.23,
+   "duree": 3.73,
+   "texte": "He turns back. By his account, everything comes back on.",
+   "plan": "X:turns back ; X:all back on"
+  },
+  {
+   "sujet": 1,
+   "i": 8,
+   "debut": 120.18,
+   "duree": 4.16,
+   "texte": "So a second jet goes up, flown by Major Parviz Jafari.",
+   "plan": "#avion_chasse:maj. parviz jafari"
+  },
+  {
+   "sujet": 1,
+   "i": 9,
+   "debut": 124.56,
+   "duree": 5.16,
+   "texte": "His back-seater picks up the object on radar, twenty-seven nautical miles ahead.",
+   "plan": "radar:27 nautical miles"
+  },
+  {
+   "sujet": 1,
+   "i": 10,
+   "debut": 129.94,
+   "duree": 4.22,
+   "texte": "Then, Jafari said, a smaller light broke away, and came straight at him.",
+   "plan": "orbe:a smaller light ; M:choc"
+  },
+  {
+   "sujet": 1,
+   "i": 11,
+   "debut": 134.39,
+   "duree": 1.75,
+   "texte": "He tried to fire a missile.",
+   "plan": "#missile:tries to fire"
+  },
+  {
+   "sujet": 1,
+   "i": 12,
+   "debut": 136.36,
+   "duree": 1.77,
+   "texte": "His weapons panel was dead.",
+   "plan": "panneau:weapons panel dead"
+  },
+  {
+   "sujet": 1,
+   "i": 13,
+   "debut": 138.35,
+   "duree": 8.55,
+   "texte": "An American Defense Intelligence Agency report recorded all of it. Its first line calls it the sighting of a UFO in Iran.",
+   "plan": "memo:d.i.a. report ; X:“sighting of a ufo”"
+  },
+  {
+   "sujet": 1,
+   "i": 14,
+   "debut": 147.12,
+   "duree": 2.97,
+   "texte": "Its distribution list included the White House.",
+   "plan": "batiment:the white house"
+  },
+  {
+   "sujet": 1,
+   "i": 15,
+   "debut": 150.31,
+   "duree": 2.77,
+   "texte": "The skeptic Philip Klass had a simpler answer.",
+   "plan": "#homme:philip klass, skeptic"
+  },
+  {
+   "sujet": 1,
+   "i": 16,
+   "debut": 153.3,
+   "duree": 7.02,
+   "texte": "The pilots, he argued, were probably looking at the planet Jupiter. Another researcher, James Oberg, agreed.",
+   "plan": "planete:jupiter ; homme:james oberg agrees"
+  },
+  {
+   "sujet": 1,
+   "i": 17,
+   "debut": 160.54,
+   "duree": 1.62,
+   "texte": "That would explain the light.",
+   "plan": "orbe:explains the light"
+  },
+  {
+   "sujet": 1,
+   "i": 18,
+   "debut": 162.38,
+   "duree": 2.92,
+   "texte": "The instrument failures are still argued over.",
+   "plan": "question:instrument failures ; M:hausse"
+  },
+  {
+   "sujet": 2,
+   "i": 0,
+   "debut": 166.02,
+   "duree": 2.92,
+   "texte": "December, 1980. Suffolk, England.",
+   "plan": "T:1980 ; epingle:suffolk, england"
+  },
+  {
+   "sujet": 2,
+   "i": 1,
+   "debut": 169.17,
+   "duree": 9.66,
+   "texte": "A security patrol at RAF Woodbridge, an air base used by the U.S. Air Force, sees lights coming down into Rendlesham Forest.",
+   "plan": "policier:security patrol ; arbres:rendlesham forest ; orbe:lights coming down"
+  },
+  {
+   "sujet": 2,
+   "i": 2,
+   "debut": 179.05,
+   "duree": 4.74,
+   "texte": "It is about three in the morning, on December 26th, according to the record.",
+   "plan": "horloge:3 am · dec 26"
+  },
+  {
+   "sujet": 2,
+   "i": 3,
+   "debut": 184.01,
+   "duree": 4.39,
+   "texte": "Two nights later, the deputy base commander goes into the forest himself.",
+   "plan": "#homme:deputy base commander ; >arbres"
+  },
+  {
+   "sujet": 2,
+   "i": 4,
+   "debut": 188.62,
+   "duree": 4.57,
+   "texte": "Lieutenant Colonel Charles Halt takes several servicemen. And a tape recorder.",
+   "plan": "homme:lt. col. charles halt ; magneto:a tape recorder"
+  },
+  {
+   "sujet": 2,
+   "i": 5,
+   "debut": 193.41,
+   "duree": 4.05,
+   "texte": "He records what he sees, as it happens. About eighteen minutes of it.",
+   "plan": "X:18 minutes"
+  },
+  {
+   "sujet": 2,
+   "i": 6,
+   "debut": 197.68,
+   "duree": 4.78,
+   "texte": "Two weeks later, he writes a one-page memo to Britain's Ministry of Defence.",
+   "plan": "#memo:one-page memo ; >batiment:ministry of defence"
+  },
+  {
+   "sujet": 2,
+   "i": 7,
+   "debut": 202.68,
+   "duree": 2.15,
+   "texte": "Its title: Unexplained Lights.",
+   "plan": "X:“unexplained lights”"
+  },
+  {
+   "sujet": 2,
+   "i": 8,
+   "debut": 205.05,
+   "duree": 4.99,
+   "texte": "But the memo gets the dates wrong by a day. It was written two weeks after the events.",
+   "plan": "calendrier:dates off by a day"
+  },
+  {
+   "sujet": 2,
+   "i": 9,
+   "debut": 210.26,
+   "duree": 3.78,
+   "texte": "The Ministry said the event was no threat to national security.",
+   "plan": "#batiment:ministry of defence ; X:“no threat”"
+  },
+  {
+   "sujet": 2,
+   "i": 10,
+   "debut": 214.26,
+   "duree": 4.74,
+   "texte": "So, by its own account, it was never investigated as a security matter.",
+   "plan": "non:never investigated"
+  },
+  {
+   "sujet": 2,
+   "i": 11,
+   "debut": 219.22,
+   "duree": 4.12,
+   "texte": "The best-known explanation came from a science writer, Ian Ridpath.",
+   "plan": "homme:ian ridpath"
+  },
+  {
+   "sujet": 2,
+   "i": 12,
+   "debut": 223.55,
+   "duree": 1.09,
+   "texte": "A lighthouse.",
+   "plan": "#phare:a lighthouse"
+  },
+  {
+   "sujet": 2,
+   "i": 13,
+   "debut": 224.86,
+   "duree": 4.48,
+   "texte": "The Orford Ness lighthouse was visible due east, from inside the forest.",
+   "plan": "X:orford ness · due east"
+  },
+  {
+   "sujet": 2,
+   "i": 14,
+   "debut": 229.56,
+   "duree": 6.19,
+   "texte": "Add a fireball, and bright stars. A letter in the official file proposes exactly that mix.",
+   "plan": "etoiles:a fireball, bright stars ; memo:a letter in the file"
+  },
+  {
+   "sujet": 2,
+   "i": 15,
+   "debut": 235.97,
+   "duree": 2.09,
+   "texte": "The government file is public today.",
+   "plan": "#dossier:the file is public"
+  },
+  {
+   "sujet": 2,
+   "i": 16,
+   "debut": 238.28,
+   "duree": 2.07,
+   "texte": "The press calls it Britain's Roswell.",
+   "plan": "journal:“britain's roswell”"
+  },
+  {
+   "sujet": 2,
+   "i": 17,
+   "debut": 240.57,
+   "duree": 6.87,
+   "texte": "According to one report, it accounts for almost half of all the UFO questions the public sent to the Ministry.",
+   "plan": "foule:half of all ufo questions"
+  },
+  {
+   "sujet": 2,
+   "i": 18,
+   "debut": 247.66,
+   "duree": 3.2,
+   "texte": "And the memo's title still says it. Unexplained.",
+   "plan": "T:UNEXPLAINED ; M:hausse"
+  },
+  {
+   "sujet": 3,
+   "i": 0,
+   "debut": 251.58,
+   "duree": 6.04,
+   "texte": "November 17th, 1986. Thirty-five thousand feet over Alaska.",
+   "plan": "T:1986 ; epingle:alaska · 35,000 ft"
+  },
+  {
+   "sujet": 3,
+   "i": 1,
+   "debut": 257.84,
+   "duree": 7.57,
+   "texte": "A Japan Air Lines cargo jumbo is flying from Paris to Tokyo. It is eleven minutes past five in the evening.",
+   "plan": "avion_ligne:paris → tokyo ; horloge:5:11 pm"
+  },
+  {
+   "sujet": 3,
+   "i": 2,
+   "debut": 265.63,
+   "duree": 7.72,
+   "texte": "Captain Kenju Terauchi, a pilot with twenty-nine years of experience, reports three objects flying alongside.",
+   "plan": "homme:capt. kenju terauchi ; X:29 years a pilot"
+  },
+  {
+   "sujet": 3,
+   "i": 3,
+   "debut": 273.57,
+   "duree": 3.09,
+   "texte": "Two small ones, he said. And a much larger one.",
+   "plan": "#orbe:two small ones ; orbe:one much larger"
+  },
+  {
+   "sujet": 3,
+   "i": 4,
+   "debut": 276.88,
+   "duree": 1.47,
+   "texte": "He called it the mothership.",
+   "plan": "X:“the mothership” ; M:choc"
+  },
+  {
+   "sujet": 3,
+   "i": 5,
+   "debut": 278.58,
+   "duree": 2.43,
+   "texte": "Air traffic control checks its radar.",
+   "plan": "#tour:air traffic control ; >radar"
+  },
+  {
+   "sujet": 3,
+   "i": 6,
+   "debut": 281.23,
+   "duree": 3.05,
+   "texte": "For a while, something seems to be trailing the plane.",
+   "plan": "avion_ligne ; >orbe:something trailing"
+  },
+  {
+   "sujet": 3,
+   "i": 7,
+   "debut": 284.5,
+   "duree": 4.42,
+   "texte": "By the FAA's own reports, it stays for at least thirty-two minutes.",
+   "plan": "horloge:32 minutes"
+  },
+  {
+   "sujet": 3,
+   "i": 8,
+   "debut": 289.14,
+   "duree": 4.5,
+   "texte": "Air Force officials said their radar picked up something near the jet, too.",
+   "plan": "radar:air force radar too"
+  },
+  {
+   "sujet": 3,
+   "i": 9,
+   "debut": 293.86,
+   "duree": 3.67,
+   "texte": "After landing, investigators interview the crew of three.",
+   "plan": "#foule:crew of three ; loupe:f.a.a. interview"
+  },
+  {
+   "sujet": 3,
+   "i": 10,
+   "debut": 297.75,
+   "duree": 4.86,
+   "texte": "The story stays quiet for weeks, until a reporter asks the FAA about it.",
+   "plan": "journal:quiet for weeks"
+  },
+  {
+   "sujet": 3,
+   "i": 11,
+   "debut": 302.83,
+   "duree": 5.33,
+   "texte": "Their verdict on the crew: normal, professional, rational. No drugs. No alcohol.",
+   "plan": "X:“normal, rational”"
+  },
+  {
+   "sujet": 3,
+   "i": 12,
+   "debut": 308.38,
+   "duree": 1.51,
+   "texte": "Then the doubts arrive.",
+   "plan": "#T:BUT"
+  },
+  {
+   "sujet": 3,
+   "i": 13,
+   "debut": 310.12,
+   "duree": 5.44,
+   "texte": "The FAA decides the radar blip was probably a split image of the plane itself.",
+   "plan": "radar:a split image?"
+  },
+  {
+   "sujet": 3,
+   "i": 14,
+   "debut": 315.78,
+   "duree": 3.22,
+   "texte": "Two other aircraft nearby saw only the jumbo.",
+   "plan": "avion_ligne:two other aircraft ; non:saw only the jumbo"
+  },
+  {
+   "sujet": 3,
+   "i": 15,
+   "debut": 319.22,
+   "duree": 4.05,
+   "texte": "And the FAA's file labels the captain a UFO repeater.",
+   "plan": "#dossier:f.a.a. file ; X:“ufo repeater”"
+  },
+  {
+   "sujet": 3,
+   "i": 16,
+   "debut": 323.49,
+   "duree": 4.33,
+   "texte": "He had reported sightings before. And he reported more, two months later.",
+   "plan": "calendrier:before · and after"
+  },
+  {
+   "sujet": 3,
+   "i": 17,
+   "debut": 328.04,
+   "duree": 3.11,
+   "texte": "Skeptics argued he had been watching bright planets.",
+   "plan": "planete:bright planets? ; etoiles"
+  },
+  {
+   "sujet": 3,
+   "i": 18,
+   "debut": 331.38,
+   "duree": 2.84,
+   "texte": "Terauchi said he firmly believed what he saw.",
+   "plan": "homme:he stood by it ; M:hausse"
+  },
+  {
+   "sujet": 4,
+   "i": 0,
+   "debut": 334.94,
+   "duree": 3.54,
+   "texte": "March 13th, 1997. Arizona.",
+   "plan": "T:1997 ; epingle:arizona"
+  },
+  {
+   "sujet": 4,
+   "i": 1,
+   "debut": 338.7,
+   "duree": 7.08,
+   "texte": "Just before eight in the evening, a witness in Nevada reports a large, V-shaped object heading southeast.",
+   "plan": "horloge:7:55 pm ; lumieres_v:a large v shape"
+  },
+  {
+   "sujet": 4,
+   "i": 2,
+   "debut": 346.0,
+   "duree": 7.4,
+   "texte": "Over the next hours, thousands of people report lights crossing the state. They pass over Phoenix around half past eight.",
+   "plan": "foule:thousands of witnesses ; X:phoenix · 8:30 pm"
+  },
+  {
+   "sujet": 4,
+   "i": 3,
+   "debut": 353.62,
+   "duree": 3.56,
+   "texte": "Three hundred miles, from the Nevada line toward Tucson.",
+   "plan": "X:300 miles"
+  },
+  {
+   "sujet": 4,
+   "i": 4,
+   "debut": 357.4,
+   "duree": 3.46,
+   "texte": "Around ten, a row of bright lights hangs over Phoenix.",
+   "plan": "#horloge:10 pm ; fusees:a row of lights"
+  },
+  {
+   "sujet": 4,
+   "i": 5,
+   "debut": 361.08,
+   "duree": 1.3,
+   "texte": "Then it vanishes.",
+   "plan": "X:then it vanishes ; M:choc"
+  },
+  {
+   "sujet": 4,
+   "i": 6,
+   "debut": 362.6,
+   "duree": 7.13,
+   "texte": "Local air bases say they had no planes up. According to later reporting, they had not checked visiting aircraft.",
+   "plan": "#tour:local air bases ; non:“no planes up”"
+  },
+  {
+   "sujet": 4,
+   "i": 7,
+   "debut": 369.95,
+   "duree": 3.2,
+   "texte": "The governor, Fife Symington, holds a press conference.",
+   "plan": "micro:gov. fife symington"
+  },
+  {
+   "sujet": 4,
+   "i": 8,
+   "debut": 373.37,
+   "duree": 5.14,
+   "texte": "He jokes that the culprit has been found. And brings out an aide in an alien costume.",
+   "plan": "alien:an aide in costume"
+  },
+  {
+   "sujet": 4,
+   "i": 9,
+   "debut": 378.73,
+   "duree": 2.52,
+   "texte": "But a National Guard captain keeps digging.",
+   "plan": "#homme:national guard captain ; loupe:keeps digging"
+  },
+  {
+   "sujet": 4,
+   "i": 10,
+   "debut": 381.47,
+   "duree": 5.7,
+   "texte": "She finds that a visiting unit, the Maryland Air National Guard, was training that night.",
+   "plan": "avion_chasse:maryland air guard"
+  },
+  {
+   "sujet": 4,
+   "i": 11,
+   "debut": 387.38,
+   "duree": 10.54,
+   "texte": "Its A-10 jets dropped flares over a range thirty miles southwest of the city. At ten o'clock, and unusually high, she reported: fifteen thousand feet.",
+   "plan": "fusees:flares · 15,000 ft"
+  },
+  {
+   "sujet": 4,
+   "i": 12,
+   "debut": 398.14,
+   "duree": 3.84,
+   "texte": "The lights did not vanish. They sank behind a mountain ridge.",
+   "plan": "#crete:behind a ridge ; fusees"
+  },
+  {
+   "sujet": 4,
+   "i": 13,
+   "debut": 402.2,
+   "duree": 2.11,
+   "texte": "That solves the ten o'clock lights.",
+   "plan": "X:10 pm lights: solved"
+  },
+  {
+   "sujet": 4,
+   "i": 14,
+   "debut": 404.53,
+   "duree": 5.59,
+   "texte": "The V shape is still argued over. Skeptics say: the same jets, flying in formation.",
+   "plan": "lumieres_v:still argued ; avion_chasse:jets in formation?"
+  },
+  {
+   "sujet": 4,
+   "i": 15,
+   "debut": 410.34,
+   "duree": 2.94,
+   "texte": "And ten years later, the governor admitted something.",
+   "plan": "#calendrier:ten years later ; micro:the governor"
+  },
+  {
+   "sujet": 4,
+   "i": 16,
+   "debut": 413.51,
+   "duree": 3.05,
+   "texte": "He had seen it himself. He called it otherworldly.",
+   "plan": "X:“otherworldly” ; M:hausse"
+  },
+  {
+   "sujet": 5,
+   "i": 0,
+   "debut": 417.28,
+   "duree": 5.85,
+   "texte": "November 14th, 2004. The Pacific, about a hundred miles off San Diego.",
+   "plan": "T:2004 ; epingle:100 miles off san diego"
+  },
+  {
+   "sujet": 5,
+   "i": 1,
+   "debut": 423.34,
+   "duree": 3.54,
+   "texte": "The aircraft carrier Nimitz is on a training exercise.",
+   "plan": "navire:uss nimitz"
+  },
+  {
+   "sujet": 5,
+   "i": 2,
+   "debut": 427.1,
+   "duree": 4.82,
+   "texte": "A cruiser in the group, the Princeton, has been picking up something odd on radar.",
+   "plan": "navire:uss princeton ; >radar:something odd"
+  },
+  {
+   "sujet": 5,
+   "i": 3,
+   "debut": 432.14,
+   "duree": 5.87,
+   "texte": "Two fighter jets are sent to look. They are Super Hornets, from a squadron called the Black Aces.",
+   "plan": "#avion_chasse:two super hornets ; X:“black aces”"
+  },
+  {
+   "sujet": 5,
+   "i": 4,
+   "debut": 438.23,
+   "duree": 5.01,
+   "texte": "Commander David Fravor leads. Lieutenant Alex Dietrich flies the second jet.",
+   "plan": "homme:cdr. david fravor ; homme:lt. alex dietrich"
+  },
+  {
+   "sujet": 5,
+   "i": 5,
+   "debut": 443.46,
+   "duree": 4.69,
+   "texte": "What they report, by their own accounts, is an object shaped like a Tic Tac.",
+   "plan": "tictac:shaped like a tic tac ; M:choc"
+  },
+  {
+   "sujet": 5,
+   "i": 6,
+   "debut": 448.38,
+   "duree": 2.45,
+   "texte": "Fravor says he flew a circle around it.",
+   "plan": "#avion_chasse:a circle around it ; >tictac"
+  },
+  {
+   "sujet": 5,
+   "i": 7,
+   "debut": 451.05,
+   "duree": 1.09,
+   "texte": "And it left.",
+   "plan": "X:and it left"
+  },
+  {
+   "sujet": 5,
+   "i": 8,
+   "debut": 452.36,
+   "duree": 6.21,
+   "texte": "Dietrich, the second pilot, stayed silent for years. She later confirmed the account in public.",
+   "plan": "homme:dietrich confirms, later"
+  },
+  {
+   "sujet": 5,
+   "i": 9,
+   "debut": 458.79,
+   "duree": 5.65,
+   "texte": "About an hour later, another pilot, Chad Underwood, takes off with an infrared camera.",
+   "plan": "#homme:chad underwood ; camera:infrared camera"
+  },
+  {
+   "sujet": 5,
+   "i": 10,
+   "debut": 464.66,
+   "duree": 5.1,
+   "texte": "He records seventy-six seconds of video. Fravor himself never filmed anything.",
+   "plan": "X:76 seconds of video"
+  },
+  {
+   "sujet": 5,
+   "i": 11,
+   "debut": 469.98,
+   "duree": 3.9,
+   "texte": "For thirteen years, almost nobody outside the Navy sees it.",
+   "plan": "calendrier:13 years unseen"
+  },
+  {
+   "sujet": 5,
+   "i": 12,
+   "debut": 474.1,
+   "duree": 4.12,
+   "texte": "Then, in 2017, the New York Times publishes it.",
+   "plan": "#journal:new york times · 2017"
+  },
+  {
+   "sujet": 5,
+   "i": 13,
+   "debut": 478.44,
+   "duree": 4.76,
+   "texte": "In April 2020, the Pentagon releases the video officially.",
+   "plan": "batiment:pentagon release · 2020"
+  },
+  {
+   "sujet": 5,
+   "i": 14,
+   "debut": 483.42,
+   "duree": 3.82,
+   "texte": "Fravor later described the encounter to Congress, under oath.",
+   "plan": "micro:fravor, under oath"
+  },
+  {
+   "sujet": 5,
+   "i": 15,
+   "debut": 487.46,
+   "duree": 6.17,
+   "texte": "Skeptics point out that the clip alone proves little. It is a short, blurry, infrared excerpt.",
+   "plan": "#loupe:short · blurry · infrared"
+  },
+  {
+   "sujet": 5,
+   "i": 16,
+   "debut": 493.84,
+   "duree": 6.74,
+   "texte": "But, according to one detailed review of the record, a Pentagon office still lists the case as unresolved.",
+   "plan": "dossier:pentagon office ; T:UNRESOLVED ; M:hausse"
   }
  ]
 }
