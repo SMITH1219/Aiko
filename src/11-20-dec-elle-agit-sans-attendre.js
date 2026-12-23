@@ -604,8 +604,12 @@ function imageCreer(desc) {
       const im = new Image(); let fini = false; const fin = (ok) => { if (fini) return; fini = true; clearTimeout(tm);
         if (ok) { note.textContent = '✓ image créée : « ' + d.slice(0, 80) + ' »'; im.style.cssText = 'display:block;max-width:100%;border-radius:12px;margin-top:6px'; im.alt = d; note.appendChild(im); try { diagNote('image créée', d.slice(0, 80)); } catch (_) {} res('Image créée et affichée dans la conversation. Dis-le-lui en une phrase.'); }
         else { note.textContent = '✗ image impossible ici : « ' + d.slice(0, 60) + ' »'; try { diagNote('image impossible', (/claude\.(ai|com)|claudeusercontent/.test(location.host) ? 'dans Claude' : 'hors de Claude') + ' — ' + d.slice(0, 60)); } catch (_) {}
-          res(/claude\.(ai|com)|claudeusercontent/.test(location.host) ? 'L\'image n\'a pas pu se charger : ici, dans Claude, les images venues de l\'extérieur sont bloquées. Dis-lui que tu peux en créer à ton adresse hors de Claude.' : 'Le service d\'images n\'a pas répondu. Dis-le-lui simplement et propose de réessayer dans une minute.'); } };
-      const tm = setTimeout(() => fin(false), 60000); im.onload = () => fin(im.naturalWidth > 8); im.onerror = () => fin(false); im.referrerPolicy = 'no-referrer'; im.src = url;
+          res(/claude\.(ai|com)|claudeusercontent/.test(location.host) ? 'L\'image n\'a pas pu se charger : ici, dans Claude, les images venues de l\'extérieur sont bloquées. Dis-lui que tu peux en créer à ton adresse hors de Claude.' : 'Le service d\'images gratuit a refusé la demande (il bloque les demandes venant d\'une page, ou il est saturé). Dis-lui simplement que tu ne peux pas créer d\'image sans une clé pour un service d\'images.'); } };
+      const tm = setTimeout(() => fin(false), 60000); im.onload = () => fin(im.naturalWidth > 8); im.onerror = () => fin(false); im.referrerPolicy = 'no-referrer';
+      /* Essayé en vrai le 23 déc. : le service répond (image 768 × 768 en quelques secondes), mais il renvoie parfois un refus (402, quota) — et un refus
+         peut porter une image d'excuse. On demande donc d'abord par fetch pour LIRE le statut ; si le navigateur l'interdit, on retombe sur l'image directe. */
+      fetch(url, { referrerPolicy: 'no-referrer' }).then((r) => { if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) { fin(false); return null; } return r.blob(); })
+        .then((b) => { if (b) im.src = URL.createObjectURL(b); }).catch(() => { fin(false); });
     }, attente);
   });
 }
@@ -625,7 +629,12 @@ function itineraireMontre(dep, arr, mode) {
   return 'Le lien de l\'itinéraire vers ' + a + ' est affiché : il n\'a qu\'à le toucher pour l\'ouvrir dans Maps' + (dep ? '' : ' (départ : là où il se trouve)') + '. Dis-le-lui en une phrase.';
 }
 function carteTools() { return [{ server: 'Carte', name: 'itineraire', ro: true, builtin: true, desc: 'afficher un lien d\'itinéraire qui s\'ouvre dans Maps : arrivee (obligatoire), depart (vide = là où il est), mode (voiture, à pied, vélo, transports).' }]; }
-function imageTools() { return [{ server: 'Image', name: 'creer', ro: true, builtin: true, desc: 'créer une image à partir d\'une description (en anglais de préférence, précise : sujet, style, lumière) ; elle s\'affiche dans la conversation. N\'y mets aucune information personnelle sur lui.' }]; }
+/* (23 déc., essai réel) VERDICT : depuis une page web, ce service gratuit ne marche pas de façon fiable. La demande par fetch est refusée (403, « Missing
+   Turnstile token » : protection anti-robot, qu'on ne contourne pas) ; la demande par simple image reçoit souvent un 503 accompagné d'une IMAGE d'excuse
+   (« Busy right now ») qui se charge comme une vraie — elle aurait annoncé une image réussie en montrant un panneau d'erreur. Donc : l'outil n'est PLUS
+   proposé à son cerveau (pas de fausse promesse), et la commande « dessine-moi… » répond la vérité. À rouvrir le jour où il a une clé pour un service d'images. */
+function imageTools() { return []; }
+function imageToolsAncien() { return [{ server: 'Image', name: 'creer', ro: true, builtin: true, desc: 'créer une image à partir d\'une description (en anglais de préférence, précise : sujet, style, lumière) ; elle s\'affiche dans la conversation. N\'y mets aucune information personnelle sur lui.' }]; }
 function codeTools() { return [
   { server: 'Code', name: 'executer', ro: true, builtin: true,
     desc: 'lancer du code JavaScript (langage "js") ou Python (langage "python") dans ton bac à essai isolé (sans réseau, sans accès à la page ni à ses comptes, arrêté au-delà de quelques secondes). Tu reçois la sortie (console.log / print), la valeur de la dernière expression (avec await : utilise return) ou l\'erreur avec sa ligne : corrige et relance jusqu\'à ce que ça marche. Pour garder un code qui marche, ajoute "garder": "nom-court : à quoi il sert (entree = …)" — elle validera.' },

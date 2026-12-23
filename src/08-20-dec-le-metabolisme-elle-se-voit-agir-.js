@@ -213,6 +213,7 @@ function consignesRattrape() {                 // une fois : ce qu'il a déjà d
 setTimeout(consignesRattrape, 20000);
 function consignesTexte() { const L = life.consignes || []; return L.length ? 'Tes consignes, mot pour mot : ' + L.map((c, i) => (i + 1) + '. « ' + c.t + ' »').join(' ; ') + '. Dis « oublie la consigne » suivi de son numéro pour en retirer une.' : 'Tu ne m\'as pas encore donné de consigne permanente. Dis-moi par exemple « je veux que tu… » ou « arrête de… ».'; }
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
+  t = String(t || '').replace(/[’‘`´]/g, "'");
   try { styleMesure(t); } catch (_) {}
   try { consigneNote(t); } catch (_) {}
   try { metaRepetition(t); } catch (_) {}
