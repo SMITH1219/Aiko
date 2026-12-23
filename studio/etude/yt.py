@@ -45,7 +45,7 @@ def _mots(s):
     return int(float(m.group(1))*{None:1,'thousand':1e3,'k':1e3,'million':1e6,'m':1e6,'billion':1e9,'b':1e9}[m.group(2)])
 def chaine(handle):
     html=page('https://www.youtube.com'+handle+'/videos'); d=data(html)
-    m=re.search(r'"accessibilityLabel":"([\d.,]+ ?(?:thousand|million|billion)? subscribers?), ([\d.,]+ ?(?:thousand|million)?) videos?"',html)
+    m=re.search(r'"accessibilityLabel":"([\d.,]+ ?(?:thousand|million|billion|[KMB])? subscribers?), ([\d.,]+ ?(?:thousand|million|[KMB])?) videos?"',html)
     abo=_mots(m.group(1)) if m else 0; nbv=_mots(m.group(2)) if m else 0
     vids=[]
     for v in marche(d,'videoRenderer',[]):
