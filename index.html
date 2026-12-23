@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23h';
+const BUILD = '2026-12-23i';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -6239,8 +6239,8 @@ const META_NON = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci|arr[eê]te)
      chatbot     : tournures d'assistant (« n'hésite pas », « je suis là pour », « en tant que »…).
    Chaque note est gardée (30 dernières). Un défaut vu 3 fois sur ses 8 dernières réponses devient une consigne qu'elle reçoit avant de répondre,
    et entre dans son registre. « Comment tu t'évalues ? » donne le bulletin. Rien n'est envoyé ailleurs. */
-const EVAL_NOM = { long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
-const EVAL_ORDRE = { long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
+const EVAL_NOM = { prenom: 'je dis ton prénom à chaque réponse', long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
+const EVAL_ORDRE = { prenom: 'Tu mets son prénom dans chaque réponse : cette fois, ne le dis pas du tout.', long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
   redite: 'Tu redis les mêmes phrases d\'une réponse à l\'autre : aucune tournure déjà employée dans tes dernières réponses.', question: 'Tu finis chaque réponse par une question : cette fois, ne pose PAS de question, affirme ou propose.',
   refus: 'Tu lui as dit non récemment. Sa règle, qu\'il t\'a donnée lui-même : tu fais ce qu\'il demande, tout de suite, sans chercher de prétexte.', chatbot: 'Tu parles comme un assistant : parle comme une femme à l\'oral, sans formule de service.' };
 function _evPhrases(t) { return String(t || '').split(/(?<=[.!?…])\s+/).filter((x) => x.trim().length > 1); }
@@ -6254,6 +6254,7 @@ function autoEvalNote(rep, avant, demande) {     // avant : ses réponses préc�
   const S = _evSuites(t); if (S.size) { let n = 0; for (const x of avant.slice(-8)) { const Sx = _evSuites(x); if ([...S].some((g) => Sx.has(g))) n++; } if (n >= 2) D.push('redite'); }
   if (/\?\s*$/.test(t) && avant.slice(-3).length === 3 && avant.slice(-3).every((x) => /\?\s*$/.test(String(x).trim()))) D.push('question');
   if (demande && /(^|[.!?]\s+)(l[àa],? non|non,? (aman|l[àa]|pas)|je (ne )?peux pas|je (ne )?veux pas|pas (aujourd'hui|maintenant|ce soir)|mon corps dit stop|je pr[ée]f[èe]re (ne )?pas)/i.test(t)) D.push('refus');
+  { const nom = _rsNorm(life.name || ''); if (nom.length >= 3 && _rsNorm(t).includes(nom) && avant.slice(-3).length === 3 && avant.slice(-3).every((x) => _rsNorm(x).includes(nom))) D.push('prenom'); }
   if (/(n'h[ée]site pas|je suis l[àa] pour (t'|vous )aider|en tant qu'(ia|assistante?)|comment puis-je|je comprends (que|ta|votre)|je reste [àa] (ta|votre) disposition|bien s[ûu]r ! )/i.test(t)) D.push('chatbot');
   return D;
 }
@@ -6304,6 +6305,26 @@ function metaRepetition(t) {
    « désormais… ») est maintenant gardée mot pour mot (20 dernières), comptée comme un signal, et relue avant CHAQUE réponse.
    Il les voit avec « quelles sont mes consignes ? » et en retire une avec « oublie la consigne 2 ». */
 const CONSIGNE_RE = /^\s*(?:aiko[ ,]+)?(je (?:ne |n')?veux (?:pas |plus |jamais )?que tu\b|je (?:ne |n')?veux (?:pas|plus|jamais) (?:de|d')\b|j'aimerais que tu\b|arr[eê]te (?:de|d'|avec)\b|ne (?:me |m')?[a-zéèê]+ (?:plus|jamais|pas)\b|tu (?:ne |n')?(?:dois|devras|as) (?:pas |plus |jamais )?(?:le droit|à|a|de)?\b|d[ée]sormais\b|dor[ée]navant\b|[àa] partir de maintenant\b|[àa] l'avenir\b|toujours\b.{3,}|jamais\b.{3,})/i;
+/* (23 déc.) SON STYLE D'ÉCRITURE, mesuré (pas deviné) sur ses propres messages : longueur, majuscules, ponctuation, accents, émojis, tutoiement,
+   mots d'ouverture. Sert quand elle écrit un mail ou un message EN SON NOM : elle écrit comme lui, pas comme elle. Il faut 12 messages
+   pour qu'elle s'en serve. « C'est quoi mon style ? » le montre. */
+function styleMesure(t) {
+  try { const x = String(t || '').trim(); if (x.length < 4 || x.length > 600 || /^\(il vient/.test(x)) return;
+    const S = (life.style = life.style || { n: 0, len: 0, maj: 0, point: 0, accent: 0, emoji: 0, tu: 0, vous: 0, debuts: {} });
+    S.n++; S.len += x.split(/\s+/).length; if (/^[A-ZÀ-Ý]/.test(x)) S.maj++; if (/[.!?…]\s*$/.test(x)) S.point++; if (/[éèêàùçôîû]/i.test(x)) S.accent++;
+    if (/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(x)) S.emoji++; if (/\b(tu|toi|ton|ta|tes|t')\b/i.test(x)) S.tu++; if (/\b(vous|votre|vos)\b/i.test(x)) S.vous++;
+    const d = _rsNorm(x).split(/[^a-z0-9']+/).filter(Boolean)[0]; if (d && /^(salut|bonjour|hello|coucou|bonsoir|yo|hey|slt|bjr|merci|ok)$/.test(d)) S.debuts[d] = (S.debuts[d] || 0) + 1;
+  } catch (_) {}
+}
+function styleTexte() {
+  const S = life.style; if (!S || S.n < 12) return '';
+  const p = (k) => S[k] / S.n, P = [];
+  P.push('phrases ' + (S.len / S.n < 7 ? 'très courtes' : S.len / S.n < 14 ? 'courtes' : 'développées') + ' (' + Math.round(S.len / S.n) + ' mots en moyenne)');
+  P.push(p('maj') < 0.4 ? 'souvent sans majuscule au début' : 'majuscule au début'); P.push(p('point') < 0.35 ? 'presque jamais de point final' : 'ponctuation en fin de phrase');
+  if (p('accent') < 0.3) P.push('peu d\'accents'); P.push(p('emoji') > 0.2 ? 'des émojis' : 'pas d\'émojis');
+  P.push(S.vous > S.tu ? 'vouvoie' : 'tutoie'); const d = Object.keys(S.debuts).sort((a, b) => S.debuts[b] - S.debuts[a])[0]; if (d) P.push('commence souvent par « ' + d + ' »');
+  return P.join(', ');
+}
 function consigneNote(t) {
   try { const x = String(t || '').trim().replace(/\s+/g, ' '); if (x.length < 12 || x.length > 220 || /\?\s*$/.test(x) || !CONSIGNE_RE.test(x)) return false;
     if (!Array.isArray(life.consignes)) life.consignes = [];
@@ -6314,6 +6335,7 @@ function consigneNote(t) {
 }
 function consignesTexte() { const L = life.consignes || []; return L.length ? 'Tes consignes, mot pour mot : ' + L.map((c, i) => (i + 1) + '. « ' + c.t + ' »').join(' ; ') + '. Dis « oublie la consigne » suivi de son numéro pour en retirer une.' : 'Tu ne m\'as pas encore donné de consigne permanente. Dis-moi par exemple « je veux que tu… » ou « arrête de… ».'; }
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
+  try { styleMesure(t); } catch (_) {}
   try { consigneNote(t); } catch (_) {}
   try { metaRepetition(t); } catch (_) {}
   try { const M = metaEtat(), now = Date.now();
@@ -7513,7 +7535,7 @@ const WEB_OK = !/claude\.(ai|com)|claudeusercontent/.test(location.host);
 function webTools() { return WEB_OK ? [
   { server: 'Web', name: 'recherche', desc: 'chercher sur internet (faits, définitions, personnes, lieux, sujets d\'actualité)', ro: true, builtin: true },
   { server: 'Web', name: 'lire', desc: 'lire le texte d\'une page web précise (url)', ro: true, builtin: true } ] : []; }
-TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
+TOOLS.list = webTools().concat(codeTools(), imageTools(), carteTools(), aideTools());
 async function webJSON(u, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function webSearch(q) {
   q = String(q || '').trim().slice(0, 200); if (!q) return 'Requête vide.';
@@ -7620,7 +7642,7 @@ async function toolsRefresh() {
   if (!TOOLS.mcp) { TOOLS.chargee = true; return; }
   try {
     const r = await TOOLS.mcp.listTools();
-    TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
+    TOOLS.list = webTools().concat(codeTools(), imageTools(), carteTools(), aideTools());
     for (const sv of (r && r.servers) || []) {
       if (sv.kind === 'artifact') continue;
       for (const t of sv.tools || []) {
@@ -7677,7 +7699,7 @@ function toolsPrompt(q) {
   }
   const lines = liste.map((t) => '- ' + t.server + ' | ' + t.name + (TOOLS.schemas[t.server + '|' + t.name] ? ' (arguments : ' + toolArgsAffiche(t.server + '|' + t.name) + ')' : '') + (t.desc ? ' — ' + t.desc : '') + (t.ro ? '' : ' [modifie : la personne doit valider]'));
   const env = liste.some((t) => t.server === 'Gmail' && /^(send_message|reply|forward)$/.test(t.name))
-    ? '\nEnvoyer un mail (Gmail send_message, reply, forward) : seulement s\'il te demande d\'ENVOYER ; sinon fais un brouillon (create_draft). Pour répondre à un fil : get_thread, puis reply {messageId du dernier message, body}. Écris le corps en texte simple, sans Markdown, dans sa façon d\'écrire. Il verra le destinataire et le texte exact sur son bouton Autoriser : rien ne part sans son appui. N\'invente jamais une adresse : prends-la dans un mail existant ou demande-la.'
+    ? '\nEnvoyer un mail (Gmail send_message, reply, forward) : seulement s\'il te demande d\'ENVOYER ; sinon fais un brouillon (create_draft). Pour répondre à un fil : get_thread, puis reply {messageId du dernier message, body}. Écris le corps en texte simple, sans Markdown, dans sa façon d\'écrire' + (typeof styleTexte === 'function' && styleTexte() ? ' (mesurée sur ses messages : ' + styleTexte() + ' — pour un mail, garde ce ton mais avec une ponctuation correcte)' : '') + '. Il verra le destinataire et le texte exact sur son bouton Autoriser : rien ne part sans son appui. N\'invente jamais une adresse : prends-la dans un mail existant ou demande-la.'
     : '';
   const meteoAide = liste.some((t) => /accuweather/i.test(t.server))
     ? '\nMétéo (AccuWeather), toujours en deux temps : 1) widgets-search-claude {queryParams: {query: "Ville, Pays"}} — donne le pays, sinon tu tombes sur une ville homonyme ailleurs ; 2) avec le locationKey reçu, widgets-current-claude (maintenant), widgets-hourly-claude (heure par heure) ou widgets-daily-claude (jours suivants). Réponds en une ou deux phrases : la température, le ciel, et ce que ça change pour lui (parapluie, veste).'
@@ -8003,7 +8025,7 @@ async function runTool(tc) {
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
   if (!def.builtin) toolArgsAjuste(tc);
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
-  if (def.builtin) return def.server === 'Image' ? imageCreer((tc.input || {}).description) : def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
+  if (def.builtin) return def.server === 'Carte' ? itineraireMontre((tc.input || {}).depart, (tc.input || {}).arrivee, (tc.input || {}).mode) : def.server === 'Image' ? imageCreer((tc.input || {}).description) : def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
   if (!def.ro && !(await askUser(askLabel(tc, label)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
@@ -8038,7 +8060,7 @@ async function askClaude(text, onText, photo, hidden) {
     const opts = { cache: false, onText: ({ text: t }) => onText(parseBrain(t).vis) };
     if (photo) opts.images = Array.isArray(photo) ? photo : [photo];
     if (hidden) opts.annulable = true;   // son accueil : abandonné dès que la personne écrit
-    let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : (photo && photo.cam ? '(Ce n\'est pas une photo qu\'il t\'envoie : c\'est ce que tu vois par la caméra, à l\'instant, de tes propres yeux. Dis ce que tu vois en une ou deux phrases, à ta façon, comme quelqu\'un qui regarde — pas comme une description d\'image.)' : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement.)')) : text);
+    let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : (photo && photo.cam ? '(Ce n\'est pas une photo qu\'il t\'envoie : c\'est ce que tu vois par la caméra, à l\'instant, de tes propres yeux. Dis ce que tu vois en une ou deux phrases, à ta façon, comme quelqu\'un qui regarde — pas comme une description d\'image.)' : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement. Si c\'est un PAPIER — facture, lettre, ordonnance, contrat, devis, amende, convocation — dis en une ou deux phrases ce que c\'est, de qui, le montant et la date limite s\'il y en a ; puis crée toi-même le rappel avec [rappel: date et heure | quoi faire] trois jours avant la date limite (ou demain matin s\'il n\'y en a pas) et la tâche avec [tache: quoi faire], et dis-lui que c\'est noté. Ne recopie pas tout le document.)')) : text);
     const SMP = brainSample;                // Claude, avec bascule automatique vers ses moteurs internet
     let out = await SMP(msgs, opts);
     /* (19 déc.) QUI VIENT DE RÉPONDRE. out.engine était rempli depuis toujours et n'était lu NULLE PART. C'est pourtant la
@@ -8281,7 +8303,7 @@ async function askClaude(text, onText, photo, hidden) {
    Rien de ce qui tourne dans le bac ne peut toucher Aiko elle-même : ses améliorations, elle les PROPOSE, tu valides. */
 const pyoURL = (v) => 'https://cdn.jsdelivr.net/pyodide/v' + v + '/full/';   // version : celle qu'elle utilise (amelVers), mise à jour seulement si tu la valides
 const BAC = { f: {}, q: {}, seq: 0, wait: new Map() };
-Object.assign(TOOLS.schemas, { 'Image|creer': 'description*', 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
+Object.assign(TOOLS.schemas, { 'Carte|itineraire': 'arrivee*, depart, mode', 'Image|creer': 'description*', 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
 
 function bacWorkerJS() {              // ce texte tourne DANS le Worker isolé (il n'est jamais exécuté dans la page)
   const MAX = 12000; let out = [], n = 0;
@@ -8426,6 +8448,22 @@ function imageCreer(desc) {
     }, attente);
   });
 }
+/* (23 déc.) ITINÉRAIRES. Aucun service de cartes n'est branché ; elle ouvre donc l'itinéraire dans Google Maps avec le lien officiel
+   (google.com/maps/dir/?api=1&origin=…&destination=…&travelmode=…). Sans point de départ, Maps part de sa position. Rien n'est envoyé
+   avant qu'il touche le lien. */
+function itineraireLien(dep, arr, mode) {
+  const M = { voiture: 'driving', driving: 'driving', 'à pied': 'walking', pied: 'walking', marche: 'walking', walking: 'walking', 'vélo': 'bicycling', velo: 'bicycling', bicycling: 'bicycling', transports: 'transit', transport: 'transit', train: 'transit', bus: 'transit', 'métro': 'transit', metro: 'transit', transit: 'transit' };
+  const m = M[String(mode || '').toLowerCase().trim()] || '';
+  return 'https://www.google.com/maps/dir/?api=1' + (dep ? '&origin=' + encodeURIComponent(String(dep).trim().slice(0, 200)) : '') + '&destination=' + encodeURIComponent(String(arr).trim().slice(0, 200)) + (m ? '&travelmode=' + m : '');
+}
+function itineraireMontre(dep, arr, mode) {
+  const a = String(arr || '').trim(); if (a.length < 2) return 'Dis-moi où tu veux aller.';
+  const url = itineraireLien(dep, a, mode), el = addLog('sys', '🧭 Itinéraire ' + (dep ? 'de ' + String(dep).trim() + ' ' : '') + 'vers ' + a + (mode ? ' (' + mode + ')' : '') + ' : ');
+  const l = document.createElement('a'); l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'ouvrir dans Maps'; el.appendChild(l);
+  try { diagNote('itinéraire', (dep ? dep + ' → ' : '') + a); } catch (_) {}
+  return 'Le lien de l\'itinéraire vers ' + a + ' est affiché : il n\'a qu\'à le toucher pour l\'ouvrir dans Maps' + (dep ? '' : ' (départ : là où il se trouve)') + '. Dis-le-lui en une phrase.';
+}
+function carteTools() { return [{ server: 'Carte', name: 'itineraire', ro: true, builtin: true, desc: 'afficher un lien d\'itinéraire qui s\'ouvre dans Maps : arrivee (obligatoire), depart (vide = là où il est), mode (voiture, à pied, vélo, transports).' }]; }
 function imageTools() { return [{ server: 'Image', name: 'creer', ro: true, builtin: true, desc: 'créer une image à partir d\'une description (en anglais de préférence, précise : sujet, style, lumière) ; elle s\'affiche dans la conversation. N\'y mets aucune information personnelle sur lui.' }]; }
 function codeTools() { return [
   { server: 'Code', name: 'executer', ro: true, builtin: true,
@@ -9243,7 +9281,14 @@ $('#chat-form').addEventListener('submit', async (e) => {
   /* Réponse naturelle à sa proposition (« oui », « vas-y », « note-le », « rappelle-moi demain »), dans les 10 minutes. */
   try { metaSurMessage(t); } catch (_) {}
   if (/^\s*(lis|analyse|examine|montre|regarde)[- ](moi )?(ton|ta) (propre )?(code|source|plan)( source)?\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; moiLire({}).then((r) => { const [a1, ...reste] = String(r).split('\n'); sayAsAiko({ reply: 'Je viens de me lire. ' + a1, data: { expression: 'neutral' } }); if (reste.length) addLog('sys', reste.join('\n')); try { diagNote('lit son code', 'plan (à sa demande)'); } catch (_) {} }); return; }
+  { const mR = /^\s*(?:(?:donne|montre|fais|trouve)[- ]moi (?:l'|un |le )?(?:itin[ée]raire|trajet|chemin|route)|itin[ée]raire|trajet|comment (?:aller|me rendre|je vais))\s+(.+?)\s*[?.!]*\s*$/i.exec(t);
+    if (mR) { let r = mR[1].trim(), mode = ''; const mm = /\s+(?:en|à|a)\s+(voiture|pied|v[ée]lo|transports?(?: en commun)?|train|bus|m[ée]tro)$/i.exec(r); if (mm) { mode = /pied/i.test(mm[1]) ? 'à pied' : mm[1].toLowerCase().replace(/ en commun/, ''); r = r.slice(0, mm.index).trim(); }
+      r = r.replace(/^pour\s+(?:aller\s+)?/i, ''); let dep = '', arr = r;
+      const md = /^(?:depuis\s+|de\s+|d')(.+?)\s+(?:à|a|au|aux|vers|jusqu'[àa])\s+(.+)$/i.exec(r); if (md) { dep = md[1].trim(); arr = md[2].trim(); } else arr = r.replace(/^(?:à|a|au|aux|vers|chez|jusqu'[àa])\s+/i, '').trim();
+      if (/^(ici|chez moi|ma position|l[àa]|la maison)$/i.test(dep)) dep = '';
+      if (arr.length >= 2) { meLine.dataset.local = '1'; itineraireMontre(dep, arr, mode); sayAsAiko({ reply: 'Voilà ton trajet vers ' + arr + ', touche le lien pour l\'ouvrir dans Maps.', data: { expression: 'happy' } }); return; } } }
   { const mI = /^\s*(?:dessine|g[ée]n[èe]re|cr[ée]e|fais)[- ](?:moi )?(?:une |un )?(?:image|dessin|photo|illustration)\s+(?:de |d'|du |des |sur |avec |qui )?(.{3,300})$/i.exec(t); if (mI) { meLine.dataset.local = '1'; imageCreer(mI[1]).then((r) => { if (!/^Image créée/.test(r)) sayAsAiko({ reply: /bloquées/.test(r) ? 'Ici, dans Claude, je ne peux pas afficher d\'image venue de l\'extérieur. À mon adresse hors de Claude, je peux.' : 'Le service d\'images ne répond pas pour l\'instant. Redemande-moi dans une minute.', data: { expression: 'neutral' } }); }); return; } }
+  if (/^\s*(c'est quoi mon style|quel est mon style( d'[ée]criture)?|comment j'[ée]cris|mon style d'[ée]criture)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; const st = styleTexte(); sayAsAiko({ reply: st ? 'Ta façon d\'écrire, mesurée sur ' + life.style.n + ' de tes messages : ' + st + '. C\'est comme ça que j\'écris quand j\'écris à ta place.' : 'Je n\'ai pas encore assez lu de toi : il m\'en faut douze messages, j\'en ai ' + ((life.style && life.style.n) || 0) + '.', data: { expression: 'neutral' } }); return; }
   if (/^\s*(quelles? sont (mes|tes) consignes|mes consignes|(montre|dis)[- ]moi mes consignes|qu'est[- ]ce que je t'ai demand[ée])\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: consignesTexte(), data: { expression: 'neutral' } }); return; }
   { const mC = /^\s*oublie (?:la )?consigne\s*(?:n[°o]\s*)?(\d{1,2})\s*[.!]?\s*$/i.exec(t); if (mC) { meLine.dataset.local = '1'; const i = +mC[1] - 1, L = life.consignes || []; if (L[i]) { const [x] = L.splice(i, 1); saveLife(); sayAsAiko({ reply: 'C\'est retiré : « ' + x.t + ' ».', data: { expression: 'neutral' } }); } else sayAsAiko({ reply: 'Je n\'ai pas de consigne numéro ' + mC[1] + '.', data: { expression: 'neutral' } }); return; } }
   if (/^\s*(comment (tu )?t'[ée]values( tu)?|[ée]value[- ]toi|note[- ]toi|ton bulletin|tu te notes comment|quels sont tes d[ée]fauts)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: autoEvalTexte(), data: { expression: 'neutral' } }); return; }

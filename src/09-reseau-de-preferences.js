@@ -334,7 +334,7 @@ const WEB_OK = !/claude\.(ai|com)|claudeusercontent/.test(location.host);
 function webTools() { return WEB_OK ? [
   { server: 'Web', name: 'recherche', desc: 'chercher sur internet (faits, définitions, personnes, lieux, sujets d\'actualité)', ro: true, builtin: true },
   { server: 'Web', name: 'lire', desc: 'lire le texte d\'une page web précise (url)', ro: true, builtin: true } ] : []; }
-TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
+TOOLS.list = webTools().concat(codeTools(), imageTools(), carteTools(), aideTools());
 async function webJSON(u, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function webSearch(q) {
   q = String(q || '').trim().slice(0, 200); if (!q) return 'Requête vide.';
@@ -441,7 +441,7 @@ async function toolsRefresh() {
   if (!TOOLS.mcp) { TOOLS.chargee = true; return; }
   try {
     const r = await TOOLS.mcp.listTools();
-    TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
+    TOOLS.list = webTools().concat(codeTools(), imageTools(), carteTools(), aideTools());
     for (const sv of (r && r.servers) || []) {
       if (sv.kind === 'artifact') continue;
       for (const t of sv.tools || []) {
@@ -498,7 +498,7 @@ function toolsPrompt(q) {
   }
   const lines = liste.map((t) => '- ' + t.server + ' | ' + t.name + (TOOLS.schemas[t.server + '|' + t.name] ? ' (arguments : ' + toolArgsAffiche(t.server + '|' + t.name) + ')' : '') + (t.desc ? ' — ' + t.desc : '') + (t.ro ? '' : ' [modifie : la personne doit valider]'));
   const env = liste.some((t) => t.server === 'Gmail' && /^(send_message|reply|forward)$/.test(t.name))
-    ? '\nEnvoyer un mail (Gmail send_message, reply, forward) : seulement s\'il te demande d\'ENVOYER ; sinon fais un brouillon (create_draft). Pour répondre à un fil : get_thread, puis reply {messageId du dernier message, body}. Écris le corps en texte simple, sans Markdown, dans sa façon d\'écrire. Il verra le destinataire et le texte exact sur son bouton Autoriser : rien ne part sans son appui. N\'invente jamais une adresse : prends-la dans un mail existant ou demande-la.'
+    ? '\nEnvoyer un mail (Gmail send_message, reply, forward) : seulement s\'il te demande d\'ENVOYER ; sinon fais un brouillon (create_draft). Pour répondre à un fil : get_thread, puis reply {messageId du dernier message, body}. Écris le corps en texte simple, sans Markdown, dans sa façon d\'écrire' + (typeof styleTexte === 'function' && styleTexte() ? ' (mesurée sur ses messages : ' + styleTexte() + ' — pour un mail, garde ce ton mais avec une ponctuation correcte)' : '') + '. Il verra le destinataire et le texte exact sur son bouton Autoriser : rien ne part sans son appui. N\'invente jamais une adresse : prends-la dans un mail existant ou demande-la.'
     : '';
   const meteoAide = liste.some((t) => /accuweather/i.test(t.server))
     ? '\nMétéo (AccuWeather), toujours en deux temps : 1) widgets-search-claude {queryParams: {query: "Ville, Pays"}} — donne le pays, sinon tu tombes sur une ville homonyme ailleurs ; 2) avec le locationKey reçu, widgets-current-claude (maintenant), widgets-hourly-claude (heure par heure) ou widgets-daily-claude (jours suivants). Réponds en une ou deux phrases : la température, le ciel, et ce que ça change pour lui (parapluie, veste).'

@@ -186,7 +186,7 @@ async function runTool(tc) {
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
   if (!def.builtin) toolArgsAjuste(tc);
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
-  if (def.builtin) return def.server === 'Image' ? imageCreer((tc.input || {}).description) : def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
+  if (def.builtin) return def.server === 'Carte' ? itineraireMontre((tc.input || {}).depart, (tc.input || {}).arrivee, (tc.input || {}).mode) : def.server === 'Image' ? imageCreer((tc.input || {}).description) : def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
   if (!def.ro && !(await askUser(askLabel(tc, label)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
@@ -221,7 +221,7 @@ async function askClaude(text, onText, photo, hidden) {
     const opts = { cache: false, onText: ({ text: t }) => onText(parseBrain(t).vis) };
     if (photo) opts.images = Array.isArray(photo) ? photo : [photo];
     if (hidden) opts.annulable = true;   // son accueil : abandonné dès que la personne écrit
-    let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : (photo && photo.cam ? '(Ce n\'est pas une photo qu\'il t\'envoie : c\'est ce que tu vois par la caméra, à l\'instant, de tes propres yeux. Dis ce que tu vois en une ou deux phrases, à ta façon, comme quelqu\'un qui regarde — pas comme une description d\'image.)' : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement.)')) : text);
+    let msgs = brainMessages(photo ? text + '\n' + (Array.isArray(photo) && photo.video ? videoConsigne(photo) : (photo && photo.cam ? '(Ce n\'est pas une photo qu\'il t\'envoie : c\'est ce que tu vois par la caméra, à l\'instant, de tes propres yeux. Dis ce que tu vois en une ou deux phrases, à ta façon, comme quelqu\'un qui regarde — pas comme une description d\'image.)' : '(Je te montre une photo, jointe à ce message : regarde-la et réagis naturellement. Si c\'est un PAPIER — facture, lettre, ordonnance, contrat, devis, amende, convocation — dis en une ou deux phrases ce que c\'est, de qui, le montant et la date limite s\'il y en a ; puis crée toi-même le rappel avec [rappel: date et heure | quoi faire] trois jours avant la date limite (ou demain matin s\'il n\'y en a pas) et la tâche avec [tache: quoi faire], et dis-lui que c\'est noté. Ne recopie pas tout le document.)')) : text);
     const SMP = brainSample;                // Claude, avec bascule automatique vers ses moteurs internet
     let out = await SMP(msgs, opts);
     /* (19 déc.) QUI VIENT DE RÉPONDRE. out.engine était rempli depuis toujours et n'était lu NULLE PART. C'est pourtant la
@@ -464,7 +464,7 @@ async function askClaude(text, onText, photo, hidden) {
    Rien de ce qui tourne dans le bac ne peut toucher Aiko elle-même : ses améliorations, elle les PROPOSE, tu valides. */
 const pyoURL = (v) => 'https://cdn.jsdelivr.net/pyodide/v' + v + '/full/';   // version : celle qu'elle utilise (amelVers), mise à jour seulement si tu la valides
 const BAC = { f: {}, q: {}, seq: 0, wait: new Map() };
-Object.assign(TOOLS.schemas, { 'Image|creer': 'description*', 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
+Object.assign(TOOLS.schemas, { 'Carte|itineraire': 'arrivee*, depart, mode', 'Image|creer': 'description*', 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
 
 function bacWorkerJS() {              // ce texte tourne DANS le Worker isolé (il n'est jamais exécuté dans la page)
   const MAX = 12000; let out = [], n = 0;
@@ -609,6 +609,22 @@ function imageCreer(desc) {
     }, attente);
   });
 }
+/* (23 déc.) ITINÉRAIRES. Aucun service de cartes n'est branché ; elle ouvre donc l'itinéraire dans Google Maps avec le lien officiel
+   (google.com/maps/dir/?api=1&origin=…&destination=…&travelmode=…). Sans point de départ, Maps part de sa position. Rien n'est envoyé
+   avant qu'il touche le lien. */
+function itineraireLien(dep, arr, mode) {
+  const M = { voiture: 'driving', driving: 'driving', 'à pied': 'walking', pied: 'walking', marche: 'walking', walking: 'walking', 'vélo': 'bicycling', velo: 'bicycling', bicycling: 'bicycling', transports: 'transit', transport: 'transit', train: 'transit', bus: 'transit', 'métro': 'transit', metro: 'transit', transit: 'transit' };
+  const m = M[String(mode || '').toLowerCase().trim()] || '';
+  return 'https://www.google.com/maps/dir/?api=1' + (dep ? '&origin=' + encodeURIComponent(String(dep).trim().slice(0, 200)) : '') + '&destination=' + encodeURIComponent(String(arr).trim().slice(0, 200)) + (m ? '&travelmode=' + m : '');
+}
+function itineraireMontre(dep, arr, mode) {
+  const a = String(arr || '').trim(); if (a.length < 2) return 'Dis-moi où tu veux aller.';
+  const url = itineraireLien(dep, a, mode), el = addLog('sys', '🧭 Itinéraire ' + (dep ? 'de ' + String(dep).trim() + ' ' : '') + 'vers ' + a + (mode ? ' (' + mode + ')' : '') + ' : ');
+  const l = document.createElement('a'); l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'ouvrir dans Maps'; el.appendChild(l);
+  try { diagNote('itinéraire', (dep ? dep + ' → ' : '') + a); } catch (_) {}
+  return 'Le lien de l\'itinéraire vers ' + a + ' est affiché : il n\'a qu\'à le toucher pour l\'ouvrir dans Maps' + (dep ? '' : ' (départ : là où il se trouve)') + '. Dis-le-lui en une phrase.';
+}
+function carteTools() { return [{ server: 'Carte', name: 'itineraire', ro: true, builtin: true, desc: 'afficher un lien d\'itinéraire qui s\'ouvre dans Maps : arrivee (obligatoire), depart (vide = là où il est), mode (voiture, à pied, vélo, transports).' }]; }
 function imageTools() { return [{ server: 'Image', name: 'creer', ro: true, builtin: true, desc: 'créer une image à partir d\'une description (en anglais de préférence, précise : sujet, style, lumière) ; elle s\'affiche dans la conversation. N\'y mets aucune information personnelle sur lui.' }]; }
 function codeTools() { return [
   { server: 'Code', name: 'executer', ro: true, builtin: true,

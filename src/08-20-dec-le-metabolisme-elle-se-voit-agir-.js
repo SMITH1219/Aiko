@@ -67,8 +67,8 @@ const META_NON = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci|arr[eê]te)
      chatbot     : tournures d'assistant (« n'hésite pas », « je suis là pour », « en tant que »…).
    Chaque note est gardée (30 dernières). Un défaut vu 3 fois sur ses 8 dernières réponses devient une consigne qu'elle reçoit avant de répondre,
    et entre dans son registre. « Comment tu t'évalues ? » donne le bulletin. Rien n'est envoyé ailleurs. */
-const EVAL_NOM = { long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
-const EVAL_ORDRE = { long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
+const EVAL_NOM = { prenom: 'je dis ton prénom à chaque réponse', long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
+const EVAL_ORDRE = { prenom: 'Tu mets son prénom dans chaque réponse : cette fois, ne le dis pas du tout.', long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
   redite: 'Tu redis les mêmes phrases d\'une réponse à l\'autre : aucune tournure déjà employée dans tes dernières réponses.', question: 'Tu finis chaque réponse par une question : cette fois, ne pose PAS de question, affirme ou propose.',
   refus: 'Tu lui as dit non récemment. Sa règle, qu\'il t\'a donnée lui-même : tu fais ce qu\'il demande, tout de suite, sans chercher de prétexte.', chatbot: 'Tu parles comme un assistant : parle comme une femme à l\'oral, sans formule de service.' };
 function _evPhrases(t) { return String(t || '').split(/(?<=[.!?…])\s+/).filter((x) => x.trim().length > 1); }
@@ -82,6 +82,7 @@ function autoEvalNote(rep, avant, demande) {     // avant : ses réponses préc�
   const S = _evSuites(t); if (S.size) { let n = 0; for (const x of avant.slice(-8)) { const Sx = _evSuites(x); if ([...S].some((g) => Sx.has(g))) n++; } if (n >= 2) D.push('redite'); }
   if (/\?\s*$/.test(t) && avant.slice(-3).length === 3 && avant.slice(-3).every((x) => /\?\s*$/.test(String(x).trim()))) D.push('question');
   if (demande && /(^|[.!?]\s+)(l[àa],? non|non,? (aman|l[àa]|pas)|je (ne )?peux pas|je (ne )?veux pas|pas (aujourd'hui|maintenant|ce soir)|mon corps dit stop|je pr[ée]f[èe]re (ne )?pas)/i.test(t)) D.push('refus');
+  { const nom = _rsNorm(life.name || ''); if (nom.length >= 3 && _rsNorm(t).includes(nom) && avant.slice(-3).length === 3 && avant.slice(-3).every((x) => _rsNorm(x).includes(nom))) D.push('prenom'); }
   if (/(n'h[ée]site pas|je suis l[àa] pour (t'|vous )aider|en tant qu'(ia|assistante?)|comment puis-je|je comprends (que|ta|votre)|je reste [àa] (ta|votre) disposition|bien s[ûu]r ! )/i.test(t)) D.push('chatbot');
   return D;
 }
@@ -132,6 +133,26 @@ function metaRepetition(t) {
    « désormais… ») est maintenant gardée mot pour mot (20 dernières), comptée comme un signal, et relue avant CHAQUE réponse.
    Il les voit avec « quelles sont mes consignes ? » et en retire une avec « oublie la consigne 2 ». */
 const CONSIGNE_RE = /^\s*(?:aiko[ ,]+)?(je (?:ne |n')?veux (?:pas |plus |jamais )?que tu\b|je (?:ne |n')?veux (?:pas|plus|jamais) (?:de|d')\b|j'aimerais que tu\b|arr[eê]te (?:de|d'|avec)\b|ne (?:me |m')?[a-zéèê]+ (?:plus|jamais|pas)\b|tu (?:ne |n')?(?:dois|devras|as) (?:pas |plus |jamais )?(?:le droit|à|a|de)?\b|d[ée]sormais\b|dor[ée]navant\b|[àa] partir de maintenant\b|[àa] l'avenir\b|toujours\b.{3,}|jamais\b.{3,})/i;
+/* (23 déc.) SON STYLE D'ÉCRITURE, mesuré (pas deviné) sur ses propres messages : longueur, majuscules, ponctuation, accents, émojis, tutoiement,
+   mots d'ouverture. Sert quand elle écrit un mail ou un message EN SON NOM : elle écrit comme lui, pas comme elle. Il faut 12 messages
+   pour qu'elle s'en serve. « C'est quoi mon style ? » le montre. */
+function styleMesure(t) {
+  try { const x = String(t || '').trim(); if (x.length < 4 || x.length > 600 || /^\(il vient/.test(x)) return;
+    const S = (life.style = life.style || { n: 0, len: 0, maj: 0, point: 0, accent: 0, emoji: 0, tu: 0, vous: 0, debuts: {} });
+    S.n++; S.len += x.split(/\s+/).length; if (/^[A-ZÀ-Ý]/.test(x)) S.maj++; if (/[.!?…]\s*$/.test(x)) S.point++; if (/[éèêàùçôîû]/i.test(x)) S.accent++;
+    if (/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(x)) S.emoji++; if (/\b(tu|toi|ton|ta|tes|t')\b/i.test(x)) S.tu++; if (/\b(vous|votre|vos)\b/i.test(x)) S.vous++;
+    const d = _rsNorm(x).split(/[^a-z0-9']+/).filter(Boolean)[0]; if (d && /^(salut|bonjour|hello|coucou|bonsoir|yo|hey|slt|bjr|merci|ok)$/.test(d)) S.debuts[d] = (S.debuts[d] || 0) + 1;
+  } catch (_) {}
+}
+function styleTexte() {
+  const S = life.style; if (!S || S.n < 12) return '';
+  const p = (k) => S[k] / S.n, P = [];
+  P.push('phrases ' + (S.len / S.n < 7 ? 'très courtes' : S.len / S.n < 14 ? 'courtes' : 'développées') + ' (' + Math.round(S.len / S.n) + ' mots en moyenne)');
+  P.push(p('maj') < 0.4 ? 'souvent sans majuscule au début' : 'majuscule au début'); P.push(p('point') < 0.35 ? 'presque jamais de point final' : 'ponctuation en fin de phrase');
+  if (p('accent') < 0.3) P.push('peu d\'accents'); P.push(p('emoji') > 0.2 ? 'des émojis' : 'pas d\'émojis');
+  P.push(S.vous > S.tu ? 'vouvoie' : 'tutoie'); const d = Object.keys(S.debuts).sort((a, b) => S.debuts[b] - S.debuts[a])[0]; if (d) P.push('commence souvent par « ' + d + ' »');
+  return P.join(', ');
+}
 function consigneNote(t) {
   try { const x = String(t || '').trim().replace(/\s+/g, ' '); if (x.length < 12 || x.length > 220 || /\?\s*$/.test(x) || !CONSIGNE_RE.test(x)) return false;
     if (!Array.isArray(life.consignes)) life.consignes = [];
@@ -142,6 +163,7 @@ function consigneNote(t) {
 }
 function consignesTexte() { const L = life.consignes || []; return L.length ? 'Tes consignes, mot pour mot : ' + L.map((c, i) => (i + 1) + '. « ' + c.t + ' »').join(' ; ') + '. Dis « oublie la consigne » suivi de son numéro pour en retirer une.' : 'Tu ne m\'as pas encore donné de consigne permanente. Dis-moi par exemple « je veux que tu… » ou « arrête de… ».'; }
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
+  try { styleMesure(t); } catch (_) {}
   try { consigneNote(t); } catch (_) {}
   try { metaRepetition(t); } catch (_) {}
   try { const M = metaEtat(), now = Date.now();
