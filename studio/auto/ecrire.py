@@ -13,8 +13,10 @@ def cerveau():
     essais = [(url or "https://openrouter.ai/api/v1", modele or "openrouter/auto", cle)] if cle else []
     essais += [("https://api.llm7.io/v1", m, "") for m in ("gpt-oss:20b", "mistral-Nemo-Instruct-2407")]
     def demander(messages):
+        import time
         err = None
-        for u, m, c in essais:
+        for u, m, c in essais * 4:   # quota gratuit variable : quatre tours, avec une attente qui s'allonge
+            if err is not None: time.sleep(25)
             try:
                 h = {"Content-Type": "application/json"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
                 corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000}).encode()
