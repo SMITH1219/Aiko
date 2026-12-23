@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "historyId": "9f563453-b1af-4995-9599-110e3e2cd2b1",
+  "currentRevision": "26737326-26ce-4a75-b447-b1e1400df524",
+  "pendingChanges": false,
+  "files": {
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "index.html": {
+      "hash": "046f61baed5bd6c915a743da60cebdb9712c67ba9bcbb4e0a0ab2773bc6f5249",
+      "content": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/04/046f61baed5bd6c915a743da60cebdb9712c67ba9bcbb4e0a0ab2773bc6f5249"
+    },
+    "package.json": {
+      "hash": "3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
+      "content": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
+    },
+    "temps.json": {
+      "hash": "e3c1505b7610854af0d1c64b8aaabd3433944a671674253ffc9c19565e583636",
+      "content": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/e3/e3c1505b7610854af0d1c64b8aaabd3433944a671674253ffc9c19565e583636"
+    },
+    "voix.wav": {
+      "hash": "71a57ec67bc29cedb1935f75de5b507f090722a9ea3ff26db6bc1dac2e69e3b9",
+      "content": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/71/71a57ec67bc29cedb1935f75de5b507f090722a9ea3ff26db6bc1dac2e69e3b9"
+    }
+  },
+  "revisions": {
+    "26737326-26ce-4a75-b447-b1e1400df524": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798031548014,
+      "endedAt": 1798031548015,
+      "files": {
+        "voix.wav": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/9f563453-b1af-4995-9599-110e3e2cd2b1/blobs/71/71a57ec67bc29cedb1935f75de5b507f090722a9ea3ff26db6bc1dac2e69e3b9"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "a96842c0-dd95-4980-aee1-983091c2b1e9",
+      "completedAt": 1798031584303,
+      "output": "/tmp/studio/v1/bench.mp4",
+      "status": "completed",
+      "revision": "26737326-26ce-4a75-b447-b1e1400df524"
+    },
+    "retainedRevisions": [
+      "26737326-26ce-4a75-b447-b1e1400df524"
+    ]
+  }
+}

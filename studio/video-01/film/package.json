@@ -1,0 +1,14 @@
+{
+  "name": "scene-essai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.64 preview",
+    "check": "npx --yes hyperframes@0.10.64 check",
+    "render": "npx --yes hyperframes@0.10.64 render",
+    "share": "npx --yes hyperframes@0.10.64 share"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1"
+  }
+}

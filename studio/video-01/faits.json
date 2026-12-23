@@ -1,10 +1,235 @@
 [
- {"fait": "Date et heure : vendredi 24 avril 1964, vers 17 h 50, aux abords de Socorro (Nouveau-Mexique)", "sources": ["https://www.theblackvault.com/documentarchive/fbi-files-on-the-socorro-ufo-landing-april-24-1964/amp", "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"]},
- {"fait": "Le témoin est Lonnie Zamora, sergent de la police de Socorro", "sources": ["https://www.theblackvault.com/casefiles/?p=8438", "https://www.theblackvault.com/documentarchive/?p=12175"]},
- {"fait": "Il rapporte un rugissement et une flamme bleue et orange", "sources": ["https://www.wikiwand.com/en/articles/Lonnie_Zamora_incident", "https://www.theblackvault.com/casefiles/wp-json/wp/v2/posts/8438"]},
- {"fait": "David Moody enquête pour le projet Blue Book le 26 avril ; J. Allen Hynek arrive le 28 avril", "sources": ["https://www.theblackvault.com/casefiles/?p=4746", "https://newspaceeconomy.ca/2026/12/13/socorro-ufo-case-lonnie-zamora-investigation/"]},
- {"fait": "Le FBI a son propre dossier (31 pages publiées)", "sources": ["https://www.theblackvault.com/documentarchive/fbi-files-on-the-socorro-ufo-landing-april-24-1964/", "https://www.nicap.org/640424socorro_dir.htm"]},
- {"fait": "Traces de brûlure et empreintes relevées au sol", "sources": ["https://science.howstuffworks.com/space/aliens-ufos/socorro-ufo.htm", "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/amp/"]},
- {"fait": "Aucune explication conventionnelle n'a été confirmée ; Blue Book a classé l'affaire « unknown »", "sources": ["https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/amp/", "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"]},
- {"fait": "Hector Quintanilla, chef de Blue Book, écrit en 1966 dans la publication classifiée de la CIA « Studies in Intelligence » que l'affaire reste « puzzling »", "sources": ["https://www.theblackvault.com/casefiles/?p=4746", "https://www.nicap.org/640424socorro_dir.htm"]}
+ {
+  "fait": "Date et heure : vendredi 24 avril 1964, vers 17 h 50, aux abords de Socorro (Nouveau-Mexique)",
+  "sources": [
+   "https://www.theblackvault.com/documentarchive/fbi-files-on-the-socorro-ufo-landing-april-24-1964/amp",
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"
+  ]
+ },
+ {
+  "fait": "Le témoin est Lonnie Zamora, sergent de la police de Socorro",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/?p=8438",
+   "https://www.theblackvault.com/documentarchive/?p=12175"
+  ]
+ },
+ {
+  "fait": "Il rapporte un rugissement et une flamme bleue et orange",
+  "sources": [
+   "https://www.wikiwand.com/en/articles/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/wp-json/wp/v2/posts/8438"
+  ]
+ },
+ {
+  "fait": "David Moody enquête pour le projet Blue Book le 26 avril ; J. Allen Hynek arrive le 28 avril",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/?p=4746",
+   "https://newspaceeconomy.ca/2026/12/13/socorro-ufo-case-lonnie-zamora-investigation/"
+  ]
+ },
+ {
+  "fait": "Le FBI a son propre dossier (31 pages publiées)",
+  "sources": [
+   "https://www.theblackvault.com/documentarchive/fbi-files-on-the-socorro-ufo-landing-april-24-1964/",
+   "https://www.nicap.org/640424socorro_dir.htm"
+  ]
+ },
+ {
+  "fait": "Traces de brûlure et empreintes relevées au sol",
+  "sources": [
+   "https://science.howstuffworks.com/space/aliens-ufos/socorro-ufo.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/amp/"
+  ]
+ },
+ {
+  "fait": "Aucune explication conventionnelle n'a été confirmée ; Blue Book a classé l'affaire « unknown »",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/amp/",
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"
+  ]
+ },
+ {
+  "fait": "Hector Quintanilla, chef de Blue Book, écrit en 1966 dans la publication classifiée de la CIA « Studies in Intelligence » que l'affaire reste « puzzling »",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/?p=4746",
+   "https://www.nicap.org/640424socorro_dir.htm"
+  ]
+ },
+ {
+  "fait": "Zamora poursuivait un automobiliste en excès de vitesse au sud de la ville quand il a entendu un rugissement et vu une flamme au sud-ouest",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Il a cru qu'une cabane à dynamite avait explosé et a abandonné la poursuite",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Zamora avait 31 ans et environ cinq ans de service (un seul récit du dossier)",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Il a pris un chemin de gravier et vu l'objet depuis une crête, dans une ravine",
+  "sources": [
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Distance : 150 à 200 yards selon une source, environ 800 pieds selon une autre",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.nicap.org/640424socorro_dir.htm"
+  ]
+ },
+ {
+  "fait": "Première pensée : une voiture blanche retournée",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Objet blanchâtre, comme de l'aluminium, ovale",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Deux silhouettes en combinaison blanche, « small adults or large kids », vues environ deux secondes ; l'une a paru surprise",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Appel radio : accident possible ; il demande le sergent Sam Chavez de la police d'État",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Deux ou trois coups sourds, puis rugissement plus fort et flamme bleu-orange sans fumée sous l'objet",
+  "sources": [
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Marque rouge sur le flanc ; symbole disputé (V renversé à trois barres ou arc sur une ligne)",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/",
+   "https://www.nicap.org/640424socorro_dir.htm"
+  ]
+ },
+ {
+  "fait": "L'objet s'élève d'environ 20 pieds, passe à environ 3 pieds au-dessus d'une cabane à dynamite de 8 pieds, part vers le sud-ouest",
+  "sources": [
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Zamora demande au répartiteur Nep Lopez de regarder par la fenêtre et dit que cela ressemble à un ballon",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Chavez arrive vers 18 h et trouve Zamora pâle et secoué (chronologie d'un seul récit)",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Broussailles encore fumantes et trous peu profonds vus par d'autres policiers",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Quatre empreintes en trapèze ; créosotier brûlé sur environ 10 pieds de diamètre",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Un expert en explosifs de l'armée ne trouve ni cratère ni résidu",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Deux pieds selon un récit, quatre selon un autre",
+  "sources": [
+   "https://www.nicap.org/640424socorro_dir.htm",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Vers 19 h : capitaine Richard Holder (White Sands) et agent du FBI D. Arthur Byrnes ; Holder ne relève aucune preuve de fraude ; un mémo du FBI décrit Zamora comme « not given to fantasy »",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Hynek arrive le 28 avril ; il revient le 15 août 1964 avec compteurs Geiger et magnétomètres, sans rien trouver d'anormal",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/",
+   "https://www.theblackvault.com/casefiles/?p=4746"
+  ]
+ },
+ {
+  "fait": "White Sands déclare n'avoir eu aucun essai dans le secteur",
+  "sources": [
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Hypothèse d'un engin d'essai lunaire de White Sands ; un touriste a pensé à un aéronef expérimental",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Robert Sheaffer : canular d'étudiants de New Mexico Tech ; Stirling Colgate, président de l'école : « A candle in a balloon. Not sophisticated. » ; aucun étudiant ne s'est fait connaître",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ },
+ {
+  "fait": "Philip Klass : plan touristique municipal ; en 1966 le président de la chambre de commerce propose d'aménager le site ; allées construites à environ 0,40 km du vrai lieu",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"
+  ]
+ },
+ {
+  "fait": "Steuart Campbell : mirage de l'étoile Canopus",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident"
+  ]
+ },
+ {
+  "fait": "Zamora a évité la publicité et quitté la police quelques années plus tard ; il est mort à Socorro le 2 novembre 2009, à 76 ans, sans changer de récit",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lonnie_Zamora_incident",
+   "https://www.theblackvault.com/casefiles/the-vault-files-the-socorro-ufo-landing-incident-april-24-1964/"
+  ]
+ }
 ]
