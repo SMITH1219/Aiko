@@ -1,24 +1,24 @@
 TITRE: borley rectory
-T:1862 ; epingle:borley, essex
-manoir:a large rectory
+@presbytere T:1862 ; epingle:borley, essex
+#homme:the local priest ; X:a large rectory
 X:32 rooms · and a legend
 #nonne:a monk and a nun ; fantome:a headless coachman
-#T:1929 ; journal:a ghost hunter arrives
-homme:harry price ; X:“most haunted in england”
+#T:1929 ; journal:a newspaper sends him
+enqueteur:harry price ; X:“most haunted in england”
 calendrier:1937 · rents it a year
 livre:reports · and a book
-#S:borley:february 27, 1939 · the house burns
+#T:1939 ; flamme:the house burns ; M:choc
 lanterne:an oil lamp, overturned
 fantome:figures in the flames? ; M:choc
-#livre:the book · 1940
+@dossier livre:the book · 1940
 calendrier:demolished 1944 ; X:price dies in 1948
 dossier:colleagues open the file
-#T:1956 ; homme:3 investigators · a report
+#T:1956 ; enqueteur2:3 investigators · a report
 non:imagined or fabricated ; M:choc
 question_:doubt on price himself
-#homme:peter underwood ; X:“biased”
-manoir:one problem
-dollar:best witness = book seller ; M:hausse
+@presbytere homme_content:peter underwood ; X:“biased”
+X:one problem
+enqueteur:the best witness… ; dollar:…sold the book ; M:hausse
 X:house gone · argument not
-#maison:the next one still stands
+@manoir_soleil X:the next one still stands
 X:160 rooms ; M:hausse

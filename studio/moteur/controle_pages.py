@@ -7,10 +7,11 @@ Photographie la fin de chaque page avec HyperFrames, lit la boîte de chaque él
 Code de sortie 1 s'il y a un défaut bloquant. Écrit <dossier>/sortie/controle-pages.jpg (planche) et controle-pages.txt."""
 import sys, os, re, json, subprocess, shutil
 V = os.path.abspath(sys.argv[1]); h = open(os.path.join(V, "index.html"), encoding="utf-8").read()
-st = [float(x) for x in re.findall(r'class="page clip" data-start="([\d.]+)"', h)]; tot = float(re.search(r'data-composition-id="main" data-start="0" data-duration="([\d.]+)"', h).group(1))
+st = [float(x) for x in re.findall(r'class="page clip[^"]*" data-start="([\d.]+)"', h)]; tot = float(re.search(r'data-composition-id="main" data-start="0" data-duration="([\d.]+)"', h).group(1))
 fins = [t - .25 for t in st[1:]] + [tot - .9]
 tmp = os.path.join(V, ".controle"); shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
 blo, voir = [], []
+PF = set(re.findall(r'<div id="pg(\d+)" class="page clip pf', h))  # pages à décor : le décor est le premier bloc, le titre le deuxième
 FL = set(re.findall(r'<div id="(e\d+)" class="el fl"', h))  # les flèches relient deux dessins : elles ont le droit de les frôler
 for lot in range(0, len(fins), 16):
     ts = fins[lot:lot + 16]; ej = os.path.join(tmp, f"el{lot}.json")
@@ -23,7 +24,9 @@ for lot in range(0, len(fins), 16):
             if m:
                 g = gr.setdefault(m.group(1), [1, 1, 0, 0, ""]); g[0] = min(g[0], b[0]); g[1] = min(g[1], b[1]); g[2] = max(g[2], b[2]); g[3] = max(g[3], b[3]); g[4] = g[4] or (e.get("label") or "")
                 if e["kind"] == "text" and e["tag"] == "div" and (b[3] - b[1]) * 1080 < 36: voir.append(f'{fr["time"]:7.2f} s  texte petit ({(b[3]-b[1])*1080:.0f} px de haut) : « {e.get("label")} »')
-            elif re.match(r"#pg\d+ > div:nth-of-type\(1\)$", e["selector"]): titre = b
+            else:
+                mt = re.match(r"#pg(\d+) > div:nth-of-type\((\d)\)$", e["selector"])
+                if mt and int(mt.group(2)) == (2 if mt.group(1) in PF else 1): titre = b
         ids = list(gr)
         for i, a in enumerate(ids):
             A = gr[a]

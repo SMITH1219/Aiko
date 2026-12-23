@@ -1,24 +1,24 @@
 TITRE: the amityville house
-T:1974 ; epingle:amityville, long island
-maison:ocean avenue ; M:choc
-dossier:a court record
-#calendrier:13 months later ; dollar:sold for $80,000
-homme:george and kathy lutz ; chien:and harry
+@maison_nuit T:1974 ; epingle:amityville, long island
+#voiture_police:ocean avenue ; M:choc
+@dossier dossier:a court record ; X:not a legend
+@maison_nuit calendrier:13 months later ; dollar:sold for $80,000
+#homme:george lutz ; femme:kathy lutz ; X:3 kids · a dog named harry
 T:28 DAYS
-#S:amity:they flee the house
-livre:a book in 1977 ; tele:a film in 1979
+#homme_peur:they flee ; femme_peur:“the house drove us out”
+@dossier livre:a book in 1977 ; tele:a film in 1979
 X:“a true story”
 #loupe:one detail
 voiture_police:police in the book
 telephone:real calls: zero ; M:choc
 X:28 days · nobody dialed
-#homme:william weber, lawyer
-homme:he met the lutzes
+@maison_nuit avocat:then came the lawyer
+X:weber · defeo's lawyer
 journal:“the book is a hoax”
 #vin:“many bottles of wine” ; M:hausse
 dollar:a fight over money
-#homme:the lutzes never agreed
+#homme:george lutz ; femme:kathy lutz ; X:they never agreed
 X:“certainly not a hoax”
-maison:people still live there
-#maison:the next story
+X:people still live there
+@rue_londres X:the next story…
 telephone:a call to the police ; M:pense

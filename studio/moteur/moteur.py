@@ -33,11 +33,14 @@ for k, (num, titre, ph, pl) in enumerate(SUJ):
         s, _ = sf.read(f"{VOIX}/{num}/s{i:02d}.wav", dtype="float32"); PH.append(dict(sujet=k, i=i, debut=t, duree=len(s) / SR, texte=texte, plan=plan))
         t += len(s) / SR + GAP; sons += [s, np.zeros(int(SR * GAP), dtype=np.float32)]
 sons.append(np.zeros(int(SR * 1.5), dtype=np.float32)); audio = np.concatenate(sons); TOTAL = len(audio) / SR
-FOND = None
+FOND = TIT = None
 for p in PH:
     m = re.match(r"@(\w+)\s+", p["plan"]); p["chg"] = bool(m)
-    if p["i"] == 0: FOND = None
+    if p["i"] == 0: FOND = TIT = None
     if m: FOND = None if m.group(1) == "blanc" else m.group(1); p["plan"] = p["plan"][m.end():]
+    m2 = re.match(r"=([^=]*)=\s+", p["plan"])
+    if m2: TIT = None if m2.group(1).strip() in ("", "-") else m2.group(1).strip(); p["plan"] = p["plan"][m2.end():]; p["chg"] = True
+    p["titre"] = TIT
     assert FOND is None or FOND in IC.FONDS, f"décor inconnu : {FOND}"
     p["fond"] = FOND
 
@@ -51,14 +54,14 @@ pages, cour = [], None
 for p in PH:
     us = [unite(u) for u in p["plan"].lstrip("#").split(";") if u.strip()]
     grille = [u for u in us if u["typ"] != "M"]
-    poids = sum(3 if u["typ"] == "S" else 1 for u in grille)
+    dec = bool(p["fond"]) and p["fond"] != "dossier"; pd_ = lambda u: 3 if u["typ"] == "S" else (0 if dec and u["typ"] == "X" else 1); poids = sum(pd_(u) for u in grille)
     if cour is None or p["plan"].startswith("#") or p["chg"] or p["i"] == 0 or cour["poids"] + poids > (4 if p["fond"] and p["fond"] != "dossier" else 6):
-        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0, fond=p["fond"]); pages.append(cour)
+        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0, fond=p["fond"], titre=p["titre"]); pages.append(cour)
     n = max(1, len(us))
     for j, u in enumerate(us):
         u["t"] = p["debut"] + p["duree"] * .85 * j / n
         if u["typ"] == "M": cour["masc"].append(u)
-        else: u["case"] = len(cour["el"]); cour["el"].append(u); cour["poids"] += 3 if u["typ"] == "S" else 1
+        else: u["case"] = len(cour["el"]); cour["el"].append(u); cour["poids"] += pd_(u)
 for a, b in zip(pages, pages[1:] + [None]): a["fin"] = b["debut"] if b else TOTAL
 PLACES = {1: [(960, 560, 1.5)], 2: [(600, 560, 1.3), (1320, 560, 1.3)], 3: [(380, 560, 1.15), (920, 560, 1.15), (1460, 560, 1.15)],
           4: [(600, 400, 1), (1320, 400, 1), (600, 770, 1), (1320, 770, 1)]}
@@ -68,10 +71,10 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
         de = [u for u in pg["el"] if u["typ"] not in ("X", "T")]; S1 = [u for u in de if u["typ"] == "S"][:1]; de = [u for u in de if u not in S1]
         for u in pg["el"]:
             if u["typ"] == "X": u["pos"] = (960, 960, 1)
-            if u["typ"] == "T": u["pos"] = (960, 250, 1)
+            if u["typ"] == "T": u["pos"] = (960, 190, 1)
         for u in S1: u["pos"] = (960, 500, 1.3)
-        n_ = len(de); xs = [960] if n_ == 1 else [420 + j * (1080 / max(1, n_ - 1)) for j in range(n_)]
-        for j, u in enumerate(de): u["pos"] = (int(xs[j]), 880 if S1 else 650, .8 if S1 else (1.8 if n_ <= 2 else 1.45))
+        n_ = len(de); xs = {1: [960], 2: [500, 1340], 3: [320, 910, 1500]}.get(n_) or [250 + j * (1290 / max(1, n_ - 1)) for j in range(n_)]
+        for j, u in enumerate(de): u["pos"] = (int(xs[j]), 880 if S1 else 640, .8 if S1 else {1: 2.2, 2: 1.9, 3: 1.5}.get(n_, 1.2))
         continue
     if sc:
         seul = not au
@@ -113,7 +116,9 @@ for k, pg in enumerate(pages):
         elif not scene: dedans += lab
         if scene or FP == "dossier": label = ""
         corps.append(f'<div id="{i}" class="el{" tp" if FP and u["typ"] == "T" else ""}" data-t="{u["t"]:.2f}" style="left:{x}px;top:{y}px">{dedans}</div>')
-        dx = GLISSE.get(u["typ"], 0)
+        estp = scene and u["typ"] in IC.PERSOS; dx = GLISSE.get(u["typ"], 0) or ((-260 if x < 960 else 260) if estp else 0); rp = int((pg["fin"] - u["t"]) / 1.1) + 1
+        if estp: js.append(f'tl.fromTo("#{i} .des>svg",{{y:0}},{{y:-20,duration:.11,repeat:5,yoyo:true,ease:"power1.out",immediateRender:false}},{u["t"]:.2f});tl.fromTo("#{i} .des>svg",{{rotation:-2.5}},{{rotation:2.5,transformOrigin:"50% 100%",duration:1.1,repeat:{rp},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.75:.2f});')
+        if u["typ"] in ("ovni", "orbe", "fantome"): js.append(f'tl.fromTo("#{i} .des>svg",{{x:-28}},{{x:28,duration:1.7,repeat:{rp},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.4:.2f});')
         js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{ech*(.5 if u["typ"] in ("T","X") else .92):.2f},x:{dx}}});tl.to("#{i}",{{opacity:1,scale:{ech},x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
         js.append(f'tl.fromTo("#{i} .des",{{y:-5}},{{y:5,duration:1.3,repeat:{int((pg["fin"]-u["t"])/1.3)+1},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.35:.2f});')
         if label: js.append(f'tl.fromTo("#{i} > .mot",{{y:22,opacity:0}},{{y:0,opacity:1,duration:.28,ease:"back.out(2)",immediateRender:true}},{u["t"]+.42:.2f});')
@@ -137,13 +142,13 @@ for k, pg in enumerate(pages):
         js.append(f'gsap.set("#c{k}_{j}",{{xPercent:-50,y:30,opacity:0}});tl.to("#c{k}_{j}",{{y:0,opacity:1,duration:.22,ease:"back.out(2)"}},{tc:.2f});' + (f'tl.set("#c{k}_{j}",{{opacity:0}},{fc:.2f});' if fc else ""))
     bg = f'<div class="bg" id="bg{k}">{IC.FONDS[FP]()}</div>' if FP else ""
     if FP: js.append(f'tl.fromTo("#bg{k}",{{scale:1.07}},{{scale:1,duration:{max(.5, pg["fin"]-pg["debut"]):.2f},ease:"none",immediateRender:false}},{pg["debut"]:.2f});')
-    html.append(f'<div id="pg{k}" class="page clip{" pf" if FP else ""}{" pd" if FP == "dossier" else ""}" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}">{bg}<div class="titre"><b>{num}</b>{titre}</div><div class="cam" id="cam{k}">{"".join(corps)}</div>{capd}</div>')
+    html.append(f'<div id="pg{k}" class="page clip{" pf" if FP else ""}{" pd" if FP == "dossier" else ""}" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}">{bg}<div class="titre{" libre" if pg.get("titre") else ""}">{"" if pg.get("titre") else f"<b>{num}</b>"}{pg.get("titre") or titre}</div><div class="cam" id="cam{k}">{"".join(corps)}</div>{capd}</div>')
     js.append(f'tl.fromTo("#cam{k}",{{scale:1}},{{scale:1.03,duration:{max(.5, pg["fin"]-pg["debut"]):.2f},ease:"none",transformOrigin:"50% 30%",immediateRender:false}},{pg["debut"]:.2f});' + (f'tl.fromTo("#cam{k}",{{x:90}},{{x:0,duration:.3,ease:"power3.out",immediateRender:false}},{pg["debut"]:.2f});' if k else ""))
     js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
 TRACE = "\ndocument.querySelectorAll('.el[data-t]').forEach(function(el){\n  var t=+el.dataset.t, top=el.querySelector('.des>svg'); if(!top) return;\n  var subs=Array.prototype.filter.call(top.children,function(c){return c.tagName.toLowerCase()==='svg'});\n  var groupes=[{g:top,propre:true}].concat(subs.map(function(g){return {g:g,propre:false}}));\n  groupes.forEach(function(o,gi){\n    var t0=t+(gi?0.12+gi*0.2:0), geo=o.g.querySelectorAll('path,line,circle,rect,ellipse,polyline,polygon');\n    if(gi) tl.fromTo(o.g,{opacity:0},{opacity:1,duration:.12,immediateRender:true},t0);\n    Array.prototype.forEach.call(geo,function(e){\n      if(o.propre && subs.length && e.closest('svg')!==top) return;\n      if(!o.propre && e.closest('svg')!==o.g) return;\n      var st=getComputedStyle(e), L=0;\n      if(st.fill!=='none' && st.fill!=='rgba(0, 0, 0, 0)') tl.fromTo(e,{fillOpacity:0},{fillOpacity:(parseFloat(st.fillOpacity)||1),duration:.22,immediateRender:true},t0+.34);\n      if(st.stroke==='none'||e.hasAttribute('stroke-dasharray')||st.strokeDasharray!=='none') return;\n      try{L=e.getTotalLength()}catch(x){return}\n      if(!L) return;\n      e.style.strokeDasharray=L+' '+L;\n      tl.fromTo(e,{strokeDashoffset:L},{strokeDashoffset:0,duration:Math.min(.6,.25+L/1400),ease:'power1.inOut',immediateRender:true},t0);\n    });\n  });\n});\n"
 CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2) format("woff2")}.des>svg,.masc svg{filter:url(#main)}.mot{transform:rotate(-1.2deg)}*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fcfaf3;font-family:'Kalam','Trebuchet MS',Verdana,sans-serif}
 #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fcfaf3}.page{position:absolute;inset:0;opacity:0;overflow:hidden}.cam{position:absolute;inset:0}.bg{position:absolute;inset:0}.bg>svg{width:1920px;height:1080px;display:block}
-.pf .titre{left:36px;right:auto;top:28px;background:#ffd84d;border:6px solid #111;border-radius:18px;padding:4px 28px 4px 10px;font-size:44px}.pf .titre b{width:60px;height:60px;line-height:60px}
+.pf .titre{left:36px;right:auto;top:28px;background:#ffd84d;border:6px solid #111;border-radius:18px;padding:4px 28px 4px 10px;font-size:44px}.pf .titre b{width:60px;height:60px;line-height:60px}.pf .titre.libre{padding:4px 28px}
 .cap{position:absolute;left:960px;bottom:46px;background:rgba(11,16,32,.9);color:#fff;font:700 58px 'Kalam','Trebuchet MS',sans-serif;padding:8px 44px;border-radius:20px;opacity:0;white-space:nowrap;border:5px solid #ffd84d}
 .tp .gros{color:#ff4b4b;border:12px solid #ff4b4b;border-radius:18px;padding:0 36px;transform:rotate(-5deg);background:rgba(255,255,255,.92)}
 .mk{background:#fff;border:7px solid #111;border-radius:50%;padding:10px;width:200px;height:200px;justify-content:center}.mk svg{height:150px;width:auto}

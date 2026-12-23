@@ -1,1021 +1,1545 @@
 {
- "total": 541.48,
+ "total": 574.74,
  "phrases": [
   {
    "sujet": 0,
    "i": 0,
    "debut": 2.6,
+   "duree": 1.96,
+   "texte": "Six famous haunted places.",
+   "plan": "fantome:six haunted places",
+   "chg": true,
+   "titre": "six haunted places",
+   "fond": "dossier"
+  },
+  {
+   "sujet": 0,
+   "i": 1,
+   "debut": 4.78,
+   "duree": 2.99,
+   "texte": "Five of these stories fall apart when you check them.",
+   "plan": "non:five fall apart ; M:hausse",
+   "chg": false,
+   "titre": "six haunted places",
+   "fond": "dossier"
+  },
+  {
+   "sujet": 0,
+   "i": 2,
+   "debut": 7.99,
+   "duree": 4.95,
+   "texte": "The last one was recorded by instruments, and it still has no agreed explanation.",
+   "plan": "camera:one was recorded ; question_:no explanation ; M:choc",
+   "chg": false,
+   "titre": "six haunted places",
+   "fond": "dossier"
+  },
+  {
+   "sujet": 0,
+   "i": 3,
+   "debut": 13.16,
    "duree": 2.41,
    "texte": "1994. Utah.",
-   "plan": "T:1994 ; epingle:utah"
+   "plan": "T:1994 ; epingle:utah",
+   "chg": true,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 1,
-   "debut": 5.23,
+   "i": 4,
+   "debut": 15.79,
    "duree": 4.18,
    "texte": "Terry and Gwen Sherman buy a cattle ranch near the town of Ballard.",
-   "plan": "homme:terry and gwen sherman ; vache:a cattle ranch"
+   "plan": "#fermier:terry sherman ; fermiere:gwen sherman ; vache:a cattle ranch",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 2,
-   "debut": 9.63,
+   "i": 5,
+   "debut": 20.19,
    "duree": 3.88,
    "texte": "Five hundred and twelve acres of quiet. That was the plan.",
-   "plan": "X:512 acres of quiet"
+   "plan": "X:512 acres of quiet",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 3,
-   "debut": 13.73,
+   "i": 6,
+   "debut": 24.29,
    "duree": 2.65,
    "texte": "Eighteen months later, they sell it and leave.",
-   "plan": "#calendrier:18 months later ; X:they sell and leave ; M:choc"
+   "plan": "#calendrier:18 months later ; X:they sell and leave ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 4,
-   "debut": 16.6,
+   "i": 7,
+   "debut": 27.16,
    "duree": 3.18,
    "texte": "The family reported flying objects of three kinds.",
-   "plan": "S:ranch:flying objects of three kinds"
+   "plan": "fermier_peur:the family reported ; ovni:flying objects ; M:choc",
+   "chg": true,
+   "titre": null,
+   "fond": "ranch_nuit"
   },
   {
    "sujet": 0,
-   "i": 5,
-   "debut": 20.0,
+   "i": 8,
+   "debut": 30.56,
    "duree": 6.57,
    "texte": "The smallest was the size of a box. The largest, they said, was as big as several football fields.",
-   "plan": "X:box-sized… or huge"
+   "plan": "X:box-sized… or huge",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_nuit"
   },
   {
    "sujet": 0,
-   "i": 6,
-   "debut": 26.79,
+   "i": 9,
+   "debut": 37.35,
    "duree": 3.37,
    "texte": "They also described floating lights, night after night.",
-   "plan": "orbe:floating lights"
+   "plan": "orbe:floating lights",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_nuit"
   },
   {
    "sujet": 0,
-   "i": 7,
-   "debut": 30.38,
+   "i": 10,
+   "debut": 40.94,
    "duree": 5.06,
    "texte": "The buyer is not a rancher. He is a Las Vegas billionaire named Robert Bigelow.",
-   "plan": "#dollar:robert bigelow"
+   "plan": "riche:robert bigelow ; X:a las vegas billionaire",
+   "chg": true,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 8,
-   "debut": 35.66,
+   "i": 11,
+   "debut": 46.21,
    "duree": 1.83,
    "texte": "He is not there for the cows.",
-   "plan": "vache:not there for the cows ; M:hausse"
+   "plan": "#vache:not there for the cows ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 9,
-   "debut": 37.71,
+   "i": 12,
+   "debut": 48.27,
    "duree": 5.35,
    "texte": "His research institute builds an observation post and watches the ranch around the clock.",
-   "plan": "#S:surveillance:watched around the clock"
+   "plan": "#savant:his research institute ; camera:watching around the clock",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 10,
-   "debut": 43.29,
+   "i": 13,
+   "debut": 53.84,
    "duree": 4.65,
    "texte": "Cameras everywhere. Scientists on shift. A haunted house with a payroll.",
-   "plan": "camera:cameras everywhere ; X:haunted · with a payroll"
+   "plan": "X:haunted · with a payroll",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 11,
-   "debut": 48.16,
+   "i": 14,
+   "debut": 58.71,
    "duree": 2.56,
    "texte": "The place gets a name: Skinwalker Ranch.",
-   "plan": "#T:SKINWALKER"
+   "plan": "T:SKINWALKER",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 12,
-   "debut": 50.94,
+   "i": 15,
+   "debut": 61.49,
    "duree": 4.42,
    "texte": "There is a problem with that name. The skinwalker is a Navajo legend.",
-   "plan": "question_:a navajo legend"
+   "plan": "question_:a navajo legend",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 13,
-   "debut": 55.57,
+   "i": 16,
+   "debut": 66.13,
    "duree": 5.61,
    "texte": "And according to a historian, the ranch sits four hundred miles north of the Navajo Nation.",
-   "plan": "epingle:400 miles from navajo land ; M:pense"
+   "plan": "epingle:400 miles from navajo land ; M:pense",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 14,
-   "debut": 61.4,
+   "i": 17,
+   "debut": 71.96,
    "duree": 2.35,
    "texte": "So what did years of surveillance find?",
-   "plan": "#loupe:what did they find?"
+   "plan": "#loupe:what did they find?",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 15,
-   "debut": 63.97,
+   "i": 18,
+   "debut": 74.53,
    "duree": 6.98,
    "texte": "The institute's own team later wrote that it had very little physical evidence, and no conclusive proof of anything.",
-   "plan": "non:no conclusive proof ; M:choc"
+   "plan": "non:no conclusive proof ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 16,
-   "debut": 71.17,
+   "i": 19,
+   "debut": 81.72,
    "duree": 2.86,
    "texte": "The institute shut down in 2004.",
-   "plan": "calendrier:shut down in 2004"
+   "plan": "calendrier:shut down in 2004",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 17,
-   "debut": 74.24,
+   "i": 20,
+   "debut": 84.8,
    "duree": 6.85,
    "texte": "A skeptic, Robert Sheaffer, offers the simplest explanation: the story was invented before the sale.",
-   "plan": "#homme:robert sheaffer, skeptic ; X:invented before the sale?"
+   "plan": "#sceptique:robert sheaffer, skeptic ; X:invented before the sale?",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 18,
-   "debut": 81.31,
+   "i": 21,
+   "debut": 91.87,
    "duree": 4.59,
    "texte": "He notes that the most extraordinary claims came from one man, Terry Sherman.",
-   "plan": "homme:one man: terry sherman"
+   "plan": "fermier:one man: terry sherman",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 0,
-   "i": 19,
-   "debut": 86.12,
+   "i": 22,
+   "debut": 96.68,
    "duree": 6.23,
    "texte": "In 2016, a new owner bought the ranch, and a television series now films there.",
-   "plan": "#tele:a tv series films there"
+   "plan": "tele:a tv series films there",
+   "chg": true,
+   "titre": null,
+   "fond": "ranch_jour"
   },
   {
    "sujet": 0,
-   "i": 20,
-   "debut": 92.57,
+   "i": 23,
+   "debut": 103.13,
    "duree": 3.29,
    "texte": "The cameras are still rolling. The proof is still missing.",
-   "plan": "camera:still rolling ; non:proof still missing"
+   "plan": "camera:still rolling ; non:proof still missing",
+   "chg": false,
+   "titre": null,
+   "fond": "ranch_jour"
+  },
+  {
+   "sujet": 0,
+   "i": 24,
+   "debut": 106.63,
+   "duree": 3.01,
+   "texte": "The next house has something this ranch never had.",
+   "plan": "X:the next house…",
+   "chg": true,
+   "titre": null,
+   "fond": "maison_nuit"
+  },
+  {
+   "sujet": 0,
+   "i": 25,
+   "debut": 109.86,
+   "duree": 1.3,
+   "texte": "A real crime.",
+   "plan": "dossier:a real crime ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 0,
-   "debut": 96.57,
+   "debut": 111.88,
    "duree": 4.8,
    "texte": "November 13th, 1974. Amityville, Long Island.",
-   "plan": "T:1974 ; epingle:amityville, long island"
+   "plan": "T:1974 ; epingle:amityville, long island",
+   "chg": true,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 1,
-   "debut": 101.59,
+   "debut": 116.9,
    "duree": 5.8,
    "texte": "In a house on Ocean Avenue, Ronald DeFeo Junior shoots six members of his own family.",
-   "plan": "maison:ocean avenue ; M:choc"
+   "plan": "#voiture_police:ocean avenue ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 2,
-   "debut": 107.62,
+   "debut": 122.92,
    "duree": 3.18,
    "texte": "That part is not a legend. It is a court record.",
-   "plan": "dossier:a court record"
+   "plan": "dossier:a court record ; X:not a legend",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 3,
-   "debut": 111.01,
+   "debut": 126.32,
    "duree": 4.12,
    "texte": "Thirteen months later, the house is sold for eighty thousand dollars.",
-   "plan": "#calendrier:13 months later ; dollar:sold for $80,000"
+   "plan": "calendrier:13 months later ; dollar:sold for $80,000",
+   "chg": true,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 4,
-   "debut": 115.35,
+   "debut": 130.66,
    "duree": 6.02,
    "texte": "The buyers are George and Kathy Lutz. They move in with three children and a dog named Harry.",
-   "plan": "homme:george and kathy lutz ; chien:and harry"
+   "plan": "#homme:george lutz ; femme:kathy lutz ; X:3 kids · a dog named harry",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 5,
-   "debut": 121.59,
+   "debut": 136.9,
    "duree": 1.77,
    "texte": "They stay twenty-eight days.",
-   "plan": "T:28 DAYS"
+   "plan": "T:28 DAYS",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 6,
-   "debut": 123.58,
+   "debut": 138.89,
    "duree": 3.09,
    "texte": "Then they flee, and they say the house drove them out.",
-   "plan": "#S:amity:they flee the house"
+   "plan": "#homme_peur:they flee ; femme_peur:“the house drove us out”",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 7,
-   "debut": 126.89,
+   "debut": 142.2,
    "duree": 5.33,
    "texte": "Their account became a book in 1977, and a hit film two years later.",
-   "plan": "livre:a book in 1977 ; tele:a film in 1979"
+   "plan": "livre:a book in 1977 ; tele:a film in 1979",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 8,
-   "debut": 132.45,
+   "debut": 147.75,
    "duree": 2.01,
    "texte": "The book calls itself a true story.",
-   "plan": "X:“a true story”"
+   "plan": "X:“a true story”",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 9,
-   "debut": 134.67,
+   "debut": 149.98,
    "duree": 2.13,
    "texte": "Investigators checked one detail.",
-   "plan": "#loupe:one detail"
+   "plan": "#loupe:one detail",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 10,
-   "debut": 137.02,
+   "debut": 152.33,
    "duree": 2.33,
    "texte": "The book shows police being called to the house.",
-   "plan": "voiture_police:police in the book"
+   "plan": "voiture_police:police in the book",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 11,
-   "debut": 139.57,
+   "debut": 154.88,
    "duree": 5.7,
    "texte": "According to the records, during those twenty-eight days the family never once called the police.",
-   "plan": "telephone:real calls: zero ; M:choc"
+   "plan": "telephone:real calls: zero ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 12,
-   "debut": 145.49,
+   "debut": 160.79,
    "duree": 3.39,
    "texte": "Twenty-eight days of terror, and nobody dialed a phone.",
-   "plan": "X:28 days · nobody dialed"
+   "plan": "X:28 days · nobody dialed",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 1,
    "i": 13,
-   "debut": 149.1,
+   "debut": 164.41,
    "duree": 1.28,
    "texte": "Then came the lawyer.",
-   "plan": "#homme:william weber, lawyer"
+   "plan": "avocat:then came the lawyer",
+   "chg": true,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 14,
-   "debut": 150.6,
+   "debut": 165.91,
    "duree": 4.82,
    "texte": "William Weber had defended DeFeo at his trial. He had also met the Lutzes.",
-   "plan": "homme:he met the lutzes"
+   "plan": "X:weber · defeo's lawyer",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 15,
-   "debut": 155.64,
+   "debut": 170.95,
    "duree": 2.94,
    "texte": "He later told a magazine that the book was a hoax.",
-   "plan": "journal:“the book is a hoax”"
+   "plan": "journal:“the book is a hoax”",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 16,
-   "debut": 158.8,
+   "debut": 174.11,
    "duree": 4.59,
    "texte": "He said they had created the horror story together, over many bottles of wine.",
-   "plan": "#vin:“many bottles of wine” ; M:hausse"
+   "plan": "#vin:“many bottles of wine” ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 17,
-   "debut": 163.61,
+   "debut": 178.92,
    "duree": 3.14,
    "texte": "He admitted he had fallen out with the couple over money.",
-   "plan": "dollar:a fight over money"
+   "plan": "dollar:a fight over money",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 18,
-   "debut": 166.97,
+   "debut": 182.27,
    "duree": 4.67,
    "texte": "George and Kathy Lutz never agreed. They stood by their account for life.",
-   "plan": "#homme:the lutzes never agreed"
+   "plan": "#homme:george lutz ; femme:kathy lutz ; X:they never agreed",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 19,
-   "debut": 171.86,
+   "debut": 187.17,
    "duree": 2.39,
    "texte": "George Lutz said it was certainly not a hoax.",
-   "plan": "X:“certainly not a hoax”"
+   "plan": "X:“certainly not a hoax”",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
   },
   {
    "sujet": 1,
    "i": 20,
-   "debut": 174.47,
+   "debut": 189.77,
    "duree": 2.86,
    "texte": "The house is still there. People still live in it.",
-   "plan": "maison:people still live there"
+   "plan": "X:people still live there",
+   "chg": false,
+   "titre": null,
+   "fond": "maison_nuit"
+  },
+  {
+   "sujet": 1,
+   "i": 21,
+   "debut": 192.85,
+   "duree": 2.11,
+   "texte": "The next story starts differently.",
+   "plan": "X:the next story…",
+   "chg": true,
+   "titre": null,
+   "fond": "rue_londres"
+  },
+  {
+   "sujet": 1,
+   "i": 22,
+   "debut": 195.19,
+   "duree": 1.47,
+   "texte": "With a call to the police.",
+   "plan": "telephone:a call to the police ; M:pense",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 0,
-   "debut": 178.05,
+   "debut": 197.38,
    "duree": 4.14,
    "texte": "August 1977. Enfield, in north London.",
-   "plan": "T:1977 ; epingle:enfield, london"
+   "plan": "T:1977 ; epingle:enfield, london",
+   "chg": true,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 1,
-   "debut": 182.4,
+   "debut": 201.74,
    "duree": 5.18,
    "texte": "A single mother, Peggy Hodgson, calls the police to her rented house on Green Street.",
-   "plan": "homme:peggy hodgson ; telephone:calls the police"
+   "plan": "#femme_peur:peggy hodgson ; policier:calls the police",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 2,
-   "debut": 187.81,
+   "debut": 207.14,
    "duree": 4.76,
    "texte": "She says the furniture is moving, and that her children hear knocking in the walls.",
-   "plan": "X:furniture moves · knocks"
+   "plan": "X:furniture moves · knocks",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 3,
-   "debut": 192.79,
+   "debut": 212.12,
    "duree": 5.16,
    "texte": "The activity centers on two sisters. Janet is eleven. Margaret is thirteen.",
-   "plan": "#fille:janet, 11 ; fille:margaret, 13"
+   "plan": "#fille:janet, 11 ; fille2:margaret, 13",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 4,
-   "debut": 198.17,
+   "debut": 217.5,
    "duree": 3.01,
    "texte": "A newspaper sends a reporter and a photographer.",
-   "plan": "journal:reporter · photographer"
+   "plan": "journaliste:a reporter ; camera:a photographer",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 5,
-   "debut": 201.4,
+   "debut": 220.73,
    "duree": 5.33,
    "texte": "They said that toy bricks flew across the room. One of them hit the photographer in the face.",
-   "plan": "#S:enfield:toy bricks fly across the room"
+   "plan": "#brique:toy bricks fly ; journaliste:hit in the face ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 6,
-   "debut": 206.95,
+   "debut": 226.28,
    "duree": 1.32,
    "texte": "Rude, for a ghost.",
-   "plan": "X:rude, for a ghost ; M:hausse"
+   "plan": "X:rude, for a ghost ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 7,
-   "debut": 208.49,
+   "debut": 227.82,
    "duree": 4.74,
    "texte": "Two men from the Society for Psychical Research move in to investigate.",
-   "plan": "#homme:psychical research society"
+   "plan": "#enqueteur:maurice grosse ; enqueteur2:guy lyon playfair",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 8,
-   "debut": 213.45,
+   "debut": 232.78,
    "duree": 4.67,
    "texte": "Maurice Grosse and Guy Lyon Playfair believed the haunting was genuine.",
-   "plan": "homme:grosse and playfair ; X:“genuine”"
+   "plan": "X:they believed: “genuine”",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 9,
-   "debut": 218.34,
+   "debut": 237.67,
    "duree": 2.05,
    "texte": "The case runs for about two years.",
-   "plan": "calendrier:about two years"
+   "plan": "calendrier:about two years",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 10,
-   "debut": 220.61,
+   "debut": 239.94,
    "duree": 4.07,
    "texte": "Other investigators from the same society were unconvinced.",
-   "plan": "#homme:others: unconvinced ; M:pense"
+   "plan": "non:others: unconvinced ; M:pense",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 2,
    "i": 11,
-   "debut": 224.9,
+   "debut": 244.23,
    "duree": 4.2,
    "texte": "One of them, Anita Gregory, wrote that the case had been overrated.",
-   "plan": "homme:anita gregory ; X:“overrated”"
+   "plan": "femme_doute:anita gregory ; X:“overrated”",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 2,
    "i": 12,
-   "debut": 229.33,
+   "debut": 248.66,
    "duree": 1.56,
    "texte": "And there is the video.",
-   "plan": "#T:THE VIDEO"
+   "plan": "#T:THE VIDEO",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 2,
    "i": 13,
-   "debut": 231.1,
+   "debut": 250.43,
    "duree": 2.92,
    "texte": "A camera caught Janet bending spoons by hand.",
-   "plan": "camera:caught on camera ; cuillere:bending spoons by hand"
+   "plan": "camera:caught on camera ; cuillere:bending spoons by hand",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 2,
    "i": 14,
-   "debut": 234.25,
+   "debut": 253.58,
    "duree": 4.97,
    "texte": "It also caught her bouncing on her bed, practicing what was later called levitation.",
-   "plan": "lit:bouncing on the bed"
+   "plan": "lit:bouncing on the bed",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 2,
    "i": 15,
-   "debut": 239.44,
+   "debut": 258.77,
    "duree": 6.4,
    "texte": "In 1980, Janet admitted on television that the sisters had faked things once or twice.",
-   "plan": "#tele:1980 · on television ; X:“once or twice”"
+   "plan": "tele:1980 · on television ; X:“once or twice”",
+   "chg": true,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 16,
-   "debut": 246.06,
+   "debut": 265.39,
    "duree": 3.63,
    "texte": "She said they wanted to see if the two investigators would catch them.",
-   "plan": "fille:would they catch us?"
+   "plan": "fille:would they catch us?",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 17,
-   "debut": 249.9,
+   "debut": 269.23,
    "duree": 3.48,
    "texte": "Later she put a number on it: about two percent was faked.",
-   "plan": "T:2%"
+   "plan": "T:2%",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 18,
-   "debut": 253.6,
+   "debut": 272.93,
    "duree": 5.03,
    "texte": "Grosse agreed the children played tricks. He said it was nothing next to the real thing.",
-   "plan": "#homme:grosse: tricks, yes ; X:“nothing to the real one”"
+   "plan": "#enqueteur:grosse: tricks, yes ; X:“nothing to the real one”",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 19,
-   "debut": 258.85,
+   "debut": 278.19,
    "duree": 4.22,
    "texte": "So the question is not whether there was a hoax. The girls said there was.",
-   "plan": "X:a hoax? the girls said so"
+   "plan": "X:a hoax? the girls said so",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
   },
   {
    "sujet": 2,
    "i": 20,
-   "debut": 263.3,
+   "debut": 282.63,
    "duree": 4.61,
    "texte": "The question is how much. And nobody can check the other ninety-eight percent.",
-   "plan": "question_:the other 98% ; M:pense"
+   "plan": "question_:the other 98% ; M:pense",
+   "chg": false,
+   "titre": null,
+   "fond": "rue_londres"
+  },
+  {
+   "sujet": 2,
+   "i": 21,
+   "debut": 287.46,
+   "duree": 1.94,
+   "texte": "The next house earned a title.",
+   "plan": "X:the next house has a title",
+   "chg": true,
+   "titre": null,
+   "fond": "presbytere"
+  },
+  {
+   "sujet": 2,
+   "i": 22,
+   "debut": 289.62,
+   "duree": 2.05,
+   "texte": "The most haunted house in England.",
+   "plan": "X:most haunted in england ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 0,
-   "debut": 268.63,
+   "debut": 292.39,
    "duree": 5.03,
    "texte": "1862. The village of Borley, in Essex, England.",
-   "plan": "T:1862 ; epingle:borley, essex"
+   "plan": "T:1862 ; epingle:borley, essex",
+   "chg": true,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 1,
-   "debut": 273.88,
+   "debut": 297.64,
    "duree": 3.95,
    "texte": "A large rectory is built for the local priest and his family.",
-   "plan": "manoir:a large rectory"
+   "plan": "#homme:the local priest ; X:a large rectory",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 2,
-   "debut": 278.05,
+   "debut": 301.81,
    "duree": 3.14,
    "texte": "Thirty-two rooms. Plenty of space for a legend.",
-   "plan": "X:32 rooms · and a legend"
+   "plan": "X:32 rooms · and a legend",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 3,
-   "debut": 281.4,
+   "debut": 305.17,
    "duree": 5.42,
    "texte": "The local story spoke of a monk and a nun, and of a phantom coach with a headless driver.",
-   "plan": "#nonne:a monk and a nun ; fantome:a headless coachman"
+   "plan": "#nonne:a monk and a nun ; fantome:a headless coachman",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 4,
-   "debut": 287.04,
+   "debut": 310.8,
    "duree": 5.1,
    "texte": "In 1929, a newspaper sends a ghost hunter named Harry Price.",
-   "plan": "#T:1929 ; journal:a ghost hunter arrives"
+   "plan": "#T:1929 ; journal:a newspaper sends him",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 5,
-   "debut": 292.36,
+   "debut": 316.12,
    "duree": 4.91,
    "texte": "He describes the place with a phrase that sticks: the most haunted house in England.",
-   "plan": "homme:harry price ; X:“most haunted in england”"
+   "plan": "enqueteur:harry price ; X:“most haunted in england”",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 6,
-   "debut": 297.49,
+   "debut": 321.25,
    "duree": 4.52,
    "texte": "In 1937, he rents the rectory himself for a full year.",
-   "plan": "calendrier:1937 · rents it a year"
+   "plan": "calendrier:1937 · rents it a year",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 7,
-   "debut": 302.23,
+   "debut": 325.99,
    "duree": 2.71,
    "texte": "He collects reports, and he prepares a book.",
-   "plan": "livre:reports · and a book"
+   "plan": "livre:reports · and a book",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 8,
-   "debut": 305.16,
+   "debut": 328.92,
    "duree": 5.03,
    "texte": "Then, on February 27th, 1939, the house burns.",
-   "plan": "#S:borley:february 27, 1939 · the house burns"
+   "plan": "#T:1939 ; flamme:the house burns ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 9,
-   "debut": 310.41,
+   "debut": 334.18,
    "duree": 4.1,
    "texte": "According to the accounts, an oil lamp was overturned in the hall.",
-   "plan": "lanterne:an oil lamp, overturned"
+   "plan": "lanterne:an oil lamp, overturned",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 10,
-   "debut": 314.73,
+   "debut": 338.49,
    "duree": 2.65,
    "texte": "Witnesses said they saw figures in the flames.",
-   "plan": "fantome:figures in the flames? ; M:choc"
+   "plan": "fantome:figures in the flames? ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 11,
-   "debut": 317.6,
+   "debut": 341.36,
    "duree": 5.38,
    "texte": "Price's book came out in 1940, and the title was his famous phrase.",
-   "plan": "#livre:the book · 1940"
+   "plan": "livre:the book · 1940",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 12,
-   "debut": 323.19,
+   "debut": 346.95,
    "duree": 6.06,
    "texte": "The ruins were demolished in 1944. Price died in 1948.",
-   "plan": "calendrier:demolished 1944 ; X:price dies in 1948"
+   "plan": "calendrier:demolished 1944 ; X:price dies in 1948",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 13,
-   "debut": 329.47,
+   "debut": 353.23,
    "duree": 2.58,
    "texte": "And then his own colleagues opened the file.",
-   "plan": "dossier:colleagues open the file"
+   "plan": "dossier:colleagues open the file",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 14,
-   "debut": 332.27,
+   "debut": 356.03,
    "duree": 6.21,
    "texte": "In 1956, three members of the Society for Psychical Research published a report.",
-   "plan": "#T:1956 ; homme:3 investigators · a report"
+   "plan": "#T:1956 ; enqueteur2:3 investigators · a report",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 15,
-   "debut": 338.7,
+   "debut": 362.46,
    "duree": 3.97,
    "texte": "It rejected most of the sightings as imagined or fabricated.",
-   "plan": "non:imagined or fabricated ; M:choc"
+   "plan": "non:imagined or fabricated ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 16,
-   "debut": 342.89,
+   "debut": 366.65,
    "duree": 2.5,
    "texte": "It also cast doubt on Price himself.",
-   "plan": "question_:doubt on price himself"
+   "plan": "question_:doubt on price himself",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 3,
    "i": 17,
-   "debut": 345.6,
+   "debut": 369.37,
    "duree": 5.33,
    "texte": "Another investigator, Peter Underwood, called that report biased and uncharitable.",
-   "plan": "#homme:peter underwood ; X:“biased”"
+   "plan": "homme_content:peter underwood ; X:“biased”",
+   "chg": true,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 18,
-   "debut": 351.16,
+   "debut": 374.92,
    "duree": 3.01,
    "texte": "So the most haunted house in England has a problem.",
-   "plan": "manoir:one problem"
+   "plan": "X:one problem",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 19,
-   "debut": 354.39,
+   "debut": 378.15,
    "duree": 3.22,
    "texte": "Its best witness was also the man selling the book.",
-   "plan": "dollar:best witness = book seller ; M:hausse"
+   "plan": "enqueteur:the best witness… ; dollar:…sold the book ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
   },
   {
    "sujet": 3,
    "i": 20,
-   "debut": 357.83,
+   "debut": 381.59,
    "duree": 2.69,
    "texte": "The house is gone. The argument is not.",
-   "plan": "X:house gone · argument not"
+   "plan": "X:house gone · argument not",
+   "chg": false,
+   "titre": null,
+   "fond": "presbytere"
+  },
+  {
+   "sujet": 3,
+   "i": 21,
+   "debut": 384.5,
+   "duree": 1.96,
+   "texte": "The next house is still standing.",
+   "plan": "X:the next one still stands",
+   "chg": true,
+   "titre": null,
+   "fond": "manoir_soleil"
+  },
+  {
+   "sujet": 3,
+   "i": 22,
+   "debut": 386.68,
+   "duree": 2.3,
+   "texte": "All one hundred and sixty rooms of it.",
+   "plan": "X:160 rooms ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 0,
-   "debut": 361.23,
+   "debut": 389.7,
    "duree": 4.07,
    "texte": "1886. San Jose, California.",
-   "plan": "T:1886 ; epingle:san jose, california"
+   "plan": "T:1886 ; epingle:san jose, california",
+   "chg": true,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 1,
-   "debut": 365.53,
+   "debut": 394.0,
    "duree": 3.86,
    "texte": "A widow named Sarah Winchester buys an eight-room farmhouse.",
-   "plan": "homme:sarah winchester ; maison:an 8-room farmhouse"
+   "plan": "#veuve:sarah winchester ; X:an 8-room farmhouse",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 2,
-   "debut": 369.61,
+   "debut": 398.08,
    "duree": 3.14,
    "texte": "Her late husband's family made the Winchester rifle.",
-   "plan": "fusil:the winchester rifle"
+   "plan": "fusil:the winchester rifle",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 3,
-   "debut": 372.97,
+   "debut": 401.43,
    "duree": 2.92,
    "texte": "She starts building, and she does not really stop.",
-   "plan": "marteau:she starts building"
+   "plan": "marteau:she starts building",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 4,
-   "debut": 376.11,
+   "debut": 404.58,
    "duree": 3.67,
    "texte": "By the end, the house has about one hundred and sixty rooms.",
-   "plan": "#T:160 ROOMS"
+   "plan": "#T:160 ROOMS",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 5,
-   "debut": 380.0,
+   "debut": 408.47,
    "duree": 2.82,
    "texte": "Ten thousand windows. Two thousand doors.",
-   "plan": "X:10,000 windows ; porte:2,000 doors"
+   "plan": "X:10,000 windows ; porte:2,000 doors",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 6,
-   "debut": 383.03,
+   "debut": 411.5,
    "duree": 1.41,
    "texte": "Here is the legend.",
-   "plan": "#T:THE LEGEND"
+   "plan": "T:THE LEGEND",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 7,
-   "debut": 384.66,
+   "debut": 413.13,
    "duree": 5.93,
    "texte": "A medium in Boston tells her that the ghosts of everyone killed by the rifle are after her.",
-   "plan": "fantome:ghosts of the rifle ; homme:a medium in boston"
+   "plan": "medium:a medium in boston ; fantome:ghosts of the rifle",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 8,
-   "debut": 390.81,
+   "debut": 419.28,
    "duree": 4.46,
    "texte": "The only way to keep them calm is to build a house that is never finished.",
-   "plan": "manoir:a house never finished"
+   "plan": "manoir:a house never finished",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 9,
-   "debut": 395.49,
+   "debut": 423.96,
    "duree": 3.97,
    "texte": "So the hammers run twenty-four hours a day, for thirty-eight years.",
-   "plan": "marteau:24 hours a day ; calendrier:for 38 years ; M:choc"
+   "plan": "marteau:24 hours a day ; calendrier:for 38 years ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 10,
-   "debut": 399.68,
+   "debut": 428.15,
    "duree": 3.07,
    "texte": "It is a great story. It also has a problem.",
-   "plan": "#X:great story · one problem"
+   "plan": "#X:great story · one problem",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 11,
-   "debut": 402.97,
+   "debut": 431.44,
    "duree": 4.54,
    "texte": "According to the records, construction slowed considerably for long periods.",
-   "plan": "dossier:construction slowed down"
+   "plan": "dossier:construction slowed down",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 12,
-   "debut": 407.74,
+   "debut": 436.2,
    "duree": 4.01,
    "texte": "That is counter to the claim of round-the-clock work until her death.",
-   "plan": "non:not round the clock ; M:pense"
+   "plan": "non:not round the clock ; M:pense",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 4,
    "i": 13,
-   "debut": 411.97,
+   "debut": 440.43,
    "duree": 2.37,
    "texte": "There is a duller explanation for the maze.",
-   "plan": "#loupe:a duller explanation"
+   "plan": "loupe:a duller explanation",
+   "chg": true,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 14,
-   "debut": 414.55,
+   "debut": 443.02,
    "duree": 4.05,
    "texte": "She designed the rooms herself, one by one, without an architect.",
-   "plan": "S:chantier:she designed it herself, room by room"
+   "plan": "veuve:she designed it herself ; X:room by room",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 15,
-   "debut": 418.83,
+   "debut": 447.3,
    "duree": 4.86,
    "texte": "When a result did not meet her expectations, she had it rebuilt or abandoned.",
-   "plan": "marteau:rebuilt · or abandoned"
+   "plan": "marteau:rebuilt · or abandoned",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 16,
-   "debut": 423.91,
+   "debut": 452.38,
    "duree": 3.78,
    "texte": "That is not a curse. That is a renovation with no deadline.",
-   "plan": "X:renovation, no deadline ; M:hausse"
+   "plan": "X:renovation, no deadline ; M:hausse",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 17,
-   "debut": 427.91,
+   "debut": 456.38,
    "duree": 4.42,
    "texte": "Sarah Winchester died on September 5th, 1922.",
-   "plan": "#calendrier:september 5, 1922"
+   "plan": "#calendrier:september 5, 1922",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 18,
-   "debut": 432.54,
+   "debut": 461.01,
    "duree": 5.5,
    "texte": "Months later, a businessman reopened the place to tourists as the Winchester Mystery House.",
-   "plan": "billet:reopened to tourists"
+   "plan": "touriste:reopened to tourists ; billet:tickets",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 19,
-   "debut": 438.27,
+   "debut": 466.74,
    "duree": 5.46,
    "texte": "Nobody can say how much of the legend is true, or whether she ever tried to speak with ghosts.",
-   "plan": "question_:how much is true?"
+   "plan": "question_:how much is true?",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
   },
   {
    "sujet": 4,
    "i": 20,
-   "debut": 443.95,
+   "debut": 472.42,
    "duree": 2.2,
    "texte": "The ghosts arrived with the ticket booth.",
-   "plan": "fantome:ghosts came with tickets"
+   "plan": "fantome:ghosts came with tickets",
+   "chg": false,
+   "titre": null,
+   "fond": "manoir_soleil"
+  },
+  {
+   "sujet": 4,
+   "i": 21,
+   "debut": 474.83,
+   "duree": 1.39,
+   "texte": "One place is left.",
+   "plan": "X:one place is left",
+   "chg": true,
+   "titre": null,
+   "fond": "vallee_nuit"
+  },
+  {
+   "sujet": 4,
+   "i": 22,
+   "debut": 476.44,
+   "duree": 2.97,
+   "texte": "The only one where the instruments recorded something.",
+   "plan": "camera:it recorded something ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 0,
-   "debut": 446.87,
+   "debut": 480.13,
    "duree": 5.21,
    "texte": "December 1981. A valley called Hessdalen, in central Norway.",
-   "plan": "T:1981 ; epingle:hessdalen, norway"
+   "plan": "T:1981 ; epingle:hessdalen, norway",
+   "chg": true,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 1,
-   "debut": 452.29,
+   "debut": 485.55,
    "duree": 2.58,
    "texte": "Residents begin to report lights in the sky.",
-   "plan": "foule:residents report lights"
+   "plan": "#foule:residents report lights",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 2,
-   "debut": 455.09,
+   "debut": 488.35,
    "duree": 2.37,
    "texte": "They are bright white, yellow, or red.",
-   "plan": "orbe:white · yellow · red"
+   "plan": "orbe:white · yellow · red",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 3,
-   "debut": 457.68,
+   "debut": 490.94,
    "duree": 2.67,
    "texte": "They float through the valley, by day and by night.",
-   "plan": "#S:norvege:floating through the valley"
+   "plan": "X:floating in the valley",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 4,
-   "debut": 460.57,
+   "debut": 493.83,
    "duree": 3.75,
    "texte": "At the peak, people reported them fifteen to twenty times a week.",
-   "plan": "T:15–20 A WEEK"
+   "plan": "#T:15–20 A WEEK",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 5,
-   "debut": 464.54,
+   "debut": 497.8,
    "duree": 2.92,
    "texte": "Tourists arrive to spend the night outside and watch.",
-   "plan": "foule:tourists camp out"
+   "plan": "touriste:tourists camp out",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 6,
-   "debut": 467.69,
+   "debut": 500.95,
    "duree": 5.44,
    "texte": "Lights had been reported there since at least the 1930s, but never like this.",
-   "plan": "calendrier:since the 1930s"
+   "plan": "calendrier:since the 1930s",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 7,
-   "debut": 473.35,
+   "debut": 506.61,
    "duree": 5.89,
    "texte": "In 1984, researchers logged one hundred and eighty-eight reports in five weeks.",
-   "plan": "#T:1984 ; X:188 reports in five weeks"
+   "plan": "#T:1984 ; X:188 reports in five weeks",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 8,
-   "debut": 479.45,
+   "debut": 512.71,
    "duree": 3.31,
    "texte": "In 1998, they left something behind.",
-   "plan": "T:1998"
+   "plan": "#T:1998",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 9,
-   "debut": 482.98,
+   "debut": 516.24,
    "duree": 4.71,
    "texte": "An automatic station, in a blue container, with cameras and a magnetometer.",
-   "plan": "conteneur:an automatic station ; camera:cameras · a magnetometer"
+   "plan": "conteneur:an automatic station ; camera:cameras · a magnetometer",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 10,
-   "debut": 487.91,
+   "debut": 521.17,
    "duree": 4.82,
    "texte": "It is still called the Blue Box. It watches the valley when nobody else will.",
-   "plan": "#X:the blue box"
+   "plan": "X:the blue box",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 11,
-   "debut": 492.96,
+   "debut": 526.22,
    "duree": 4.63,
    "texte": "And unlike every other place in this video, the instruments recorded something.",
-   "plan": "camera:it recorded something ; M:choc"
+   "plan": "orbe:it recorded something ; M:choc",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 12,
-   "debut": 497.81,
+   "debut": 531.07,
    "duree": 1.22,
    "texte": "So what is it?",
-   "plan": "question_:so what is it?"
+   "plan": "#question_:so what is it?",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 13,
-   "debut": 499.24,
+   "debut": 532.5,
    "duree": 4.1,
    "texte": "One explanation blames burning dust from old mines in the area.",
-   "plan": "#flamme:burning dust from mines"
+   "plan": "flamme:burning dust from mines",
+   "chg": true,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 5,
    "i": 14,
-   "debut": 503.56,
+   "debut": 536.82,
    "duree": 4.25,
    "texte": "Another points to the rocks, and to electricity produced under pressure.",
-   "plan": "crete:electricity from the rocks"
+   "plan": "crete:electricity from the rocks",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 5,
    "i": 15,
-   "debut": 508.02,
+   "debut": 541.28,
    "duree": 7.08,
    "texte": "A skeptic, Brian Dunning, argues that the lights are not in the valley at all, and that their sources are elsewhere.",
-   "plan": "homme:brian dunning, skeptic ; X:“sources are elsewhere”"
+   "plan": "sceptique:brian dunning, skeptic ; X:“sources are elsewhere”",
+   "chg": false,
+   "titre": null,
+   "fond": "dossier"
   },
   {
    "sujet": 5,
    "i": 16,
-   "debut": 515.33,
+   "debut": 548.59,
    "duree": 4.01,
    "texte": "By 2010, sightings had dropped to ten or twenty a year.",
-   "plan": "#calendrier:2010 · 10–20 a year"
+   "plan": "calendrier:2010 · 10–20 a year",
+   "chg": true,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 17,
-   "debut": 519.56,
+   "debut": 552.82,
    "duree": 3.16,
    "texte": "Scientists from Norway and Italy still study the place.",
-   "plan": "homme:norway · italy study it"
+   "plan": "savant:norway · italy study it",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 18,
-   "debut": 522.93,
+   "debut": 556.19,
    "duree": 2.18,
    "texte": "There is still no agreed explanation.",
-   "plan": "non:no agreed explanation ; M:pense"
+   "plan": "non:no agreed explanation ; M:pense",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 19,
-   "debut": 525.33,
+   "debut": 558.59,
    "duree": 4.57,
    "texte": "Five houses, five stories that fall apart. One valley that does not.",
-   "plan": "#maison:five stories fall apart ; orbe:one does not"
+   "plan": "#maison:five stories fall apart ; orbe:one does not",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 20,
-   "debut": 530.11,
+   "debut": 563.37,
    "duree": 5.31,
    "texte": "If you enjoyed this one, subscribing really helps this small channel. Thank you for watching.",
-   "plan": "X:subscribing helps a lot ; X:thank you for watching ; M:joie"
+   "plan": "X:subscribing helps a lot ; X:thank you for watching ; M:joie",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   },
   {
    "sujet": 5,
    "i": 21,
-   "debut": 535.65,
+   "debut": 568.91,
    "duree": 4.12,
    "texte": "If you want mysteries that did get solved, the next video is for you.",
-   "plan": "#tele:solved ones → next video"
+   "plan": "#tele:solved ones → next video",
+   "chg": false,
+   "titre": null,
+   "fond": "vallee_nuit"
   }
  ]
 }

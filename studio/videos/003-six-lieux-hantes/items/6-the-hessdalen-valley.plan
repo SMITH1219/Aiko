@@ -1,22 +1,22 @@
 TITRE: the hessdalen valley
-T:1981 ; epingle:hessdalen, norway
-foule:residents report lights
+@vallee_nuit T:1981 ; epingle:hessdalen, norway
+#foule:residents report lights
 orbe:white · yellow · red
-#S:norvege:floating through the valley
-T:15–20 A WEEK
-foule:tourists camp out
+X:floating in the valley
+#T:15–20 A WEEK
+touriste:tourists camp out
 calendrier:since the 1930s
 #T:1984 ; X:188 reports in five weeks
-T:1998
+#T:1998
 conteneur:an automatic station ; camera:cameras · a magnetometer
-#X:the blue box
-camera:it recorded something ; M:choc
-question_:so what is it?
-#flamme:burning dust from mines
+X:the blue box
+orbe:it recorded something ; M:choc
+#question_:so what is it?
+@dossier flamme:burning dust from mines
 crete:electricity from the rocks
-homme:brian dunning, skeptic ; X:“sources are elsewhere”
-#calendrier:2010 · 10–20 a year
-homme:norway · italy study it
+sceptique:brian dunning, skeptic ; X:“sources are elsewhere”
+@vallee_nuit calendrier:2010 · 10–20 a year
+savant:norway · italy study it
 non:no agreed explanation ; M:pense
 #maison:five stories fall apart ; orbe:one does not
 X:subscribing helps a lot ; X:thank you for watching ; M:joie

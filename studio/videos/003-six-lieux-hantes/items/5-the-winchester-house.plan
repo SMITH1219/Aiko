@@ -1,24 +1,24 @@
 TITRE: the winchester house
-T:1886 ; epingle:san jose, california
-homme:sarah winchester ; maison:an 8-room farmhouse
+@manoir_soleil T:1886 ; epingle:san jose, california
+#veuve:sarah winchester ; X:an 8-room farmhouse
 fusil:the winchester rifle
 marteau:she starts building
 #T:160 ROOMS
 X:10,000 windows ; porte:2,000 doors
-#T:THE LEGEND
-fantome:ghosts of the rifle ; homme:a medium in boston
+@dossier T:THE LEGEND
+medium:a medium in boston ; fantome:ghosts of the rifle
 manoir:a house never finished
 marteau:24 hours a day ; calendrier:for 38 years ; M:choc
 #X:great story · one problem
 dossier:construction slowed down
 non:not round the clock ; M:pense
-#loupe:a duller explanation
-S:chantier:she designed it herself, room by room
+@manoir_soleil loupe:a duller explanation
+veuve:she designed it herself ; X:room by room
 marteau:rebuilt · or abandoned
 X:renovation, no deadline ; M:hausse
 #calendrier:september 5, 1922
-billet:reopened to tourists
+touriste:reopened to tourists ; billet:tickets
 question_:how much is true?
 fantome:ghosts came with tickets
-#conteneur:one place left
+@vallee_nuit X:one place is left
 camera:it recorded something ; M:choc

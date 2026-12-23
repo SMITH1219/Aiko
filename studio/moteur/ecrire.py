@@ -53,7 +53,7 @@ def controle_plan(P, L):
     e = []
     if len(P) != len(L): return [f"{len(P)} plan lines for {len(L)} sentences: write exactly one plan line per sentence, in order"]
     for i, l in enumerate(P, 1):
-        l = re.sub(r"^@\w+\s+", "", l); us = [u.strip() for u in l.lstrip("#").split(";") if u.strip()]
+        l = re.sub(r"^@\w+\s+", "", l); l = re.sub(r"^=[^=]*=\s+", "", l); us = [u.strip() for u in l.lstrip("#").split(";") if u.strip()]
         if not 1 <= len(us) <= 3: e.append(f"line {i}: use 1 to 3 units")
         for u in us:
             u = u.lstrip(">").strip(); typ, _, arg = u.partition(":"); typ, arg = typ.strip(), arg.strip()

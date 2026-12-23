@@ -1,24 +1,24 @@
 TITRE: the enfield house
-T:1977 ; epingle:enfield, london
-homme:peggy hodgson ; telephone:calls the police
+@rue_londres T:1977 ; epingle:enfield, london
+#femme_peur:peggy hodgson ; policier:calls the police
 X:furniture moves · knocks
-#fille:janet, 11 ; fille:margaret, 13
-journal:reporter · photographer
-#S:enfield:toy bricks fly across the room
+#fille:janet, 11 ; fille2:margaret, 13
+journaliste:a reporter ; camera:a photographer
+#brique:toy bricks fly ; journaliste:hit in the face ; M:choc
 X:rude, for a ghost ; M:hausse
-#homme:psychical research society
-homme:grosse and playfair ; X:“genuine”
+#enqueteur:maurice grosse ; enqueteur2:guy lyon playfair
+X:they believed: “genuine”
 calendrier:about two years
-#homme:others: unconvinced ; M:pense
-homme:anita gregory ; X:“overrated”
+@dossier non:others: unconvinced ; M:pense
+femme_doute:anita gregory ; X:“overrated”
 #T:THE VIDEO
 camera:caught on camera ; cuillere:bending spoons by hand
 lit:bouncing on the bed
-#tele:1980 · on television ; X:“once or twice”
+@rue_londres tele:1980 · on television ; X:“once or twice”
 fille:would they catch us?
 T:2%
-#homme:grosse: tricks, yes ; X:“nothing to the real one”
+#enqueteur:grosse: tricks, yes ; X:“nothing to the real one”
 X:a hoax? the girls said so
 question_:the other 98% ; M:pense
-#manoir:the next house
+@presbytere X:the next house has a title
 X:most haunted in england ; M:choc
