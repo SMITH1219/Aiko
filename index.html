@@ -7744,8 +7744,12 @@ async function rappelVersAgenda(x) {
     let tz = 'Europe/Zurich'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (_) {}
     const titre = String(x.text).slice(0, 120);
     const essais = [];
-    if (a('start_time')) { const i = { start_time: loc(d0), end_time: loc(d1) }; if (a('summary')) i.summary = titre; if (a('time_zone')) i.time_zone = tz; essais.push(i); }
-    if (a('start')) {
+    /* (23 déc.) Vérifié sur le vrai connecteur Google Agenda de son compte : il attend startTime / endTime à plat (heure locale, sans décalage) et summary.
+       Aucune des deux familles ci-dessous ne lui convenait : le rappel n'arrivait donc jamais dans son agenda. Cette forme passe en premier. */
+    if (a('startTime')) { const i = { summary: titre, startTime: loc(d0), endTime: loc(d1) }; if (a('overrideReminders')) i.overrideReminders = [{ method: 'popup', minutes: 0 }]; essais.push(i); }
+    if (noms.length && essais.length) { /* les noms sont connus et la bonne forme est trouvée : on n'essaie rien d'autre, pour ne pas lui redemander son accord sur une forme fausse */ }
+    else if (a('start_time')) { const i = { start_time: loc(d0), end_time: loc(d1) }; if (a('summary')) i.summary = titre; if (a('time_zone')) i.time_zone = tz; essais.push(i); }
+    if (!(noms.length && essais.length) && a('start')) {
       const i1 = { start: { dateTime: loc(d0), timeZone: tz }, end: { dateTime: loc(d1), timeZone: tz } };
       const i2 = { start: loc(d0), end: loc(d1) };
       if (a('summary')) { i1.summary = titre; i2.summary = titre; }
