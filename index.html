@@ -9354,8 +9354,14 @@ async function gatherBrief() {
   const open = life.tasks.filter((t) => !t.done).slice(0, 12).map((t, i) => (i + 1) + '. ' + t.text);
   const rem = life.reminders.filter((x) => !x.done && x.at < d1.getTime()).map((x) => new Date(x.at).toTimeString().slice(0, 5) + ' ' + x.text);
   const parts = ['Date : ' + now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + now.toTimeString().slice(0, 5)];
-  parts.push('Agenda du jour : ' + (cal === null ? '(agenda non connecté)' : _short(cal, 2500)));
-  parts.push('Mails non lus importants (3 derniers jours) : ' + (mail === null ? '(Gmail non connecté)' : _short(mail, 3000)));
+  // (23 déc.) Vérifié sur son vrai agenda : un jour vide revient sans aucun rendez-vous mais avec l'adresse du calendrier dans « summary » ;
+    // donné tel quel au cerveau, il pouvait le prendre pour un rendez-vous. On dit donc clairement « aucun », et sinon la liste propre d'abord.
+    const _evJ = cal && !cal.erreur ? routEvenements(cal) : [];
+    const _calTxt = cal == null ? '' : typeof cal === 'string' ? cal : JSON.stringify(cal), _calVide = !/start(Time)?\\?"\s*:/.test(_calTxt);   // vide seulement si la réponse ne porte aucune heure de début, quelle que soit sa forme
+    parts.push('Agenda du jour : ' + (cal === null ? '(agenda non connecté)' : cal && cal.erreur ? '(agenda injoignable pour le moment)' : _calVide ? 'aucun rendez-vous aujourd\'hui' : !_evJ.length ? _short(cal, 2500)
+      : _evJ.map((e) => (e.jour ? 'toute la journée' : new Date(e.t).toTimeString().slice(0, 5)) + ' ' + e.titre + (e.lieu ? ' (' + e.lieu + ')' : '')).join(' ; ') + '\nDétail : ' + _short(cal, 2500)));
+  const _mailVide = mail !== null && !(mail && mail.erreur) && !/threads\\?"\s*:\s*\[\s*\{/.test(typeof mail === 'string' ? mail : JSON.stringify(mail || {}));   // Gmail répond {} quand il n'y a rien
+    parts.push('Mails non lus importants (3 derniers jours) : ' + (mail === null ? '(Gmail non connecté)' : mail && mail.erreur ? '(Gmail injoignable pour le moment)' : _mailVide ? 'aucun' : _short(mail, 3000)));
   parts.push('Tâches ouvertes : ' + (open.length ? open.join(' ; ') : 'aucune'));
   parts.push('Rappels du jour : ' + (rem.length ? rem.join(' ; ') : 'aucun'));
   const ok = (x) => x !== null && !(x && x.erreur);
