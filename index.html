@@ -7574,6 +7574,28 @@ function parseTool(txt) {
   if (j >= 0 && end > j) { try { input = JSON.parse(body.slice(j, end + 1)); } catch (_) { return { server, tool, bad: true }; } }
   return { server, tool, input };
 }
+/* (23 déc.) Ce qu'il lit avant d'appuyer sur Autoriser. Avant : le nom technique de l'outil et ses arguments bruts coupés à 160 caractères —
+   un mail de trois lignes était donc tronqué, alors que la règle est qu'il voie le destinataire et le texte EXACT avant que ça parte.
+   Maintenant : une phrase claire, et le texte entier (jusqu'à 1 500 caractères). Tout outil inconnu garde l'affichage brut, plus long qu'avant. */
+function askLabel(tc, label) {
+  try {
+    const I = tc.input || {}, L = (v) => Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? x.email || x.displayName || '' : String(x))).filter(Boolean).join(', ') : String(v || '');
+    const txt = (v) => { const t = String(v || '').trim(); return t.length > 1500 ? t.slice(0, 1500) + '… (' + t.length + ' caractères en tout)' : t; };
+    const quand = (v) => { const d = new Date(v); return isFinite(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.toTimeString().slice(0, 5) : String(v || ''); };
+    const dest = () => [I.to && 'à ' + L(I.to), I.cc && 'copie à ' + L(I.cc), I.bcc && 'copie cachée à ' + L(I.bcc)].filter(Boolean).join(', ');
+    const corps = txt(I.body || I.htmlBody || I.forwardText || '');
+    if (/calendar/i.test(tc.server) && tc.tool === 'create_event') return 'mettre « ' + (I.summary || 'un rendez-vous') + ' » dans ton agenda, ' + quand(I.startTime || (I.start && (I.start.dateTime || I.start)) || I.start_time)
+      + (I.location ? ', lieu : ' + I.location : '') + (I.attendees && L(I.attendees) ? ', invités : ' + L(I.attendees) : '');
+    if (/calendar/i.test(tc.server) && tc.tool === 'update_event') return 'modifier un rendez-vous de ton agenda' + (I.summary ? ' (« ' + I.summary + ' »)' : '') + (I.startTime ? ', nouvelle heure : ' + quand(I.startTime) : '');
+    if (/gmail/i.test(tc.server) && tc.tool === 'send_message') return 'ENVOYER ce mail ' + (I.draftId ? '(le brouillon préparé)' : dest()) + (I.subject ? ' — Objet : ' + I.subject : '') + (corps ? ' — Texte : « ' + corps + ' »' : '');
+    if (/gmail/i.test(tc.server) && tc.tool === 'reply') return 'ENVOYER cette réponse' + (I.replyAll ? ' à tous' : '') + (dest() ? ' ' + dest() : '') + ' — Texte : « ' + corps + ' »';
+    if (/gmail/i.test(tc.server) && tc.tool === 'forward') return 'TRANSFÉRER ce mail ' + dest() + (corps ? ' — avec ce mot : « ' + corps + ' »' : '');
+    if (/gmail/i.test(tc.server) && /^(create_draft|update_draft)$/.test(tc.tool)) return 'préparer un brouillon (rien ne part) ' + dest() + (I.subject ? ' — Objet : ' + I.subject : '') + (corps ? ' — Texte : « ' + corps + ' »' : '');
+    if (/notion/i.test(tc.server) && tc.tool === 'notion-create-pages') { const p = (I.pages || [])[0] || {}; return 'créer la page Notion « ' + ((p.properties && p.properties.title) || 'Sans titre') + ' »' + ((I.pages || []).length > 1 ? ' (et ' + ((I.pages || []).length - 1) + ' autre(s))' : '') + (p.content ? ' — Contenu : « ' + txt(p.content) + ' »' : ''); }
+    if (/drive/i.test(tc.server) && tc.tool === 'create_file') return 'créer le fichier « ' + (I.title || 'sans nom') + ' » dans ton Drive' + (I.textContent ? ' — Contenu : « ' + txt(I.textContent) + ' »' : '');
+    return label + ' ' + JSON.stringify(I).slice(0, 600);
+  } catch (_) { return label + ' ' + JSON.stringify(tc.input || {}).slice(0, 600); }
+}
 function askUser(label) {          // la personne valide (ou refuse) une action qui modifie ses données
   return new Promise((res) => {
     const p = addLog('ask', 'Aiko veut : ' + label + ' ');
@@ -7841,7 +7863,7 @@ async function runTool(tc) {
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
   if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
-  if (!def.ro && !(await askUser(label + ' ' + JSON.stringify(tc.input).slice(0, 160)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
+  if (!def.ro && !(await askUser(askLabel(tc, label)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
   try {
     const r = await TOOLS.mcp.callTool(tc.server, tc.tool, tc.input || {});
