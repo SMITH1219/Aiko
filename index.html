@@ -9403,8 +9403,8 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides.',
-  essais: ['Qu\'est-ce que tu peux faire ?', 'Vérifie tes souvenirs', 'Qu\'as-tu changé chez toi ?', 'Déménage'] };
+const NOUV = { v: '2026-12-23b', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée.',
+  essais: ['Rappelle-moi dans 10 minutes de boire un verre d\'eau', 'Fais-moi le point du jour', 'Vérifie tes souvenirs', 'Qu\'est-ce que tu peux faire ?'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }
