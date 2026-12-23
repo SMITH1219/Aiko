@@ -8,10 +8,10 @@ Syntaxe d'une ligne de plan : unités séparées par « ; ».
   icone:mot clé   dessin de la bibliothèque + mot-clé surligné dessous (mot-clé facultatif)
   T:TEXTE         grand texte        X:mot clé   mot-clé seul        M:humeur   le personnage réagit (choc, pense, hausse)
   > devant une unité : flèche depuis l'unité précédente.   # en début de ligne : nouvelle page.
-Usage : python3 moteur.py <dossier des voix>"""
+Usage : python3 moteur.py <dossier de la vidéo> [dossier des voix]"""
 import glob, json, os, re, sys, numpy as np, soundfile as sf
 import icones as IC
-ICI = os.path.dirname(os.path.abspath(__file__)); VOIX = sys.argv[1] if len(sys.argv) > 1 else "/tmp/studio/v4"
+ICI = os.path.abspath(sys.argv[1]); VOIX = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ICI, "voix")   # ICI = dossier de la vidéo
 TITRES = {}
 ALIAS = {"policier": lambda: IC.bonhomme(True), "policier_peur": lambda: IC.bonhomme(True, "haut", "peur"), "homme": lambda: IC.bonhomme(False), "homme_peur": lambda: IC.bonhomme(False, "haut", "peur"),
          "inconnus": lambda: IC.bonhomme(False, "bas", "rien", "?"), "ovni": lambda: IC.oeuf(), "ovni_feu": lambda: IC.oeuf(True, True).replace('height="320" viewBox="-210.0 -160.0 420 320"', 'height="470" viewBox="-210 -150 420 470"'), "taxi": lambda: IC.voiture(False, True), "voiture_police": lambda: IC.voiture(True),

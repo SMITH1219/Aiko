@@ -1,0 +1,8 @@
+node_modules/
+voix/
+sortie/
+voix.wav
+index.html
+package.json
+hyperframes.json
+package-lock.json

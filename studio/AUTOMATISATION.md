@@ -1,0 +1,30 @@
+# Fabrication automatique d'une vidéo (marche à suivre)
+
+Cette page est lue par la session automatique hebdomadaire. Elle suffit pour fabriquer une vidéo de bout en bout.
+
+## Règles qui ne se discutent pas
+- On copie uniquement ce qui marche : le format décrit dans `recette/FORMAT-TABLEAU-BLANC.md` (liste de 6 sujets, 8 à 9 minutes, fond blanc, bonshommes au trait, un élément toutes les 2 à 5 secondes, ni introduction ni appel à s'abonner). Un ajout n'est permis que s'il est utile et évite un problème.
+- Chaque fait a au moins une source lue pendant la session, deux pour les faits centraux. Un fait sans source ne va pas dans le texte. Donner l'explication des sceptiques à côté du récit des témoins.
+- Dessins, musique et bruitages viennent du moteur. Aucune image, aucun texte, aucun son repris d'une autre chaîne.
+- Aucune dépense. Rien n'est publié : la mise en ligne est faite par Aman.
+- Répondre à Aman en français, court, le résultat d'abord, avec la liste de `PLAN.md` à jour.
+
+## Les étapes
+1. Prendre le premier sujet non fait de `PLAN.md` (file des vidéos). Créer `videos/NNN-nom/`.
+2. Recherche : pour chacun des 6 sujets, réunir les faits et leurs sources dans `videos/NNN-nom/faits.json`
+   (`[{"sujet": "1", "fait": "...", "sources": ["url", "url"]}]`).
+3. Écrire `items/N-nom.txt` : une phrase par ligne, 195 à 215 mots par sujet, la première ligne donne la date et le lieu.
+4. Écrire `items/N-nom.plan` : première ligne `TITRE: titre court`, puis une ligne par phrase (syntaxe en tête de `moteur/moteur.py`,
+   dessins disponibles dans `moteur/icones.py`, une ou deux scènes `S:` par sujet aux moments forts). S'il manque un dessin, l'ajouter dans `icones.py`.
+5. Lancer `python3 studio/moteur/fabriquer.py studio/videos/NNN-nom`. La commande contrôle tout, puis fabrique la voix, l'image, le son,
+   les chapitres, les sous-titres, le rendu et la description. Elle s'arrête au premier contrôle qui échoue : corriger et relancer.
+   Prérequis : `pip install --break-system-packages kokoro-onnx soundfile numpy opencv-python-headless`, Node avec `npx`, ffmpeg. Le rendu complet prend environ 20 minutes : le lancer en arrière-plan et attendre.
+6. Regarder au moins 18 images réparties sur la vidéo (ffmpeg) et corriger ce qui se chevauche ou manque.
+7. Écrire `titres.txt` : trois titres calqués sur les formes des vidéos modèles.
+8. Enregistrer dans le dépôt (sans la vidéo ni les voix), cocher la vidéo dans `PLAN.md`, envoyer à Aman la vidéo, la description et les titres.
+
+## État au 23 déc. 2026
+- Étapes 5 à 8 : automatiques, essayées de bout en bout (vidéo 001).
+- Étapes 1 à 4 : faites par Claude dans la session. Le rédacteur `moteur/ecrire.py` (pour un autre cerveau) est prêt mais n'a jamais tourné en vrai :
+  le moteur gratuit sans clé a refusé, et GitHub Models a été arrêté le 30 juillet 2026.
+- Pièces d'archives : Wikimedia a refusé les téléchargements depuis ce poste (trop de demandes). Ne pas contourner.

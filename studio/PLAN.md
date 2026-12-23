@@ -1,0 +1,20 @@
+# Plan de la chaîne (vidéos en liste, format tableau blanc)
+
+## Rythme
+Une vidéo par semaine, comme la chaîne modèle (The Net Explainer : 28 vidéos en 8 mois). Fabrication automatique le lundi ; Aman regarde, puis met en ligne.
+
+## Pilote : 6 vidéos, puis décision d'Aman sur les chiffres
+- À relever pour chaque vidéo, 7 jours après sa mise en ligne : vues, durée moyenne de visionnage, abonnés gagnés.
+- Repère fixé le 23 déc. : au moins 2 vidéos sur 6 au-dessus de 10 000 vues à 7 jours pour continuer tel quel ; médiane sous 1 000 vues : changer de sujet ou de forme.
+- Monétisation : 1 000 abonnés et les heures de visionnage exigées par YouTube.
+
+## File des vidéos
+- [x] 001 Six affaires ovni tirées de dossiers officiels (fabriquée le 23 déc., pas en ligne)
+- [ ] 002 Six mystères enfin expliqués (disparitions, épaves, phénomènes) : chaque sujet finit sur son explication
+- [ ] 003 Six lieux dits hantés et ce que les enquêtes ont trouvé
+- [ ] 004 Six affaires ovni, deuxième partie (Kecksburg, Levelland, Lubbock, vague belge, Mantell, Roswell)
+- [ ] 005 Six vaisseaux et avions disparus, et ce qu'on a retrouvé
+- [ ] 006 Six créatures « vues » et l'animal réel derrière chacune
+
+## Après chaque vidéo
+Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.

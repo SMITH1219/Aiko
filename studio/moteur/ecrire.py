@@ -4,24 +4,16 @@ Le cerveau ne reçoit que la fiche de faits sourcés et n'a le droit d'utiliser 
 code ; en cas d'échec, l'erreur lui est renvoyée et il recommence (3 essais). Rien n'est accepté sans contrôle.
 Usage : python3 ecrire.py <numéro du sujet dans faits.json> <dossier de sortie>   (AIKO_LLM_KEY/URL/MODEL si définis, sinon moteur gratuit)"""
 import json, os, re, sys, urllib.request, urllib.error
-ICI = os.path.dirname(os.path.abspath(__file__)); TAB = os.path.join(ICI, "..", "video-01", "tableau"); sys.path.insert(0, TAB)
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 import icones as IC
 DESSINS = sorted(set(IC.ICONES) - {"svg", "fleche", "doodle", "bonhomme", "oeuf", "voiture", "casque", "colline", "croix"} | {"policier", "homme", "inconnus", "ovni", "ovni_feu", "taxi", "voiture_police", "non", "question"})
 SCENES = sorted(IC.SCENES)
 def cerveau():
-    """Essaie dans l'ordre : GitHub Models (gratuit, jeton intégré du flux), la clé AIKO_LLM_KEY si elle existe, puis le moteur gratuit sans clé."""
+    """Essaie la clé AIKO_LLM_KEY si elle existe, puis le moteur gratuit sans clé (refusé lors des essais du 23 déc. 2026).
+    GitHub Models n'est plus une option : le service a été arrêté le 30 juillet 2026."""
     import time
     cle = os.environ.get("AIKO_LLM_KEY", "").strip(); url = os.environ.get("AIKO_LLM_URL", "").rstrip("/"); modele = os.environ.get("AIKO_LLM_MODEL", "").strip()
-    jeton = os.environ.get("GITHUB_TOKEN", "").strip(); essais = []
-    if jeton:
-        ids = []
-        try:   # catalogue des modèles réellement offerts aujourd'hui
-            rq = urllib.request.Request("https://models.github.ai/catalog/models", headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "aiko-studio"})
-            ids = [x.get("id") for x in json.loads(urllib.request.urlopen(rq, timeout=60).read().decode())]
-            print("catalogue GitHub Models :", len(ids), "modèles ;", ", ".join(i for i in ids if i)[:900])
-        except Exception as e: print("catalogue GitHub Models illisible :", type(e).__name__, str(e)[:200])
-        voulus = [i for pref in ("gpt-4.1", "gpt-4o", "gpt-5", "mistral-large", "llama") for i in ids if i and pref in i.lower() and "mini" not in i.lower() and "nano" not in i.lower()][:3] or ["openai/gpt-4o", "openai/gpt-4o-mini"]
-        essais += [("https://models.github.ai/inference", m, jeton) for m in voulus]
+    essais = []
     if cle: essais += [(url or "https://openrouter.ai/api/v1", modele or "mistralai/mistral-small-3.2-24b-instruct", cle)]
     essais += [("https://api.llm7.io/v1", "gpt-oss:20b", "")]
     def demander(messages):
@@ -75,7 +67,7 @@ def controle_plan(P, L):
             elif len(arg) > 26: e.append(f"line {i}: label longer than 26 characters")
     return e[:12]
 def main(num, sortie):
-    F = json.load(open(os.path.join(TAB, "faits.json"), encoding="utf-8")); faits = [f["fait"] for f in F if f["sujet"] == num]
+    F = json.load(open(os.path.join(sortie, "faits.json"), encoding="utf-8")); faits = [f["fait"] for f in F if f["sujet"] == num]
     fiche = os.path.join(ICI, "fiches", f"{num}.json")
     if os.path.exists(fiche): faits = json.load(open(fiche, encoding="utf-8"))   # fiche en anglais : le contrôle des noms et des chiffres est alors exact
     assert faits, "aucun fait pour ce sujet"; dem = cerveau(); journal = []
