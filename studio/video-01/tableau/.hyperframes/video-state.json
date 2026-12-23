@@ -447,11 +447,11 @@
   },
   "renders": {
     "latest": {
-      "id": "924fedba-7e51-41db-9250-a45962753121",
-      "completedAt": 1798038379016,
-      "output": "/tmp/studio/v5/seg.mp4",
+      "id": "7b5e066a-bcdf-4b7b-8424-c26f8956b531",
+      "completedAt": 1798039403522,
+      "output": "/tmp/studio/v5/Six affaires ovni - version 2.mp4",
       "status": "completed",
-      "revision": "f01d11b6-010d-4504-be76-d72ac0d2fcd0"
+      "revision": null
     },
     "retainedRevisions": [
       "f01d11b6-010d-4504-be76-d72ac0d2fcd0",

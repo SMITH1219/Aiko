@@ -1,0 +1,30 @@
+name: Studio - essai du rédacteur automatique
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["studio/auto/.lancer"]
+permissions:
+  contents: write
+concurrency: studio-ecriture
+jobs:
+  ecrire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Le cerveau d'Aiko écrit un sujet (texte et plan d'images), sous contrôle
+        env:
+          AIKO_LLM_KEY: ${{ secrets.AIKO_LLM_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          mkdir -p /tmp/essai
+          python3 studio/auto/ecrire.py "$(cat studio/auto/.lancer | head -1 | tr -d '[:space:]')" /tmp/essai 2>&1 | tee /tmp/essai/sortie.txt || true
+      - name: Déposer le résultat sur la branche studio-essais
+        run: |
+          git config user.name "aiko-studio"; git config user.email "aiko-studio@users.noreply.github.com"
+          git checkout --orphan studio-essais; git rm -rfq --cached . ; mkdir -p /tmp/depot && cp -r /tmp/essai/. /tmp/depot/
+          git clean -fdxq; cp -r /tmp/depot/. . ; date -u +%FT%TZ > date.txt; git add -A; git commit -qm "Essai du rédacteur automatique"; git push -f origin studio-essais

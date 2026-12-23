@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "b9120688-7e06-4e4c-bb20-16edb9d13ce3",
-  "currentRevision": "f01d11b6-010d-4504-be76-d72ac0d2fcd0",
+  "currentRevision": "7965827d-fd56-4114-8591-823986d41eb2",
   "pendingChanges": false,
   "files": {
     "build.py": {
@@ -13,8 +13,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "03fbfb1ded8e15a4acac65b0857feb4fa84d811a3224c328a73fad13681a287c",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/03/03fbfb1ded8e15a4acac65b0857feb4fa84d811a3224c328a73fad13681a287c"
+      "hash": "138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/13/138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a"
     },
     "item1.txt": {
       "hash": "3a9404071755aa1078cdd8eb832dd9841bd6469db2809bfab23f4d0f20e412fe",
@@ -97,8 +97,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4b/4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4"
     },
     "moteur.py": {
-      "hash": "92d52376d177a54c4f39477efe19a2eac27436e1c95ab0f17e69d768f7726c61",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/92/92d52376d177a54c4f39477efe19a2eac27436e1c95ab0f17e69d768f7726c61"
+      "hash": "ebf0047602bd8bdd0bfcc35e91d7b3c2a5e2eb7c23fcb2d53465e1b6dd2cc9e5",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/eb/ebf0047602bd8bdd0bfcc35e91d7b3c2a5e2eb7c23fcb2d53465e1b6dd2cc9e5"
     },
     "script_complet.txt": {
       "hash": "b6736f4382552761150ccf5ee09ca7c37303a6c09411701d008d8112df8157dc",
@@ -414,6 +414,25 @@
           "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/cf/cfac29bf21776503abc94afd5576b9033d95a059fbdda2a04e7481ff1b506da2"
         }
       }
+    },
+    "7965827d-fd56-4114-8591-823986d41eb2": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798038414599,
+      "endedAt": 1798038414694,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/03/03fbfb1ded8e15a4acac65b0857feb4fa84d811a3224c328a73fad13681a287c",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/13/138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a"
+        },
+        "moteur.py": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/92/92d52376d177a54c4f39477efe19a2eac27436e1c95ab0f17e69d768f7726c61",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/eb/ebf0047602bd8bdd0bfcc35e91d7b3c2a5e2eb7c23fcb2d53465e1b6dd2cc9e5"
+        }
+      }
     }
   },
   "checks": {
@@ -428,11 +447,11 @@
   },
   "renders": {
     "latest": {
-      "id": "924fedba-7e51-41db-9250-a45962753121",
-      "completedAt": 1798038379016,
-      "output": "/tmp/studio/v5/seg.mp4",
+      "id": "7b5e066a-bcdf-4b7b-8424-c26f8956b531",
+      "completedAt": 1798039403522,
+      "output": "/tmp/studio/v5/Six affaires ovni - version 2.mp4",
       "status": "completed",
-      "revision": "f01d11b6-010d-4504-be76-d72ac0d2fcd0"
+      "revision": null
     },
     "retainedRevisions": [
       "f01d11b6-010d-4504-be76-d72ac0d2fcd0",
