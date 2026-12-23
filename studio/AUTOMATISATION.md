@@ -41,3 +41,9 @@ Cette page est lue par la session automatique hebdomadaire. Elle suffit pour fab
 
 ## Contrôle avant rendu (ajouté le 23 déc. 2026)
 `moteur/controle_pages.py` photographie la fin de chaque page (HyperFrames snapshot) et lit la boîte de chaque élément : chevauchement, sortie d'image, élément sur le titre. Environ 1 minute pour 46 pages, contre 18 minutes de rendu pour découvrir un défaut à l'œil. La commande unique le lance à l'étape 3b et ne rend rien tant qu'une page a un défaut. Le rendu est aussi détaché de son lanceur (il tombait quand le lanceur se fermait) et réessayé une fois, journal dans sortie/rendu.log.
+
+## Ajouts du 23 déc. 2026 (soir)
+- Vignettes : fond de couleur vive, un seul grand dessin dans un rond blanc, mascotte choquée, trois mots dont le dernier en rouge, flèche rouge (moteur/vignette.py).
+- Sujet d'actualité : au début de chaque session hebdomadaire, avant de choisir le sujet de la file, regarder ce qui monte dans le genre (vidIQ : vidéos qui percent sur 7 jours, 5 crédits) et avancer le sujet de la file qui s'en rapproche le plus.
+- Monétisation (aide YouTube 72851 et 13429240) : 500 abonnés + 3 vidéos publiques en 90 jours + 3 000 heures vues en 12 mois ouvrent les dons, abonnements payants et la boutique ; 1 000 abonnés + 4 000 heures ouvrent la part des revenus publicitaires. Les heures comptent : viser des vidéos plus longues (modèle : environ 20 min).
+- Chaîne reliée à vidIQ : 3 envois gratuits par jour.

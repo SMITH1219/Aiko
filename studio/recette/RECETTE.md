@@ -87,3 +87,7 @@ Règles ajoutées pour les prochaines vidéos :
 - dernière phrase : renvoi vers une autre vidéo de la chaîne ;
 - titres au superlatif en liste (formes de Chat History) ;
 - après chaque mise en ligne, relever à 7 jours : part du public à 30 s, taux de clics, durée moyenne vue ; corriger la recette avec ces trois chiffres.
+
+## Signature et mot de soutien (demandés le 23 déc. 2026)
+- Ouverture : 2,6 secondes, la même à chaque vidéo (mascotte qui saute, trois notes montantes, « strange cases, explained. »). Faite par le moteur, rien à écrire.
+- Fin : une phrase de soutien sobre avant le renvoi vers une autre vidéo (« If you enjoyed this one, subscribing really helps this small channel. Thank you for watching. »). Jamais au début, jamais d'injonction.

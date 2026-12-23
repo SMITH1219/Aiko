@@ -25,7 +25,8 @@ for f in sorted(glob.glob(os.path.join(ICI, "items", "*.txt"))):
     titre = pl[0][6:].strip() if pl[0].startswith("TITRE:") else os.path.basename(f)[2:-4]; pl = pl[1:] if pl[0].startswith("TITRE:") else pl
     assert len(pl) == len(ph), f"{f} : {len(ph)} phrases mais {len(pl)} lignes de plan"
     SUJ.append((num, titre, ph, pl))
-sons, t, PH = [np.zeros(int(SR * .25), dtype=np.float32)], .25, []
+INTRO = 2.6  # signature d'ouverture : la mascotte, trois notes, une phrase ; assez courte pour ne rien coûter sur les 30 premières secondes
+sons, t, PH = [np.zeros(int(SR * INTRO), dtype=np.float32)], INTRO, []
 for k, (num, titre, ph, pl) in enumerate(SUJ):
     if k: sons.append(np.zeros(int(SR * .5), dtype=np.float32)); t += .5
     for i, (texte, plan) in enumerate(zip(ph, pl)):
@@ -45,7 +46,7 @@ for p in PH:
     grille = [u for u in us if u["typ"] != "M"]
     poids = sum(3 if u["typ"] == "S" else 1 for u in grille)
     if cour is None or p["plan"].startswith("#") or p["i"] == 0 or cour["poids"] + poids > 6:
-        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else 0, el=[], masc=[], poids=0); pages.append(cour)
+        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0); pages.append(cour)
     n = max(1, len(us))
     for j, u in enumerate(us):
         u["t"] = p["debut"] + p["duree"] * .85 * j / n
@@ -114,8 +115,8 @@ CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@font
 .gros{font:700 130px 'Kalam','Trebuchet MS',Verdana,sans-serif;white-space:nowrap;letter-spacing:3px;color:#111}"""
 doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="main" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tb" type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'
        f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
-       f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
-       '\n' + "".join(f'tl.set("#tb",{{attr:{{seed:{1 + i % 4}}}}},{i / 3:.2f});' for i in range(int(TOTAL * 3))) + '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
+       f'<div id="intro" class="clip" data-start="0" data-duration="{INTRO:.2f}" data-track-index="3" style="position:absolute;inset:0;background:#fcfaf3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px"><svg id="introsol" width="760" height="760" viewBox="-380 -380 760 760" style="position:absolute;left:580px;top:70px"><circle r="250" fill="#ffd84d"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(0)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(30)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(60)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(90)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(120)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(150)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(180)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(210)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(240)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(270)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(300)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(330)"/></svg><div id="intromasc" class="masc" style="height:470px;position:relative;margin-top:-60px">{IC.doodle("joie").replace("<svg ", '<svg style="height:470px;width:auto" ', 1)}</div><div id="introtxt" class="mot" style="font-size:86px;padding:14px 44px;position:relative;border:6px solid #111">strange cases, explained.</div></div>' + f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
+       '\n' + "".join(f'tl.set("#tb",{{attr:{{seed:{1 + i % 4}}}}},{i / 3:.2f});' for i in range(int(TOTAL * 3))) + '\ngsap.set("#introsol",{scale:.1,transformOrigin:"50% 50%"});tl.to("#introsol",{scale:1,duration:.4,ease:"back.out(1.8)"},.05);tl.to("#introsol",{rotation:40,duration:2.4,ease:"none"},.1);gsap.set("#intromasc",{scale:.2,rotation:-20});gsap.set("#introtxt",{scale:.4,opacity:0});tl.to("#intromasc",{scale:1,rotation:0,duration:.45,ease:"back.out(2.4)"},.15);tl.to("#introtxt",{scale:1,opacity:1,duration:.3,ease:"back.out(2)"},.75);tl.to("#intromasc",{y:-24,duration:.18,yoyo:true,repeat:1},1.25);tl.to("#intro",{opacity:0,duration:.25},' + f'{INTRO - .3:.2f}' + ');'+'\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
 open(os.path.join(ICI, "index.html"), "w", encoding="utf-8").write(doc)
 
 # ---------- le son : voix + bruitages + musique d'origine (synthèse, aucun échantillon repris) ----------
@@ -129,6 +130,10 @@ def coup(f0=62, d=.09, long=.35):
     m = int(SR * long); f = f0 * (1 + 1.5 * env(m, .02)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, d)
 POP, COUP = pop(), coup()
 for tt, typ in SONS: pose(tt, POP if typ == "pop" else COUP, .10 if typ == "pop" else .45)
+def note(f, d=.32):
+    m = int(SR * d); tps = np.arange(m) / SR; return (np.sin(2 * np.pi * f * tps) + .4 * np.sin(2 * np.pi * 2 * f * tps) + .15 * np.sin(2 * np.pi * 3 * f * tps)) * env(m, .11) * np.minimum(1, tps / .008)
+for k, f in enumerate((392.0, 493.88, 587.33)): pose(.15 + k * .2, note(f), .32)
+pose(.78, note(783.99, .7), .30); pose(.78, COUP, .5)
 bpm = 84; bt = 60 / bpm; accords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
 mus = np.zeros_like(piste); K0 = coup(52, .12, .4); ch = rng.standard_normal(int(SR * .04)) * env(int(SR * .04), .008)
 for b in range(int(TOTAL / bt) + 2):
@@ -140,7 +145,7 @@ for b in range(int(TOTAL / bt) + 2):
         m = int(SR * bt * 4); tps = np.arange(m) / SR; e = np.minimum(1, tps / .6) * np.minimum(1, (m / SR - tps) / .8)
         x = sum(np.sin(2 * np.pi * f * tps) + .3 * np.sin(2 * np.pi * 2 * f * tps) for f in accords[(b // 4) % 4]) * e / 3
         q = min(m, len(mus) - i); mus[i:i + q] += x[:q] * .22
-fond = np.ones_like(mus); q = int(SR * 1.5); fond[N - q:N] = np.linspace(1, 0, q); fond[N:] = 0
+fond = np.ones_like(mus); q = int(SR * 1.5); fond[N - q:N] = np.linspace(1, 0, q); fond[N:] = 0; qi = int(SR * INTRO); fond[:qi] = 0; fond[qi:qi + SR] *= np.linspace(0, 1, SR)
 mixe = audio + piste[:N] + (mus * fond)[:N] * .16; mixe = mixe / max(1.0, np.abs(mixe).max() / .97)
 sf.write(os.path.join(ICI, "voix.wav"), mixe.astype(np.float32), SR)
 
