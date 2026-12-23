@@ -105,3 +105,14 @@ Règles ajoutées pour les prochaines vidéos :
 - Animation : le trait se dessine, la caméra avance, les pages glissent, la mascotte saute.
 - Ce que montrent les vignettes des vidéos qui marchent (vues le 23 déc.) : Chat History (10,4 M de vues) = personnages dessinés à la main aux visages très exagérés, fond blanc, texte énorme, étiquette « NO AI » ; ZiggyBTW (1,1 M de vues en 4 jours, 3 800 abonnés) = une seule image sombre et inquiétante, un mot en rouge ; Professor Relic = grille de huit vignettes illustrées.
 - À faire : personnages plus grands et plus expressifs, un décor par sujet, scènes animées (personnages qui bougent).
+
+## Donner envie de rester et de revenir (recherche du 23 déc. 2026)
+Sources : aide YouTube 9314415 (moments clés de la rétention), aide YouTube 13615784 (spectateurs nouveaux, occasionnels, réguliers), document interne de MrBeast (fuite de 2024, authenticité non confirmée par lui), analyses de la technique des « boucles ouvertes ».
+1. Les 30 premières secondes tiennent la promesse du titre et de la vignette, et annoncent le meilleur moment à venir (« the last one has never been explained »).
+2. Une relance toutes les 3 minutes environ : un fait nouveau qui change l'histoire, pas une répétition.
+3. Ne jamais fermer une histoire sans en ouvrir une autre : la dernière phrase d'un sujet annonce le suivant.
+4. Montrer plutôt qu'annoncer : après l'ouverture, on est dans l'histoire, plus dans la promesse.
+5. Garder le sujet le plus fort pour la fin, et le dire dès le début.
+6. Pour faire revenir : même format, même voix, mêmes rendez-vous ; séries sur les sujets qui ont déjà marché ; répondre aux commentaires.
+7. Mesure : part du public à 30 s, creux et pics de la courbe, spectateurs réguliers (YouTube Studio).
+Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse d'ensemble, et chaque sujet se referme complètement (« The proof is still missing. ») sans annoncer le suivant : cinq occasions de partir.
