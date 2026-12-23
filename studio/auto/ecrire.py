@@ -21,10 +21,12 @@ def cerveau():
         for tour in range(2):
             for u, m, c in essais:
                 try:
-                    h = {"Content-Type": "application/json"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
-                    corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000}).encode()
+                    h = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "aiko-studio"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
+                    corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000, "stream": False}).encode()
                     with urllib.request.urlopen(urllib.request.Request(f"{u}/chat/completions", corps, h), timeout=180) as r:
-                        t = (json.load(r)["choices"][0]["message"].get("content") or "").strip()
+                        brut = r.read().decode("utf-8", "replace")
+                    try: t = (json.loads(brut)["choices"][0]["message"].get("content") or "").strip()
+                    except Exception: errs.append(f"{m}: réponse illisible {brut[:200]!r}"); continue
                     if t: return t, m
                     errs.append(f"{m}: réponse vide")
                 except urllib.error.HTTPError as e: errs.append(f"{m}: HTTP {e.code} {e.read()[:160].decode('utf-8', 'replace')}")
