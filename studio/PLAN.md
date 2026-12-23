@@ -18,3 +18,9 @@ Une vidéo par semaine, comme la chaîne modèle (The Net Explainer : 28 vidéos
 
 ## Après chaque vidéo
 Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.
+
+## En ligne
+- 23 déc. 2026, chaîne @aman7669, publiques, envoyées par vidIQ (3 envois gratuits par jour) :
+  - 002 « Impossible Mysteries That Were FINALLY Solved (Part 1) » : https://www.youtube.com/watch?v=Duyvpbr878E
+  - 001 « The Most Unsettling UFO Cases Explained In 8 Minutes » : https://www.youtube.com/watch?v=Q0iKoRS4JcQ
+- Vignettes pas encore posées ; réponse « contenu modifié ou synthétique » laissée sans réponse.
