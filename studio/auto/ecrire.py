@@ -13,7 +13,15 @@ def cerveau():
     import time
     cle = os.environ.get("AIKO_LLM_KEY", "").strip(); url = os.environ.get("AIKO_LLM_URL", "").rstrip("/"); modele = os.environ.get("AIKO_LLM_MODEL", "").strip()
     jeton = os.environ.get("GITHUB_TOKEN", "").strip(); essais = []
-    if jeton: essais += [("https://models.github.ai/inference", m, jeton) for m in ("openai/gpt-4o", "openai/gpt-4o-mini")]
+    if jeton:
+        ids = []
+        try:   # catalogue des modèles réellement offerts aujourd'hui
+            rq = urllib.request.Request("https://models.github.ai/catalog/models", headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "aiko-studio"})
+            ids = [x.get("id") for x in json.loads(urllib.request.urlopen(rq, timeout=60).read().decode())]
+            print("catalogue GitHub Models :", len(ids), "modèles ;", ", ".join(i for i in ids if i)[:900])
+        except Exception as e: print("catalogue GitHub Models illisible :", type(e).__name__, str(e)[:200])
+        voulus = [i for pref in ("gpt-4.1", "gpt-4o", "gpt-5", "mistral-large", "llama") for i in ids if i and pref in i.lower() and "mini" not in i.lower() and "nano" not in i.lower()][:3] or ["openai/gpt-4o", "openai/gpt-4o-mini"]
+        essais += [("https://models.github.ai/inference", m, jeton) for m in voulus]
     if cle: essais += [(url or "https://openrouter.ai/api/v1", modele or "mistralai/mistral-small-3.2-24b-instruct", cle)]
     essais += [("https://api.llm7.io/v1", "gpt-oss:20b", "")]
     def demander(messages):
@@ -21,7 +29,8 @@ def cerveau():
         for tour in range(2):
             for u, m, c in essais:
                 try:
-                    h = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "aiko-studio"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
+                    h = {"Content-Type": "application/json", "Accept": "application/vnd.github+json" if "github" in u else "application/json", "User-Agent": "aiko-studio"}
+                    if "github" in u: h["X-GitHub-Api-Version"] = "2022-11-28"; h.update({"Authorization": f"Bearer {c}"} if c else {})
                     corps = json.dumps({"model": m, "messages": messages, "temperature": 0.3, "max_tokens": 3000, "stream": False}).encode()
                     with urllib.request.urlopen(urllib.request.Request(f"{u}/chat/completions", corps, h), timeout=180) as r:
                         brut = r.read().decode("utf-8", "replace")
