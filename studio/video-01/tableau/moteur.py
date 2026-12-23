@@ -43,19 +43,34 @@ pages, cour = [], None
 for p in PH:
     us = [unite(u) for u in p["plan"].lstrip("#").split(";") if u.strip()]
     grille = [u for u in us if u["typ"] != "M"]
-    if cour is None or p["plan"].startswith("#") or p["i"] == 0 or len(cour["el"]) + len(grille) > 6:
-        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else 0, el=[], masc=[]); pages.append(cour)
+    poids = sum(3 if u["typ"] == "S" else 1 for u in grille)
+    if cour is None or p["plan"].startswith("#") or p["i"] == 0 or cour["poids"] + poids > 6:
+        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else 0, el=[], masc=[], poids=0); pages.append(cour)
     n = max(1, len(us))
     for j, u in enumerate(us):
         u["t"] = p["debut"] + p["duree"] * .85 * j / n
         if u["typ"] == "M": cour["masc"].append(u)
-        else: u["case"] = len(cour["el"]); cour["el"].append(u)
+        else: u["case"] = len(cour["el"]); cour["el"].append(u); cour["poids"] += 3 if u["typ"] == "S" else 1
 for a, b in zip(pages, pages[1:] + [None]): a["fin"] = b["debut"] if b else TOTAL
+PLACES = {1: [(960, 560, 1.5)], 2: [(600, 560, 1.3), (1320, 560, 1.3)], 3: [(380, 560, 1.15), (920, 560, 1.15), (1460, 560, 1.15)],
+          4: [(600, 400, 1), (1320, 400, 1), (600, 770, 1), (1320, 770, 1)]}
+for pg in pages:  # la place de chaque élément dépend du nombre final d'éléments de la page : jamais de page à moitié vide
+    sc = [u for u in pg["el"] if u["typ"] == "S"]; au = [u for u in pg["el"] if u["typ"] != "S"]
+    if sc:
+        seul = not au
+        for j, u in enumerate(sc): u["pos"] = (900, 560 if seul else 400 + 370 * j, 1.25 if seul else 1.0)
+        bas = {1: [900], 2: [520, 1280], 3: [340, 880, 1420]}.get(len(au), [340, 880, 1420])
+        for j, u in enumerate(au): u["pos"] = (bas[j % 3], 790, .9)
+    else:
+        n_ = len(au); pl_ = PLACES.get(n_) or [(COLS[c % 3], RANGS[c // 3], 1) for c in range(6)]
+        for j, u in enumerate(au): u["pos"] = pl_[j]
 
 def dessin(u):
     if u["typ"] == "T": return f'<div class="gros" style="font-size:{min(130, 760 // max(4, len(u["arg"])))}px">{u["arg"]}</div>', ""
     if u["typ"] == "X": return f'<div class="mot seul" style="font-size:{min(56, 1000 // max(1, len(u["arg"])))}px">{u["arg"]}</div>', ""
     if u["typ"] == "question": return '<div class="gros" style="font-size:230px">?</div>', u["arg"]
+    if u["typ"] == "S":
+        nom, _, lab = u["arg"].partition(":"); return IC.SCENES[nom.strip()](), lab.strip()
     f = ALIAS.get(u["typ"]) or getattr(IC, u["typ"], None)
     assert f, f'dessin inconnu : {u["typ"]}'
     return f(), u["arg"]
@@ -68,17 +83,18 @@ html, js, SONS, n = [], [], [], 0
 for k, pg in enumerate(pages):
     num, titre = SUJ[pg["sujet"]][0], SUJ[pg["sujet"]][1]; corps = []
     for u in pg["el"]:
-        n += 1; i = f"e{n}"; x, y = COLS[u["case"] % 3], RANGS[u["case"] // 3]; h, label = dessin(u)
-        lab = f'<div class="mot" style="font-size:{min(40, 900 // max(1, len(label)))}px">{label}</div>' if label else ""
-        corps.append(f'<div id="{i}" class="el" style="left:{x}px;top:{y}px"><div class="des">{h}</div>{lab}</div>')
+        n += 1; i = f"e{n}"; x, y, ech = u["pos"]; h, label = dessin(u)
+        lab = f'<div class="mot" style="font-size:{min(40, (1900 if u["typ"] == "S" else 900) // max(1, len(label)))}px">{label}</div>' if label else ""
+        corps.append(f'<div id="{i}" class="el" style="left:{x}px;top:{y}px"><div class="des{" sc" if u["typ"] == "S" else ""}">{h}</div>{lab}</div>')
         dx = GLISSE.get(u["typ"], 0)
-        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:.5,x:{dx}}});tl.to("#{i}",{{opacity:1,scale:1,x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
+        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{ech*.5:.2f},x:{dx}}});tl.to("#{i}",{{opacity:1,scale:{ech},x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
         js.append(f'tl.fromTo("#{i} .des",{{y:-5}},{{y:5,duration:1.3,repeat:{int((pg["fin"]-u["t"])/1.3)+1},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.35:.2f});')
         if u["typ"] in ANIM:
             sel, a, b = ANIM[u["typ"]]; js.append(f'tl.fromTo("#{i} {sel}",{a},{b[:-1]},immediateRender:false}},{u["t"]+.2:.2f});')
         if u["typ"] == "T": js.append(f'tl.fromTo("#{i}",{{rotation:-3}},{{rotation:3,duration:.07,repeat:9,yoyo:true,immediateRender:false}},{u["t"]+.3:.2f});tl.set("#{i}",{{rotation:0}},{u["t"]+1.1:.2f});')
-        if u["fl"] and u["case"] % 3:
-            n += 1; f2 = f"e{n}"; corps.append(f'<div id="{f2}" class="el" style="left:{x-270}px;top:{y-10}px">{IC.fleche(150, 0, -30)}</div>')
+        prec = pg["el"][u["case"] - 1]["pos"] if u["case"] else None
+        if u["fl"] and prec and prec[1] == y and u["typ"] != "S":
+            n += 1; f2 = f"e{n}"; corps.append(f'<div id="{f2}" class="el" style="left:{(prec[0]+x)//2}px;top:{y-20}px">{IC.fleche(max(70, (x-prec[0])-440), 0, -24)}</div>')
             js.append(f'gsap.set("#{f2}",{{xPercent:-50,yPercent:-50,scaleX:.2}});tl.to("#{f2}",{{opacity:1,scaleX:1,duration:.25,ease:"power2.out"}},{u["t"]-.1:.2f});')
         SONS.append((u["t"], "thump" if u["typ"] == "T" else "pop"))
     for j, u in enumerate(pg["masc"]):
@@ -90,7 +106,7 @@ for k, pg in enumerate(pages):
     js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
 CSS = """*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Trebuchet MS',Verdana,Arial,sans-serif}
 #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff}.page{position:absolute;inset:0;opacity:0}
-.el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des svg{height:250px;width:auto}
+.el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des>svg{height:250px;width:auto}.des.sc{height:340px}.des.sc>svg{height:340px;width:auto}
 .titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:800 54px 'Trebuchet MS',Verdana,sans-serif;color:#111}
 .titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
 .mot{background:#ffd84d;color:#111;font:800 40px 'Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}

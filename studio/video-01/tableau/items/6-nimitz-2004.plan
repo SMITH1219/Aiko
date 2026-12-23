@@ -4,7 +4,7 @@ navire:uss nimitz
 navire:uss princeton ; >radar:something odd
 #avion_chasse:two super hornets ; X:“black aces”
 homme:cdr. david fravor ; homme:lt. alex dietrich
-tictac:shaped like a tic tac ; M:choc
+#S:ocean:shaped like a tic tac ; M:choc
 #avion_chasse:a circle around it ; >tictac
 X:and it left
 homme:dietrich confirms, later

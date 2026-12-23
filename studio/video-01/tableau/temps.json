@@ -95,7 +95,7 @@
    "debut": 28.53,
    "duree": 4.61,
    "texte": "And next to it, he reported, stand two small figures in white coveralls.",
-   "plan": "petit:two figures ; X:white coveralls ; M:pense"
+   "plan": "#S:rencontre:two figures · white coveralls ; M:pense"
   },
   {
    "sujet": 0,
@@ -119,7 +119,7 @@
    "debut": 41.56,
    "duree": 4.5,
    "texte": "The object lifts off, clears the shack by about three feet, and is gone.",
-   "plan": "#ovni_feu:lifts off ; >cabane:clears it by ≈ 3 ft ; X:gone ; M:choc"
+   "plan": "#S:decollage:clears the shack by ≈ 3 ft ; X:gone ; M:choc"
   },
   {
    "sujet": 0,
@@ -255,7 +255,7 @@
    "debut": 108.6,
    "duree": 7.4,
    "texte": "As the jet gets close, the pilot, Lieutenant Nazeri, reports that he has lost all instruments and communications.",
-   "plan": "#avion_chasse:lt. nazeri ; panneau:instruments lost ; M:choc"
+   "plan": "#S:interception:lt. nazeri closes in ; panneau:instruments lost ; M:choc"
   },
   {
    "sujet": 1,
@@ -367,7 +367,7 @@
    "debut": 169.17,
    "duree": 9.66,
    "texte": "A security patrol at RAF Woodbridge, an air base used by the U.S. Air Force, sees lights coming down into Rendlesham Forest.",
-   "plan": "policier:security patrol ; arbres:rendlesham forest ; orbe:lights coming down"
+   "plan": "#S:foret:lights coming down into the forest"
   },
   {
    "sujet": 2,
@@ -455,7 +455,7 @@
    "debut": 223.55,
    "duree": 1.09,
    "texte": "A lighthouse.",
-   "plan": "#phare:a lighthouse"
+   "plan": "#S:phare_foret:a lighthouse"
   },
   {
    "sujet": 2,
@@ -535,7 +535,7 @@
    "debut": 273.57,
    "duree": 3.09,
    "texte": "Two small ones, he said. And a much larger one.",
-   "plan": "#orbe:two small ones ; orbe:one much larger"
+   "plan": "#S:vol:two small ones · one much larger"
   },
   {
    "sujet": 3,
@@ -679,7 +679,7 @@
    "debut": 346.0,
    "duree": 7.4,
    "texte": "Over the next hours, thousands of people report lights crossing the state. They pass over Phoenix around half past eight.",
-   "plan": "foule:thousands of witnesses ; X:phoenix · 8:30 pm"
+   "plan": "#S:phoenix:thousands of witnesses ; X:phoenix · 8:30 pm"
   },
   {
    "sujet": 4,
@@ -759,7 +759,7 @@
    "debut": 398.14,
    "duree": 3.84,
    "texte": "The lights did not vanish. They sank behind a mountain ridge.",
-   "plan": "#crete:behind a ridge ; fusees"
+   "plan": "#S:fusees_crete:the flares sank behind a ridge"
   },
   {
    "sujet": 4,
@@ -839,7 +839,7 @@
    "debut": 443.46,
    "duree": 4.69,
    "texte": "What they report, by their own accounts, is an object shaped like a Tic Tac.",
-   "plan": "tictac:shaped like a tic tac ; M:choc"
+   "plan": "#S:ocean:shaped like a tic tac ; M:choc"
   },
   {
    "sujet": 5,

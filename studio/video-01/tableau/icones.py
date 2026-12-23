@@ -12,7 +12,7 @@ def bonhomme(casquette=False, bras="bas", visage="neutre", lettre=""):
     return svg(160, 230, f'<g {K}><circle cx="0" cy="-76" r="26" fill="#fff"/><path d="M0 -50 V40 M0 40 L-28 96 M0 40 L28 96"/><path d="{b}"/></g>{y}{v}{c}{l}')
 def voiture(police=True, lignes=False):
     g = '<rect x="-16" y="-74" width="32" height="16" rx="6" fill="#e53935" stroke="#111" stroke-width="6"/>' if police else ""
-    li = '<path d="M-190 -30 h-70 M-180 0 h-90 M-190 30 h-70" stroke="#111" stroke-width="7" stroke-linecap="round"/>' if lignes else ""
+    li = '<path d="M-160 -30 h-34 M-156 0 h-44 M-160 30 h-34" stroke="#111" stroke-width="7" stroke-linecap="round"/>' if lignes else ""
     f = "#fff" if police else "#ffd84d"
     return svg(360, 200, f'{li}<path d="M-140 30 V-6 Q-136 -20 -110 -22 L-70 -60 H50 L96 -22 Q140 -18 140 6 V30Z" {K.replace("fill=\"none\"", f"fill=\"{f}\"")}/><path d="M-56 -22 L-36 -48 H36 L62 -22Z" fill="#cfe8ff" stroke="#111" stroke-width="6"/>{g}<circle cx="-84" cy="34" r="26" fill="#111"/><circle cx="84" cy="34" r="26" fill="#111"/><circle cx="-84" cy="34" r="9" fill="#fff"/><circle cx="84" cy="34" r="9" fill="#fff"/>')
 def flamme(): return svg(160, 240, '<path d="M0 -110 C60 -40 78 10 50 66 C36 96 -36 96 -50 66 C-78 10 -30 -20 0 -110Z" fill="#ff9a3c" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M0 -20 C26 10 32 36 20 58 C12 72 -12 72 -20 58 C-32 36 -14 14 0 -20Z" fill="#6ec1ff"/>')
@@ -61,7 +61,7 @@ def navire(): return _g(f'<g {K}><path d="M-160 20 H160 L130 70 H-130Z" fill="#9
 def camera(): return _g(f'<g {K}><rect x="-100" y="-50" width="200" height="120" rx="14" fill="#444"/><rect x="-40" y="-78" width="80" height="30" fill="#444"/><circle r="40" cy="10" fill="#cfe8ff"/></g><circle cx="70" cy="-26" r="8" fill="#e53935"/>')
 def journal(): return _g(f'<g {K}><rect x="-100" y="-110" width="200" height="220" fill="#fff"/></g><path d="M-76 -80 H76" stroke="#111" stroke-width="18"/><path d="M-76 -40 H76 M-76 -10 H-10 M-76 20 H-10 M-76 50 H76 M-76 80 H40" stroke="#111" stroke-width="6" opacity=".5"/><rect x="6" y="-22" width="70" height="54" fill="#cfd6dc" stroke="#111" stroke-width="5"/>', 240, 260)
 def batiment(): return _g(f'<g {K}><path d="M-120 -40 L0 -110 L120 -40Z" fill="#e9dcc3"/><rect x="-110" y="-40" width="220" height="130" fill="#fff"/><path d="M-70 -30 V84 M-24 -30 V84 M24 -30 V84 M70 -30 V84 M-130 90 H130"/></g>', 300, 240)
-def missile(): return _g(f'<g {K}><path d="M-110 0 H70 L120 0 L70 -22 H-110Z M-110 0 H70 L70 22 H-110Z" fill="#fff"/><path d="M-110 -22 L-140 -50 V50 L-110 22" fill="#e53935"/></g>', 300, 140)
+def missile(): return _g(f'<g {K}><path d="M-100 -20 H60 Q110 -20 130 0 Q110 20 60 20 H-100Z" fill="#fff"/><path d="M-100 -20 L-136 -52 V52 L-100 20Z" fill="#e53935"/><path d="M10 -20 V20"/></g><path d="M-150 0 h-40 M-146 -24 h-26 M-146 24 h-26" stroke="#ff9a3c" stroke-width="8" stroke-linecap="round"/>', 340, 140)
 def orbe(): return _g('<circle r="100" fill="#ffd84d" opacity=".35"/><circle r="64" fill="#ffd84d" opacity=".6"/><circle r="34" fill="#fff" stroke="#111" stroke-width="7"/>')
 def tictac(): return _g(f'<rect x="-120" y="-44" width="240" height="88" rx="44" fill="#fff" stroke="#111" stroke-width="8"/><path d="M-80 -22 q40 -14 100 -8" stroke="#dfe6ea" stroke-width="10" fill="none" stroke-linecap="round"/>', 300, 160)
 def panneau(): return _g(f'<g {K}><rect x="-110" y="-80" width="220" height="160" rx="12" fill="#333"/></g>' + "".join(f'<circle cx="{x}" cy="{y}" r="16" fill="#555" stroke="#111" stroke-width="4"/>' for x in (-60, 0, 60) for y in (-36, 36)) + '<path d="M-90 -66 L90 66 M90 -66 L-90 66" stroke="#e53935" stroke-width="14" stroke-linecap="round"/>')
@@ -70,4 +70,22 @@ def loupe(): return _g(f'<g {K}><circle cx="-20" cy="-20" r="64" fill="#cfe8ff"/
 def foule(): return _g("".join(f'<g transform="translate({x} {y}) scale(.55)"><g {K}><circle cx="0" cy="-76" r="26" fill="#fff"/><path d="M0 -50 V40 M0 40 L-28 96 M0 40 L28 96 M0 -30 L-36 14 M0 -30 L36 14"/></g></g>' for x, y in [(-110, 20), (-55, 0), (0, 24), (55, 0), (110, 20)]), 340, 200)
 def arbres(): return svg(420, 320, "".join(f'<g transform="translate({x} {y}) scale({k})"><path d="M0 110 V40" stroke="#111" stroke-width="10" stroke-linecap="round"/><path d="M0 -110 L60 -20 H30 L80 50 H-80 L-30 -20 H-60Z" fill="#3f8f5a" stroke="#111" stroke-width="8" stroke-linejoin="round"/></g>' for x, y, k in [(-130, 20, .9), (0, -10, 1.2), (130, 30, .85)]))
 def casque(): return bonhomme(True, "bas", "neutre")
+import re as _re
+def _pose(dessin, x, y, h):
+    m = _re.match(r'<svg width="([\d.]+)" height="([\d.]+)"', dessin); w0, h0 = float(m.group(1)), float(m.group(2)); w = w0 * h / h0
+    return dessin.replace(m.group(0), f'<svg x="{x - w/2:.0f}" y="{y - h/2:.0f}" width="{w:.0f}" height="{h:.0f}"', 1)
+def _scene(inner, sol=True):
+    g = '<path d="M20 330 H1660" stroke="#111" stroke-width="7" stroke-linecap="round"/>' if sol else ""
+    return f'<svg width="1680" height="360" viewBox="0 0 1680 360" overflow="visible">{g}{inner}</svg>'
+SCENES = {
+ "rencontre": lambda: _scene(_pose(voiture(True), 190, 270, 130) + _pose(bonhomme(True, "pointe"), 420, 230, 200) + _pose(petit(), 960, 262, 130) + _pose(petit(), 1050, 266, 122) + _pose(oeuf(), 1330, 190, 250)),
+ "decollage": lambda: _scene(_pose(bonhomme(True, "haut", "peur"), 300, 230, 200) + _pose(oeuf(True, True).replace('height="320" viewBox="-210.0 -160.0 420 320"', 'height="470" viewBox="-210 -150 420 470"'), 860, 110, 330) + _pose(cabane(), 1380, 240, 180) + '<path d="M1010 60 Q1250 -40 1480 70" stroke="#111" stroke-width="6" fill="none" stroke-dasharray="14 14"/>'),
+ "interception": lambda: _scene(_pose(etoiles(), 260, 90, 120) + _pose(avion_chasse(), 520, 200, 190) + '<path d="M740 190 H980" stroke="#111" stroke-width="7" stroke-dasharray="16 14"/>' + _pose(orbe(), 1240, 180, 300) + _pose(etoiles(), 1540, 70, 100), False),
+ "foret": lambda: _scene(_pose(arbres(), 330, 200, 260) + _pose(bonhomme(True), 680, 232, 190) + _pose(bonhomme(False), 820, 232, 190) + _pose(orbe(), 1130, 150, 220) + _pose(arbres(), 1430, 200, 260)),
+ "phare_foret": lambda: _scene(_pose(arbres(), 300, 200, 260) + _pose(arbres(), 700, 210, 230) + '<path d="M1330 120 L560 40 L560 230Z" fill="#ffd84d" opacity=".4"/>' + _pose(phare().replace('<path class="fais" d="M26 -58 L150 -100 L150 -20Z" fill="#ffd84d" opacity=".55"/>', ''), 1400, 200, 270)),
+ "vol": lambda: _scene(_pose(etoiles(), 200, 80, 110) + _pose(orbe(), 520, 120, 130) + _pose(orbe(), 700, 230, 130) + _pose(avion_ligne(), 1010, 200, 200) + _pose(orbe(), 1440, 170, 320), False),
+ "phoenix": lambda: _scene(_pose(lumieres_v(), 840, 110, 210) + "".join(f'<rect x="{x}" y="{330-h}" width="{w}" height="{h}" fill="#e9eef2" stroke="#111" stroke-width="6"/>' for x, w, h in [(200, 110, 120), (330, 80, 190), (430, 130, 90), (1130, 120, 150), (1270, 90, 210), (1380, 140, 100)]) + _pose(foule(), 840, 285, 110)),
+ "fusees_crete": lambda: _scene(_pose(avion_chasse(), 300, 90, 150) + _pose(fusees(), 900, 110, 150) + _pose(crete(), 900, 250, 180) + _pose(foule(), 1400, 280, 110)),
+ "ocean": lambda: _scene(_pose(navire(), 330, 240, 200) + '<path d="M620 320 q30 -18 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" stroke="#6ec1ff" stroke-width="7" fill="none"/>' + _pose(tictac(), 1020, 200, 130) + _pose(avion_chasse(), 1400, 90, 170) + '<path d="M1290 130 Q1020 20 800 150" stroke="#111" stroke-width="6" fill="none" stroke-dasharray="14 14"/>', False),
+}
 ICONES = {n: f for n, f in list(globals().items()) if callable(f) and not n.startswith("_") and n not in ("svg", "math")}

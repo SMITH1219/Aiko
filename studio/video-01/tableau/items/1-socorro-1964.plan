@@ -10,10 +10,10 @@ crete:from a ridge ; >etincelle:something shiny
 bulle:an overturned car?
 #ovni:oval
 X:like aluminum
-petit:two figures ; X:white coveralls ; M:pense
+#S:rencontre:two figures · white coveralls ; M:pense
 #policier:about 100 feet ; >ovni
 T:THUMP ; T:ROAR ; ovni_feu:blue and orange flame
-#ovni_feu:lifts off ; >cabane:clears it by ≈ 3 ft ; X:gone ; M:choc
+#S:decollage:clears the shack by ≈ 3 ft ; X:gone ; M:choc
 #policier:sgt. chavez, state police
 buisson:still smoldering
 marques:four impressions ; non:no crater, no residue ; M:pense

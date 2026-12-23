@@ -5,7 +5,7 @@ telephone:four phone calls ; orbe:a bright light
 #homme:air force officer ; >orbe
 avion_chasse:f-4 phantom ; horloge:1:30 am
 X:seen from 70 miles
-#avion_chasse:lt. nazeri ; panneau:instruments lost ; M:choc
+#S:interception:lt. nazeri closes in ; panneau:instruments lost ; M:choc
 X:turns back ; X:all back on
 #avion_chasse:maj. parviz jafari
 radar:27 nautical miles

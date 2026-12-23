@@ -2,7 +2,7 @@ TITRE: japan air lines 1628 · 1986
 T:1986 ; epingle:alaska · 35,000 ft
 avion_ligne:paris → tokyo ; horloge:5:11 pm
 homme:capt. kenju terauchi ; X:29 years a pilot
-#orbe:two small ones ; orbe:one much larger
+#S:vol:two small ones · one much larger
 X:“the mothership” ; M:choc
 #tour:air traffic control ; >radar
 avion_ligne ; >orbe:something trailing
