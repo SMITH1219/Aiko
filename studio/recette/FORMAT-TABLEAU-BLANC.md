@@ -30,3 +30,10 @@ Gardés parce que présents dans le modèle : musique, bruitages à chaque appar
 - Back 2 Drawing Board (148 000 abonnés) : « Disturbing Unsolved Internet Mysteries », 21 min 43, 198 600 vues.
 - Paint Maniac (65 800 abonnés) : « 1 Hour of Horrific Information », 1 h, 301 400 vues.
 Ces trois vidéos n'ont pas été regardées : le style dessiné est déduit du nom des chaînes, à vérifier.
+
+## Référence du genre relevée le 23 déc. 2026 : Chat History (vidIQ)
+- 1,15 M d'abonnés, 103 vidéos, 1 vidéo longue sur 30 jours ; ses 50 vidéos les plus vues font toutes plus de 1,2 M de vues.
+- Titres : toujours une liste avec un superlatif (« The Most … in History », « Why You Wouldn't Survive … », « … That Actually Happened »).
+- Durées : 8 à 12 min en 2023-2024, autour de 20 min en 2025-2026 (jusqu'à 31 min).
+- Deux titres de fin 2026 portent la mention « [NO AI] » : le fait main est devenu un argument auprès du public.
+- Aucune de ses vidéos n'a été regardée (25 crédits par visionnage, accord nécessaire).

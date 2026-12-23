@@ -66,8 +66,8 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
         for j, u in enumerate(au): u["pos"] = pl_[j]
 
 def dessin(u):
-    if u["typ"] == "T": return f'<div class="gros" style="font-size:{min(130, 760 // max(4, len(u["arg"])))}px">{u["arg"]}</div>', ""
-    if u["typ"] == "X": return f'<div class="mot seul" style="font-size:{min(56, 1000 // max(1, len(u["arg"])))}px">{u["arg"]}</div>', ""
+    if u["typ"] == "T": return f'<div class="gros" style="font-size:{min(130, 640 // max(4, len(u["arg"])))}px">{u["arg"]}</div>', ""
+    if u["typ"] == "X": return f'<div class="mot seul" style="font-size:{min(56, 800 // max(1, len(u["arg"])))}px">{u["arg"]}</div>', ""
     if u["typ"] == "question": return '<div class="gros" style="font-size:230px">?</div>', u["arg"]
     if u["typ"] == "S":
         nom, _, lab = u["arg"].partition(":"); return IC.SCENES[nom.strip()](), lab.strip()

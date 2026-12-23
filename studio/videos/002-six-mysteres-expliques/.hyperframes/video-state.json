@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "2a8e06eb-2e9f-4918-b031-dc90d9543e53",
-  "currentRevision": null,
+  "currentRevision": "221bb1d6-8cbd-4c91-8157-babede42865b",
   "pendingChanges": false,
   "files": {
     "chapitres.txt": {
@@ -17,8 +17,8 @@
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "44757a7ff365ecf3bc1f4e412033bf366d16f1f3bac0899eb35f05e617b453b6",
-      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/44/44757a7ff365ecf3bc1f4e412033bf366d16f1f3bac0899eb35f05e617b453b6"
+      "hash": "4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/46/4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631"
     },
     "items/1-devils-kettle.plan": {
       "hash": "add4bddcc26c042569400bc5bc5ff34597611590262bd86c6b8d67822f877eea",
@@ -69,12 +69,12 @@
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/87/87d1ca1756cbfe3037ef79e54f9667bd5e5025f0f7e2de03a85e56b558dff9fd"
     },
     "package-lock.json": {
-      "hash": "0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d",
-      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/00/0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d"
+      "hash": "16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/16/16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3"
     },
     "package.json": {
-      "hash": "3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
-      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
+      "hash": "f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8"
     },
     "script_complet.txt": {
       "hash": "404bb109907e9a0d15d89b585b04ab10577deccc338ccf687349e60c8a93a709",
@@ -1119,9 +1119,41 @@
     "voix.wav": {
       "hash": "be4fec57e157edba5d998095d0b4f0238dad2876bc212f326c928613cf160547",
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/be/be4fec57e157edba5d998095d0b4f0238dad2876bc212f326c928613cf160547"
+    },
+    "description.txt": {
+      "hash": "28570564a6010fbb63226ea8cd0737b05f9282b739adf12a64dcd488383897bb",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/28/28570564a6010fbb63226ea8cd0737b05f9282b739adf12a64dcd488383897bb"
     }
   },
-  "revisions": {},
+  "revisions": {
+    "221bb1d6-8cbd-4c91-8157-babede42865b": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798044158671,
+      "endedAt": 1798044158763,
+      "files": {
+        "description.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/28/28570564a6010fbb63226ea8cd0737b05f9282b739adf12a64dcd488383897bb"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/44/44757a7ff365ecf3bc1f4e412033bf366d16f1f3bac0899eb35f05e617b453b6",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/46/4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631"
+        },
+        "package-lock.json": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/00/0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/16/16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3"
+        },
+        "package.json": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8"
+        }
+      }
+    }
+  },
   "checks": {
     "latest": null,
     "revisions": {},
@@ -1134,13 +1166,15 @@
   },
   "renders": {
     "latest": {
-      "id": "76fd1065-4a81-4306-ae97-81b623dc60da",
-      "completedAt": 1798043968820,
+      "id": "99b0cfb8-0885-4ff5-a73f-80703a809705",
+      "completedAt": 1798045211369,
       "output": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/sortie/002-six-mysteres-expliques.mp4",
       "status": "completed",
-      "revision": null
+      "revision": "221bb1d6-8cbd-4c91-8157-babede42865b"
     },
-    "retainedRevisions": []
+    "retainedRevisions": [
+      "221bb1d6-8cbd-4c91-8157-babede42865b"
+    ]
   },
   "pendingArtifactCleanup": []
 }
