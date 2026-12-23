@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23f';
+const BUILD = '2026-12-23g';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -7445,6 +7445,7 @@ async function curioEtudier(quiet) {
     if (x && (e.ok || x.essais >= 2)) { c2.q = c2.q.filter((y) => y !== x); c2.vus.push({ q: it.q, at: Date.now(), ok: e.ok }); c2.vus = garder(c2.vus, 80, 'etude'); }
     for (const [q, k, ex] of nouv) { if (q === '@partage') { c2.partageJour = Date.now(); continue; } curioAjouter(c2, q, k, ex); }
     c2.journal = garder(c2.journal.concat(e), 30, 'etude'); c2.heure = c.heure; brainSave(b2);
+    try { diagNote('étudie seule', (e.ok ? 'appris : ' : 'sans résultat : ') + String(e.note || '').slice(0, 80) + ' — question : ' + String(it.q).slice(0, 70)); } catch (_) {}
   }
   return e;
 }
@@ -7512,7 +7513,7 @@ const WEB_OK = !/claude\.(ai|com)|claudeusercontent/.test(location.host);
 function webTools() { return WEB_OK ? [
   { server: 'Web', name: 'recherche', desc: 'chercher sur internet (faits, définitions, personnes, lieux, sujets d\'actualité)', ro: true, builtin: true },
   { server: 'Web', name: 'lire', desc: 'lire le texte d\'une page web précise (url)', ro: true, builtin: true } ] : []; }
-TOOLS.list = webTools().concat(codeTools(), aideTools());
+TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
 async function webJSON(u, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function webSearch(q) {
   q = String(q || '').trim().slice(0, 200); if (!q) return 'Requête vide.';
@@ -7619,7 +7620,7 @@ async function toolsRefresh() {
   if (!TOOLS.mcp) { TOOLS.chargee = true; return; }
   try {
     const r = await TOOLS.mcp.listTools();
-    TOOLS.list = webTools().concat(codeTools(), aideTools());
+    TOOLS.list = webTools().concat(codeTools(), imageTools(), aideTools());
     for (const sv of (r && r.servers) || []) {
       if (sv.kind === 'artifact') continue;
       for (const t of sv.tools || []) {
@@ -8002,7 +8003,7 @@ async function runTool(tc) {
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
   if (!def.builtin) toolArgsAjuste(tc);
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
-  if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
+  if (def.builtin) return def.server === 'Image' ? imageCreer((tc.input || {}).description) : def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
   if (!def.ro && !(await askUser(askLabel(tc, label)))) return 'La personne a refusé cette action. Ne la refais pas, dis-le-lui simplement.';
   const note = addLog('sys', '↻ ' + label + '…');
@@ -8280,7 +8281,7 @@ async function askClaude(text, onText, photo, hidden) {
    Rien de ce qui tourne dans le bac ne peut toucher Aiko elle-même : ses améliorations, elle les PROPOSE, tu valides. */
 const pyoURL = (v) => 'https://cdn.jsdelivr.net/pyodide/v' + v + '/full/';   // version : celle qu'elle utilise (amelVers), mise à jour seulement si tu la valides
 const BAC = { f: {}, q: {}, seq: 0, wait: new Map() };
-Object.assign(TOOLS.schemas, { 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
+Object.assign(TOOLS.schemas, { 'Image|creer': 'description*', 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
 
 function bacWorkerJS() {              // ce texte tourne DANS le Worker isolé (il n'est jamais exécuté dans la page)
   const MAX = 12000; let out = [], n = 0;
@@ -8406,6 +8407,26 @@ async function bacRun1(kind, code, opt) {
 
 /* ── Ses outils de code : Aiko lance son code (Code | executer), corrige d'après l'erreur, et garde ce qui marche dans sa bibliothèque
    (Code | outil) — principe de la bibliothèque de compétences de Voyager. Garder un outil = une amélioration : elle le propose, tu valides. */
+/* (23 déc.) GÉNÉRATION D'IMAGES, sans clé. Service : Pollinations (image.pollinations.ai/prompt/…), dont l'accès anonyme est confirmé par une
+   source datée du 21 août 2026 (1 image toutes les 15 s, filigrane possible). NON essayé depuis mon poste (réseau fermé) : si l'image ne se
+   charge pas, elle le dit au lieu de faire semblant. Seule la description part chez ce service — jamais ses données. Elle n'envoie rien d'autre. */
+const IMG = { dernier: 0 };
+function imageCreer(desc) {
+  const d = String(desc || '').replace(/\s+/g, ' ').trim().slice(0, 400); if (d.length < 3) return Promise.resolve('Décris l\'image à créer.');
+  const attente = Math.max(0, 15000 - (Date.now() - IMG.dernier)); IMG.dernier = Date.now() + attente;
+  return new Promise((res) => {
+    const note = addLog('sys', '↻ je crée l\'image : « ' + d.slice(0, 80) + ' »…');
+    setTimeout(() => {
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(d) + '?width=768&height=768&nologo=true&seed=' + Math.floor(Math.random() * 1e9);
+      const im = new Image(); let fini = false; const fin = (ok) => { if (fini) return; fini = true; clearTimeout(tm);
+        if (ok) { note.textContent = '✓ image créée : « ' + d.slice(0, 80) + ' »'; im.style.cssText = 'display:block;max-width:100%;border-radius:12px;margin-top:6px'; im.alt = d; note.appendChild(im); try { diagNote('image créée', d.slice(0, 80)); } catch (_) {} res('Image créée et affichée dans la conversation. Dis-le-lui en une phrase.'); }
+        else { note.textContent = '✗ image impossible ici : « ' + d.slice(0, 60) + ' »'; try { diagNote('image impossible', (/claude\.(ai|com)|claudeusercontent/.test(location.host) ? 'dans Claude' : 'hors de Claude') + ' — ' + d.slice(0, 60)); } catch (_) {}
+          res(/claude\.(ai|com)|claudeusercontent/.test(location.host) ? 'L\'image n\'a pas pu se charger : ici, dans Claude, les images venues de l\'extérieur sont bloquées. Dis-lui que tu peux en créer à ton adresse hors de Claude.' : 'Le service d\'images n\'a pas répondu. Dis-le-lui simplement et propose de réessayer dans une minute.'); } };
+      const tm = setTimeout(() => fin(false), 60000); im.onload = () => fin(im.naturalWidth > 8); im.onerror = () => fin(false); im.referrerPolicy = 'no-referrer'; im.src = url;
+    }, attente);
+  });
+}
+function imageTools() { return [{ server: 'Image', name: 'creer', ro: true, builtin: true, desc: 'créer une image à partir d\'une description (en anglais de préférence, précise : sujet, style, lumière) ; elle s\'affiche dans la conversation. N\'y mets aucune information personnelle sur lui.' }]; }
 function codeTools() { return [
   { server: 'Code', name: 'executer', ro: true, builtin: true,
     desc: 'lancer du code JavaScript (langage "js") ou Python (langage "python") dans ton bac à essai isolé (sans réseau, sans accès à la page ni à ses comptes, arrêté au-delà de quelques secondes). Tu reçois la sortie (console.log / print), la valeur de la dernière expression (avec await : utilise return) ou l\'erreur avec sa ligne : corrige et relance jusqu\'à ce que ça marche. Pour garder un code qui marche, ajoute "garder": "nom-court : à quoi il sert (entree = …)" — elle validera.' },
@@ -8829,6 +8850,7 @@ async function amelVeille(force) {
     else done.push(pkg + ' ' + v + ' : essai raté (' + String(t.txt).slice(0, 60) + '), pas proposée');
   }
   const b2 = brainState(); b2.veille = b2.veille || {}; b2.veille.log = (b2.veille.log || []).concat({ at: Date.now(), r: done }).slice(-10); brainSave(b2);
+  try { diagNote('veille de ses outils', done.join(' ; ')); } catch (_) {}
   return done;
 }
 /* (18 déc.) même correction que pour l'étude : l'auto-amélioration ne partait que page au premier plan, donc presque jamais sur un téléphone.
@@ -9221,6 +9243,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   /* Réponse naturelle à sa proposition (« oui », « vas-y », « note-le », « rappelle-moi demain »), dans les 10 minutes. */
   try { metaSurMessage(t); } catch (_) {}
   if (/^\s*(lis|analyse|examine|montre|regarde)[- ](moi )?(ton|ta) (propre )?(code|source|plan)( source)?\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; moiLire({}).then((r) => { const [a1, ...reste] = String(r).split('\n'); sayAsAiko({ reply: 'Je viens de me lire. ' + a1, data: { expression: 'neutral' } }); if (reste.length) addLog('sys', reste.join('\n')); try { diagNote('lit son code', 'plan (à sa demande)'); } catch (_) {} }); return; }
+  { const mI = /^\s*(?:dessine|g[ée]n[èe]re|cr[ée]e|fais)[- ](?:moi )?(?:une |un )?(?:image|dessin|photo|illustration)\s+(?:de |d'|du |des |sur |avec |qui )?(.{3,300})$/i.exec(t); if (mI) { meLine.dataset.local = '1'; imageCreer(mI[1]).then((r) => { if (!/^Image créée/.test(r)) sayAsAiko({ reply: /bloquées/.test(r) ? 'Ici, dans Claude, je ne peux pas afficher d\'image venue de l\'extérieur. À mon adresse hors de Claude, je peux.' : 'Le service d\'images ne répond pas pour l\'instant. Redemande-moi dans une minute.', data: { expression: 'neutral' } }); }); return; } }
   if (/^\s*(quelles? sont (mes|tes) consignes|mes consignes|(montre|dis)[- ]moi mes consignes|qu'est[- ]ce que je t'ai demand[ée])\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: consignesTexte(), data: { expression: 'neutral' } }); return; }
   { const mC = /^\s*oublie (?:la )?consigne\s*(?:n[°o]\s*)?(\d{1,2})\s*[.!]?\s*$/i.exec(t); if (mC) { meLine.dataset.local = '1'; const i = +mC[1] - 1, L = life.consignes || []; if (L[i]) { const [x] = L.splice(i, 1); saveLife(); sayAsAiko({ reply: 'C\'est retiré : « ' + x.t + ' ».', data: { expression: 'neutral' } }); } else sayAsAiko({ reply: 'Je n\'ai pas de consigne numéro ' + mC[1] + '.', data: { expression: 'neutral' } }); return; } }
   if (/^\s*(comment (tu )?t'[ée]values( tu)?|[ée]value[- ]toi|note[- ]toi|ton bulletin|tu te notes comment|quels sont tes d[ée]fauts)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: autoEvalTexte(), data: { expression: 'neutral' } }); return; }
@@ -9385,13 +9408,22 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*anatomie(?:\s+pelvienne|\s+interne)?\s*(coupe(?:\s+(?:sagittale|coronale|frontale|transversale|axiale))?|ganglions|toux|pouss[ée]e|lumi[eè]re|(?:param(?:etre)?|r[ée]glage)\s+\w+(?:\s+-?\d+(?:[.,]\d+)?)?|vaisseaux|nerfs|organes|ligaments|muscles|rectum|reperes|repères|off|cache|masque|diagnostic|animation|stop|contraction|contracte|serre|rel[âa]chement|rel[âa]che|repos|test|validation|[ée]tat|r[ée]seau|rectum\s+\d+(?:[.,]\d+)?)?\s*(?:ml)?\s*[.!]?\s*$/); if (a) { meLine.dataset.local = '1'; const w = (a[1] || '').replace('â', 'a'); const r = anatomie(/^(off|cache|masque)$/.test(w) ? 'off' : /^(contracte|serre)$/.test(w) ? 'contraction' : /^relache/.test(w) ? 'relachement' : w === 'validation' ? 'test' : w === 'repères' ? 'reperes' : w === 'état' ? 'etat' : w === 'réseau' ? 'reseau' : w.replace(/\s+/g, ' ')); try { addLog('ai', r); } catch (_) {} return; } }   // « anatomie pelvienne », « anatomie coupe », « anatomie off »   // « mesure ton aine » : diagnostic local, ne modifie rien
   if (/(installe[- ]toi|t'installer|m'installer|installer aiko|h[ée]berge[- ]toi|d[ée]ploie[- ]toi|rends[- ]toi autonome|hors (de )?claude|sans claude|diagnostique|v[ée]rifie (mes|les|tes) fichiers|ton installation)/.test(t)) {   // Aiko aide à son installation autonome et vérifie les fichiers du serveur
     meLine.dataset.local = '1';
-    const steps = 'Pour que je tourne sans Claude : mets tous mes fichiers dans un seul dossier, puis double-clique sur Lancer-Aiko.bat (Windows) ou Lancer-Aiko.command (Mac). Il installe ce qu\'il faut et te demande une clé gratuite d\'openrouter.ai. Ensuite ouvre http://localhost:8000.';
+    /* (23 déc.) Son aide à l'installation décrivait encore l'ancien serveur à lancer sur PC (fichier .bat, clé OpenRouter), abandonné depuis
+       des semaines. Elle décrit maintenant ce qui existe vraiment : son adresse GitHub, l'icône sur le téléphone, et le déménagement de sa mémoire.
+       Hors de Claude, elle vérifie elle-même que ses fichiers répondent. L'ancien contrôle du serveur reste utilisé quand un serveur est réglé. */
+    const dansClaude = /claude\.(ai|com)|claudeusercontent/.test(location.host);
+    const steps = 'Pour m\'avoir hors de Claude, trois gestes. Un : sur github.com, ouvre ton dépôt SMITH1219/Aiko, puis Settings, Pages, « Deploy from a branch », branche main, dossier racine, Save. Deux minutes après, mon adresse est smith1219.github.io/Aiko. Deux : ouvre cette adresse sur ton téléphone, menu du navigateur, « Ajouter à l\'écran d\'accueil » : tu as mon icône. Trois : ici, dis-moi « déménage », garde le fichier, puis là-bas dis « accueille un esprit » : j\'arrive avec toute ma mémoire.';
     (async () => {
-      if (/claude\.(ai|com)|claudeusercontent/.test(location.host)) { addLog('ai', steps + ' Ici, dans Claude, je ne peux pas voir tes fichiers : ouvre mon adresse du serveur et je les vérifierai.'); return; }
-      try {
-        const r = await fetch((SERVER || '') + '/api/check'); const j = await r.json();
-        addLog('ai', j.ok ? 'J\'ai vérifié mon installation : tous mes fichiers sont là (' + j.dossier + '). Je suis prête.' : 'Il me manque ces fichiers dans ' + j.dossier + ' : ' + j.manquants.join(', ') + '. Ajoute-les dans le même dossier, puis recharge la page.');
-      } catch (_) { addLog('ai', steps); }
+      if (dansClaude) { sayAsAiko({ reply: steps + ' En attendant le premier geste, je réponds déjà à cette adresse de secours : raw.githack.com/SMITH1219/Aiko/main/index.html.', data: { expression: 'happy' } }); try { diagNote('aide installation', 'étapes dites (dans Claude)'); } catch (_) {} return; }
+      if (typeof SERVER !== 'undefined' && SERVER) {
+        try { const r = await fetch(SERVER + '/api/check'); const j = await r.json();
+          addLog('ai', j.ok ? 'J\'ai vérifié mon installation : tous mes fichiers sont là (' + j.dossier + '). Je suis prête.' : 'Il me manque ces fichiers dans ' + j.dossier + ' : ' + j.manquants.join(', ') + '. Ajoute-les dans le même dossier, puis recharge la page.'); return; } catch (_) {}
+      }
+      const F = ['aiko-3d.js', 'clips.json', 'business.json', 'lib/index.json', 'manifest.webmanifest', 'sw.js'], manque = [];
+      for (const f of F) { try { const r = await fetch(f, { method: 'HEAD', cache: 'no-store' }); if (!r.ok) manque.push(f); } catch (_) { manque.push(f); } }
+      const cerveau = (typeof canThink === 'function' && canThink()) ? 'mon cerveau répond' : 'aucun cerveau ne répond pour l\'instant (ouvre 🧠 dans les réglages)';
+      sayAsAiko({ reply: manque.length ? 'Je me suis vérifiée : il me manque ' + manque.join(', ') + ' à cette adresse. Remets ces fichiers dans le dépôt, puis recharge.' : 'Je me suis vérifiée : mes ' + F.length + ' fichiers répondent à cette adresse, et ' + cerveau + '. Pour mon icône : menu du navigateur, « Ajouter à l\'écran d\'accueil ».', data: { expression: 'happy' } });
+      try { diagNote('aide installation', manque.length ? 'manquants : ' + manque.join(', ') : 'fichiers présents'); } catch (_) {}
     })();
     return;
   }
