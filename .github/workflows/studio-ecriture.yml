@@ -6,6 +6,7 @@ on:
     paths: ["studio/auto/.lancer"]
 permissions:
   contents: write
+  models: read
 concurrency: studio-ecriture
 jobs:
   ecrire:
@@ -19,6 +20,7 @@ jobs:
       - name: Le cerveau d'Aiko écrit un sujet (texte et plan d'images), sous contrôle
         env:
           AIKO_LLM_KEY: ${{ secrets.AIKO_LLM_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONIOENCODING: utf-8
         run: |
           mkdir -p /tmp/essai

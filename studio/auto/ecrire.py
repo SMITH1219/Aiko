@@ -10,12 +10,14 @@ DESSINS = sorted(set(IC.ICONES) - {"svg", "fleche", "doodle", "bonhomme", "oeuf"
 SCENES = sorted(IC.SCENES)
 def cerveau():
     cle = os.environ.get("AIKO_LLM_KEY", "").strip(); url = os.environ.get("AIKO_LLM_URL", "").rstrip("/"); modele = os.environ.get("AIKO_LLM_MODEL", "").strip()
-    essais = [(url or "https://openrouter.ai/api/v1", modele or "openrouter/auto", cle)] if cle else []
+    essais = [(url or "https://openrouter.ai/api/v1", modele or "mistralai/mistral-small-3.2-24b-instruct", cle)] if cle else []
+    jeton = os.environ.get("GITHUB_TOKEN", "").strip()   # GitHub Models : gratuit, sans clé à créer, avec le jeton intégré du flux (permission models: read)
+    if jeton: essais += [("https://models.github.ai/inference", m, jeton) for m in ("openai/gpt-4o", "openai/gpt-4o-mini")]
     essais += [("https://api.llm7.io/v1", m, "") for m in ("gpt-oss:20b", "mistral-Nemo-Instruct-2407")]
     def demander(messages):
         import time
         err = None
-        for u, m, c in essais * 4:   # quota gratuit variable : quatre tours, avec une attente qui s'allonge
+        for u, m, c in essais * 2:   # quota gratuit variable : quatre tours, avec une attente qui s'allonge
             if err is not None: time.sleep(25)
             try:
                 h = {"Content-Type": "application/json"}; h.update({"Authorization": f"Bearer {c}"} if c else {})
