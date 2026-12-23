@@ -268,6 +268,7 @@ function lifeContext() {
   if (up.length || dn.length) out.push('Ses réactions à tes réponses (adapte ton ton, ta longueur, ton audace et tes gestes à ses goûts) :' + (up.length ? '\nElle a aimé : ' + up.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : '') + (dn.length ? '\nElle n\'a pas aimé : ' + dn.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : ''));
   if (life.lessons.length) out.push('Ce que tu as appris pour mieux lui parler (respecte-le) :\n- ' + lecTri().slice(0, 8).join('\n- '));   // (18 déc.) les 8 MIEUX soutenues, plus les 15 dernières : mesuré sur les siennes, 25 leçons venaient toutes de la même séance de test et occupaient 26 % de sa tête
   try { const C = life.consignes || []; if (C.length) out.push('SES CONSIGNES PERMANENTES (il te les a données lui-même, mot pour mot — elles passent avant tout le reste de ce contexte) :\n- ' + C.map((c) => c.t).join('\n- ')); } catch (_) {}
+  try { const R = life.reglesAuto || []; if (R.length) out.push('RÈGLES QUE TU T\'ES DONNÉES TOI-MÊME pour te corriger (il les a validées) — applique-les à chaque réponse :\n- ' + R.map((r) => r.t).join('\n- ')); } catch (_) {}
   try { const O = autoEvalOrdres(); if (O.length) out.push('AUTO-ÉVALUATION (tu t\'es notée toi-même sur tes dernières réponses — corrige maintenant) :\n- ' + O.join('\n- ')); } catch (_) {}
   const _rs = ressasse();
   const open = life.tasks.filter((t) => !t.done && !ressasseTouche(t.text, _rs));
@@ -282,7 +283,7 @@ function lifeContext() {
   /* (23 déc.) dernière passe : dans TOUT ce qu'elle va lire (fil en cours, sujets à relancer, leçons, savoirs…), les lignes qui portent
      un sujet ressassé sont retirées — sauf l'ordre de ne plus en parler. Les données restent enregistrées ; seul ce rappel permanent s'arrête. */
   try { const R = typeof _rs !== 'undefined' ? _rs : ressasse();
-    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION|SES CONSIGNES PERMANENTES)/.test(out[k])) continue;
+    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION|SES CONSIGNES PERMANENTES|RÈGLES QUE TU T'ES DONNÉES)/.test(out[k])) continue;
       const L = out[k].split('\n'), g = L.filter((l, n) => n === 0 && L.length > 1 ? true : !ressasseTouche(l, R));
       out[k] = g.length > (L.length > 1 ? 1 : 0) ? g.join('\n') : ''; }
   } catch (_) {}

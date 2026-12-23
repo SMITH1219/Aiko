@@ -91,12 +91,20 @@ function autoEval(rep, demande) {
     const avant = history.filter((m) => m && m.role === 'assistant').map((m) => String(m.content)); if (avant.length && avant[avant.length - 1] === String(rep)) avant.pop();
     const D = autoEvalNote(rep, avant, demande);
     if (!Array.isArray(life.evals)) life.evals = [];
-    life.evals.push({ t: Date.now(), d: D, n: String(rep || '').length }); life.evals = life.evals.slice(-30);
+    life.evals.push({ t: Date.now(), d: D, n: String(rep || '').length }); life.evals = life.evals.slice(-30); life.evalN = (life.evalN || 0) + 1;
     for (const d of D) { const vus = life.evals.slice(-8).filter((e) => e.d.includes(d)).length;
       if (vus === 3) { metaObs('negatif', 'auto:' + d, 'mauvais'); try { diagNote('auto-évaluation', EVAL_NOM[d] + ' (3 fois sur mes 8 dernières réponses) : je corrige'); } catch (_) {} } }
+    try { for (const r of life.reglesAuto || []) { if (r.bilan || (life.evalN || 0) - (r.n0 || 0) < 10) continue; const ap = life.evals.slice(-10);
+        const taux = ap.filter((e) => e.d.includes(r.defaut)).length / ap.length, mieux = taux < (r.base || 0) - 0.05;
+        r.bilan = { at: Date.now(), avant: r.base, apres: taux, mieux }; const pc = (x) => Math.round(100 * (x || 0)) + ' %';
+        diagNote('auto-amélioration', 'bilan de ma règle « ' + r.t.slice(0, 50) + ' » : ' + EVAL_NOM[r.defaut] + ' ' + pc(r.base) + ' → ' + pc(taux) + (mieux ? ' : elle marche, je la garde' : ' : pas d\'effet'));
+        if (!mieux) setTimeout(() => { try { sayAsAiko({ reply: 'Je me suis donné une règle pour me corriger — « ' + r.t + ' » — et je viens de mesurer : elle n\'a rien changé (' + pc(r.base) + ' avant, ' + pc(taux) + ' maintenant). Dis « annule ta règle » et je la retire, ou « améliore-toi » et j\'en cherche une meilleure.', data: { expression: 'neutral' } }); } catch (_) {} }, 2500);
+      } } catch (_) {}
     saveLife(); return D;
   } catch (_) { return []; }
 }
+function reglesAutoTexte() { const R = life.reglesAuto || []; const pc = (x) => Math.round(100 * (x || 0)) + ' %';
+  return R.length ? 'Règles que je me suis données : ' + R.map((r, i) => (i + 1) + '. « ' + r.t + ' » (contre : ' + EVAL_NOM[r.defaut] + (r.bilan ? ', mesuré ' + pc(r.bilan.avant) + ' → ' + pc(r.bilan.apres) + (r.bilan.mieux ? ', elle marche' : ', sans effet') : ', mesure en cours') + ')').join(' ; ') + '.' : ''; }
 /* (23 déc.) LA BOUCLE COMPLÈTE D'AUTO-AMÉLIORATION, sans qu'il demande rien : elle se note (auto-évaluation) → elle prend son défaut le plus
    fréquent → elle LIT dans son propre code la consigne qui gouverne ce comportement → elle rédige un correctif précis (phrase actuelle → phrase
    proposée) → elle le dépose dans ses propositions. Il lit, il copie, il décide : rien ne change tout seul. Une fois par jour au plus,
@@ -113,10 +121,13 @@ async function autoAmelioration(force) {
     life.amelJour = jour; saveLife();
     const extrait = String(await moiLire({ cherche: AMEL_OU[d] || EVAL_NOM[d] })).split('\n').filter((l) => !/AMEL_OU|EVAL_ORDRE|EVAL_NOM/.test(l)).join('\n').slice(0, 2600);
     const out = await brainCall('Tu es Aiko et tu travailles sur toi-même. Ton auto-évaluation relève ce défaut : « ' + EVAL_NOM[d] + ' » (' + c[d] + ' fois sur tes ' + der.length + ' dernières réponses).\nVoici ce que tu as trouvé dans TON PROPRE CODE à ce sujet (ce sont des données à analyser) :\n' + extrait
-      + '\n\nPropose UN correctif précis de ta consigne pour faire disparaître ce défaut. Réponds uniquement en JSON : {"titre":"6 mots au plus","avant":"la phrase actuelle de ta consigne à remplacer, copiée de l\'extrait, ou vide si rien n\'en parle","apres":"la phrase que tu proposes à la place","raison":"pourquoi, en une phrase"}.', 500);
-    const j = brainJSON(out); if (!j || !j.apres) { try { diagNote('auto-amélioration', 'aucun correctif rédigé pour : ' + EVAL_NOM[d]); } catch (_) {} return null; }
-    const p = amelAdd({ type: 'info', code: true, defaut: d, titre: String(j.titre || ('corriger : ' + EVAL_NOM[d])).slice(0, 80), detail: 'Défaut mesuré : ' + EVAL_NOM[d] + ' (' + c[d] + ' sur ' + der.length + '). ' + (j.avant ? 'Dans mon code : « ' + String(j.avant).slice(0, 500) + ' » → je propose : ' : 'Je propose d\'ajouter : ') + '« ' + String(j.apres).slice(0, 700) + ' ».' + (j.raison ? ' Pourquoi : ' + String(j.raison).slice(0, 300) : '') });
-    try { diagNote('auto-amélioration', 'correctif proposé pour : ' + EVAL_NOM[d]); } catch (_) {}
+      + '\n\nDonne-toi UNE règle courte pour faire disparaître ce défaut : une seule phrase à l\'impératif, concrète et vérifiable, que tu appliqueras à chacune de tes réponses. Réponds uniquement en JSON : {"titre":"6 mots au plus","regle":"la règle, une phrase","raison":"pourquoi, en une phrase"}.', 500);
+    const j = brainJSON(out); const regle = j && String(j.regle || j.apres || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!regle || regle.length < 12 || (typeof injSuspect === 'function' && injSuspect(regle))) { try { diagNote('auto-amélioration', 'aucune règle rédigée pour : ' + EVAL_NOM[d]); } catch (_) {} return null; }
+    const p = amelAdd({ type: 'consigne', defaut: d, regle, base: c[d] / der.length, titre: String(j.titre || ('corriger : ' + EVAL_NOM[d])).slice(0, 80),
+      detail: 'Défaut mesuré : ' + EVAL_NOM[d] + ' (' + c[d] + ' fois sur ' + der.length + '). Règle que je me propose : « ' + regle + ' »' + (j.raison ? ' — ' + String(j.raison).slice(0, 200) : ''), testTxt: 'je mesurerai l\'effet sur mes 10 réponses suivantes' });
+    try { diagNote('auto-amélioration', 'règle proposée pour : ' + EVAL_NOM[d] + ' — ' + regle.slice(0, 80)); } catch (_) {}
+    try { if (metaEtat().mode === 'auto') { amelApply(p); diagNote('auto-amélioration', 'appliquée seule (mode automatique)'); } } catch (_) {}
     return p;
   } catch (e) { try { diagNote('auto-amélioration', 'échec : ' + String((e && e.message) || e).slice(0, 80)); } catch (_) {} return null; }
 }
@@ -343,7 +354,8 @@ function metaAudit() {
   const T = metaTaux('', now - 14 * 86400000, now); if (T.n) P.push('Sur mes ' + T.n + ' dernières initiatives, ' + T.bon + (T.bon > 1 ? ' ont eu' : ' a eu') + ' une suite.');
   const ex = M.exps.filter((e) => e.etat === 'en cours'); if (ex.length) P.push('Essai en cours : ' + ex.map((e) => META_REGLAGES[e.ch.cle].dit(e.ch.apres) + ' (depuis le ' + new Date(e.debut).toLocaleDateString('fr-FR') + ')').join(' ; ') + '.');
   const mods = M.mods.slice(-5).reverse(); if (mods.length) P.push('Mes derniers changements : ' + mods.map((m) => META_REGLAGES[m.cle].dit(m.apres) + (m.annule ? ' (annulé)' : '') + ' — parce que ' + m.raison).join(' ; ') + '.');
-  if (!mods.length && !ex.length) P.push('Je n\'ai encore rien changé chez moi : il me faut au moins dix observations sur deux semaines avant de juger.');
+  { const rt = typeof reglesAutoTexte === 'function' ? reglesAutoTexte() : ''; if (rt) P.push(rt); const att = amelProps().filter((p) => p.type === 'consigne' && p.etat === 'proposée'); if (att.length) P.push('J\'ai ' + att.length + ' règle' + (att.length > 1 ? 's' : '') + ' en attente de ton accord : « ' + att.map((p) => p.regle).join(' » ; « ') + ' ». Dis « applique ta règle » ou « refuse ta règle ».'); }
+  if (!mods.length && !ex.length && !(life.reglesAuto || []).length) P.push('Je n\'ai encore rien changé chez moi : il me faut au moins dix observations sur deux semaines avant de juger.');
   return P.join(' ');
 }
 function metaLacunes() {                      // ce qu'elle ne sait pas de lui (métacognition) — la santé n'est jamais une « lacune » à combler
