@@ -134,15 +134,16 @@ function autoEvalTexte() {
   if (L.length >= 20) { const a = L.slice(-20, -10).filter((e) => !e.d.length).length; P.push(sans > a ? 'Je progresse : ' + a + ' sur 10 avant, ' + sans + ' maintenant.' : sans < a ? 'Je recule : ' + a + ' sur 10 avant, ' + sans + ' maintenant.' : 'Stable par rapport aux dix d\'avant.'); }
   return P.join(' ');
 }
-const META_REPETE = /(toujours (la|les) m[eê]mes? (chose|phrase|truc)|tu te r[ée]p[èe]tes|tu radotes|tu tournes en (boucle|rond)|encore (la m[eê]me|[çc]a)\b|tu l'as d[ée]j[àa] dit|change de (disque|sujet)|arr[eê]te (avec|de (me )?(re)?parler de))/i;
+const META_REPETE = /(toujours (la|les) m[eê]mes? (chose|phrase|truc)|tu te r[ée]p[èe]tes|tu radotes|tu tournes en (boucle|rond)|encore (la m[eê]me|[çc]a)\b|tu l'as d[ée]j[àa] dit|change de (disque|sujet)|arr+[eéèê]t+es? (avec|de (me |m')?(re)?parler)|tout le temps|sans arr[eê]t|[àa] chaque fois)/i;
 function metaRepetition(t) {
   try {
     if (!META_REPETE.test(String(t || ''))) return null;
     const M = metaEtat(), o = metaObs('negatif', 'répétition', 'mauvais');
     const elle = history.filter((m) => m && m.role === 'assistant').slice(-8).map((m) => _rsNorm(m.content));
-    const lui = history.filter((m) => m && m.role === 'user' && !/^\(il vient/.test(String(m.content))).slice(-8).map((m) => _rsNorm(m.content)).join(' ') + ' ' + _rsNorm(t);
+    const lui = _rsLui();
     const cpt = {}; for (const e of elle) for (const w of new Set(_rsMots(e))) if (w.length >= 6 && !lui.includes(w)) cpt[w] = (cpt[w] || 0) + 1;
-    const mots = [...new Set(ressasse().concat(Object.keys(cpt).filter((w) => cpt[w] >= 3)))].slice(0, 8);
+    const nomme = (/parl\w*\s+(?:tout le temps\s+)?(?:de|du|des|d')\s*(?:ta|ton|tes|la|le|les|l'|ma|mon|mes|cette|ce)?\s*(.{3,60}?)(?:\s+(?:tout le temps|sans arr[eê]t|[àa] chaque fois|stp|svp)|[.!?]|$)/i.exec(String(t)) || [])[1];
+    const mots = [...new Set((nomme ? _rsMots(nomme).concat(_rsNorm(nomme).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !_RS_BAN.test(w))) : []).concat(ressasse(), Object.keys(cpt).filter((w) => cpt[w] >= 3)))].slice(0, 8);
     if (!mots.length) return { mots: [] };
     const av = String(metaReglage('persona.silence') || ''), ap = [...new Set(av.split(', ').filter(Boolean).concat(mots))].slice(-12).join(', ');
     if (ap !== av) { M.reglages['persona.silence'] = ap;
@@ -156,7 +157,7 @@ function metaRepetition(t) {
    rien n'a été noté, zéro observation. Une consigne qu'il lui donne en clair (« je veux que tu… », « arrête de… », « ne … plus/jamais »,
    « désormais… ») est maintenant gardée mot pour mot (20 dernières), comptée comme un signal, et relue avant CHAQUE réponse.
    Il les voit avec « quelles sont mes consignes ? » et en retire une avec « oublie la consigne 2 ». */
-const CONSIGNE_RE = /^\s*(?:aiko[ ,]+)?(je (?:ne |n')?veux (?:pas |plus |jamais )?que tu\b|je (?:ne |n')?veux (?:pas|plus|jamais) (?:de|d')\b|j'aimerais que tu\b|arr[eê]te (?:de|d'|avec)\b|ne (?:me |m')?[a-zéèê]+ (?:plus|jamais|pas)\b|tu (?:ne |n')?(?:dois|devras|as) (?:pas |plus |jamais )?(?:le droit|à|a|de)?\b|d[ée]sormais\b|dor[ée]navant\b|[àa] partir de maintenant\b|[àa] l'avenir\b|toujours\b.{3,}|jamais\b.{3,})/i;
+const CONSIGNE_RE = /^\s*(?:aiko[ ,]+)?(je (?:ne |n')?veux (?:pas |plus |jamais )?que tu\b|je (?:ne |n')?veux (?:pas|plus|jamais) (?:de|d')\b|j'aimerais que tu\b|arr+[eéèê]t+es? (?:de|d'|avec)\b|ne (?:me |m')?[a-zéèê]+ (?:plus|jamais|pas)\b|tu (?:ne |n')?(?:dois|devras|as) (?:pas |plus |jamais )?(?:le droit|à|a|de)?\b|d[ée]sormais\b|dor[ée]navant\b|[àa] partir de maintenant\b|[àa] l'avenir\b|toujours\b.{3,}|jamais\b.{3,})/i;
 /* (23 déc.) SON STYLE D'ÉCRITURE, mesuré (pas deviné) sur ses propres messages : longueur, majuscules, ponctuation, accents, émojis, tutoiement,
    mots d'ouverture. Sert quand elle écrit un mail ou un message EN SON NOM : elle écrit comme lui, pas comme elle. Il faut 12 messages
    pour qu'elle s'en serve. « C'est quoi mon style ? » le montre. */
@@ -203,6 +204,13 @@ function consigneNote(t) {
     metaObs('negatif', 'consigne: ' + x.slice(0, 40), 'mauvais'); saveLife(); try { diagNote('consigne retenue', x); } catch (_) {} return true;
   } catch (_) { return false; }
 }
+function consignesRattrape() {                 // une fois : ce qu'il a déjà dit avant que cette écoute existe
+  try { if (life.consMig === 2) return; life.consMig = 2;
+    for (const m of history) if (m && m.role === 'user' && !/^\(il vient/.test(String(m.content))) { try { consigneNote(m.content); } catch (_) {} try { metaRepetition(m.content); } catch (_) {} }
+    saveLife();
+  } catch (_) {}
+}
+setTimeout(consignesRattrape, 20000);
 function consignesTexte() { const L = life.consignes || []; return L.length ? 'Tes consignes, mot pour mot : ' + L.map((c, i) => (i + 1) + '. « ' + c.t + ' »').join(' ; ') + '. Dis « oublie la consigne » suivi de son numéro pour en retirer une.' : 'Tu ne m\'as pas encore donné de consigne permanente. Dis-moi par exemple « je veux que tu… » ou « arrête de… ».'; }
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
   try { styleMesure(t); } catch (_) {}
@@ -213,7 +221,7 @@ function metaSurMessage(t) {                  // le sort de ses initiatives se l
       if (/^fils/.test(o.s)) metaIssue(o, META_NON.test(t) ? 'mauvais' : 'bon');            // il a repris la conversation après son rappel
       else metaIssue(o, META_OUI.test(t) ? 'bon' : META_NON.test(t) ? 'refuse' : 'ignore'); }
     if (/\b(merci|parfait|super|g[ée]nial|exactement|top|j'adore|t'es la meilleure|bien vu|bravo|nickel|excellent|c'est [çc]a|voil[àa]|j'aime bien|bien jou[ée]|tu g[èe]res)\b/i.test(t)) metaObs('positif', t.slice(0, 40), 'bon');
-    if (/(pas [çc]a|tu te trompes|c'est faux|t'as rien compris|tu comprends rien|nul\b|inutile|trop long|c'est long|abr[eè]ge|plus court|arr[eê]te de me|n'importe quoi|tu m'[ée]coutes pas|tu ne m'[ée]coutes pas|pas ce que j'ai (demand[ée]|dit)|chiante|gnan ?gnan|tu parles trop|[çc]a sert [àa] rien|tu fais expr[èe]s|tu comprends pas)/i.test(t)) metaObs('negatif', t.slice(0, 40), 'mauvais');
+    if (/(pas [çc]a|tu te trompes|c'est faux|t'as rien compris|tu comprends rien|nul\b|inutile|trop long|c'est long|abr[eè]ge|plus court|arr[eê]te de me|n'importe quoi|tu m'[ée]coutes pas|tu ne m'[ée]coutes pas|pas ce que j'ai (demand[ée]|dit)|chiante|gnan ?gnan|tu parles trop|[çc]a sert [àa] rien|tu fais expr[èe]s|tu comprends pas|fatigu?ante|\bpf{2,}|\bbof\b|lourde?\b|tu me saoules?|ennuyeu|pas int[ée]ressant|plus int[ée]ressante|nulle\b|d[ée]cevant|tu m'[ée]nerves?|tais[- ]toi)/i.test(t)) metaObs('negatif', t.slice(0, 40), 'mauvais');
   } catch (_) {}
 }
 function metaTaux(prefixe, de, a) {           // part des initiatives d'un type qui ont trouvé une réponse

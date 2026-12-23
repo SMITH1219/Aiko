@@ -671,13 +671,27 @@ function upcomingDates(days) {           // dates importantes (anniversaires…)
 const _rsNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const _RS_BAN = /^(projet|travaille|travail|reste|finir|faire|corriger|retester|encore|toujours|ensuite|avant|apres|cette|quand|comme|aussi|meilleur|objectifs?|habitudes?|souvent|vers|matin|soir|aujourd|demain|chose|choses|temps|petit|petite|grand|grande|bien|juste|vraiment|plaisir|content|contente|envie|moment|ensemble)$/;
 function _rsMots(t) { const nom = _rsNorm(life.name || ''); return [...new Set(_rsNorm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !_RS_BAN.test(w) && w !== nom && w !== 'aiko'))]; }
+/* (23 déc., 2e passe — lu dans sa vraie mémoire à 10 h 32) Elle a REPARLÉ de la jambe levée, et « Arrette de me parler de ta jambe lever tout le temps »
+   n'a rien déclenché. Trois causes, corrigées : 1) il écrit « arrette » : la détection exigeait « arrête » ; 2) le sujet n'était coupé que tant qu'il
+   restait dans ses 8 derniers messages à elle — il revenait dès qu'il en sortait : un sujet repéré reste maintenant coupé jusqu'à ce que LUI en reparle ;
+   3) sa plainte contient le mot (« jambe »), ce qui comptait comme « il en reparle » et rouvrait le sujet : une phrase de reproche ne rouvre plus rien. */
+const _RS_PLAINTE = /(arr+[eéèê]t+es?\b|\bne\b.{0,30}\b(plus|jamais)\b|\bplus (de|jamais)\b|tout le temps|toujours (la|les) m[eê]me|tu te r[ée]p[èe]tes|encore (ta|ton|tes|la|le|ce|cette)\b|marre|fatigu|saoule|pff+)/i;
+function _rsLui(extra) { return history.filter((m) => m && m.role === 'user' && !/^\(il vient/.test(String(m.content)) && !_RS_PLAINTE.test(String(m.content))).slice(-8).map((m) => _rsNorm(m.content)).join(' ') + (extra && !_RS_PLAINTE.test(extra) ? ' ' + _rsNorm(extra) : ''); }
+function silenceAjoute(mots, raison, preuve) {
+  try { const M = metaEtat(), av = String(metaReglage('persona.silence') || ''), ap = [...new Set(av.split(', ').filter(Boolean).concat(mots.filter((w) => w && w.length >= 4)))].slice(-14).join(', ');
+    if (ap === av) return false; M.reglages['persona.silence'] = ap;
+    M.mods.push({ id: 'md' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), at: Date.now(), cle: 'persona.silence', avant: av, apres: ap, inverse: { cle: 'persona.silence', apres: av }, raison: String(raison || '').slice(0, 200), preuves: preuve ? [preuve] : [] });
+    if (M.mods.length > 60) M.mods.splice(0, M.mods.length - 60); saveLife(); try { diagNote('auto-correction', 'je ne reparle plus de : ' + ap); } catch (_) {} return true;
+  } catch (_) { return false; }
+}
 function ressasse() {
   try {
     const elle = history.filter((m) => m && m.role === 'assistant').slice(-8).map((m) => _rsNorm(m.content));
-    const lui = history.filter((m) => m && m.role === 'user' && !/^\(il vient/.test(String(m.content))).slice(-8).map((m) => _rsNorm(m.content)).join(' ');
+    const lui = _rsLui();
     const cand = (life.tasks || []).filter((t) => !t.done).map((t) => t.text).concat(memories.map((m) => memCat(m)[1]));
     const out = new Set();
     for (const c of cand) for (const w of _rsMots(c)) { if (lui.includes(w)) continue; if (elle.filter((e) => e.includes(w)).length >= 2) out.add(w); }
+    if (out.size) silenceAjoute([...out], 'je ramenais ce sujet sans que tu y répondes');   // repéré une fois : coupé jusqu'à ce qu'il en reparle lui-même
     try { const sil = String(metaReglage('persona.silence') || '').split(', ').filter(Boolean);
       const garde = sil.filter((w) => !lui.includes(w)); if (garde.length !== sil.length) { metaEtat().reglages['persona.silence'] = garde.join(', '); saveLife(); }   // il en reparle lui-même : le sujet est rouvert
       for (const w of garde) out.add(w); } catch (_) {}
