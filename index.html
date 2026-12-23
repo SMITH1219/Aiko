@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23c';
+const BUILD = '2026-12-23d';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -5123,6 +5123,9 @@ function ressasse() {
     const cand = (life.tasks || []).filter((t) => !t.done).map((t) => t.text).concat(memories.map((m) => memCat(m)[1]));
     const out = new Set();
     for (const c of cand) for (const w of _rsMots(c)) { if (lui.includes(w)) continue; if (elle.filter((e) => e.includes(w)).length >= 2) out.add(w); }
+    try { const sil = String(metaReglage('persona.silence') || '').split(', ').filter(Boolean);
+      const garde = sil.filter((w) => !lui.includes(w)); if (garde.length !== sil.length) { metaEtat().reglages['persona.silence'] = garde.join(', '); saveLife(); }   // il en reparle lui-même : le sujet est rouvert
+      for (const w of garde) out.add(w); } catch (_) {}
     return [...out].slice(0, 12);
   } catch (_) { return []; }
 }
@@ -6180,6 +6183,7 @@ const META_REGLAGES = {
   'initiative.fils_heures': { def: 3, min: 1, max: 24, dit: (v) => 'te relancer sur ce qui reste ouvert au plus toutes les ' + v + ' h' },
   'initiative.astuce_jours': { def: 7, min: 2, max: 30, dit: (v) => 'te proposer une même idée au plus tous les ' + v + ' jours' },
   'initiative.taches': { def: 1, min: 0, max: 1, dit: (v) => v ? 'te proposer de noter ce que tu dois faire' : 'ne plus te proposer de noter ce que tu dis devoir faire' },
+  'persona.silence': { def: '', dit: (v) => v ? 'ne plus te reparler de « ' + v + ' » tant que tu n\'en parles pas toi-même' : 'te reparler de tout' },
   'persona.concision': { def: 0, min: 0, max: 1, dit: (v) => v ? 'faire des réponses plus courtes' : 'répondre à longueur normale' },
   'initiative.moment_evite': { def: '', vals: ['', 'matin', 'aprem', 'soir'], dit: (v) => v ? 'ne plus te relancer ' + META_MOMENT_FR[v] + ' (tes rappels, eux, sonnent toujours)' : 'te relancer à toute heure' },
 };
@@ -6218,13 +6222,37 @@ function metaSiJAvais(type, alt) {           // contrefactuel tiré de ce qu'ell
 }
 const META_OUI = /^\s*(oui|ouais|ok|okay|d'accord|vas[- ]y|note[- ]le|note|volontiers|carr[ée]ment|grave|yes|rappelle[- ]moi|demain|fait|c'est fait|pas encore|bonne id[ée]e)\b/i;
 const META_NON = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci|arr[eê]te)\b/i;
+/* (23 déc.) AUTO-CORRECTION IMMÉDIATE. Avant, elle ne changeait qu'après dix observations en deux semaines — et dans sa vraie mémoire
+   il y en avait zéro, parce que « Pourquoi tu dis toujours la même chose ? » ne comptait même pas comme un reproche.
+   Maintenant : un reproche de répétition est une consigne. Elle cherche CE qu'elle répète (les mots qu'elle a placés dans au moins
+   3 de ses 8 derniers messages et que lui n'emploie pas), s'interdit ces sujets, l'inscrit dans son registre de changements
+   (visible avec « qu'as-tu changé chez toi ? », annulable avec « annule ce changement »). */
+const META_REPETE = /(toujours (la|les) m[eê]mes? (chose|phrase|truc)|tu te r[ée]p[èe]tes|tu radotes|tu tournes en (boucle|rond)|encore (la m[eê]me|[çc]a)\b|tu l'as d[ée]j[àa] dit|change de (disque|sujet)|arr[eê]te (avec|de (me )?(re)?parler de))/i;
+function metaRepetition(t) {
+  try {
+    if (!META_REPETE.test(String(t || ''))) return null;
+    const M = metaEtat(), o = metaObs('negatif', 'répétition', 'mauvais');
+    const elle = history.filter((m) => m && m.role === 'assistant').slice(-8).map((m) => _rsNorm(m.content));
+    const lui = history.filter((m) => m && m.role === 'user' && !/^\(il vient/.test(String(m.content))).slice(-8).map((m) => _rsNorm(m.content)).join(' ') + ' ' + _rsNorm(t);
+    const cpt = {}; for (const e of elle) for (const w of new Set(_rsMots(e))) if (w.length >= 6 && !lui.includes(w)) cpt[w] = (cpt[w] || 0) + 1;
+    const mots = [...new Set(ressasse().concat(Object.keys(cpt).filter((w) => cpt[w] >= 3)))].slice(0, 8);
+    if (!mots.length) return { mots: [] };
+    const av = String(metaReglage('persona.silence') || ''), ap = [...new Set(av.split(', ').filter(Boolean).concat(mots))].slice(-12).join(', ');
+    if (ap !== av) { M.reglages['persona.silence'] = ap;
+      M.mods.push({ id: 'md' + Date.now().toString(36), at: Date.now(), cle: 'persona.silence', avant: av, apres: ap, inverse: { cle: 'persona.silence', apres: av }, raison: 'tu m\'as dit que je répétais toujours la même chose', preuves: o ? [o.id] : [] });
+      if (M.mods.length > 60) M.mods.splice(0, M.mods.length - 60); }
+    saveLife(); try { diagNote('auto-correction', 'silence sur : ' + ap); } catch (_) {}
+    return { mots };
+  } catch (_) { return null; }
+}
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
+  try { metaRepetition(t); } catch (_) {}
   try { const M = metaEtat(), now = Date.now();
     for (const o of M.obs) { if (o.k !== 'initie' || o.r || now - o.at > 30 * 60000) continue;
       if (/^fils/.test(o.s)) metaIssue(o, META_NON.test(t) ? 'mauvais' : 'bon');            // il a repris la conversation après son rappel
       else metaIssue(o, META_OUI.test(t) ? 'bon' : META_NON.test(t) ? 'refuse' : 'ignore'); }
-    if (/\b(merci|parfait|super|g[ée]nial|exactement|top|j'adore|t'es la meilleure|bien vu)\b/i.test(t)) metaObs('positif', t.slice(0, 40), 'bon');
-    if (/(pas [çc]a|tu te trompes|c'est faux|t'as rien compris|tu comprends rien|nul\b|inutile|trop long|c'est long|abr[eè]ge|plus court|arr[eê]te de me)/i.test(t)) metaObs('negatif', t.slice(0, 40), 'mauvais');
+    if (/\b(merci|parfait|super|g[ée]nial|exactement|top|j'adore|t'es la meilleure|bien vu|bravo|nickel|excellent|c'est [çc]a|voil[àa]|j'aime bien|bien jou[ée]|tu g[èe]res)\b/i.test(t)) metaObs('positif', t.slice(0, 40), 'bon');
+    if (/(pas [çc]a|tu te trompes|c'est faux|t'as rien compris|tu comprends rien|nul\b|inutile|trop long|c'est long|abr[eè]ge|plus court|arr[eê]te de me|n'importe quoi|tu m'[ée]coutes pas|tu ne m'[ée]coutes pas|pas ce que j'ai (demand[ée]|dit)|chiante|gnan ?gnan|tu parles trop|[çc]a sert [àa] rien|tu fais expr[èe]s|tu comprends pas)/i.test(t)) metaObs('negatif', t.slice(0, 40), 'mauvais');
   } catch (_) {}
 }
 function metaTaux(prefixe, de, a) {           // part des initiatives d'un type qui ont trouvé une réponse
@@ -7217,6 +7245,9 @@ function rlEtatTexte() {
   return 'Méthodes renforcées (' + L.reduce((a, x) => a + x.n, 0) + ' récompenses) : ' + (acq.length ? 'acquises — ' + acq.slice(0, 5).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d) + ' (' + x.up + ' réactions positives sur ' + x.n + ')').join(', ') : 'aucune acquise pour l\'instant (il faut au moins 12 réactions et un taux de réactions positives nettement meilleur que sans elle, à 99,9 % de confiance)') + (ev.length ? ' ; écartées de l\'essai — ' + ev.slice(0, 4).map((x) => COMPS[x.k].n + ' en ' + nomD(x.d)).join(', ') : '') + '.';
 }
 
+/* (23 déc.) Lu dans sa vraie mémoire : à « Ça va et toi ? », elle est allée étudier sur un site de français comment répondre à « ça va ».
+   Une phrase de conversation entre eux deux n'est pas une question à étudier. On écarte ce qui est court et parle d'elle ou de lui. */
+function curioBavardage(msg) { const t = String(msg || '').trim(); return t.length < 70 && /(^|[\s'’])(tu|toi|te|t|ton|ta|tes|moi|je|j|me|m|mon|ma|mes|nous|on)([\s'’]|$)/i.test(t) || /^(salut|coucou|bonjour|bonsoir|hello|[çc]a va|quoi de neuf|bonne nuit)\b/i.test(t); }
 /* ══ CURIOSITÉ ══ Aiko se pose des questions et cherche seule les réponses.
    D'où viennent ses questions (par ordre de priorité de départ) :
      verifier  : la personne l'a corrigée → elle vérifie qui a raison ;
@@ -7289,7 +7320,7 @@ function curioObserve(msg) {
   }
   if (c.partage && Date.now() - c.partage.at < 15 * 60000) { const s = c.src[c.partage.kind] = c.src[c.partage.kind] || { up: 0, down: 0 }; if (sig.v > 0) s.up++; else if (sig.v < 0) s.down++; c.partage = null; }   // réaction à une découverte partagée
   if (sig.type === 'correction' && CURIO.dernierUser) curioAjouter(c, CURIO.dernierUser + ' — ' + String(msg).slice(0, 160), 'verifier');
-  else if (prefMots(msg) >= 4 && (/\?/.test(msg) || (typeof domainsOf === 'function' && domainsOf(msg).length)) && typeof savoirsFor === 'function') {
+  else if (!curioBavardage(msg) && prefMots(msg) >= 4 && (/\?/.test(msg) || (typeof domainsOf === 'function' && domainsOf(msg).length)) && typeof savoirsFor === 'function') {
     const cou = (life.savoirs || []).length ? curioCouverture(msg) : 0; if (cou === 0) curioAjouter(c, msg, 'personne');
   }
   brainSave(b);
@@ -9512,8 +9543,8 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23b', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée.',
-  essais: ['Rappelle-moi dans 10 minutes de boire un verre d\'eau', 'Fais-moi le point du jour', 'Vérifie tes souvenirs', 'Qu\'est-ce que tu peux faire ?'] };
+const NOUV = { v: '2026-12-23d', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée. Et quand tu me dis que je me répète, j\'arrête ce sujet tout de suite et je le note dans ce que j\'ai changé chez moi.',
+  essais: ['Qu\'as-tu changé chez toi ?', 'Rappelle-moi dans 10 minutes de boire un verre d\'eau', 'Fais-moi le point du jour', 'Vérifie tes souvenirs'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }
