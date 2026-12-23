@@ -10,7 +10,7 @@ Une vidéo par semaine, comme la chaîne modèle (The Net Explainer : 28 vidéos
 
 ## File des vidéos
 - [x] 001 Six affaires ovni tirées de dossiers officiels (fabriquée le 23 déc., pas en ligne)
-- [ ] 002 Six mystères enfin expliqués (disparitions, épaves, phénomènes) : chaque sujet finit sur son explication
+- [x] 002 Six mystères enfin expliqués : Devil's Kettle, le Bloop, la statue qui tourne, la lumière de Paulding, Blood Falls, les pérytons (fabriquée le 23 déc., pas en ligne)
 - [ ] 003 Six lieux dits hantés et ce que les enquêtes ont trouvé
 - [ ] 004 Six affaires ovni, deuxième partie (Kecksburg, Levelland, Lubbock, vague belge, Mantell, Roswell)
 - [ ] 005 Six vaisseaux et avions disparus, et ce qu'on a retrouvé
