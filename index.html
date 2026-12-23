@@ -6237,6 +6237,24 @@ function metaProposer(c, now) {              // elle le dit, elle demande — ri
   M.aProposer = { c, at: now, texte: 'J\'ai remarqué que ' + c.obs + '. J\'aimerais essayer une semaine de ' + R.dit(c.ch.apres) + ', puis on regarde si c\'est mieux. Tu es d\'accord ?' };
   if (c.ch.cle === 'initiative.moment_evite') M.aProposer.texte = 'J\'ai regardé ce qui marche avec toi : ' + c.obs + '. Je crois que c\'est le moment, pas le sujet. J\'aimerais essayer une semaine de ' + R.dit(c.ch.apres) + ', et on voit. Tu es d\'accord ?';
 }
+/* (23 déc.) ELLE VÉRIFIE CE QU'ELLE CROIT SAVOIR. Un souvenir jamais confirmé est montré tel quel : « Vrai » le consolide,
+   « Faux » l'efface. Une question par jour d'elle-même ; « vérifie tes souvenirs » les passe tous en revue. */
+function memDoute() { try { return (memories || []).find((m) => { const x = (life.memMeta || {})[memCle(m)]; return !(x && x.ok) && !/s'appelle\s+\S+\.?$/i.test(String(m)) ; }) || null; } catch (_) { return null; } }
+function memVerifDemande(chaine) {
+  try { if (life.propEnAttente && Date.now() - (life.propEnAttente.at || 0) < 600000) return false; const m = memDoute();
+    if (!m) { if (chaine) sayAsAiko({ reply: 'C\'est bon, tout ce que je sais de toi est confirmé.', data: { expression: 'happy' } }); return false; }
+    life.propEnAttente = { type: 'memverif', m, at: Date.now(), chaine: !!chaine }; saveLife();
+    sayAsAiko({ reply: (chaine ? '' : 'Dis-moi si je me trompe. ') + 'J\'ai noté ceci sur toi : « ' + memCat(String(m))[1] + ' ». C\'est juste ?', data: { expression: 'thinking' } }); showChoices(['Vrai', 'Faux']); return true; } catch (_) { return false; }
+}
+function memVerifReponse(P, t) {              // → true si le message était une réponse à sa question
+  const vrai = /^\s*(vrai|oui|ouais|exact|c'est (juste|vrai|[çc]a)|juste|correct)\b/i.test(t), faux = /^\s*(faux|non|nan|pas du tout|c'est faux|pas vrai)\b/i.test(t);
+  if (!vrai && !faux) return false;
+  life.propEnAttente = null;
+  if (vrai) { const x = memMeta(P.m, true); if (x) { x.ok = 1; x.v = Date.now(); } addLog('ai', 'Merci, je le garde.'); }
+  else { const i = memories.indexOf(P.m); if (i >= 0) memories.splice(i, 1); try { delete life.memMeta[memCle(P.m)]; } catch (_) {} addLog('ai', 'D\'accord, je l\'efface.' + (P.chaine ? '' : ' Dis-moi ce qui est vrai, si tu veux.')); }
+  saveAll(); if (P.chaine) setTimeout(() => memVerifDemande(true), 1200);
+  return true;
+}
 function metaPeutProposer(texteLui) {         // au bon moment : après une réponse, jamais en pleine détresse, une fois par jour au plus
   try { const M = metaEtat(), now = Date.now(); if (!M.aProposer || M.suspendu || life.propEnAttente) return false;
     if (typeof sosDetecte === 'function' && sosDetecte(_fN(String(texteLui || '')))) return false;
@@ -8915,6 +8933,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
      avec la raison. Sans moteur : c'est du code. */
   /* Réponse naturelle à sa proposition (« oui », « vas-y », « note-le », « rappelle-moi demain »), dans les 10 minutes. */
   try { metaSurMessage(t); } catch (_) {}
+  if (/^\s*(v[ée]rifie (tes|mes) souvenirs|v[ée]rifie ce que tu sais (de|sur) moi)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; life.propEnAttente = null; memVerifDemande(true); return; }
+  { const P = life.propEnAttente; if (P && P.type === 'memverif' && Date.now() - P.at < 600000 && memVerifReponse(P, t)) { meLine.dataset.local = '1'; return; } }
   { const P = life.propEnAttente; if (P && P.type === 'meta' && Date.now() - P.at < 86400000 && (META_OUI.test(t) || META_NON.test(t))) { meLine.dataset.local = '1'; life.propEnAttente = null;
       const rep = metaReponse(P, META_OUI.test(t)); addLog('ai', rep); speak(rep); persist(); return; } }
   { const P = life.propEnAttente; if (P && Date.now() - P.at < 600000) {
@@ -9208,7 +9228,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   nod = 1;
   if (viaClaude && r.reply) streamEnd(reply); else speak(reply);
   if (r.data && r.data.choices) showChoices(r.data.choices);
-  try { const M = metaEtat(); if (M.annonces && M.annonces.length) { const a = M.annonces.join(' '); M.annonces = []; saveLife(); setTimeout(() => sayAsAiko({ reply: a, data: { expression: 'happy' } }), 2200); } else metaPeutProposer(text); } catch (_) {}
+  try { const M = metaEtat(); if (M.annonces && M.annonces.length) { const a = M.annonces.join(' '); M.annonces = []; saveLife(); setTimeout(() => sayAsAiko({ reply: a, data: { expression: 'happy' } }), 2200); } else if (!metaPeutProposer(text) && life.nouvVu === NOUV.v && (!life.memVerifJour || Date.now() - life.memVerifJour > 86400000) && (life.count || 0) % 4 === 0) { life.memVerifJour = Date.now(); setTimeout(() => memVerifDemande(false), 2500); } } catch (_) {}
 });
 
 /* ---------- micro : lui parler à voix haute (si le navigateur le permet, HTTPS ou localhost) ---------- */
@@ -9349,8 +9369,8 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et ce que tu me répètes compte plus que le reste. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides.',
-  essais: ['Qu\'est-ce que tu peux faire ?', 'Qu\'est-ce que tu ne sais pas sur moi ?', 'Qu\'as-tu changé chez toi ?', 'Déménage'] };
+const NOUV = { v: '2026-12-23', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides.',
+  essais: ['Qu\'est-ce que tu peux faire ?', 'Vérifie tes souvenirs', 'Qu\'as-tu changé chez toi ?', 'Déménage'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }
@@ -9438,7 +9458,11 @@ async function reflect() {               // toutes les 8 réponses : résumé po
     const et = t.match(/[ÉE]TAT\s*:\s*([\s\S]+?)(?=\n\s*(?:SOUVENIRS?|LE[ÇC]ON)\s*:|$)/i);
     if (et) { const e = et[1].trim().replace(/\s+/g, ' ').slice(0, 400); if (e.length > 20 && !/^aucun/i.test(e)) life.etat = { t: e, at: Date.now() }; }
     const sv = t.match(/SOUVENIRS?\s*:\s*(.+)/i); let neufs = 0;
-    if (sv) for (const p of sv[1].split(/\s*;\s*/)) if (memAjoute(p)) neufs++;
+    /* (23 déc.) Constaté dans sa vraie mémoire : des « souvenirs » sur lui venaient de ce qu'ELLE avait dit (Blender, la jambe
+       levée…). Un souvenir du bilan n'est gardé que si au moins un de ses mots porteurs figure dans ce que LUI a écrit. */
+    const _lui = _fN(history.slice(-16).filter((m) => m.role === 'user').map((m) => String(m.content)).join(' '));
+    const _appuye = (p) => { const W = _fN(memCat(String(p))[1]).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && w !== _fN(life.name || '') && !/^(aiko|aime|veut|avoir|faire|etre|cette|aussi|projet|travaille|souvent)$/.test(w)); return W.some((w) => _lui.includes(w.slice(0, 6))); };
+    if (sv) for (const p of sv[1].split(/\s*;\s*/)) if (_appuye(p) && memAjoute(p)) neufs++;
     life.journal = garder(life.journal, 30, 'journal'); lecGarder(25);
     if (neufs) saveAll(); else { saveLife(); persist(); }
   } catch (_) { /* silencieux */ }
