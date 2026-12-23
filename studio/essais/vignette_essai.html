@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+<linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b14"/><stop offset=".55" stop-color="#0b2030"/><stop offset="1" stop-color="#12343f"/></linearGradient>
+<radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".35" stop-color="#f6a53a" stop-opacity=".45"/><stop offset="1" stop-color="#f6a53a" stop-opacity="0"/></radialGradient>
+<radialGradient id="oeil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffc94d"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient>
+<linearGradient id="sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1c20"/><stop offset="1" stop-color="#020607"/></linearGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/></filter>
+<filter id="flou"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="fais" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#ciel)"/>
+<g fill="#cfe7ee" opacity=".7"><circle cx="120" cy="80" r="1.6"/><circle cx="310" cy="140" r="1.2"/><circle cx="520" cy="60" r="1.8"/><circle cx="760" cy="110" r="1.1"/><circle cx="980" cy="70" r="1.6"/><circle cx="1150" cy="170" r="1.3"/><circle cx="640" cy="200" r="1"/><circle cx="210" cy="230" r="1.1"/><circle cx="1060" cy="250" r="1"/><circle cx="430" cy="260" r="1.2"/></g>
+<!-- collines et arbres -->
+<path d="M0 470 C160 420 300 455 460 430 S760 400 900 440 S1150 420 1280 450 V720 H0Z" fill="#0a1d24"/>
+<g fill="#06131a"><path d="M40 470 l28 -150 l28 150z"/><path d="M95 475 l34 -190 l34 190z"/><path d="M165 470 l24 -120 l24 120z"/><path d="M1080 455 l30 -170 l30 170z"/><path d="M1140 460 l36 -210 l36 210z"/><path d="M1215 455 l26 -140 l26 140z"/></g>
+<rect y="500" width="1280" height="220" fill="url(#sol)"/>
+<!-- ferme -->
+<g transform="translate(700 250)">
+<ellipse cx="205" cy="190" rx="330" ry="210" fill="url(#halo)" opacity=".35"/>
+<path d="M-20 120 L205 -10 L430 120 Z" fill="#081218"/>
+<rect x="0" y="118" width="410" height="170" fill="#0c1b22"/>
+<rect x="300" y="20" width="34" height="70" fill="#081218"/>
+<rect x="-30" y="232" width="470" height="14" fill="#07141a"/>
+<g fill="#07141a"><rect x="-22" y="246" width="10" height="46"/><rect x="100" y="246" width="10" height="46"/><rect x="300" y="246" width="10" height="46"/><rect x="424" y="246" width="10" height="46"/></g>
+<g><rect x="48" y="150" width="78" height="70" fill="#ffcf73"/><rect x="284" y="150" width="78" height="70" fill="#ffcf73"/><rect x="176" y="176" width="56" height="112" fill="#f3b24e"/>
+<g stroke="#0c1b22" stroke-width="5"><path d="M87 150v70M48 185h78M323 150v70M284 185h78"/></g>
+<!-- famille à la fenêtre -->
+<g fill="#1a1208"><circle cx="70" cy="196" r="9"/><rect x="61" y="203" width="18" height="17"/><circle cx="106" cy="192" r="10"/><rect x="96" y="200" width="20" height="20"/><circle cx="343" cy="194" r="10"/><rect x="333" y="202" width="20" height="18"/></g></g>
+</g>
+<!-- lumière de la porte sur le sol -->
+<path d="M876 540 L932 540 L1010 700 L760 700 Z" fill="#f3b24e" opacity=".16"/>
+<!-- la créature, au premier plan, de dos à contre-jour -->
+<g transform="translate(250 255)">
+<ellipse cx="110" cy="250" rx="230" ry="260" fill="#2ad3c7" opacity=".10" filter="url(#flou)"/>
+<g fill="#020809" stroke="#35e0d2" stroke-width="3" stroke-linejoin="round">
+<path d="M110 40 C60 40 30 80 34 128 C36 160 60 182 82 190 L74 214 C40 222 24 250 22 296 L8 392 C4 410 -6 424 -22 438 L-34 452 L-6 452 L2 440 L6 456 L20 452 L22 432 C34 410 44 380 50 350 L58 312 L62 470 L162 470 L164 312 L172 350 C178 380 188 410 200 432 L202 452 L216 456 L220 440 L228 452 L256 452 L244 438 C228 424 218 410 214 392 L200 296 C198 250 182 222 148 214 L140 190 C162 182 186 160 188 128 C192 80 160 40 110 40 Z"/>
+<path d="M36 96 C10 70 -30 62 -70 34 C-48 76 -20 108 34 128 Z"/><path d="M186 96 C212 70 252 62 292 34 C270 76 242 108 188 128 Z"/>
+</g>
+<ellipse cx="80" cy="112" rx="26" ry="20" fill="url(#oeil)"/><ellipse cx="142" cy="112" rx="26" ry="20" fill="url(#oeil)"/>
+<ellipse cx="80" cy="112" rx="9" ry="7" fill="#fffbe6"/><ellipse cx="142" cy="112" rx="9" ry="7" fill="#fffbe6"/>
+</g>
+<!-- objet dans le ciel -->
+<g transform="translate(1010 120)"><ellipse cx="0" cy="26" rx="120" ry="60" fill="#2ad3c7" opacity=".10" filter="url(#flou)"/><ellipse cx="0" cy="0" rx="74" ry="12" fill="#09181d" stroke="#35e0d2" stroke-width="2"/><path d="M-30 -6 C-22 -26 22 -26 30 -6Z" fill="#0d2329" stroke="#35e0d2" stroke-width="2"/><g fill="#bff7f0"><circle cx="-40" cy="2" r="3"/><circle cx="0" cy="5" r="3"/><circle cx="40" cy="2" r="3"/></g></g>
+<rect width="1280" height="720" filter="url(#grain)"/>
+<rect width="1280" height="720" fill="none" stroke="#000" stroke-width="60" opacity=".35" filter="url(#flou)"/>
+</svg></body></html>
