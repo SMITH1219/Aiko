@@ -1,0 +1,107 @@
+<script>
+window.AIKO_LIBS = 'cdn';
+// Toute erreur s'affiche à l'écran : plus jamais d'écran noir muet.
+window.__errs = [];
+function __showErr(m) {
+  window.__errs.push(m);
+  var b = document.getElementById('errbox');
+  if (!b) { b = document.createElement('div'); b.id = 'errbox';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#3a0d0d;color:#ffd9d2;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto';
+    (document.body || document.documentElement).appendChild(b); }
+  b.textContent = 'Erreur de la page (envoie-moi ce texte) :\n' + window.__errs.slice(-4).join('\n');
+}
+window.addEventListener('error', function (e) {
+  if (e.target && e.target.tagName === 'SCRIPT' && !e.message) {   // module qui ne se charge pas : on dit quel fichier manque et quoi faire
+    var why = location.protocol === 'file:' ? 'La page est ouverte directement depuis un fichier : ouvre-la par l\'adresse du serveur (run.sh ou ton site), pas en double-cliquant index.html.' : 'Vérifie que aiko-3d.js est dans le même dossier que index.html (static/) et vide le cache du navigateur.';
+    fetch('./aiko-3d.js', { method: 'GET', cache: 'no-store' }).then(function (r) { __showErr('aiko-3d.js : ' + (r.ok ? 'trouvé mais refusé par le navigateur (type de fichier ?)' : 'introuvable (code ' + r.status + ')') + '. ' + why); }).catch(function () { __showErr('aiko-3d.js : inaccessible. ' + why); });
+    return;
+  }
+ __showErr((e.message || (e.target && e.target.tagName === 'SCRIPT' ? 'un script de la page n\'a pas pu se charger' : 'erreur')) + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : (e.target && e.target.src ? ' — fichier bloqué : ' + e.target.src + ' (vérifie que ce fichier est dans le même dossier que index.html et ouvre l\'adresse du serveur, pas le fichier en double-cliquant)' : ''))); }, true);
+window.addEventListener('unhandledrejection', function (e) { var r = e.reason || {}; __showErr('promesse : ' + (r.message || r.code || String(r))); });
+</script>
+</head>
+<body>
+<main>
+  <div id="stage"></div>
+  <header>
+    <div>
+      <h1>Aiko</h1>
+      <div id="mode">Chargement…</div>
+    </div>
+    <div id="status"></div>
+  </header>
+  <div id="thinking-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  <div id="toast"></div>
+  <div id="mind" hidden role="dialog" aria-label="Ce qu'Aiko sait de toi">
+    <div class="mind-head"><b>Ce qu'Aiko sait de toi</b><button type="button" id="mind-close" aria-label="Fermer">✕</button></div>
+    <div class="mind-hint">Tout ce qu'elle a retenu. Touche ✎ pour corriger, ✕ pour effacer. Tu peux aussi lui dire « oublie que… ».</div>
+    <div id="mind-body"></div>
+  </div>
+  <div class="controls">
+    <div id="log" aria-live="polite"></div>
+   <div id="panel" hidden>
+    <div id="ptabs" role="tablist">
+      <button class="chip on" type="button" data-ptab="tenues">Tenues</button>
+      <button class="chip" type="button" data-ptab="pose">Pose</button>
+      <button class="chip" type="button" data-ptab="reglages">Réglages</button>
+    </div>
+    <div class="row" id="row-outfit" data-tab="tenues" role="group" aria-label="Tenue">
+      <button class="chip" type="button" data-outfit="nue">Nue</button>
+      <button class="chip" type="button" data-outfit="moitie">Moitié</button>
+      <button class="chip" type="button" data-outfit="habillee">Habillée</button>
+    </div>
+    <div id="wardrobe" data-tab="tenues" hidden></div>
+    <div class="row" id="row-tint" data-tab="tenues" role="group" aria-label="Couleur de la tenue" hidden>
+      <button class="chip" type="button" data-tint="">Gris</button>
+      <button class="chip" type="button" data-tint="#16161a">Noir</button>
+      <button class="chip" type="button" data-tint="#1d2a4d">Marine</button>
+      <button class="chip" type="button" data-tint="#6b1626">Bordeaux</button>
+      <button class="chip" type="button" data-tint="#14503f">Émeraude</button>
+      <button class="chip" type="button" data-tint="#b9a58a">Sable</button>
+    </div>
+    <div class="row" id="row-pose" data-tab="pose" role="group" aria-label="Pose">
+      <button class="chip" type="button" data-pose="front">Debout</button>
+      <button class="chip" type="button" data-pose="sit">Assise</button>
+      <button class="chip" type="button" data-pose="side">De côté</button>
+      <button class="chip" type="button" data-pose="bed">Allongée</button>
+    </div>
+    <div class="row" id="row-handtemp" data-tab="pose" role="group" aria-label="Température de ta main" style="align-items:center;gap:10px"><span style="font-size:12px;font-weight:700;color:#d8cfc6;white-space:nowrap">Ta main</span>
+      <button class="chip" type="button" data-handtemp="18">Froide</button>
+      <button class="chip on" type="button" data-handtemp="31">Tiède</button>
+      <button class="chip" type="button" data-handtemp="37">Chaude</button>
+    </div>
+    <div class="row" id="row-shape" data-tab="pose" style="align-items:center;gap:10px">
+      <label for="shape" style="font-size:12px;font-weight:700;color:#d8cfc6;white-space:nowrap">Silhouette</label>
+      <input type="range" id="shape" min="0" max="100" step="5" style="flex:1;min-width:0;accent-color:#d5560f" aria-label="Silhouette : de fine à pulpeuse">
+    </div>
+    <div class="row" data-tab="reglages" role="group" aria-label="Options" style="flex-wrap:wrap;gap:6px 6px">
+      <button class="chip on" type="button" id="btn-cheveux">Cheveux</button>
+      <button class="chip" type="button" id="btn-lunettes">Lunettes</button>
+      <button class="chip on" type="button" id="btn-voix">Voix</button>
+      <button class="chip" type="button" id="btn-mind">Ce qu'elle sait de moi</button>
+      <button class="chip" type="button" id="btn-phone">📱 Sur mon téléphone</button>
+      <button class="chip" type="button" id="btn-brain">🧠 Cerveau (modèle)</button>
+      <button class="chip" type="button" id="btn-fps">Mesurer la fluidité</button>
+      <button class="chip" type="button" id="btn-reset">Réinitialiser</button>
+      <label class="chip" for="file-vrm">＋ VRM perso</label>
+      <input type="file" id="file-vrm" accept=".vrm,.glb" hidden>
+    </div>
+    <div class="credit" id="credit" data-tab="reglages"></div>
+   </div>
+    <div id="attach-chip" hidden><span></span><button type="button" aria-label="Retirer la pièce jointe">✕</button></div>
+    <form id="chat-form" autocomplete="off">
+      <button id="btn-panel" type="button" aria-label="Tenues, poses et réglages" aria-expanded="false">👗</button>
+      <button id="btn-hand" type="button" aria-label="Toucher Aiko" aria-pressed="false" title="Toucher Aiko">✋</button>
+      <input id="chat-input" type="text" placeholder="Écris à Aiko…" maxlength="2000" enterkeyhint="send">
+      <button id="btn-photo" type="button" aria-label="Joindre une image ou un document">📎</button>
+      <input id="file-photo" type="file" accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml,.log,.docx,.pdf,.glb,.vrm" hidden>
+      <button id="btn-mic" type="button" aria-label="Parler à Aiko">🎤</button>
+      <button id="btn-send" type="submit" aria-label="Envoyer">➤</button>
+    </form>
+  </div>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-msg">Chargement du modèle 3D…</div>
+    <button id="loader-retry" type="button" hidden>Réessayer</button>
+  </div>
+</main>

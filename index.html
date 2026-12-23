@@ -823,17 +823,17 @@ async function ownSample(msgs, opts) {
 /* Son cerveau, par défaut HYBRIDE : Claude pour la compétence, et dès qu'il refuse ou échoue, la même demande part vers ses moteurs internet (par demande, sans rien perdre). Mode 'internet' : ses moteurs d'abord, Claude en secours. Mode 'jamais' : jamais Claude. Historique : s'il échoue, sature ou refuse, elle continue AUTOMATIQUEMENT avec ses
    moteurs internet (même routage noté que hors de Claude) — elle ne dépend pas que de Claude. Hors de Claude : son serveur ou ses moteurs. */
 let brainNet = false;   // vrai dès que Claude a échoué ou refusé : tout son cerveau passe alors par ses moteurs internet
-const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); delete c.fond; delete c.signal; delete c.delai; return c; };
+const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); delete c.fond; delete c.signal; delete c.delai; delete c.pour; return c; };
 /* (23 déc.) CARNET DE BORD. Constaté dans sa vraie mémoire : il a ouvert la page à 8 h 18, le point du jour a été compté comme fait,
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23g';
+const BUILD = '2026-12-23h';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
   const t0 = Date.now();
-  try { const out = await brainSample0(msgs, opts); diagNote('pense', (out && out.via || (typeof cap !== 'undefined' && cap.sample && !window.__noClaude ? 'claude' : 'moteur')) + (out && out.claudeRefus ? ' (après refus de Claude)' : '') + ', ' + Math.round((Date.now() - t0) / 100) / 10 + ' s' + (opts && opts.fond ? ', en fond' : '')); return out; }
+  try { const out = await brainSample0(msgs, opts); diagNote('pense', (out && out.via || (typeof cap !== 'undefined' && cap.sample && !window.__noClaude ? 'claude' : 'moteur')) + (out && out.claudeRefus ? ' (après refus de Claude)' : '') + ', ' + Math.round((Date.now() - t0) / 100) / 10 + ' s' + (opts && opts.fond ? ', en fond' + (opts.pour ? ' (' + opts.pour + ')' : '') : '')); return out; }
   catch (e) { if (!(e && e.annulee)) diagNote('pense-échec', (e && (e.code || e.message)) || e); throw e; }
 }
 async function brainSample0(msgs, opts) {
@@ -6788,7 +6788,7 @@ function brainContext(text) {
 function brainJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 async function brainCall(prompt, maxTokens) {
   const SM = (cap.sample || ownOk || DIRECT || brainNet) ? brainSample : null; if (!SM) throw new Error('aucun cerveau disponible');
-  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900, fond: true });
+  const r = await SM([{ role: 'user', content: prompt }], { onText: () => {}, maxTokens: maxTokens || 900, fond: true, pour: /^MISSION|\nMISSION/.test(prompt) ? 'mission' : /extraits web|Résultats de recherche|chercher sur internet/.test(prompt) ? 'étude' : 'réflexion' });
   return String(r && (r.text || r.content) || '');
 }
 // ---- Curriculum : Aiko s'auto-forme sur Internet selon ce qui compte pour la personne ----
