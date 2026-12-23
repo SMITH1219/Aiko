@@ -104,17 +104,17 @@ for k, pg in enumerate(pages):
         SONS.append((u["t"], "pop"))
     html.append(f'<div id="pg{k}" class="page clip" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}"><div class="titre"><b>{num}</b>{titre}</div>{"".join(corps)}</div>')
     js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
-CSS = """*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Trebuchet MS',Verdana,Arial,sans-serif}
-#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff}.page{position:absolute;inset:0;opacity:0}
+CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2) format("woff2")}.des>svg,.masc svg{filter:url(#main)}.mot{transform:rotate(-1.2deg)}*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fcfaf3;font-family:'Kalam','Trebuchet MS',Verdana,sans-serif}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fcfaf3}.page{position:absolute;inset:0;opacity:0}
 .el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des>svg{height:250px;width:auto}.des.sc{height:340px}.des.sc>svg{height:340px;width:auto}
-.titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:800 54px 'Trebuchet MS',Verdana,sans-serif;color:#111}
+.titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:700 54px 'Kalam','Trebuchet MS',Verdana,sans-serif;color:#111}
 .titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
-.mot{background:#ffd84d;color:#111;font:800 40px 'Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}
-.gros{font:900 130px 'Trebuchet MS',Verdana,sans-serif;white-space:nowrap;letter-spacing:3px;color:#111}"""
-doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body>'
+.mot{background:#ffd84d;color:#111;font:700 40px 'Kalam','Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}
+.gros{font:700 130px 'Kalam','Trebuchet MS',Verdana,sans-serif;white-space:nowrap;letter-spacing:3px;color:#111}"""
+doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="main" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tb" type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'
        f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
        f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
-       '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
+       '\n' + "".join(f'tl.set("#tb",{{attr:{{seed:{1 + i % 4}}}}},{i / 3:.2f});' for i in range(int(TOTAL * 3))) + '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
 open(os.path.join(ICI, "index.html"), "w", encoding="utf-8").write(doc)
 
 # ---------- le son : voix + bruitages + musique d'origine (synthèse, aucun échantillon repris) ----------

@@ -52,10 +52,17 @@ if subprocess.run([sys.executable, os.path.join(MOT, "moteur.py"), V]).returncod
 etape(4, "rendu (HyperFrames)")
 for f in ("package.json", "hyperframes.json"): shutil.copy(os.path.join(MOT, f), V)
 if not os.path.exists(os.path.join(V, "node_modules", "gsap")): subprocess.run(["npm", "install", "--silent", "gsap@3"], cwd=V, check=True)
+if not os.path.exists(os.path.join(V, "node_modules", "@fontsource", "kalam")): subprocess.run(["npm", "install", "--silent", "@fontsource/kalam@5"], cwd=V, check=True)  # police manuscrite, licence OFL
 sortie = os.path.join(V, "sortie", ("extrait" if EXTRAIT else os.path.basename(V)) + ".mp4"); os.makedirs(os.path.dirname(sortie), exist_ok=True)
 cmd = ["npx", "--yes", "hyperframes@0.10.64", "render", "-f", "24", "-o", sortie, "--quiet"] + (["--end", EXTRAIT] if EXTRAIT else [])
 if subprocess.run(cmd, cwd=V, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode or not os.path.exists(sortie): arret("le rendu a échoué")
 
+etape("4b", "niveau sonore ramené à -14 LUFS (la vidéo sortait à -21, trop faible à côté des autres)")
+_t = sortie[:-4] + ".tmp.mp4"
+if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sortie, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", _t], stdin=subprocess.DEVNULL).returncode == 0: os.replace(_t, sortie)
+else: print("  (niveau sonore non corrigé)")
+if os.path.exists(os.path.join(V, "vignette.txt")) and not EXTRAIT:
+    etape("4c", "vignette"); subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vignette.py"), V])
 etape(5, "description avec sources")
 titres = {}
 for f in items:

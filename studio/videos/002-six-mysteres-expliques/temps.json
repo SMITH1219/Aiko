@@ -1,0 +1,1021 @@
+{
+ "total": 481.43,
+ "phrases": [
+  {
+   "sujet": 0,
+   "i": 0,
+   "debut": 0.25,
+   "duree": 2.92,
+   "texte": "Minnesota, on the north shore of Lake Superior.",
+   "plan": "epingle:minnesota · lake superior"
+  },
+  {
+   "sujet": 0,
+   "i": 1,
+   "debut": 3.39,
+   "duree": 3.71,
+   "texte": "In a state park, the Brule River splits in two at a waterfall.",
+   "plan": "cascade:the brule river"
+  },
+  {
+   "sujet": 0,
+   "i": 2,
+   "debut": 7.32,
+   "duree": 2.79,
+   "texte": "One half drops into a pool and flows on.",
+   "plan": "X:one half flows on"
+  },
+  {
+   "sujet": 0,
+   "i": 3,
+   "debut": 10.34,
+   "duree": 4.14,
+   "texte": "The other half pours into a deep hole in the rock, and seems to vanish.",
+   "plan": "question_:the other half vanishes ; M:pense"
+  },
+  {
+   "sujet": 0,
+   "i": 4,
+   "debut": 14.7,
+   "duree": 1.75,
+   "texte": "They call it the Devil's Kettle.",
+   "plan": "#X:the devil's kettle"
+  },
+  {
+   "sujet": 0,
+   "i": 5,
+   "debut": 16.67,
+   "duree": 3.11,
+   "texte": "It sits about a mile and a half from the river's mouth.",
+   "plan": "X:1.5 miles from the mouth"
+  },
+  {
+   "sujet": 0,
+   "i": 6,
+   "debut": 20.0,
+   "duree": 1.92,
+   "texte": "For years, visitors tested it.",
+   "plan": "#S:chutes:visitors tested it"
+  },
+  {
+   "sujet": 0,
+   "i": 7,
+   "debut": 22.14,
+   "duree": 4.18,
+   "texte": "They threw in sticks. Ping-pong balls. Even GPS trackers.",
+   "plan": "balle:ping-pong balls ; X:sticks · gps trackers"
+  },
+  {
+   "sujet": 0,
+   "i": 8,
+   "debut": 26.54,
+   "duree": 3.24,
+   "texte": "By all reports, nothing ever came out downstream.",
+   "plan": "non:nothing came out ; M:choc"
+  },
+  {
+   "sujet": 0,
+   "i": 9,
+   "debut": 30.01,
+   "duree": 6.36,
+   "texte": "A legend says someone once pushed a car into the hole. That part is considered an exaggeration.",
+   "plan": "#taxi:a car? an exaggeration"
+  },
+  {
+   "sujet": 0,
+   "i": 10,
+   "debut": 36.58,
+   "duree": 1.83,
+   "texte": "So where does half a river go?",
+   "plan": "question_:where does it go?"
+  },
+  {
+   "sujet": 0,
+   "i": 11,
+   "debut": 38.64,
+   "duree": 4.91,
+   "texte": "In the fall of 2016, state hydrologists tried something simple.",
+   "plan": "#calendrier:fall 2016 ; homme:state hydrologists"
+  },
+  {
+   "sujet": 0,
+   "i": 12,
+   "debut": 43.76,
+   "duree": 3.24,
+   "texte": "The idea came from a hydrologist named Jeff Green.",
+   "plan": "homme:jeff green's idea"
+  },
+  {
+   "sujet": 0,
+   "i": 13,
+   "debut": 47.23,
+   "duree": 2.97,
+   "texte": "They measured how much water flows above the falls.",
+   "plan": "debit:flow above the falls"
+  },
+  {
+   "sujet": 0,
+   "i": 14,
+   "debut": 50.41,
+   "duree": 2.94,
+   "texte": "Then they measured again, a few hundred feet below.",
+   "plan": ">debit:flow below the falls"
+  },
+  {
+   "sujet": 0,
+   "i": 15,
+   "debut": 53.58,
+   "duree": 3.56,
+   "texte": "According to the state, the two readings were nearly identical.",
+   "plan": "#T:IDENTICAL ; M:choc"
+  },
+  {
+   "sujet": 0,
+   "i": 16,
+   "debut": 57.36,
+   "duree": 1.45,
+   "texte": "No water was missing.",
+   "plan": "X:no water is missing"
+  },
+  {
+   "sujet": 0,
+   "i": 17,
+   "debut": 59.03,
+   "duree": 5.91,
+   "texte": "The half that vanishes simply comes back into the river, underground, just below the falls.",
+   "plan": "cascade:it rejoins the river"
+  },
+  {
+   "sujet": 0,
+   "i": 18,
+   "debut": 65.16,
+   "duree": 8.6,
+   "texte": "And the objects? According to Calvin Alexander, of the University of Minnesota, the currents in that pool are extremely powerful.",
+   "plan": "#homme:calvin alexander ; onde:powerful currents"
+  },
+  {
+   "sujet": 0,
+   "i": 19,
+   "debut": 73.98,
+   "duree": 2.65,
+   "texte": "They hold things under, and break them apart.",
+   "plan": "balle:held under · broken apart"
+  },
+  {
+   "sujet": 0,
+   "i": 20,
+   "debut": 76.84,
+   "duree": 3.97,
+   "texte": "The state reported the answer in February 2017.",
+   "plan": "#calendrier:february 2017 ; batiment:the state's answer"
+  },
+  {
+   "sujet": 0,
+   "i": 21,
+   "debut": 81.03,
+   "duree": 6.7,
+   "texte": "A dye test was planned to confirm it. The park discouraged it, and the state decided it was not needed.",
+   "plan": "non:dye test not needed ; M:hausse"
+  },
+  {
+   "sujet": 1,
+   "i": 0,
+   "debut": 88.45,
+   "duree": 3.75,
+   "texte": "The summer of 1997. The South Pacific.",
+   "plan": "T:1997 ; epingle:the south pacific"
+  },
+  {
+   "sujet": 1,
+   "i": 1,
+   "debut": 92.42,
+   "duree": 5.38,
+   "texte": "An American agency, NOAA, is listening to the ocean with underwater microphones.",
+   "plan": "hydrophone:noaa hydrophones"
+  },
+  {
+   "sujet": 1,
+   "i": 2,
+   "debut": 98.02,
+   "duree": 2.62,
+   "texte": "They pick up a sound nobody recognizes.",
+   "plan": "onde:an unknown sound ; M:pense"
+  },
+  {
+   "sujet": 1,
+   "i": 3,
+   "debut": 100.86,
+   "duree": 2.18,
+   "texte": "It is very low, and very loud.",
+   "plan": "#X:very low · very loud"
+  },
+  {
+   "sujet": 1,
+   "i": 4,
+   "debut": 103.26,
+   "duree": 2.52,
+   "texte": "It rises in pitch for about one minute.",
+   "plan": "horloge:rising for one minute"
+  },
+  {
+   "sujet": 1,
+   "i": 5,
+   "debut": 106.0,
+   "duree": 3.31,
+   "texte": "Sensors about three thousand miles apart all hear it.",
+   "plan": "S:ocean_son:heard 3,000 miles apart"
+  },
+  {
+   "sujet": 1,
+   "i": 6,
+   "debut": 109.52,
+   "duree": 1.49,
+   "texte": "They name it the Bloop.",
+   "plan": "#T:BLOOP"
+  },
+  {
+   "sujet": 1,
+   "i": 7,
+   "debut": 111.24,
+   "duree": 4.54,
+   "texte": "Its source seems to lie far to the west of the southern tip of South America.",
+   "plan": "epingle:west of south america"
+  },
+  {
+   "sujet": 1,
+   "i": 8,
+   "debut": 116.0,
+   "duree": 4.18,
+   "texte": "The way the sound changes resembles the calls of a living animal.",
+   "plan": "baleine:like a living animal?"
+  },
+  {
+   "sujet": 1,
+   "i": 9,
+   "debut": 120.4,
+   "duree": 4.52,
+   "texte": "One NOAA scientist, Christopher Fox, said he had a hunch it was an animal.",
+   "plan": "#homme:christopher fox, noaa ; baleine:“a hunch”"
+  },
+  {
+   "sujet": 1,
+   "i": 10,
+   "debut": 125.14,
+   "duree": 2.56,
+   "texte": "But there was a problem, and he said that too.",
+   "plan": "T:BUT"
+  },
+  {
+   "sujet": 1,
+   "i": 11,
+   "debut": 127.92,
+   "duree": 4.5,
+   "texte": "He described the sound as more powerful than the call of any known creature.",
+   "plan": "X:louder than any animal ; M:choc"
+  },
+  {
+   "sujet": 1,
+   "i": 12,
+   "debut": 132.65,
+   "duree": 3.9,
+   "texte": "In 2002, a science magazine reported his hunch.",
+   "plan": "#journal:a science magazine · 2002"
+  },
+  {
+   "sujet": 1,
+   "i": 13,
+   "debut": 136.77,
+   "duree": 1.77,
+   "texte": "The answer came from the ice.",
+   "plan": "iceberg:the answer: ice"
+  },
+  {
+   "sujet": 1,
+   "i": 14,
+   "debut": 138.76,
+   "duree": 5.21,
+   "texte": "In 2008, NOAA was tracking a giant iceberg near South Georgia Island.",
+   "plan": "#calendrier:2008 ; iceberg:near south georgia"
+  },
+  {
+   "sujet": 1,
+   "i": 15,
+   "debut": 144.19,
+   "duree": 1.9,
+   "texte": "As it broke up, it made sounds.",
+   "plan": "onde:it made sounds"
+  },
+  {
+   "sujet": 1,
+   "i": 16,
+   "debut": 146.3,
+   "duree": 3.65,
+   "texte": "On the charts, those icequakes looked very similar to the Bloop.",
+   "plan": "X:very similar to the bloop"
+  },
+  {
+   "sujet": 1,
+   "i": 17,
+   "debut": 150.17,
+   "duree": 4.18,
+   "texte": "And they were loud enough to be heard more than five thousand kilometers away.",
+   "plan": "#X:heard 5,000 km away"
+  },
+  {
+   "sujet": 1,
+   "i": 18,
+   "debut": 154.57,
+   "duree": 2.69,
+   "texte": "According to NOAA, the Bloop was an icequake.",
+   "plan": "T:ICEQUAKE"
+  },
+  {
+   "sujet": 1,
+   "i": 19,
+   "debut": 157.48,
+   "duree": 2.79,
+   "texte": "Large icebergs, cracking and fracturing.",
+   "plan": "iceberg:cracking · fracturing"
+  },
+  {
+   "sujet": 1,
+   "i": 20,
+   "debut": 160.5,
+   "duree": 2.73,
+   "texte": "Its source was most likely near Antarctica.",
+   "plan": "#epingle:near antarctica"
+  },
+  {
+   "sujet": 1,
+   "i": 21,
+   "debut": 163.45,
+   "duree": 2.28,
+   "texte": "No animal was needed to explain it.",
+   "plan": "non:no animal needed ; M:hausse"
+  },
+  {
+   "sujet": 2,
+   "i": 0,
+   "debut": 166.45,
+   "duree": 3.75,
+   "texte": "2013. The Manchester Museum, in England.",
+   "plan": "T:2013 ; epingle:manchester museum"
+  },
+  {
+   "sujet": 2,
+   "i": 1,
+   "debut": 170.42,
+   "duree": 3.56,
+   "texte": "In a locked glass case stands a small Egyptian statue.",
+   "plan": "statue:in a locked glass case"
+  },
+  {
+   "sujet": 2,
+   "i": 2,
+   "debut": 174.21,
+   "duree": 4.44,
+   "texte": "It is ten inches tall, and about 3,800 years old.",
+   "plan": "X:10 inches · 3,800 years"
+  },
+  {
+   "sujet": 2,
+   "i": 3,
+   "debut": 178.86,
+   "duree": 1.77,
+   "texte": "Its name is Neb-Senu.",
+   "plan": "#T:NEB-SENU"
+  },
+  {
+   "sujet": 2,
+   "i": 4,
+   "debut": 180.86,
+   "duree": 2.41,
+   "texte": "It has been in the museum for eighty years.",
+   "plan": "calendrier:80 years in the museum"
+  },
+  {
+   "sujet": 2,
+   "i": 5,
+   "debut": 183.49,
+   "duree": 3.75,
+   "texte": "In February, a curator, Campbell Price, notices something.",
+   "plan": "homme:campbell price, curator"
+  },
+  {
+   "sujet": 2,
+   "i": 6,
+   "debut": 187.46,
+   "duree": 1.75,
+   "texte": "The statue has turned around.",
+   "plan": "#statue:it has turned around ; M:choc"
+  },
+  {
+   "sujet": 2,
+   "i": 7,
+   "debut": 189.43,
+   "duree": 2.11,
+   "texte": "He puts it back. It turns again.",
+   "plan": "X:put back · turns again"
+  },
+  {
+   "sujet": 2,
+   "i": 8,
+   "debut": 191.76,
+   "duree": 4.59,
+   "texte": "The museum sets up a camera, and takes one photo every minute for a week.",
+   "plan": "camera:one photo a minute"
+  },
+  {
+   "sujet": 2,
+   "i": 9,
+   "debut": 196.57,
+   "duree": 3.75,
+   "texte": "On the film, the statue slowly rotates, half a full turn.",
+   "plan": "#statue:half a full turn"
+  },
+  {
+   "sujet": 2,
+   "i": 10,
+   "debut": 200.54,
+   "duree": 1.56,
+   "texte": "The video goes viral.",
+   "plan": "foule:the video goes viral"
+  },
+  {
+   "sujet": 2,
+   "i": 11,
+   "debut": 202.32,
+   "duree": 4.89,
+   "texte": "Some people talk about a curse. Others, about a spirit, or a magnetic field.",
+   "plan": "#X:a curse? a spirit? ; question_:a magnetic field?"
+  },
+  {
+   "sujet": 2,
+   "i": 12,
+   "debut": 207.43,
+   "duree": 4.61,
+   "texte": "The physicist Brian Cox suggests something duller: friction with the glass shelf.",
+   "plan": "homme:brian cox: friction"
+  },
+  {
+   "sujet": 2,
+   "i": 13,
+   "debut": 212.25,
+   "duree": 2.13,
+   "texte": "And the time-lapse holds one clue.",
+   "plan": "loupe:one clue"
+  },
+  {
+   "sujet": 2,
+   "i": 14,
+   "debut": 214.61,
+   "duree": 2.13,
+   "texte": "The statue only moves during the day.",
+   "plan": "#horloge:only during the day ; M:pense"
+  },
+  {
+   "sujet": 2,
+   "i": 15,
+   "debut": 216.96,
+   "duree": 5.63,
+   "texte": "In November, an engineer, Steve Gosling, puts a vibration sensor under the cabinet.",
+   "plan": "#homme:steve gosling, engineer ; capteur:vibration sensor"
+  },
+  {
+   "sujet": 2,
+   "i": 16,
+   "debut": 222.81,
+   "duree": 2.18,
+   "texte": "He records for twenty-four hours.",
+   "plan": "horloge:24 hours"
+  },
+  {
+   "sujet": 2,
+   "i": 17,
+   "debut": 225.21,
+   "duree": 5.12,
+   "texte": "According to his readings, the peaks of vibration match the moments the statue moves.",
+   "plan": "#S:musee:vibration peaks match the movement"
+  },
+  {
+   "sujet": 2,
+   "i": 18,
+   "debut": 230.55,
+   "duree": 3.39,
+   "texte": "At night, the vibrations stop. So does the statue.",
+   "plan": "X:at night: nothing moves"
+  },
+  {
+   "sujet": 2,
+   "i": 19,
+   "debut": 234.16,
+   "duree": 4.97,
+   "texte": "The cause, he said: buses on the busy road outside, and footsteps in the museum.",
+   "plan": "#bus:buses outside ; foule:footsteps inside"
+  },
+  {
+   "sujet": 2,
+   "i": 20,
+   "debut": 239.35,
+   "duree": 3.69,
+   "texte": "The statue's base is slightly rounded, so it turns easily.",
+   "plan": "statue:a rounded base ; M:hausse"
+  },
+  {
+   "sujet": 3,
+   "i": 0,
+   "debut": 243.76,
+   "duree": 3.46,
+   "texte": "Michigan's Upper Peninsula, near the town of Paulding.",
+   "plan": "epingle:paulding, michigan"
+  },
+  {
+   "sujet": 3,
+   "i": 1,
+   "debut": 247.44,
+   "duree": 4.22,
+   "texte": "For decades, people have come to a valley there to watch a mysterious light.",
+   "plan": "orbe:a mysterious light ; foule:watched for decades"
+  },
+  {
+   "sujet": 3,
+   "i": 2,
+   "debut": 251.88,
+   "duree": 2.03,
+   "texte": "Sometimes, it flashes in color.",
+   "plan": "X:sometimes in color"
+  },
+  {
+   "sujet": 3,
+   "i": 3,
+   "debut": 254.13,
+   "duree": 6.68,
+   "texte": "The first recorded sighting dates from 1966, when teenagers reported it to the local sheriff.",
+   "plan": "#T:1966 ; homme:reported to the sheriff"
+  },
+  {
+   "sujet": 3,
+   "i": 4,
+   "debut": 261.03,
+   "duree": 1.62,
+   "texte": "A legend grew around it.",
+   "plan": "X:a legend grows"
+  },
+  {
+   "sujet": 3,
+   "i": 5,
+   "debut": 262.87,
+   "duree": 6.59,
+   "texte": "The most popular version: it is the lantern of a railroad brakeman, killed while trying to stop a train.",
+   "plan": "lanterne:a brakeman's lantern ; train"
+  },
+  {
+   "sujet": 3,
+   "i": 6,
+   "debut": 269.68,
+   "duree": 2.92,
+   "texte": "Other versions speak of a murdered mail courier.",
+   "plan": "#homme:or a mail courier ; M:pense"
+  },
+  {
+   "sujet": 3,
+   "i": 7,
+   "debut": 272.82,
+   "duree": 4.29,
+   "texte": "In 2010, students from Michigan Tech decide to test it.",
+   "plan": "#T:2010 ; foule:michigan tech students"
+  },
+  {
+   "sujet": 3,
+   "i": 8,
+   "debut": 277.33,
+   "duree": 3.78,
+   "texte": "They belong to an optics club, and their leader is Jeremy Bos.",
+   "plan": "homme:jeremy bos, optics club"
+  },
+  {
+   "sujet": 3,
+   "i": 9,
+   "debut": 281.33,
+   "duree": 2.35,
+   "texte": "First, they point a telescope at the light.",
+   "plan": "telescope:a telescope"
+  },
+  {
+   "sujet": 3,
+   "i": 10,
+   "debut": 283.89,
+   "duree": 2.3,
+   "texte": "Through it, they reported seeing headlights.",
+   "plan": "#taxi:headlights ; M:choc"
+  },
+  {
+   "sujet": 3,
+   "i": 11,
+   "debut": 286.42,
+   "duree": 5.23,
+   "texte": "Cars, on a stretch of highway US 45, about four and a half miles away.",
+   "plan": "panneau_route:4.5 miles away"
+  },
+  {
+   "sujet": 3,
+   "i": 12,
+   "debut": 291.86,
+   "duree": 2.43,
+   "texte": "They can even make out a roadside sign.",
+   "plan": "X:even a roadside sign"
+  },
+  {
+   "sujet": 3,
+   "i": 13,
+   "debut": 294.52,
+   "duree": 1.79,
+   "texte": "Then they run the experiment.",
+   "plan": "#S:vallee:the experiment"
+  },
+  {
+   "sujet": 3,
+   "i": 14,
+   "debut": 296.53,
+   "duree": 3.97,
+   "texte": "One of them drives that stretch of highway with the hazard lights on.",
+   "plan": "taxi:hazard lights on"
+  },
+  {
+   "sujet": 3,
+   "i": 15,
+   "debut": 300.72,
+   "duree": 3.48,
+   "texte": "Back in the valley, the mystery light starts flashing yellow.",
+   "plan": "orbe:it flashes yellow ; M:choc"
+  },
+  {
+   "sujet": 3,
+   "i": 16,
+   "debut": 304.41,
+   "duree": 3.67,
+   "texte": "According to the students, the Paulding Light is car headlights.",
+   "plan": "#T:HEADLIGHTS"
+  },
+  {
+   "sujet": 3,
+   "i": 17,
+   "debut": 308.3,
+   "duree": 3.54,
+   "texte": "Warm and cold layers of air help carry the glow that far.",
+   "plan": "onde:warm and cold air layers"
+  },
+  {
+   "sujet": 3,
+   "i": 18,
+   "debut": 312.06,
+   "duree": 4.16,
+   "texte": "An earlier study, in 1990, had found the same thing.",
+   "plan": "calendrier:same answer in 1990"
+  },
+  {
+   "sujet": 3,
+   "i": 19,
+   "debut": 316.44,
+   "duree": 4.44,
+   "texte": "Bos put it plainly: we're not the first people who have come to this conclusion.",
+   "plan": "homme:“we're not the first” ; M:hausse"
+  },
+  {
+   "sujet": 4,
+   "i": 0,
+   "debut": 321.6,
+   "duree": 2.47,
+   "texte": "1911. Antarctica.",
+   "plan": "T:1911 ; epingle:antarctica"
+  },
+  {
+   "sujet": 4,
+   "i": 1,
+   "debut": 324.3,
+   "duree": 5.4,
+   "texte": "An Australian geologist, Thomas Griffith Taylor, explores a frozen valley.",
+   "plan": "homme:thomas griffith taylor"
+  },
+  {
+   "sujet": 4,
+   "i": 2,
+   "debut": 329.91,
+   "duree": 3.93,
+   "texte": "At the tip of a glacier, he finds something that should not be there.",
+   "plan": "question_:what is that? ; M:pense"
+  },
+  {
+   "sujet": 4,
+   "i": 3,
+   "debut": 334.06,
+   "duree": 1.94,
+   "texte": "A waterfall the color of blood.",
+   "plan": "#S:antarctique:a waterfall the color of blood"
+  },
+  {
+   "sujet": 4,
+   "i": 4,
+   "debut": 336.22,
+   "duree": 2.3,
+   "texte": "It stains the white ice a deep red.",
+   "plan": "X:red on white ice"
+  },
+  {
+   "sujet": 4,
+   "i": 5,
+   "debut": 338.74,
+   "duree": 4.1,
+   "texte": "The glacier now carries his name. The falls are called Blood Falls.",
+   "plan": "#glacier:taylor glacier ; T:BLOOD FALLS"
+  },
+  {
+   "sujet": 4,
+   "i": 6,
+   "debut": 343.06,
+   "duree": 2.33,
+   "texte": "The early explorers had an explanation.",
+   "plan": "homme:the early explorers"
+  },
+  {
+   "sujet": 4,
+   "i": 7,
+   "debut": 345.6,
+   "duree": 2.43,
+   "texte": "Red algae, they thought, living in the water.",
+   "plan": "microbes:red algae?"
+  },
+  {
+   "sujet": 4,
+   "i": 8,
+   "debut": 348.26,
+   "duree": 2.67,
+   "texte": "That explanation was later proven wrong.",
+   "plan": "non:proven wrong"
+  },
+  {
+   "sujet": 4,
+   "i": 9,
+   "debut": 351.14,
+   "duree": 2.2,
+   "texte": "The red is not alive. It is rust.",
+   "plan": "#rouille:not alive: rust ; M:choc"
+  },
+  {
+   "sujet": 4,
+   "i": 10,
+   "debut": 353.56,
+   "duree": 3.78,
+   "texte": "Deep under the glacier lies a pool of very salty water.",
+   "plan": "X:a pool of salty water"
+  },
+  {
+   "sujet": 4,
+   "i": 11,
+   "debut": 357.56,
+   "duree": 4.99,
+   "texte": "According to one study, it was sealed off between one and a half and two million years ago.",
+   "plan": "calendrier:sealed 1.5–2 million years"
+  },
+  {
+   "sujet": 4,
+   "i": 12,
+   "debut": 362.77,
+   "duree": 3.14,
+   "texte": "About four hundred meters of ice sit on top of it.",
+   "plan": "#glacier:400 meters of ice above"
+  },
+  {
+   "sujet": 4,
+   "i": 13,
+   "debut": 366.12,
+   "duree": 6.36,
+   "texte": "That water is two to three times saltier than the sea. One sample was liquid at minus seven degrees.",
+   "plan": "X:saltier than the sea ; X:liquid at −7°"
+  },
+  {
+   "sujet": 4,
+   "i": 14,
+   "debut": 372.7,
+   "duree": 1.66,
+   "texte": "And it is loaded with iron.",
+   "plan": "rouille:loaded with iron"
+  },
+  {
+   "sujet": 4,
+   "i": 15,
+   "debut": 374.59,
+   "duree": 4.1,
+   "texte": "When it finally leaks out at the glacier's tip, the iron meets the air.",
+   "plan": "#glacier:it leaks out ; >onde:iron meets air"
+  },
+  {
+   "sujet": 4,
+   "i": 16,
+   "debut": 378.9,
+   "duree": 2.43,
+   "texte": "It oxidizes, the way iron does.",
+   "plan": "X:it oxidizes"
+  },
+  {
+   "sujet": 4,
+   "i": 17,
+   "debut": 381.55,
+   "duree": 1.37,
+   "texte": "The water turns red.",
+   "plan": "rouille:the water turns red"
+  },
+  {
+   "sujet": 4,
+   "i": 18,
+   "debut": 383.14,
+   "duree": 1.75,
+   "texte": "There is one more surprise.",
+   "plan": "#T:AND"
+  },
+  {
+   "sujet": 4,
+   "i": 19,
+   "debut": 385.11,
+   "duree": 5.59,
+   "texte": "The brine is not empty. Researchers reported at least seventeen types of microbes in it.",
+   "plan": "microbes:17 types of microbes ; M:choc"
+  },
+  {
+   "sujet": 4,
+   "i": 20,
+   "debut": 390.92,
+   "duree": 2.56,
+   "texte": "They live under four hundred meters of ice.",
+   "plan": "glacier:under 400 m of ice"
+  },
+  {
+   "sujet": 5,
+   "i": 0,
+   "debut": 394.2,
+   "duree": 3.93,
+   "texte": "1998. The Parkes Observatory, in Australia.",
+   "plan": "T:1998 ; epingle:parkes, australia"
+  },
+  {
+   "sujet": 5,
+   "i": 1,
+   "debut": 398.34,
+   "duree": 3.52,
+   "texte": "A giant radio telescope is listening to the sky.",
+   "plan": "antenne:a giant radio telescope"
+  },
+  {
+   "sujet": 5,
+   "i": 2,
+   "debut": 402.08,
+   "duree": 1.88,
+   "texte": "It records strange signals.",
+   "plan": "onde:strange signals ; M:pense"
+  },
+  {
+   "sujet": 5,
+   "i": 3,
+   "debut": 404.18,
+   "duree": 2.86,
+   "texte": "Each one lasts a few thousandths of a second.",
+   "plan": "#horloge:a few milliseconds"
+  },
+  {
+   "sujet": 5,
+   "i": 4,
+   "debut": 407.26,
+   "duree": 5.95,
+   "texte": "They look like fast radio bursts, mysterious flashes that seem to come from beyond our galaxy.",
+   "plan": "etoiles:like fast radio bursts"
+  },
+  {
+   "sujet": 5,
+   "i": 5,
+   "debut": 413.43,
+   "duree": 2.69,
+   "texte": "Astronomers give them a name: perytons.",
+   "plan": "T:PERYTONS"
+  },
+  {
+   "sujet": 5,
+   "i": 6,
+   "debut": 416.34,
+   "duree": 6.23,
+   "texte": "The first ones go unnoticed until 2007, when an astronomer searches through old data.",
+   "plan": "#calendrier:unnoticed until 2007 ; loupe:old data"
+  },
+  {
+   "sujet": 5,
+   "i": 7,
+   "debut": 422.79,
+   "duree": 5.35,
+   "texte": "On one day in June 1998, sixteen arrive within seven minutes.",
+   "plan": "X:16 in seven minutes"
+  },
+  {
+   "sujet": 5,
+   "i": 8,
+   "debut": 428.36,
+   "duree": 4.14,
+   "texte": "Over seventeen years, the telescope records forty-six of them.",
+   "plan": "X:46 in seventeen years"
+  },
+  {
+   "sujet": 5,
+   "i": 9,
+   "debut": 432.72,
+   "duree": 1.32,
+   "texte": "But something is off.",
+   "plan": "#T:BUT"
+  },
+  {
+   "sujet": 5,
+   "i": 10,
+   "debut": 434.26,
+   "duree": 3.16,
+   "texte": "The signals seem to fill the whole visible sky at once.",
+   "plan": "etoiles:the whole sky at once"
+  },
+  {
+   "sujet": 5,
+   "i": 11,
+   "debut": 437.64,
+   "duree": 3.33,
+   "texte": "That points to a source much closer. Somewhere on Earth.",
+   "plan": "epingle:a source on earth ; M:choc"
+  },
+  {
+   "sujet": 5,
+   "i": 12,
+   "debut": 441.19,
+   "duree": 3.35,
+   "texte": "In 2015, the team finally finds it.",
+   "plan": "#T:2015 ; foule:the team finds it"
+  },
+  {
+   "sujet": 5,
+   "i": 13,
+   "debut": 444.76,
+   "duree": 5.03,
+   "texte": "Each peryton comes with a second radio emission, at 2.5 gigahertz.",
+   "plan": "onde:2.5 gigahertz"
+  },
+  {
+   "sujet": 5,
+   "i": 14,
+   "debut": 450.01,
+   "duree": 2.9,
+   "texte": "That is the frequency of a microwave oven.",
+   "plan": "four:a microwave's frequency"
+  },
+  {
+   "sujet": 5,
+   "i": 15,
+   "debut": 453.14,
+   "duree": 4.76,
+   "texte": "The observatory has two of them. Both are more than twenty-seven years old.",
+   "plan": "#four:two ovens · 27 years old"
+  },
+  {
+   "sujet": 5,
+   "i": 16,
+   "debut": 458.11,
+   "duree": 3.18,
+   "texte": "On March 17th, the researchers run a test.",
+   "plan": "calendrier:march 17 · the test"
+  },
+  {
+   "sujet": 5,
+   "i": 17,
+   "debut": 461.51,
+   "duree": 4.52,
+   "texte": "They heat mugs of water, and open the oven door before the timer ends.",
+   "plan": "S:observatoire:door opened before the timer"
+  },
+  {
+   "sujet": 5,
+   "i": 18,
+   "debut": 466.25,
+   "duree": 2.18,
+   "texte": "The telescope records three perytons.",
+   "plan": "#T:3 PERYTONS ; M:choc"
+  },
+  {
+   "sujet": 5,
+   "i": 19,
+   "debut": 468.65,
+   "duree": 4.54,
+   "texte": "The team reported that it worked about half the time the door was opened early.",
+   "plan": "X:about half the time"
+  },
+  {
+   "sujet": 5,
+   "i": 20,
+   "debut": 473.41,
+   "duree": 6.29,
+   "texte": "For seventeen years, the signals from deep space were someone opening a microwave oven too early.",
+   "plan": "four:opened too early ; M:hausse"
+  }
+ ]
+}

@@ -28,3 +28,13 @@ Cette page est lue par la session automatique hebdomadaire. Elle suffit pour fab
 - Étapes 1 à 4 : faites par Claude dans la session. Le rédacteur `moteur/ecrire.py` (pour un autre cerveau) est prêt mais n'a jamais tourné en vrai :
   le moteur gratuit sans clé a refusé, et GitHub Models a été arrêté le 30 juillet 2026.
 - Pièces d'archives : Wikimedia a refusé les téléchargements depuis ce poste (trop de demandes). Ne pas contourner.
+
+## Angles morts relevés le 23 déc. 2026 (contrôle de A à Z)
+- Règle YouTube « contenu inauthentique » (aide YouTube, page 1311392 ; précisée en juillet 2026) : pas de monétisation pour le contenu produit en série sur gabarit, peu varié. Parade : chaque vidéo a ses recherches, ses sources, ses dessins propres et l'explication des sceptiques ; un style reconnaissable ; pas de lecture de Wikipédia.
+- Niveau sonore : la 001 sortait à -21,2 LUFS. Corrigé dans fabriquer.py (étape 4b, -14 LUFS) ; la 002 mesure -14,7.
+- Vignette : absente. Ajoutée (moteur/vignette.py, fichier vignette.txt par vidéo).
+- Identité visuelle : écriture manuscrite Kalam (licence OFL), fond papier, trait qui bouge. Essayée sur 20 s seulement ; pas encore sur une vidéo entière. Reste : « ? » encore dans l'ancienne police, pages trop vides en bas, dessins d'usage courant (épingle, calendrier) trop génériques.
+- Voix : Kokoro (Apache 2.0), moins naturelle que les modèles ; jamais écoutée par Claude.
+- Faits à source unique : 7 sur 15 dans la 002.
+- Mise en ligne : manuelle. Tâche hebdomadaire : pas créée (accord attendu). Écriture automatique sans Claude : aucun moteur gratuit disponible.
+- Aucune mesure d'audience tant que rien n'est en ligne.

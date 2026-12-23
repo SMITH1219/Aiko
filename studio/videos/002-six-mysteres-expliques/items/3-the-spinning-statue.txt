@@ -15,7 +15,7 @@ And the time-lapse holds one clue.
 The statue only moves during the day.
 In November, an engineer, Steve Gosling, puts a vibration sensor under the cabinet.
 He records for twenty-four hours.
-The peaks of vibration match the moments the statue moves.
+According to his readings, the peaks of vibration match the moments the statue moves.
 At night, the vibrations stop. So does the statue.
 The cause, he said: buses on the busy road outside, and footsteps in the museum.
 The statue's base is slightly rounded, so it turns easily.
