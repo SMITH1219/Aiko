@@ -34,7 +34,7 @@ Cette page est lue par la session automatique hebdomadaire. Elle suffit pour fab
 - Niveau sonore : la 001 sortait à -21,2 LUFS. Corrigé dans fabriquer.py (étape 4b, -14 LUFS) ; la 002 mesure -14,7.
 - Vignette : absente. Ajoutée (moteur/vignette.py, fichier vignette.txt par vidéo).
 - Identité visuelle : écriture manuscrite Kalam (licence OFL), fond papier, trait qui bouge. Appliquée à la vidéo 002 entière (rendu 18 min 21). Reste : scènes composées trop petites, baleine qui ressemble à un poisson, un mot collé à une étiquette vers 1:00 (tailles corrigées dans le moteur pour la suite).
-- Voix : Kokoro (Apache 2.0), moins naturelle que les modèles ; jamais écoutée par Claude.
+- Voix : Kokoro (Apache 2.0), voix am_michael ; validée par Aman le 23 déc. 2026 (« la voix actuelle est bien, on continue ») ; jamais écoutée par Claude.
 - Faits à source unique : 7 sur 15 dans la 002.
 - Mise en ligne : manuelle. Tâche hebdomadaire : pas créée (accord attendu). Écriture automatique sans Claude : aucun moteur gratuit disponible.
 - Aucune mesure d'audience tant que rien n'est en ligne.

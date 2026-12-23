@@ -61,7 +61,7 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
         seul = not au
         for j, u in enumerate(sc): u["pos"] = (900, 575 if seul else 425 + 370 * j, 1.04 if seul else 1.0)
         bas = {1: [900], 2: [520, 1280], 3: [340, 880, 1420]}.get(len(au), [340, 880, 1420])
-        for j, u in enumerate(au): u["pos"] = (bas[j % 3], 880, 1.0 if u["typ"] in ("T", "X") else .8)  # les mots seuls restent lisibles sur un téléphone
+        for j, u in enumerate(au): u["pos"] = (bas[j % 3], 880, 1.0 if u["typ"] in ("T", "X") else .92)  # les mots seuls restent lisibles sur un téléphone
     else:
         n_ = len(au); pl_ = PLACES.get(n_) or [(COLS[c % 3], RANGS[c // 3], 1) for c in range(6)]
         for j, u in enumerate(au): u["pos"] = pl_[j]

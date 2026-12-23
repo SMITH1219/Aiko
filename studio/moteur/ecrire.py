@@ -60,7 +60,7 @@ def controle_plan(P, L):
             if typ == "S":
                 if arg.partition(":")[0].strip() not in SCENES: e.append(f'line {i}: unknown scene "{arg.partition(":")[0]}"')
             elif typ == "M":
-                if arg not in ("choc", "pense", "hausse"): e.append(f"line {i}: M must be choc, pense or hausse")
+                if arg not in ("choc", "pense", "hausse", "joie"): e.append(f"line {i}: M must be choc, pense, hausse or joie")
             elif typ in ("T", "X"):
                 if not arg or len(arg) > (12 if typ == "T" else 26): e.append(f"line {i}: {typ} text missing or too long")
             elif typ not in DESSINS: e.append(f'line {i}: unknown drawing "{typ}"')

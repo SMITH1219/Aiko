@@ -139,7 +139,7 @@ SCENES = {
  "surveillance": lambda: _scene(_pose(camera(), 180, 240, 170) + _pose(bonhomme(False), 400, 225, 210) + _pose(maison(), 700, 205, 250) + _pose(vache(), 1000, 245, 170), True, 1200),
  "amity": lambda: _scene(_pose(maison(), 300, 195, 270) + _pose(bonhomme(False, "haut", "peur"), 640, 225, 200) + _pose(bonhomme(False, "haut", "peur"), 780, 225, 200) + _pose(petit(), 900, 255, 140) + _pose(chien(), 1060, 265, 130), True, 1200),
  "enfield": lambda: _scene(_pose(lit(), 300, 245, 170) + _pose(fille(), 300, 150, 190) + _pose(brique(), 640, 110, 90) + _pose(brique(), 760, 190, 70) + _pose(bonhomme(False, "haut", "peur"), 980, 225, 210) + _pose(camera(), 1110, 250, 110), True, 1200),
- "borley": lambda: _scene(_pose(manoir(), 420, 190, 290) + _pose(nonne(), 800, 215, 220) + _pose(fantome(), 1000, 150, 200), True, 1200),
+ "borley": lambda: _scene(_pose(manoir(), 420, 190, 290) + _pose(flamme(), 330, 95, 90) + _pose(flamme(), 505, 88, 100) + _pose(flamme(), 420, 118, 80) + _pose(nonne(), 800, 215, 220) + _pose(fantome(), 1000, 150, 200), True, 1200),
  "chantier": lambda: _scene(_pose(manoir(), 380, 190, 290) + _pose(bonhomme(False, "pointe"), 760, 215, 220) + _pose(marteau(), 920, 180, 170) + _pose(porte(), 1080, 210, 230), True, 1200),
  "norvege": lambda: _scene(_pose(crete(), 300, 230, 200) + _pose(orbe(), 520, 100, 170) + _pose(orbe(), 760, 150, 110) + _pose(conteneur(), 1000, 240, 180), True, 1200),
 }
