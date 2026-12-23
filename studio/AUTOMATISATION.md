@@ -38,3 +38,6 @@ Cette page est lue par la session automatique hebdomadaire. Elle suffit pour fab
 - Faits à source unique : 7 sur 15 dans la 002.
 - Mise en ligne : manuelle. Tâche hebdomadaire : pas créée (accord attendu). Écriture automatique sans Claude : aucun moteur gratuit disponible.
 - Aucune mesure d'audience tant que rien n'est en ligne.
+
+## Contrôle avant rendu (ajouté le 23 déc. 2026)
+`moteur/controle_pages.py` photographie la fin de chaque page (HyperFrames snapshot) et lit la boîte de chaque élément : chevauchement, sortie d'image, élément sur le titre. Environ 1 minute pour 46 pages, contre 18 minutes de rendu pour découvrir un défaut à l'œil. La commande unique le lance à l'étape 3b et ne rend rien tant qu'une page a un défaut. Le rendu est aussi détaché de son lanceur (il tombait quand le lanceur se fermait) et réessayé une fois, journal dans sortie/rendu.log.

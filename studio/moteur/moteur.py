@@ -58,9 +58,9 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
     sc = [u for u in pg["el"] if u["typ"] == "S"]; au = [u for u in pg["el"] if u["typ"] != "S"]
     if sc:
         seul = not au
-        for j, u in enumerate(sc): u["pos"] = (900, 560 if seul else 400 + 370 * j, 1.25 if seul else 1.0)
+        for j, u in enumerate(sc): u["pos"] = (900, 575 if seul else 425 + 370 * j, 1.04 if seul else 1.0)
         bas = {1: [900], 2: [520, 1280], 3: [340, 880, 1420]}.get(len(au), [340, 880, 1420])
-        for j, u in enumerate(au): u["pos"] = (bas[j % 3], 790, .9)
+        for j, u in enumerate(au): u["pos"] = (bas[j % 3], 880, 1.0 if u["typ"] in ("T", "X") else .8)  # les mots seuls restent lisibles sur un téléphone
     else:
         n_ = len(au); pl_ = PLACES.get(n_) or [(COLS[c % 3], RANGS[c // 3], 1) for c in range(6)]
         for j, u in enumerate(au): u["pos"] = pl_[j]
@@ -68,9 +68,10 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
 def dessin(u):
     if u["typ"] == "T": return f'<div class="gros" style="font-size:{min(130, 640 // max(4, len(u["arg"])))}px">{u["arg"]}</div>', ""
     if u["typ"] == "X": return f'<div class="mot seul" style="font-size:{min(56, 800 // max(1, len(u["arg"])))}px">{u["arg"]}</div>', ""
-    if u["typ"] == "question": return '<div class="gros" style="font-size:230px">?</div>', u["arg"]
+    if u["typ"] == "question": return '<div class="gros" style="font-size:170px;line-height:1">?</div>', u["arg"]
     if u["typ"] == "S":
-        nom, _, lab = u["arg"].partition(":"); return IC.SCENES[nom.strip()](), lab.strip()
+        nom, _, lab = u["arg"].partition(":"); d = IC.SCENES[nom.strip()](); hs = min(480, int(1600 * 360 / float(re.match(r'<svg width="([\d.]+)"', d).group(1))))
+        return d.replace("<svg ", f'<svg style="height:{hs}px" ', 1), lab.strip()
     f = ALIAS.get(u["typ"]) or getattr(IC, u["typ"], None)
     assert f, f'dessin inconnu : {u["typ"]}'
     return f(), u["arg"]
@@ -94,7 +95,7 @@ for k, pg in enumerate(pages):
         if u["typ"] == "T": js.append(f'tl.fromTo("#{i}",{{rotation:-3}},{{rotation:3,duration:.07,repeat:9,yoyo:true,immediateRender:false}},{u["t"]+.3:.2f});tl.set("#{i}",{{rotation:0}},{u["t"]+1.1:.2f});')
         prec = pg["el"][u["case"] - 1]["pos"] if u["case"] else None
         if u["fl"] and prec and prec[1] == y and u["typ"] != "S":
-            n += 1; f2 = f"e{n}"; corps.append(f'<div id="{f2}" class="el" style="left:{(prec[0]+x)//2}px;top:{y-20}px">{IC.fleche(max(70, (x-prec[0])-440), 0, -24)}</div>')
+            n += 1; f2 = f"e{n}"; corps.append(f'<div id="{f2}" class="el fl" style="left:{(prec[0]+x)//2}px;top:{y-20}px">{IC.fleche(max(70, (x-prec[0])-440), 0, -24)}</div>')
             js.append(f'gsap.set("#{f2}",{{xPercent:-50,yPercent:-50,scaleX:.2}});tl.to("#{f2}",{{opacity:1,scaleX:1,duration:.25,ease:"power2.out"}},{u["t"]-.1:.2f});')
         SONS.append((u["t"], "thump" if u["typ"] == "T" else "pop"))
     for j, u in enumerate(pg["masc"]):
@@ -106,7 +107,7 @@ for k, pg in enumerate(pages):
     js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
 CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2) format("woff2")}.des>svg,.masc svg{filter:url(#main)}.mot{transform:rotate(-1.2deg)}*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fcfaf3;font-family:'Kalam','Trebuchet MS',Verdana,sans-serif}
 #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fcfaf3}.page{position:absolute;inset:0;opacity:0}
-.el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des>svg{height:250px;width:auto}.des.sc{height:340px}.des.sc>svg{height:340px;width:auto}
+.el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des>svg{height:250px;width:auto}.des.sc{height:auto}.des.sc>svg{height:340px;width:auto}
 .titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:700 54px 'Kalam','Trebuchet MS',Verdana,sans-serif;color:#111}
 .titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
 .mot{background:#ffd84d;color:#111;font:700 40px 'Kalam','Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}

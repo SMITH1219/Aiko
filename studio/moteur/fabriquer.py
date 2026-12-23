@@ -54,8 +54,17 @@ for f in ("package.json", "hyperframes.json"): shutil.copy(os.path.join(MOT, f),
 if not os.path.exists(os.path.join(V, "node_modules", "gsap")): subprocess.run(["npm", "install", "--silent", "gsap@3"], cwd=V, check=True)
 if not os.path.exists(os.path.join(V, "node_modules", "@fontsource", "kalam")): subprocess.run(["npm", "install", "--silent", "@fontsource/kalam@5"], cwd=V, check=True)  # police manuscrite, licence OFL
 sortie = os.path.join(V, "sortie", ("extrait" if EXTRAIT else os.path.basename(V)) + ".mp4"); os.makedirs(os.path.dirname(sortie), exist_ok=True)
-cmd = ["npx", "--yes", "hyperframes@0.10.64", "render", "-f", "24", "-o", sortie, "--quiet"] + (["--end", EXTRAIT] if EXTRAIT else [])
-if subprocess.run(cmd, cwd=V, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode or not os.path.exists(sortie): arret("le rendu a échoué")
+if "--sans-controle" not in sys.argv:
+    etape("3b", "contrôle de toutes les pages avant le rendu (chevauchements, sorties d'image, titre)")
+    if subprocess.run([sys.executable, os.path.join(MOT, "controle_pages.py"), V]).returncode: arret("une page a un défaut : rendu non lancé (détail dans sortie/controle-pages.txt)")
+    etape("4 suite", "rendu")
+cmd = ["npx", "--yes", "hyperframes@0.10.64", "render", "-f", "24", "-o", sortie] + (["--end", EXTRAIT] if EXTRAIT else [])
+_ancien = os.path.getmtime(sortie) if os.path.exists(sortie) else 0
+for essai in (1, 2):  # un rendu peut tomber sans raison durable : on garde le journal et on réessaie une fois
+    with open(os.path.join(V, "sortie", "rendu.log"), "a") as j: rc = subprocess.run(cmd, cwd=V, stdin=subprocess.DEVNULL, stdout=j, stderr=j, start_new_session=True, env={**os.environ, "HYPERFRAMES_RENDER_DETACHED": "1"}).returncode  # sinon le rendu s'arrête si le lanceur se ferme
+    if rc == 0 and os.path.exists(sortie) and os.path.getmtime(sortie) > _ancien: break
+    print(f"  rendu tombé (essai {essai}), journal : sortie/rendu.log", flush=True)
+else: arret("le rendu a échoué deux fois")
 
 etape("4b", "niveau sonore ramené à -14 LUFS (la vidéo sortait à -21, trop faible à côté des autres)")
 _t = sortie[:-4] + ".tmp.mp4"

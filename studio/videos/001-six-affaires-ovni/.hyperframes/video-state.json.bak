@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "7a499ba3-c6c1-44c6-a59c-56cd719349ac",
-  "currentRevision": null,
+  "currentRevision": "430011df-fbe4-48b3-b549-61d2634187ba",
   "pendingChanges": false,
   "files": {
     "chapitres.txt": {
@@ -17,8 +17,8 @@
       "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a",
-      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/13/138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a"
+      "hash": "1f8ca99648b04033a975c3564bdb5e787ba099fbdc49e19bf0ad1f7c91429786",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/1f/1f8ca99648b04033a975c3564bdb5e787ba099fbdc49e19bf0ad1f7c91429786"
     },
     "items/1-socorro-1964.plan": {
       "hash": "8d9f35b96d453c278c7d6e8e0ecc15eae0743ca4ef21a884135f4f09212a66e1",
@@ -69,8 +69,8 @@
       "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/4b/4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4"
     },
     "package-lock.json": {
-      "hash": "0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d",
-      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/00/0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d"
+      "hash": "16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/16/16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3"
     },
     "package.json": {
       "hash": "3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
@@ -1023,27 +1023,1150 @@
     "voix.wav": {
       "hash": "cfac29bf21776503abc94afd5576b9033d95a059fbdda2a04e7481ff1b506da2",
       "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/cf/cfac29bf21776503abc94afd5576b9033d95a059fbdda2a04e7481ff1b506da2"
+    },
+    "description.txt": {
+      "hash": "28e3050188f4c328357754f90e78c1fe960ca70d738787c79cac48c0ed69e9ae",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/28/28e3050188f4c328357754f90e78c1fe960ca70d738787c79cac48c0ed69e9ae"
+    },
+    "sortie/vignette.png": {
+      "hash": "517a6c277cf0dac023cd996fc1cdbab4db8d7fa390dfe7ae6de09de28e1b60aa",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/51/517a6c277cf0dac023cd996fc1cdbab4db8d7fa390dfe7ae6de09de28e1b60aa"
+    },
+    "vignette.txt": {
+      "hash": "71acc282833dfe3e384f99f09db1d07170fcf482ebe42f6f4234e7ce8ad5ffa9",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/71/71acc282833dfe3e384f99f09db1d07170fcf482ebe42f6f4234e7ce8ad5ffa9"
+    },
+    "sortie/rendu.log": {
+      "hash": "0e693923df2c2562fdf93e680544204e5732429581ca7a992e9bf081783afd53",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/0e/0e693923df2c2562fdf93e680544204e5732429581ca7a992e9bf081783afd53"
+    },
+    "sortie/controle-pages.jpg": {
+      "hash": "ea76be92be1b4cce9db3ecf37a91597d12c068d209c435731b81726311257c08",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/ea/ea76be92be1b4cce9db3ecf37a91597d12c068d209c435731b81726311257c08"
+    },
+    "sortie/controle-pages.txt": {
+      "hash": "4ee792d3067fdbd127c2ae92f49ffb7be4ef4ea8dd24ca61a8611456d1eaab20",
+      "content": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/4e/4ee792d3067fdbd127c2ae92f49ffb7be4ef4ea8dd24ca61a8611456d1eaab20"
     }
   },
-  "revisions": {},
+  "revisions": {
+    "f38df31d-d037-4281-8d03-2c09be29ff37": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798045715315,
+      "endedAt": 1798045715439,
+      "files": {
+        "description.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/28/28e3050188f4c328357754f90e78c1fe960ca70d738787c79cac48c0ed69e9ae"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/13/138b18bd9c09f744f408debdec0597a06643eb9d21be7e0b1468f1add17aeb3a",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/01/01703b075f6d13591af50e08536c4df4f2d42e0d7feeca6305ad233de58da94e"
+        },
+        "package-lock.json": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/00/0057b5d4e4e9715821bb2792c35507501ee3e85a90f795b37db2f994b0db831d",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/16/16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3"
+        },
+        "package.json": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8"
+        },
+        "sortie/vignette.png": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/51/517a6c277cf0dac023cd996fc1cdbab4db8d7fa390dfe7ae6de09de28e1b60aa"
+        },
+        "vignette.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/71/71acc282833dfe3e384f99f09db1d07170fcf482ebe42f6f4234e7ce8ad5ffa9"
+        }
+      }
+    },
+    "434f70c7-062c-49c6-babe-61ca8e33558a": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049265280,
+      "endedAt": 1798049265378,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/01/01703b075f6d13591af50e08536c4df4f2d42e0d7feeca6305ad233de58da94e",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/dd/dd3de6afba1aee5374a1b2fb5e37f8a9a32b3bd5e85b4e23634ec2f3863268d8"
+        },
+        "package.json": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
+        },
+        "sortie/rendu.log": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/cc/cc9bfc8e25489a73e4bc9965887f0a3cc17aa176bdfe1699fe1598ac32c4edbd"
+        }
+      }
+    },
+    "b8f5b84e-339a-4b00-8944-eec332b806d9": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049420712,
+      "endedAt": 1798049420806,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/dd/dd3de6afba1aee5374a1b2fb5e37f8a9a32b3bd5e85b4e23634ec2f3863268d8",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/23/23909ba06c5088ef38d709d045e4ef848ca54431a53be8def81ffa43efb376f9"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/cc/cc9bfc8e25489a73e4bc9965887f0a3cc17aa176bdfe1699fe1598ac32c4edbd",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/bb/bbf14ef7d6918570c01e38f440259cfe5ce529c2c690f86232abd60294d27769"
+        }
+      }
+    },
+    "5eee5553-13a8-4a11-a6b7-dc53d8e7adf0": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049469812,
+      "endedAt": 1798049469815,
+      "files": {
+        "sortie/controle-pages.jpg": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/f0/f0b4711a70ec52e51c3c09a033ba6c95fbfbba0d7d565257e1627a955c5d11dd"
+        },
+        "sortie/controle-pages.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/ae/aedce7517f6addecdf6a412818521162ba5778a8e41ddd6e6d0c1843bf5608d5"
+        }
+      }
+    },
+    "35c54f6d-9754-49c3-b58f-9964c3d22e50": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049533862,
+      "endedAt": 1798049533967,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/23/23909ba06c5088ef38d709d045e4ef848ca54431a53be8def81ffa43efb376f9",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/b8/b8ff9a647d5bff3461e2208a3f0bccab05dce73d117757bfe7bf98aed417f79d"
+        }
+      }
+    },
+    "90ebea13-f4f6-460e-9c1a-9f6f1506fdf1": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049578753,
+      "endedAt": 1798049578835,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/b8/b8ff9a647d5bff3461e2208a3f0bccab05dce73d117757bfe7bf98aed417f79d",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/1f/1f8ca99648b04033a975c3564bdb5e787ba099fbdc49e19bf0ad1f7c91429786"
+        },
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/f0/f0b4711a70ec52e51c3c09a033ba6c95fbfbba0d7d565257e1627a955c5d11dd",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/0a/0a5f2c43e8549b5272cc6853895320c17fc46476d548d4234ad3a17f684efbfc"
+        },
+        "sortie/controle-pages.txt": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/ae/aedce7517f6addecdf6a412818521162ba5778a8e41ddd6e6d0c1843bf5608d5",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/af/af70388459b76dc84450adacbeb317f9e2aabfb40e22590abbb67e07bc00879e"
+        }
+      }
+    },
+    "621002bb-1822-4504-ad86-20ec85e901ce": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798050690817,
+      "endedAt": 1798050690916,
+      "files": {
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/0a/0a5f2c43e8549b5272cc6853895320c17fc46476d548d4234ad3a17f684efbfc",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/ea/ea76be92be1b4cce9db3ecf37a91597d12c068d209c435731b81726311257c08"
+        },
+        "sortie/controle-pages.txt": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/af/af70388459b76dc84450adacbeb317f9e2aabfb40e22590abbb67e07bc00879e",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/4e/4ee792d3067fdbd127c2ae92f49ffb7be4ef4ea8dd24ca61a8611456d1eaab20"
+        }
+      }
+    },
+    "430011df-fbe4-48b3-b549-61d2634187ba": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798050725177,
+      "endedAt": 1798050725179,
+      "files": {
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/bb/bbf14ef7d6918570c01e38f440259cfe5ce529c2c690f86232abd60294d27769",
+          "after": "/root/.cache/hyperframes/history/7a499ba3-c6c1-44c6-a59c-56cd719349ac/blobs/0e/0e693923df2c2562fdf93e680544204e5732429581ca7a992e9bf081783afd53"
+        }
+      }
+    }
+  },
   "checks": {
     "latest": null,
     "revisions": {},
     "unversioned": []
   },
   "snapshots": {
-    "latest": null,
-    "revisions": {},
-    "unversioned": []
+    "latest": {
+      "revision": null,
+      "id": "32e3c160-5c87-496b-9839-08643fdecd90-10"
+    },
+    "revisions": {
+      "5eee5553-13a8-4a11-a6b7-dc53d8e7adf0": [
+        {
+          "scope": "full",
+          "id": "05ca7a99-9b84-4435-922e-ffbe2f8d0b9e-0",
+          "image": "/tmp/studio/c2/z/frame-00-at-16.19s.png",
+          "time": 16.19,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049476144,
+          "contentHash": "516cc32329cba53a6329c258efd35d1b8ebce7f15a449a1aaebf0d08124e129c",
+          "revision": "5eee5553-13a8-4a11-a6b7-dc53d8e7adf0",
+          "inputFingerprint": "63a07ac04e2159c62b1edc9bbc79ba97f5402dabda7dbbcbd874b4af5ef5fbe7",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "05ca7a99-9b84-4435-922e-ffbe2f8d0b9e-1",
+          "image": "/tmp/studio/c2/z/frame-01-at-33.04s.png",
+          "time": 33.04,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049476145,
+          "contentHash": "51064c17a8bc4cda04e60efca8314f1ab44332fb2fff7a115fa1662c7e37c2e3",
+          "revision": "5eee5553-13a8-4a11-a6b7-dc53d8e7adf0",
+          "inputFingerprint": "63a07ac04e2159c62b1edc9bbc79ba97f5402dabda7dbbcbd874b4af5ef5fbe7",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "05ca7a99-9b84-4435-922e-ffbe2f8d0b9e-2",
+          "image": "/tmp/studio/c2/z/frame-02-at-165.71s.png",
+          "time": 165.71,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049476145,
+          "contentHash": "781d31104a3058092768dd981532e454436d654ae22ea8e2a5462c7946120036",
+          "revision": "5eee5553-13a8-4a11-a6b7-dc53d8e7adf0",
+          "inputFingerprint": "63a07ac04e2159c62b1edc9bbc79ba97f5402dabda7dbbcbd874b4af5ef5fbe7",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-0",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-00-at-5.37s.png",
+        "time": 5.37,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697810,
+        "contentHash": "179568937801c58768e396a216af28e031bf3420c1eee629b86b27f3c508be65",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-1",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-01-at-16.19s.png",
+        "time": 16.19,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "62c461c6f8ae837317584598cbbf6f1752967f7db8aa1588e801c90869d1aabf",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-2",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-02-at-25.02s.png",
+        "time": 25.02,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "5a863b87b30111986590ff9be2e6382f0285a8f419dad8c13bf6f6f34ed2b8c0",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-3",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-03-at-28.22s.png",
+        "time": 28.22,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "a4cc945cef8d813bad3ef619f3d5877e8b8cfbe34a48dd671a6ff6acbc7ccbf9",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-4",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-04-at-33.04s.png",
+        "time": 33.04,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "e53f7c9a88be2b70d939bbe5ca42bfa829e5e8aec4dc36f0a8457cdd0b1109de",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-5",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-05-at-41.25s.png",
+        "time": 41.25,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "4582fc816886163220a2d8cb5f2360e19a0cead8c8d80ad383449194d63d71a4",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-6",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-06-at-45.97s.png",
+        "time": 45.97,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "bfea3c4b246dff34cbe1b29fa77e6d0d1d7c1aedf975e8158be7ac10727a86be",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-7",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-07-at-59.07s.png",
+        "time": 59.07,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "d0a258d04a6aa794d007af98340ff9326f5896cee5bc11565e2f48ac250319d0",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-8",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-08-at-70.72s.png",
+        "time": 70.72,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "bbaa2d6e44835fb11923fa0d9a4eeb5d2c48b4d77414cd86282f2f46268ff8c4",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-9",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-09-at-82.08s.png",
+        "time": 82.08,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "942470dd5275f91a5517116becaeaf1d6f75d261d52ed442d7bd02986e03a722",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-10",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-10-at-95.15s.png",
+        "time": 95.15,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "3d266417d7a44859165cead207423201d082449eb2435b60f314852f2db95a83",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-11",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-11-at-108.29s.png",
+        "time": 108.29,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "91c11f1500bb594135bf62f42d0ca1dc10a42a8492cf6b412c744e6fb3c507e3",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-12",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-12-at-119.87s.png",
+        "time": 119.87,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "f473c732e7b1bde582bc3e4a1a5ac1d2fb6ef7d2eb1bf795f7332b1b105422a1",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-13",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-13-at-134.08s.png",
+        "time": 134.08,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697811,
+        "contentHash": "3d9808319d8e5ea557ff8be1cbcbb34d0092ae84dce002a374f2ada6d146b1b1",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-14",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-14-at-150s.png",
+        "time": 150,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697812,
+        "contentHash": "90627bf7d03cf1cc972b4fb0ea2747d1c3e7bbe931f30bb8720ecd71eb7f9207",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "79b930db-49e1-43f3-a00f-a6075be7fa18-15",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s0/frame-15-at-165.71s.png",
+        "time": 165.71,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050697812,
+        "contentHash": "8622392cf517b7ca904faffdbd6e6ef54b3cd65784bfcbd80d616c7692f48d6e",
+        "revision": null,
+        "inputFingerprint": "9535ebc0daf9af891d727d442f82d375ed238f3b9943040b44ef82656309b64f",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-0",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-00-at-168.86s.png",
+        "time": 168.86,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708266,
+        "contentHash": "29b78104f1b61096a8e5bbd4834fe14de57afd240a754a7b9dd26fad2ac920af",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-1",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-01-at-183.7s.png",
+        "time": 183.7,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "cac82038fb7081d1928290da41a0d7197060bbd308bdd21c52e6dcb428476ad9",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-2",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-02-at-197.37s.png",
+        "time": 197.37,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "be56b5ec05bb6b7a7e048ef0726e8ecfa0bf555aa9fb58b054056f4c1b1fca73",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-3",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-03-at-209.95s.png",
+        "time": 209.95,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "402f9492a783373bb1f0b45eec2d92b9d5c90b2fa7395de73df63de7a28515d0",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-4",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-04-at-223.24s.png",
+        "time": 223.24,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "8c7980a9f16131e815963edb9cf5d6550dc432341fa69e205c0859ced74ed066",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-5",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-05-at-235.66s.png",
+        "time": 235.66,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "0a19ef1b6b60e6d09aa672439ff62ab91df713dd37129b5b5920b9662c9c668f",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-6",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-06-at-251.27s.png",
+        "time": 251.27,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "bd62fee99a4183c9da87764982b6b8d674c0332870eed2f5694da849a14a824f",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-7",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-07-at-273.26s.png",
+        "time": 273.26,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708267,
+        "contentHash": "8b11849714d5dc5d1f04384c96c1f82fefe3af2055bbb7d9b23e9765bd57e73a",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-8",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-08-at-278.27s.png",
+        "time": 278.27,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "046ca55a2d2d6cd338a626a4b2b8b5e2ea7d5a7df9ad46bc07fcc8a74aedbe5e",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-9",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-09-at-293.55s.png",
+        "time": 293.55,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "594db79fafe3eec022f26b598ca0f791c51d7da953dc0956d025d51a0c859a5e",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-10",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-10-at-308.07s.png",
+        "time": 308.07,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "b9436b0efcecffbbed59014e5654f487a399c0f454072893372f618c5af5e4e9",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-11",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-11-at-318.91s.png",
+        "time": 318.91,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "6b701405fbb15610c009ec0425835617df4d1f85b17a7363c4610ba9e7d86244",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-12",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-12-at-334.63s.png",
+        "time": 334.63,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "81708431b45f6fd31ebd6446fb00526975cb7f56389ce15d770be5da86ddb8f2",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-13",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-13-at-345.69s.png",
+        "time": 345.69,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "c556f88496dc2c26a2a49c1aeb69f0c7d0ef731043d144048458ff7f96e30a5b",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-14",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-14-at-357.09s.png",
+        "time": 357.09,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "38dc35eacbae3f82d7592fd20b0002dd2f71d874666799df6c5db14871d4067f",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "71a5a339-20aa-4489-85d8-c3cb3694f605-15",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s16/frame-15-at-362.29s.png",
+        "time": 362.29,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050708268,
+        "contentHash": "d8ccbc2be8bf410f12e277cd9b18dc08d3c4a1927fa786fcb4447cb129add10c",
+        "revision": null,
+        "inputFingerprint": "b26980190c84b241dd14856bdae40f67b5587c4983ac19502977ed46b38975a7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-0",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-00-at-378.42s.png",
+        "time": 378.42,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719634,
+        "contentHash": "40a2b7cb35265328189713909bd9e731d275cbc9724e3cf9508c25c1bf845a93",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-1",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-01-at-397.83s.png",
+        "time": 397.83,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719634,
+        "contentHash": "d41a01078410f7f3cf210329bde940a7f55ce26761eeece604f334d85c52497c",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-2",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-02-at-410.03s.png",
+        "time": 410.03,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "32f38030ff51f046c03d8e867e69ce7166df07ffa82efcaee90dabd97f4be24b",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-3",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-03-at-416.97s.png",
+        "time": 416.97,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "f8bce12b9cfaf83c986d9b52af6cb946845e7aa7a61d3c5dd4471f93f52ab054",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-4",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-04-at-431.83s.png",
+        "time": 431.83,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "3558bfdd6dbdea969dfa3091c1d1f403664f1484f31f2a36b7419b71a49501cc",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-5",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-05-at-443.15s.png",
+        "time": 443.15,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "eb6ab9c9dee82956aa56dba275ea06b4718d6d373d7e82183beec0fda9d005e7",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-6",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-06-at-448.07s.png",
+        "time": 448.07,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "d6e4a7106acd76539ea035d313a6f1eb38abd8708f4ff014ad54a25bd271b2e2",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-7",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-07-at-458.48s.png",
+        "time": 458.48,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "208b273c52b05eb16c1c9d6e14f1ff8f42c48cf0d886220de3c5b7dc767b5f61",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-8",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-08-at-473.79s.png",
+        "time": 473.79,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719635,
+        "contentHash": "5fcc231b911a1e5b2a498be6ff6cb2c0f5d32eaf5d4ae1d65254bf15a7e32e69",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-9",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-09-at-487.15s.png",
+        "time": 487.15,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719636,
+        "contentHash": "0b54ff548c432d502433c78d953240fb67f03a49291a74ade277748d2d084c34",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "32e3c160-5c87-496b-9839-08643fdecd90-10",
+        "image": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/.controle/s32/frame-10-at-501.4s.png",
+        "time": 501.4,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798050719636,
+        "contentHash": "a26ac904483c8beb8e28d6574432f0b100dd3b1cd400f115e807aab48a76b7dc",
+        "revision": null,
+        "inputFingerprint": "368e9e4fb4102573a48694e2202e1163eecde20e2dbdcfb6fe09a6ce36a4ceb7",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      }
+    ]
   },
   "renders": {
     "latest": {
-      "id": "83aeeb38-b93e-4e0b-bd91-993c90048f79",
-      "completedAt": 1798040733925,
-      "output": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/sortie/extrait.mp4",
+      "id": "c145349f-25d6-4693-af7c-74060963b02e",
+      "completedAt": 1798051975512,
+      "output": "/home/claude/aiko-gh/studio/videos/001-six-affaires-ovni/sortie/001-six-affaires-ovni.mp4",
       "status": "completed",
       "revision": null
     },
-    "retainedRevisions": []
-  }
+    "retainedRevisions": [
+      "f38df31d-d037-4281-8d03-2c09be29ff37"
+    ]
+  },
+  "pendingArtifactCleanup": []
 }

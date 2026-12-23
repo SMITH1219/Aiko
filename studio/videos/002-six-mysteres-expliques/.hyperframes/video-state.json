@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "2a8e06eb-2e9f-4918-b031-dc90d9543e53",
-  "currentRevision": "221bb1d6-8cbd-4c91-8157-babede42865b",
+  "currentRevision": "82ec9442-b9a7-4e0e-9027-76c080d29e24",
   "pendingChanges": false,
   "files": {
     "chapitres.txt": {
@@ -17,8 +17,8 @@
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631",
-      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/46/4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631"
+      "hash": "925b3ca2b75f0e18e67b99d5bf4d24e6932db4a15cd9a64c330f2e4b30b45ca4",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/92/925b3ca2b75f0e18e67b99d5bf4d24e6932db4a15cd9a64c330f2e4b30b45ca4"
     },
     "items/1-devils-kettle.plan": {
       "hash": "add4bddcc26c042569400bc5bc5ff34597611590262bd86c6b8d67822f877eea",
@@ -73,8 +73,8 @@
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/16/16adcf97d367255b11afaa22b5cc97bef70e6d84e2ad72e45031f074fab740e3"
     },
     "package.json": {
-      "hash": "f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8",
-      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8"
+      "hash": "3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
     },
     "script_complet.txt": {
       "hash": "404bb109907e9a0d15d89b585b04ab10577deccc338ccf687349e60c8a93a709",
@@ -1123,6 +1123,18 @@
     "description.txt": {
       "hash": "28570564a6010fbb63226ea8cd0737b05f9282b739adf12a64dcd488383897bb",
       "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/28/28570564a6010fbb63226ea8cd0737b05f9282b739adf12a64dcd488383897bb"
+    },
+    "sortie/rendu.log": {
+      "hash": "c062340cc1db42e9e7daff0b6244089229f3cb5f117f386462045950d63e18ed",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/c0/c062340cc1db42e9e7daff0b6244089229f3cb5f117f386462045950d63e18ed"
+    },
+    "sortie/controle-pages.jpg": {
+      "hash": "ee5bf957d6f08ad994be75a24e2d320e3dfbc218376e6d79ff0523e5dc1594dd",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/ee/ee5bf957d6f08ad994be75a24e2d320e3dfbc218376e6d79ff0523e5dc1594dd"
+    },
+    "sortie/controle-pages.txt": {
+      "hash": "379e9fc824c4554b24812c32eeadbfa60cbc570c4c2e214ef9f23b14a51abeaa",
+      "content": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/37/379e9fc824c4554b24812c32eeadbfa60cbc570c4c2e214ef9f23b14a51abeaa"
     }
   },
   "revisions": {
@@ -1152,6 +1164,165 @@
           "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8"
         }
       }
+    },
+    "8254322c-1f8f-4048-b365-7d2927aa6895": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798045653130,
+      "endedAt": 1798045653217,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/46/4685786423d80455d82183bea8782099c3798c988685665ad1419ce63d925631",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/33/338f5d8022c3df23496dcf0bd6a7f6df992886f06e37f1bc771856d09cbdbf34"
+        },
+        "package.json": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f0/f0b55ea12d84c1395a800495ea1d497eaa6b9fdde41686b8f29b3e412f97f9f8",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
+        }
+      }
+    },
+    "b4931190-13c1-4916-b3c5-ad74c7bec896": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798047000890,
+      "endedAt": 1798047000893,
+      "files": {
+        "sortie/rendu.log": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/58/5838507e654c9672e923a7a04ebb713cd6c7c8ff9eeb1e2f4013a24208ada2c2"
+        }
+      }
+    },
+    "d3884d26-39a7-47ba-b2ce-f20678ccebc7": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798047010151,
+      "endedAt": 1798047010153,
+      "files": {
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/58/5838507e654c9672e923a7a04ebb713cd6c7c8ff9eeb1e2f4013a24208ada2c2",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/e0/e008e8f694adc7c4be5f74823c0159f157aeda66d105b964a0675bce6b314645"
+        }
+      }
+    },
+    "95acadda-2704-42fc-8315-4568046a48bd": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798048131588,
+      "endedAt": 1798048131679,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/33/338f5d8022c3df23496dcf0bd6a7f6df992886f06e37f1bc771856d09cbdbf34",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f4/f44b8b0295e18d218bbe84df611a8926d5e4b0c43ae58ea3774af2c5841ba083"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/e0/e008e8f694adc7c4be5f74823c0159f157aeda66d105b964a0675bce6b314645",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/02/02816c0de04b6890cf7b4d6bc1bbcfec34769c69588782057f48bd6d34ffe00d"
+        }
+      }
+    },
+    "30e1df5a-e430-4bae-a5ab-1c64fb33b7f5": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049272388,
+      "endedAt": 1798049272393,
+      "files": {
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/02/02816c0de04b6890cf7b4d6bc1bbcfec34769c69588782057f48bd6d34ffe00d",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/13/1361643904baae0a49201a0fc7850e5e8107b957d00847cd20dc1c424988386e"
+        }
+      }
+    },
+    "3b2942f7-3cd7-4e13-87ea-a146da98abe1": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049389622,
+      "endedAt": 1798049389705,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f4/f44b8b0295e18d218bbe84df611a8926d5e4b0c43ae58ea3774af2c5841ba083",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/cd/cdcf8caa72614c79e6e386c371e8ab1367bfad28dee8cfa55e69908d31ecbbca"
+        },
+        "sortie/controle-pages.jpg": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/27/27110833e304982a4baa2946001606833bb455f1c8f44e02622d5bfe59e50c24"
+        },
+        "sortie/controle-pages.txt": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f4/f49080198da7335f18fc6118a3f6382d10fd109e22256830afb92ec69fe5669a"
+        }
+      }
+    },
+    "4b309b53-2c9f-4ffc-87dc-f758e859725f": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049498248,
+      "endedAt": 1798049498333,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/cd/cdcf8caa72614c79e6e386c371e8ab1367bfad28dee8cfa55e69908d31ecbbca",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/92/925b3ca2b75f0e18e67b99d5bf4d24e6932db4a15cd9a64c330f2e4b30b45ca4"
+        },
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/27/27110833e304982a4baa2946001606833bb455f1c8f44e02622d5bfe59e50c24",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/57/571d7631c57f0e2e7446d07d4355512173d69c2ac617b958390103b8fd49ceed"
+        },
+        "sortie/controle-pages.txt": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/f4/f49080198da7335f18fc6118a3f6382d10fd109e22256830afb92ec69fe5669a",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/37/379e9fc824c4554b24812c32eeadbfa60cbc570c4c2e214ef9f23b14a51abeaa"
+        }
+      }
+    },
+    "91e946b2-259e-461e-8d32-56f5d4ff7b10": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049609666,
+      "endedAt": 1798049609780,
+      "files": {
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/57/571d7631c57f0e2e7446d07d4355512173d69c2ac617b958390103b8fd49ceed",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/ee/ee5bf957d6f08ad994be75a24e2d320e3dfbc218376e6d79ff0523e5dc1594dd"
+        }
+      }
+    },
+    "82ec9442-b9a7-4e0e-9027-76c080d29e24": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798049642709,
+      "endedAt": 1798049642711,
+      "files": {
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/13/1361643904baae0a49201a0fc7850e5e8107b957d00847cd20dc1c424988386e",
+          "after": "/root/.cache/hyperframes/history/2a8e06eb-2e9f-4918-b031-dc90d9543e53/blobs/c0/c062340cc1db42e9e7daff0b6244089229f3cb5f117f386462045950d63e18ed"
+        }
+      }
     }
   },
   "checks": {
@@ -1160,17 +1331,1004 @@
     "unversioned": []
   },
   "snapshots": {
-    "latest": null,
-    "revisions": {},
-    "unversioned": []
+    "latest": {
+      "revision": null,
+      "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-13"
+    },
+    "revisions": {
+      "30e1df5a-e430-4bae-a5ab-1c64fb33b7f5": [
+        {
+          "scope": "full",
+          "id": "9e7f6cf8-85fc-4b76-81dd-bb204559f890-0",
+          "image": "/tmp/studio/c2/snap/frame-00-at-14.39s.png",
+          "time": 14.39,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049283768,
+          "contentHash": "83a3c4e5710c552c2cd2427ece319ef9f9a4a130f1b27e27e66f3ee520690e6c",
+          "revision": "30e1df5a-e430-4bae-a5ab-1c64fb33b7f5",
+          "inputFingerprint": "31ee83a3ab75d54063a4b365eb20f7507998278573500d424a6acc5b671a0241",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "9e7f6cf8-85fc-4b76-81dd-bb204559f890-1",
+          "image": "/tmp/studio/c2/snap/frame-01-at-19.69s.png",
+          "time": 19.69,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049283768,
+          "contentHash": "a07387021ad6c898d81eb7531a1cba28a0997e1ea7b108e2c73feeec88509a7e",
+          "revision": "30e1df5a-e430-4bae-a5ab-1c64fb33b7f5",
+          "inputFingerprint": "31ee83a3ab75d54063a4b365eb20f7507998278573500d424a6acc5b671a0241",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "9e7f6cf8-85fc-4b76-81dd-bb204559f890-2",
+          "image": "/tmp/studio/c2/snap/frame-02-at-29.7s.png",
+          "time": 29.7,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798049283768,
+          "contentHash": "7691409c93db6892a31597650d0c4e7ae73606b3722b499e11a41c302d2d75a0",
+          "revision": "30e1df5a-e430-4bae-a5ab-1c64fb33b7f5",
+          "inputFingerprint": "31ee83a3ab75d54063a4b365eb20f7507998278573500d424a6acc5b671a0241",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-0",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-00-at-14.39s.png",
+        "time": 14.39,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "83a3c4e5710c552c2cd2427ece319ef9f9a4a130f1b27e27e66f3ee520690e6c",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-1",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-01-at-19.69s.png",
+        "time": 19.69,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "a07387021ad6c898d81eb7531a1cba28a0997e1ea7b108e2c73feeec88509a7e",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-2",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-02-at-29.7s.png",
+        "time": 29.7,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "86e4805cafae736494b9d3f042d4c5ff7ffbd8556905b22d2fe2135627dc9f3f",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-3",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-03-at-38.33s.png",
+        "time": 38.33,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "12cb67300861164a5bb01a17784664ba61449c898f00f9214ca3d119bd06fd61",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-4",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-04-at-53.27s.png",
+        "time": 53.27,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "39b019bd3ac81130f04307c1e6d1b402903bdd0834b5b95225cf960d43f28850",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-5",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-05-at-64.85s.png",
+        "time": 64.85,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "9001f2b699e79a171b7d328d42062d581beddb9494ee95a30bad0c1e1d704500",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-6",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-06-at-76.53s.png",
+        "time": 76.53,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "7094fa7a7acbb7272542bbf872780a365e53cec274ac51aec30b0c34968afa51",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-7",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-07-at-88.14s.png",
+        "time": 88.14,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "77dadcdab1f8479a12be1872da6fe543f2618183e0bcd68ef95102145d723de3",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-8",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-08-at-100.55s.png",
+        "time": 100.55,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618282,
+        "contentHash": "37aa19efcf7caffe9152f7c87ea0a00e4b530000e07d213040c0fdcd60acf97e",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-9",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-09-at-109.21s.png",
+        "time": 109.21,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "7f59434d5ca65cdd90b2a2bcc4adfb514befca4cb18acea4f766edb9540e8c14",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-10",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-10-at-120.09s.png",
+        "time": 120.09,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "732a4bf826202ac96ddf271c60c49f4a701cbb21592279cc7fd63b77da0c2e8b",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-11",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-11-at-132.34s.png",
+        "time": 132.34,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "718490b19c0ea528efa067e37cffb9e23650c71ddccbe0f39c61fa648e21e34e",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-12",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-12-at-138.45s.png",
+        "time": 138.45,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "c980e692f566ef19cb1f88d50bf55a5fddbd13c0962ec979cd2a9e3ac1452104",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-13",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-13-at-149.86s.png",
+        "time": 149.86,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "4649dd4d892556bc34a4a82e927ba40aecec98f3ff93322b38d2810db6cfa3c7",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-14",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-14-at-160.19s.png",
+        "time": 160.19,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "d0fa9598570b65ef1bd2652c397d49c5e13a33378ba94323ac33bc45eaeda854",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "1541efef-2b52-42cc-aa3b-3d212c6d8a2d-15",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s0/frame-15-at-166.14s.png",
+        "time": 166.14,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049618283,
+        "contentHash": "f199a8caea8dba0f3b5a96529d06d83c0dc78526a1cd108052674a841274fbb2",
+        "revision": null,
+        "inputFingerprint": "a0c5efbe3cd224d0f54f2ed19114ea2ba327042d76038aecb54a10e9879064fb",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-0",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-00-at-178.55s.png",
+        "time": 178.55,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "56c0b061a30446c4cbc0becc2a0ce4b5704b7fbef569ca7de688ddfca29e8e4b",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-1",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-01-at-187.15s.png",
+        "time": 187.15,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "2e7b3960840f75ea8f6398a756f5bc89258539f1f661b8d40a69fdd1849a93a7",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-2",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-02-at-196.26s.png",
+        "time": 196.26,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "b5a3fc10c1939cb15b00076fa96cb62528b2a133e178643f1d0847a7ff20f931",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-3",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-03-at-202.01s.png",
+        "time": 202.01,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "6c4f9a7c8a29d10c25c752e37a586e8aa1c66833b0dbb316f7af73996475c5a9",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-4",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-04-at-214.3s.png",
+        "time": 214.3,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "082a030144b6cfb1813f7d668fd319bdaf23085098c9b873f644be82dd8efc7c",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-5",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-05-at-216.65s.png",
+        "time": 216.65,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "abf9da1208d5520029cb5b7c9af6c49b82edb7287c385856143defd8dee2819f",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-6",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-06-at-224.9s.png",
+        "time": 224.9,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "568a5d391c76d7c793bbd93fa6c7d10044a303312d9f2676e289d98e4973bc3b",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-7",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-07-at-233.85s.png",
+        "time": 233.85,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "a33c4ed10eac0f343b11e3f3929f37e1e39583e01380186c14da4fe78aef2454",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-8",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-08-at-243.45s.png",
+        "time": 243.45,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "dcc5efbb02ea4e0bfed0f94ca1f2da9833ae86459306fd627952d1286aad071c",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-9",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-09-at-253.82s.png",
+        "time": 253.82,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627902,
+        "contentHash": "df6da0c09877d7b6bc44045e74f4cea08cca96322c41045425375355c78d1353",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-10",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-10-at-269.37s.png",
+        "time": 269.37,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "ba1b6549fdb5fc13b20dbdf2db1ef8189a3f093ca363cc3c1ebfbafad10a31ec",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-11",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-11-at-272.51s.png",
+        "time": 272.51,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "f3a599650905a5de560f62b33b304a5bdd8e57bba6614666702fabb7267dfbc8",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-12",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-12-at-283.58s.png",
+        "time": 283.58,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "f791d4af2af1333992d0f735b3fdc129c8b9468de33acc99ae8e12d3fae624de",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-13",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-13-at-294.21s.png",
+        "time": 294.21,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "fd8d55e8e78b8b95abb2179b20b5719a54ef876066cce3161d0b1bfc175cd44d",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-14",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-14-at-304.1s.png",
+        "time": 304.1,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "8162fb3bcf8a3116e753bccb6a9aef0c26bf5b379654a12eec46d651d71c1b7e",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "512de486-624d-4a49-b6b4-205a758434fc-15",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s16/frame-15-at-321.29s.png",
+        "time": 321.29,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049627903,
+        "contentHash": "11a5b900e842c3f6237ea9456859ee234fa652c6717f04f3821ba6ce6e7d360a",
+        "revision": null,
+        "inputFingerprint": "9477fd45de3bd4a7c21d239425375991c8f06ae2a52555faa8dde03ca1d9dd5d",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-0",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-00-at-333.75s.png",
+        "time": 333.75,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638334,
+        "contentHash": "8442fddc18f9c3f46a86ab4cde4af47ca8aea7d64740de74646f132e204c6813",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-1",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-01-at-338.43s.png",
+        "time": 338.43,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "d9a15fc79c459c7bd6554dced5115fd69f75f2262f308470449f7a8eb2c419b5",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-2",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-02-at-350.83s.png",
+        "time": 350.83,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "14a14000b610c79860a1ba262aa2042088a1f03a676a65b959c33493a3baef63",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-3",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-03-at-362.46s.png",
+        "time": 362.46,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "657078fe8583c7678635969a03c7c2c21cc6471ecdf3954f965a15845a572931",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-4",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-04-at-374.28s.png",
+        "time": 374.28,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "816f509911efb372f5e6a0a9331f79481706e0f3df096f07449e806ffe6e1ae3",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-5",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-05-at-382.83s.png",
+        "time": 382.83,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "15e67a23c04e938a1fe86ae26623df3a7dbb20e2cbbf5f2598ef99bd57de78fa",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-6",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-06-at-393.89s.png",
+        "time": 393.89,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "3ad11720c5435af90acf892d0a5773dc6fd25a93a738a0c715f39c7ab4246e60",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-7",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-07-at-403.87s.png",
+        "time": 403.87,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "f889b1c80d2450fea7f6ba21d04df24f5d31191eae4b3520fe8270f9d982ce97",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-8",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-08-at-416.03s.png",
+        "time": 416.03,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "7ec7174e24c557033d656d3a716d47eb5f8f4976f738cc968909a1ae33b20ef4",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-9",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-09-at-432.41s.png",
+        "time": 432.41,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "999252f838f8d14337f865de30aaae6d5bbdc29678749cb3e4d6b63e0a9ea354",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-10",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-10-at-440.88s.png",
+        "time": 440.88,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638335,
+        "contentHash": "baabb161d2b12c121b129bc793abdc45c52479fa94e48f33cf39c8b84895e7e7",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-11",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-11-at-452.83s.png",
+        "time": 452.83,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638336,
+        "contentHash": "8aa1ed1a6df870d234acc1440228aa9847a0f20d949429cf7d4a147e4e4745af",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-12",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-12-at-465.94s.png",
+        "time": 465.94,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638336,
+        "contentHash": "1415740b6ebdab8878e6a8e11b3a97a9a1c6bb61c2f4f2035d6834efc479ce4f",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      },
+      {
+        "scope": "full",
+        "id": "f5c9bde3-8201-4d38-be4c-79bda2db8805-13",
+        "image": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/.controle/s32/frame-13-at-480.53s.png",
+        "time": 480.53,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798049638336,
+        "contentHash": "b434387507d153f31b92ffa7d8059eaf5efc7fe298c8210b20bfb649b4b571a2",
+        "revision": null,
+        "inputFingerprint": "18f243803bbdc25141f9228852a088ee551ea829dd31f5ed73dd01591911e4d0",
+        "inputScope": "local-project-files",
+        "attribution": "inputs-changed"
+      }
+    ]
   },
   "renders": {
     "latest": {
-      "id": "99b0cfb8-0885-4ff5-a73f-80703a809705",
-      "completedAt": 1798045211369,
+      "id": "adb8269e-2f78-4f27-9a1e-6e67aaee573e",
+      "completedAt": 1798050651732,
       "output": "/home/claude/aiko-gh/studio/videos/002-six-mysteres-expliques/sortie/002-six-mysteres-expliques.mp4",
       "status": "completed",
-      "revision": "221bb1d6-8cbd-4c91-8157-babede42865b"
+      "revision": null
     },
     "retainedRevisions": [
       "221bb1d6-8cbd-4c91-8157-babede42865b"
