@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "b9120688-7e06-4e4c-bb20-16edb9d13ce3",
-  "currentRevision": "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b",
+  "currentRevision": "c794775b-4a3a-459c-a4c4-f523133e63ff",
   "pendingChanges": false,
   "files": {
     "build.py": {
@@ -13,8 +13,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c6/c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7"
+      "hash": "84069c2cd75e66c3f9917e4c5a75c054ccb5a59f30e98ba4d8db09b17152d440",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/84/84069c2cd75e66c3f9917e4c5a75c054ccb5a59f30e98ba4d8db09b17152d440"
     },
     "item1.txt": {
       "hash": "3a9404071755aa1078cdd8eb832dd9841bd6469db2809bfab23f4d0f20e412fe",
@@ -25,8 +25,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
     },
     "temps.json": {
-      "hash": "d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/d3/d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8"
+      "hash": "a88b4989a2bec441edd880b9a084ec016d034c1d40ab2df9fd06b19d6b9ebea3",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/a8/a88b4989a2bec441edd880b9a084ec016d034c1d40ab2df9fd06b19d6b9ebea3"
     },
     "voix.wav": {
       "hash": "600d17e046f5ce72378740dc639d306d40e77868c6b81d8ec6f724d92b1a2722",
@@ -49,8 +49,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/a3/a37b613bd42dcd495f2d0a77ddcfa7713b139c06f1bfd9e97800c81c14c4872c"
     },
     "items/1-socorro-1964.plan": {
-      "hash": "6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6e/6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad"
+      "hash": "f269e039a6fb7c2ef08cd8e9ff868cb232cacafbb30826862836d858d89f9df7",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/f2/f269e039a6fb7c2ef08cd8e9ff868cb232cacafbb30826862836d858d89f9df7"
     },
     "items/1-socorro-1964.txt": {
       "hash": "48a4c2d5fbc3f051dffed5dc82d60f1fa4392f8b7046027551d8f31b5c328b91",
@@ -97,8 +97,8 @@
       "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/4b/4b07d5893a349347ae157b102bcf485938cf57e06c8ec015f49b46b89327e3d4"
     },
     "moteur.py": {
-      "hash": "9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715",
-      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9a/9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715"
+      "hash": "da0f1823570e2304a8dbeb65b43e4e4acfc7412fc773f2b2efc0df3299d8e366",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/da/da0f1823570e2304a8dbeb65b43e4e4acfc7412fc773f2b2efc0df3299d8e366"
     },
     "script_complet.txt": {
       "hash": "b6736f4382552761150ccf5ee09ca7c37303a6c09411701d008d8112df8157dc",
@@ -312,6 +312,33 @@
           "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/60/600d17e046f5ce72378740dc639d306d40e77868c6b81d8ec6f724d92b1a2722"
         }
       }
+    },
+    "c794775b-4a3a-459c-a4c4-f523133e63ff": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798036560770,
+      "endedAt": 1798036560877,
+      "files": {
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c6/c6e87f4fd23436776bd2d67e37469e2b572d2f0d73c6f1be248df8d8604075e7",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/84/84069c2cd75e66c3f9917e4c5a75c054ccb5a59f30e98ba4d8db09b17152d440"
+        },
+        "items/1-socorro-1964.plan": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/6e/6e038aa304597b36f03716b7e650790909c449a787cc6a0ded1c43b82e66edad",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/f2/f269e039a6fb7c2ef08cd8e9ff868cb232cacafbb30826862836d858d89f9df7"
+        },
+        "moteur.py": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/9a/9af424e1fd7c7f1a247397ddbcf132644697099f05d78d47e19b48405a8f0715",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/da/da0f1823570e2304a8dbeb65b43e4e4acfc7412fc773f2b2efc0df3299d8e366"
+        },
+        "temps.json": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/d3/d38e57516c0fc34c8249c8d50f1a3410cc3694d232bf9465c0d1f819a15c9de8",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/a8/a88b4989a2bec441edd880b9a084ec016d034c1d40ab2df9fd06b19d6b9ebea3"
+        }
+      }
     }
   },
   "checks": {
@@ -326,11 +353,11 @@
   },
   "renders": {
     "latest": {
-      "id": "36e61e4b-d7c8-489e-b642-547505a4cd35",
-      "completedAt": 1798036525920,
-      "output": "/tmp/studio/v5/p_330.mp4",
+      "id": "051cf55a-5e77-4208-a576-71034fb710a3",
+      "completedAt": 1798037619820,
+      "output": "/tmp/studio/v5/Six affaires ovni - essai complet.mp4",
       "status": "completed",
-      "revision": "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b"
+      "revision": null
     },
     "retainedRevisions": [
       "a0c3d2f6-acc6-41c5-b64d-f1862d9ee29b",
