@@ -508,7 +508,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23p';
+const BUILD = '2026-12-23q';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {

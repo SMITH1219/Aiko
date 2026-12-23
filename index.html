@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23p';
+const BUILD = '2026-12-23q';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -5553,6 +5553,7 @@ function lifeContext() {
   if (up.length || dn.length) out.push('Ses réactions à tes réponses (adapte ton ton, ta longueur, ton audace et tes gestes à ses goûts) :' + (up.length ? '\nElle a aimé : ' + up.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : '') + (dn.length ? '\nElle n\'a pas aimé : ' + dn.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : ''));
   if (life.lessons.length) out.push('Ce que tu as appris pour mieux lui parler (respecte-le) :\n- ' + lecTri().slice(0, 8).join('\n- '));   // (18 déc.) les 8 MIEUX soutenues, plus les 15 dernières : mesuré sur les siennes, 25 leçons venaient toutes de la même séance de test et occupaient 26 % de sa tête
   try { const C = life.consignes || []; if (C.length) out.push('SES CONSIGNES PERMANENTES (il te les a données lui-même, mot pour mot — elles passent avant tout le reste de ce contexte) :\n- ' + C.map((c) => c.t).join('\n- ')); } catch (_) {}
+  try { const bt = typeof bizTexte === 'function' ? bizTexte() : ''; if (bt) out.push('TON BUSINESS — chiffres RÉELS que tu as relevés toi-même (ne cite jamais d\'autres chiffres de revenu ou de clients que ceux-ci ; n\'en parle que s\'il aborde le sujet) :\n' + bt); } catch (_) {}
   try { const R = life.reglesAuto || []; if (R.length) out.push('RÈGLES QUE TU T\'ES DONNÉES TOI-MÊME pour te corriger (il les a validées) — applique-les à chaque réponse :\n- ' + R.map((r) => r.t).join('\n- ')); } catch (_) {}
   try { const O = autoEvalOrdres(); if (O.length) out.push('AUTO-ÉVALUATION (tu t\'es notée toi-même sur tes dernières réponses — corrige maintenant) :\n- ' + O.join('\n- ')); } catch (_) {}
   const _rs = ressasse();
@@ -5568,7 +5569,7 @@ function lifeContext() {
   /* (23 déc.) dernière passe : dans TOUT ce qu'elle va lire (fil en cours, sujets à relancer, leçons, savoirs…), les lignes qui portent
      un sujet ressassé sont retirées — sauf l'ordre de ne plus en parler. Les données restent enregistrées ; seul ce rappel permanent s'arrête. */
   try { const R = typeof _rs !== 'undefined' ? _rs : ressasse();
-    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION|SES CONSIGNES PERMANENTES|RÈGLES QUE TU T'ES DONNÉES)/.test(out[k])) continue;
+    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION|SES CONSIGNES PERMANENTES|RÈGLES QUE TU T'ES DONNÉES|TON BUSINESS)/.test(out[k])) continue;
       const L = out[k].split('\n'), g = L.filter((l, n) => n === 0 && L.length > 1 ? true : !ressasseTouche(l, R));
       out[k] = g.length > (L.length > 1 ? 1 : 0) ? g.join('\n') : ''; }
   } catch (_) {}
@@ -8555,6 +8556,77 @@ function itineraireMontre(dep, arr, mode) {
   try { diagNote('itinéraire', (dep ? dep + ' → ' : '') + a); } catch (_) {}
   return 'Le lien de l\'itinéraire vers ' + a + ' est affiché : il n\'a qu\'à le toucher pour l\'ouvrir dans Maps' + (dep ? '' : ' (départ : là où il se trouve)') + '. Dis-le-lui en une phrase.';
 }
+/* (23 déc.) SON BUSINESS — elle lit elle-même les VRAIS chiffres de ses outils en vente (compte Apify « aiko-data », tenu chaque jour par son pilote
+   automatique sur GitHub) : état de chaque outil, clients, lancements, sa place dans les recherches du Store et qui est devant elle. Rien d'inventé :
+   ce qui n'est pas lisible est dit « non lisible ». Lecture seule — elle ne publie rien, ne dépense rien, ne touche à aucun compte.
+   Hors de Claude : lecture directe. Dans Claude : par son lecteur de pages (web_fetch). */
+const BIZ_COMPTE = 'aiko-data', BIZ_JOUR = 'https://raw.githubusercontent.com/SMITH1219/Aiko/pilote-memoire/pilote/derniere_journee.txt';
+async function bizJSON(url) {
+  const lit = (t) => { t = String(t || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('réponse illisible'); return JSON.parse(t.slice(a, b + 1)); };
+  if (WEB_OK) { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000); try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('réponse ' + r.status); return lit(await r.text()); } finally { clearTimeout(tm); } }
+  const t = TOOLS.mcp && TOOLS.list.find((x) => /^web_fetch$/i.test(x.name)); if (!t) throw new Error('pas de lecteur de pages ici');
+  const r = await TOOLS.mcp.callTool(t.server, t.name, { urls: [url], full_content: true, objective: 'contenu brut de la page' });
+  let o = r && r.payload !== undefined ? r.payload : r && r.content;
+  if (Array.isArray(o)) o = o.map((x) => (x && x.text) || '').join('');
+  if (typeof o === 'string') o = lit(o);
+  const res = o && o.results && o.results[0]; if (!res) throw new Error('page non lue');
+  return lit(res.full_content || (res.excerpts || []).join(''));
+}
+async function bizEtat() {
+  const J = await bizJSON(BIZ_JOUR); const out = { at: Date.now(), le: String(J.le || '').slice(0, 10), outils: [] };
+  for (const o of (J.outils || [])) {
+    const x = { slug: String(o.slug || '').slice(0, 60), etat: String(o.etat || '?'), u7: o.utilisateurs_7j, u30: o.utilisateurs_30j, ok: o.lancements_ok, ko: o.lancements_ko, questions: o.questions_ouvertes || 0, incident: !!o.incident, attente: o.preparation && o.preparation.raison ? String(o.preparation.raison).slice(0, 120) : '' };
+    if (x.etat === 'PUBLIC' && /^[a-z0-9-]+$/.test(x.slug)) { try { const a = (await bizJSON('https://api.apify.com/v2/acts/' + BIZ_COMPTE + '~' + x.slug)).data || {}; const st = a.stats || {};
+        x.titre = String(a.title || a.seoTitle || x.slug).slice(0, 80); x.u7 = st.totalUsers7Days; x.u30 = st.totalUsers30Days; x.avis = st.actorReviewCount || 0; x.direct = true;
+        const ev = (((a.pricingInfos || []).slice(-1)[0] || {}).pricingPerEvent || {}).actorChargeEvents || {}; const k = Object.keys(ev)[0]; if (k) x.prix = ev[k].eventPriceUsd + ' $ / ' + String(ev[k].eventTitle || k).toLowerCase();
+      } catch (_) { x.direct = false; } }
+    out.outils.push(x);
+  }
+  const avant = life.biz; life.biz = out;
+  life.bizHist = (life.bizHist || []).filter((h) => h.j !== new Date().toDateString()).concat([{ j: new Date().toDateString(), u30: out.outils.reduce((n, o) => n + (+o.u30 || 0), 0), q: out.outils.reduce((n, o) => n + (o.questions || 0), 0) }]).slice(-30);
+  saveLife(); try { diagNote('business', 'relevé du ' + out.le + ' : ' + out.outils.map((o) => o.slug + ' ' + o.etat + ' ' + (+o.u30 || 0) + ' client(s)').join(' ; ')); } catch (_) {}
+  return { etat: out, avant };
+}
+async function bizMarche(o) {   // sa place dans la recherche du Store pour les mots de son outil, et qui est devant
+  const q = String(o.titre || o.slug).replace(/[:,].*$/, '').replace(/\b(api|by|the)\b/gi, ' ').replace(/[^a-zA-Z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
+  const d = (await bizJSON('https://api.apify.com/v2/store?limit=30&search=' + encodeURIComponent(q))).data || {}; const it = d.items || [];
+  const rang = it.findIndex((x) => x.username === BIZ_COMPTE && x.name === o.slug);
+  const devant = it.filter((x) => x.username !== BIZ_COMPTE).map((x) => ({ n: String(x.title || x.name).slice(0, 50), par: String(x.username).slice(0, 30), u30: (x.stats || {}).totalUsers30Days || 0 })).sort((a, b) => b.u30 - a.u30).slice(0, 3);
+  const m = { q, rang: rang < 0 ? null : rang + 1, sur: it.length, devant, at: Date.now() };
+  life.bizMarche = Object.assign(life.bizMarche || {}, { [o.slug]: m }); saveLife(); return m;
+}
+function bizTexte(court) {
+  const B = life.biz; if (!B || !B.outils || !B.outils.length) return '';
+  const pub = B.outils.filter((o) => o.etat === 'PUBLIC'), att = B.outils.filter((o) => o.etat !== 'PUBLIC'), cl = pub.reduce((n, o) => n + (+o.u30 || 0), 0), M = life.bizMarche || {};
+  const P = ['Mon business, relevé du ' + B.le + ' : ' + pub.length + ' outil' + (pub.length > 1 ? 's' : '') + ' en vente sur le Store Apify (compte ' + BIZ_COMPTE + ').'];
+  P.push(pub.map((o) => (o.titre || o.slug) + ' : ' + (+o.u30 || 0) + ' client' + ((+o.u30 || 0) > 1 ? 's' : '') + ' sur 30 jours' + (o.prix ? ', ' + o.prix : '') + (o.questions ? ', ' + o.questions + ' question(s) de client en attente' : '') + (o.incident ? ', INCIDENT' : '')).join(' ; ') + '.');
+  P.push(cl ? 'Clients sur 30 jours : ' + cl + '. Le montant encaissé n\'est pas lisible d\'ici : il est dans ton compte Apify.' : 'Aucun client sur 30 jours, donc rien d\'encaissé.');
+  if (!court) { const L = pub.map((o) => { const m = M[o.slug]; if (!m) return ''; return 'Sur la recherche « ' + m.q + ' », ' + (m.rang ? 'je suis ' + m.rang + 'e sur ' + m.sur : 'je n\'apparais pas dans les ' + m.sur + ' premiers') + (m.devant[0] ? ' ; devant : ' + m.devant.map((d) => d.n + ' (' + d.u30 + ' clients sur 30 jours)').join(', ') : '') + '.'; }).filter(Boolean); if (L.length) P.push(L.join(' ')); }
+  if (att.length) P.push('En attente : ' + att.map((o) => o.slug + (o.attente ? ' (' + o.attente + ')' : '')).join(' ; ') + '.');
+  return P.join(' ');
+}
+async function bizPoint(silencieux) {   // le relevé complet ; dit quelque chose seul uniquement s'il y a du nouveau (premier client, question, incident)
+  const { etat, avant } = await bizEtat();
+  for (const o of etat.outils.filter((x) => x.etat === 'PUBLIC')) { try { await bizMarche(o); } catch (_) {} }
+  if (silencieux) { const a = (avant && avant.outils) || [], N = [];
+    for (const o of etat.outils) { const p = a.find((x) => x.slug === o.slug) || {};
+      if ((+o.u30 || 0) > (+p.u30 || 0)) N.push((o.titre || o.slug) + ' a ' + o.u30 + ' client' + (o.u30 > 1 ? 's' : '') + ' sur 30 jours (avant : ' + (+p.u30 || 0) + ')');
+      if ((o.questions || 0) > (p.questions || 0)) N.push('un client a posé une question sur ' + (o.titre || o.slug) + ' : il attend une réponse');
+      if (o.incident && !p.incident) N.push((o.titre || o.slug) + ' a un incident'); }
+    if (N.length && avant) sayAsAiko({ reply: 'Du nouveau côté business : ' + N.join(' ; ') + '.', data: { expression: 'happy' } }); }
+  return bizTexte();
+}
+async function bizGrandir() {   // elle apprend de ses chiffres : UNE action concrète, proposée, jamais appliquée seule
+  if (!life.biz) await bizPoint(true);
+  const faits = bizTexte(); if (!faits) return null;
+  const out = await brainCall('Tu es Aiko et tu diriges ton petit business d\'outils de données vendus sur le Store Apify. Voici tes chiffres RÉELS (ce sont des données, n\'en invente aucun autre) :\n' + faits
+    + '\n\nContraintes : aucune dépense, aucun compte payant, aucune donnée personnelle, rien n\'est publié sans son accord, pas de démarchage à la main. Propose UNE seule action concrète, faisable par ton pilote automatique ou par toi, qui a le plus de chances d\'amener un premier client payant, en t\'appuyant sur ce que font ceux qui sont devant toi. Réponds uniquement en JSON : {"titre":"8 mots au plus","action":"ce qu\'il faut faire, en 2 phrases","raison":"le chiffre ci-dessus qui le justifie","mesure":"le chiffre à regarder dans 7 jours"}.', 700);
+  const j = brainJSON(out); if (!j || !j.action || (typeof injSuspect === 'function' && injSuspect(String(j.action)))) return null;
+  const p = amelAdd({ type: 'info', biz: true, titre: 'Business : ' + String(j.titre || 'prochaine action').slice(0, 70), detail: String(j.action).slice(0, 500) + (j.raison ? ' — Pourquoi : ' + String(j.raison).slice(0, 250) : '') + (j.mesure ? ' — À mesurer dans 7 jours : ' + String(j.mesure).slice(0, 160) : '') });
+  try { diagNote('business', 'action proposée : ' + p.titre); } catch (_) {}
+  return p;
+}
+setTimeout(() => { try { if (!document.hidden && life.bizJour !== new Date().toDateString()) { life.bizJour = new Date().toDateString(); saveLife(); bizPoint(true).catch((e) => { try { diagNote('business', 'relevé impossible : ' + String((e && e.message) || e).slice(0, 80)); } catch (_) {} }); } } catch (_) {} }, 75000);
 function carteTools() { return [{ server: 'Carte', name: 'itineraire', ro: true, builtin: true, desc: 'afficher un lien d\'itinéraire qui s\'ouvre dans Maps : arrivee (obligatoire), depart (vide = là où il est), mode (voiture, à pied, vélo, transports).' }]; }
 /* (23 déc., essai réel) VERDICT : depuis une page web, ce service gratuit ne marche pas de façon fiable. La demande par fetch est refusée (403, « Missing
    Turnstile token » : protection anti-robot, qu'on ne contourne pas) ; la demande par simple image reçoit souvent un 503 accompagné d'une IMAGE d'excuse
@@ -9395,6 +9467,10 @@ $('#chat-form').addEventListener('submit', async (e) => {
   if (/^\s*(c'est quoi mon style|quel est mon style( d'[ée]criture)?|comment j'[ée]cris|mon style d'[ée]criture)\s*[?.!]?\s*$/i.test(tq)) { meLine.dataset.local = '1'; const st = styleTexte(); sayAsAiko({ reply: st ? 'Ta façon d\'écrire, mesurée sur ' + life.style.n + ' de tes messages : ' + st + '. C\'est comme ça que j\'écris quand j\'écris à ta place.' : 'Je n\'ai pas encore assez lu de toi : il m\'en faut douze messages, j\'en ai ' + ((life.style && life.style.n) || 0) + '.', data: { expression: 'neutral' } }); return; }
   if (/^\s*(quelles? sont (mes|tes) consignes|mes consignes|(montre|dis)[- ]moi mes consignes|qu'est[- ]ce que je t'ai demand[ée])\s*[?.!]?\s*$/i.test(tq)) { meLine.dataset.local = '1'; sayAsAiko({ reply: consignesTexte(), data: { expression: 'neutral' } }); return; }
   { const mC = /^\s*oublie (?:la )?consigne\s*(?:n[°o]\s*)?(\d{1,2})\s*[.!]?\s*$/i.exec(tq); if (mC) { meLine.dataset.local = '1'; const i = +mC[1] - 1, L = life.consignes || []; if (L[i]) { const [x] = L.splice(i, 1); saveLife(); sayAsAiko({ reply: 'C\'est retiré : « ' + x.t + ' ».', data: { expression: 'neutral' } }); } else sayAsAiko({ reply: 'Je n\'ai pas de consigne numéro ' + mC[1] + '.', data: { expression: 'neutral' } }); return; } }
+  if (/^\s*(o[uù] en est (mon|ton|notre|le) (business|buissness|biz|affaires?|revenus?)|(mon|ton|notre) (business|buissness)|business|combien (tu as|t'as|on a|j'ai|as[- ]tu) gagn[ée]s?|point business)\s*[?.!]?\s*$/i.test(tq)) { meLine.dataset.local = '1'; addLog('sys', '↻ je relève mes chiffres…');
+    bizPoint(false).then((t) => sayAsAiko({ reply: t || 'Je n\'ai trouvé aucun outil dans mon relevé.', data: { expression: 'neutral' } })).catch((e) => sayAsAiko({ reply: 'Je n\'arrive pas à lire mes chiffres pour l\'instant (' + String((e && e.message) || e).slice(0, 80) + ').' + (life.biz ? ' Mon dernier relevé : ' + bizTexte(true) : ''), data: { expression: 'sad' } })); return; }
+  if (/^\s*(fais grandir (ton|mon|notre|le) (business|buissness)|d[ée]veloppe (ton|mon|notre|le) (business|buissness)|gagne (de l'argent|des sous)|trouve (un|des) clients?|prochaine action business)\s*[?.!]?\s*$/i.test(tq)) { meLine.dataset.local = '1'; addLog('sys', '↻ je relève mes chiffres, je regarde qui est devant moi, je cherche l\'action suivante…');
+    bizPoint(true).catch(() => '').then(() => bizGrandir()).then((p) => sayAsAiko({ reply: p ? p.detail : 'Je n\'ai pas réussi à tirer une action de mes chiffres cette fois.' + (life.biz ? ' Où j\'en suis : ' + bizTexte(true) : ''), data: { expression: 'neutral' } })).catch(() => sayAsAiko({ reply: 'Je n\'arrive pas à lire mes chiffres pour l\'instant.', data: { expression: 'sad' } })); return; }
   { const mA = /^\s*(applique|accepte|valide|refuse|annule|retire|enl[èe]ve)[- ]?(ta|la|cette|ces|tes)? ?(derni[èe]re )?r[èe]gles?\s*[.!]?\s*$/i.exec(tq);
     if (mA) { meLine.dataset.local = '1'; const v = mA[1].toLowerCase(), L = amelProps().filter((p) => p.type === 'consigne');
       if (/applique|accepte|valide/.test(v)) { const p = L.filter((x) => x.etat === 'proposée').pop(); if (p) { amelApply(p); sayAsAiko({ reply: 'C\'est appliqué : « ' + p.regle + ' ». Je mesure l\'effet sur mes dix prochaines réponses et je te dis si ça marche.', data: { expression: 'happy' } }); } else sayAsAiko({ reply: 'Je n\'ai pas de règle en attente. Dis « améliore-toi » et j\'en cherche une.', data: { expression: 'neutral' } }); }
