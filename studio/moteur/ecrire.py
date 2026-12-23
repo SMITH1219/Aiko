@@ -6,7 +6,7 @@ Usage : python3 ecrire.py <numéro du sujet dans faits.json> <dossier de sortie>
 import json, os, re, sys, urllib.request, urllib.error
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 import icones as IC
-DESSINS = sorted(set(IC.ICONES) - {"svg", "fleche", "doodle", "bonhomme", "oeuf", "voiture", "casque", "colline", "croix"} | {"policier", "homme", "inconnus", "ovni", "ovni_feu", "taxi", "voiture_police", "non", "question"})
+DESSINS = sorted(set(IC.ICONES) - {"svg", "fleche", "doodle", "bonhomme", "oeuf", "voiture", "casque", "colline", "croix"} | {"policier", "homme", "inconnus", "ovni", "ovni_feu", "taxi", "voiture_police", "non", "question"} | set(IC.PERSOS))
 SCENES = sorted(IC.SCENES)
 def cerveau():
     """Essaie la clé AIKO_LLM_KEY si elle existe, puis le moteur gratuit sans clé (refusé lors des essais du 23 déc. 2026).
@@ -53,7 +53,7 @@ def controle_plan(P, L):
     e = []
     if len(P) != len(L): return [f"{len(P)} plan lines for {len(L)} sentences: write exactly one plan line per sentence, in order"]
     for i, l in enumerate(P, 1):
-        us = [u.strip() for u in l.lstrip("#").split(";") if u.strip()]
+        l = re.sub(r"^@\w+\s+", "", l); us = [u.strip() for u in l.lstrip("#").split(";") if u.strip()]
         if not 1 <= len(us) <= 3: e.append(f"line {i}: use 1 to 3 units")
         for u in us:
             u = u.lstrip(">").strip(); typ, _, arg = u.partition(":"); typ, arg = typ.strip(), arg.strip()

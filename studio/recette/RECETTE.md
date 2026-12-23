@@ -98,3 +98,10 @@ Règles ajoutées pour les prochaines vidéos :
 - Après la mise en ligne : lire les commentaires à 7 jours ; les sujets demandés par le public passent en tête de la file.
 - Public du monde entier : anglais simple, phrases courtes, unités en double quand c'est utile ; pistes audio en d'autres langues seulement quand YouTube ouvre la fonction à la chaîne (aide YouTube 13338784 : réservée pour l'instant à une partie des chaînes ayant les fonctions avancées).
 - Voix : ElevenLabs gratuit interdit tout usage commercial (aide ElevenLabs) ; la voix reste Kokoro tant qu'aucune dépense n'est décidée.
+
+## Style choisi le 23 déc. 2026 : dessin animé + dossier d'enquête
+- Choix d'Aman : scènes de dessin animé pour le récit, pièces du dossier (fond sombre, photos, tampons) pour les preuves.
+- Dans un plan, « @nom » en tête de ligne pose un décor (ranch_jour, ranch_nuit, dossier ; « @blanc » revient au tableau blanc). Personnages à visage : fermier, fermiere, riche, savant, sceptique, policier, fille, homme (+ _peur).
+- Animation : le trait se dessine, la caméra avance, les pages glissent, la mascotte saute.
+- Ce que montrent les vignettes des vidéos qui marchent (vues le 23 déc.) : Chat History (10,4 M de vues) = personnages dessinés à la main aux visages très exagérés, fond blanc, texte énorme, étiquette « NO AI » ; ZiggyBTW (1,1 M de vues en 4 jours, 3 800 abonnés) = une seule image sombre et inquiétante, un mot en rouge ; Professor Relic = grille de huit vignettes illustrées.
+- À faire : personnages plus grands et plus expressifs, un décor par sujet, scènes animées (personnages qui bougent).

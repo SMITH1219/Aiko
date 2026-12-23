@@ -33,6 +33,13 @@ for k, (num, titre, ph, pl) in enumerate(SUJ):
         s, _ = sf.read(f"{VOIX}/{num}/s{i:02d}.wav", dtype="float32"); PH.append(dict(sujet=k, i=i, debut=t, duree=len(s) / SR, texte=texte, plan=plan))
         t += len(s) / SR + GAP; sons += [s, np.zeros(int(SR * GAP), dtype=np.float32)]
 sons.append(np.zeros(int(SR * 1.5), dtype=np.float32)); audio = np.concatenate(sons); TOTAL = len(audio) / SR
+FOND = None
+for p in PH:
+    m = re.match(r"@(\w+)\s+", p["plan"]); p["chg"] = bool(m)
+    if p["i"] == 0: FOND = None
+    if m: FOND = None if m.group(1) == "blanc" else m.group(1); p["plan"] = p["plan"][m.end():]
+    assert FOND is None or FOND in IC.FONDS, f"décor inconnu : {FOND}"
+    p["fond"] = FOND
 
 # ---------- mise en page automatique ----------
 COLS, RANGS = [340, 880, 1420], [410, 770]
@@ -45,8 +52,8 @@ for p in PH:
     us = [unite(u) for u in p["plan"].lstrip("#").split(";") if u.strip()]
     grille = [u for u in us if u["typ"] != "M"]
     poids = sum(3 if u["typ"] == "S" else 1 for u in grille)
-    if cour is None or p["plan"].startswith("#") or p["i"] == 0 or cour["poids"] + poids > 6:
-        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0); pages.append(cour)
+    if cour is None or p["plan"].startswith("#") or p["chg"] or p["i"] == 0 or cour["poids"] + poids > (4 if p["fond"] and p["fond"] != "dossier" else 6):
+        cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0, fond=p["fond"]); pages.append(cour)
     n = max(1, len(us))
     for j, u in enumerate(us):
         u["t"] = p["debut"] + p["duree"] * .85 * j / n
@@ -57,6 +64,15 @@ PLACES = {1: [(960, 560, 1.5)], 2: [(600, 560, 1.3), (1320, 560, 1.3)], 3: [(380
           4: [(600, 400, 1), (1320, 400, 1), (600, 770, 1), (1320, 770, 1)]}
 for pg in pages:  # la place de chaque élément dépend du nombre final d'éléments de la page : jamais de page à moitié vide
     sc = [u for u in pg["el"] if u["typ"] == "S"]; au = [u for u in pg["el"] if u["typ"] != "S"]
+    if pg.get("fond") and pg["fond"] != "dossier":
+        de = [u for u in pg["el"] if u["typ"] not in ("X", "T")]; S1 = [u for u in de if u["typ"] == "S"][:1]; de = [u for u in de if u not in S1]
+        for u in pg["el"]:
+            if u["typ"] == "X": u["pos"] = (960, 960, 1)
+            if u["typ"] == "T": u["pos"] = (960, 250, 1)
+        for u in S1: u["pos"] = (960, 500, 1.3)
+        n_ = len(de); xs = [960] if n_ == 1 else [420 + j * (1080 / max(1, n_ - 1)) for j in range(n_)]
+        for j, u in enumerate(de): u["pos"] = (int(xs[j]), 880 if S1 else 650, .8 if S1 else (1.8 if n_ <= 2 else 1.45))
+        continue
     if sc:
         seul = not au
         for j, u in enumerate(sc): u["pos"] = (900, 575 if seul else 425 + 370 * j, 1.04 if seul else 1.0)
@@ -73,7 +89,7 @@ def dessin(u):
     if u["typ"] == "S":
         nom, _, lab = u["arg"].partition(":"); d = IC.SCENES[nom.strip()](); hs = min(480, int(1600 * 360 / float(re.match(r'<svg width="([\d.]+)"', d).group(1))))
         return d.replace("<svg ", f'<svg style="height:{hs}px" ', 1), lab.strip()
-    f = ALIAS.get(u["typ"]) or getattr(IC, u["typ"], None)
+    f = IC.PERSOS.get(u["typ"]) if FP and u["typ"] in IC.PERSOS else (ALIAS.get(u["typ"]) or getattr(IC, u["typ"], None) or IC.PERSOS.get(u["typ"]))
     assert f, f'dessin inconnu : {u["typ"]}'
     return f(), u["arg"]
 ANIM = {"radar": ('.bal', '{rotation:0}', '{rotation:360,svgOrigin:"0 0",duration:2.4,repeat:8,ease:"none"}'), "phare": ('.fais', '{opacity:.1}', '{opacity:.7,duration:.6,repeat:20,yoyo:true}'),
@@ -82,15 +98,25 @@ ANIM = {"radar": ('.bal', '{rotation:0}', '{rotation:360,svgOrigin:"0 0",duratio
         "buisson": ('.fum', '{y:20,opacity:0}', '{y:-30,opacity:1,duration:.9,repeat:8}')}
 GLISSE = {"avion_chasse": -260, "avion_ligne": -260, "voiture_police": -200, "taxi": -200, "missile": -220, "navire": -120}
 html, js, SONS, n = [], [], [], 0
+FP = None  # décor de la page en cours
 for k, pg in enumerate(pages):
-    num, titre = SUJ[pg["sujet"]][0], SUJ[pg["sujet"]][1]; corps = []
+    num, titre = SUJ[pg["sujet"]][0], SUJ[pg["sujet"]][1]; corps = []; FP = pg.get("fond"); caps = []
     for u in pg["el"]:
         n += 1; i = f"e{n}"; x, y, ech = u["pos"]; h, label = dessin(u)
         lab = f'<div class="mot" style="font-size:{min(40, (1900 if u["typ"] == "S" else 900) // max(1, len(label)))}px">{label}</div>' if label else ""
-        corps.append(f'<div id="{i}" class="el" style="left:{x}px;top:{y}px"><div class="des{" sc" if u["typ"] == "S" else ""}">{h}</div>{lab}</div>')
+        scene = FP and FP != "dossier"
+        if scene and u["typ"] == "X":
+            caps.append((u["t"], u["arg"])); SONS.append((u["t"], "pop")); continue
+        if scene and label: caps.append((u["t"] + .35, label))
+        dedans = f'<div class="des{" sc" if u["typ"] == "S" else ""}">{h}</div>'
+        if FP == "dossier" and u["typ"] not in ("X", "T"): dedans = f'<div class="pola" style="transform:rotate({(-3, 2, -2, 3)[n % 4]}deg)">{dedans}' + (f'<div class="leg">{label}</div>' if label else "") + '</div>'
+        elif not scene: dedans += lab
+        if scene or FP == "dossier": label = ""
+        corps.append(f'<div id="{i}" class="el{" tp" if FP and u["typ"] == "T" else ""}" data-t="{u["t"]:.2f}" style="left:{x}px;top:{y}px">{dedans}</div>')
         dx = GLISSE.get(u["typ"], 0)
-        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{ech*.5:.2f},x:{dx}}});tl.to("#{i}",{{opacity:1,scale:{ech},x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
+        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{ech*(.5 if u["typ"] in ("T","X") else .92):.2f},x:{dx}}});tl.to("#{i}",{{opacity:1,scale:{ech},x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
         js.append(f'tl.fromTo("#{i} .des",{{y:-5}},{{y:5,duration:1.3,repeat:{int((pg["fin"]-u["t"])/1.3)+1},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.35:.2f});')
+        if label: js.append(f'tl.fromTo("#{i} > .mot",{{y:22,opacity:0}},{{y:0,opacity:1,duration:.28,ease:"back.out(2)",immediateRender:true}},{u["t"]+.42:.2f});')
         if u["typ"] in ANIM:
             sel, a, b = ANIM[u["typ"]]; js.append(f'tl.fromTo("#{i} {sel}",{a},{b[:-1]},immediateRender:false}},{u["t"]+.2:.2f});')
         if u["typ"] == "T": js.append(f'tl.fromTo("#{i}",{{rotation:-3}},{{rotation:3,duration:.07,repeat:9,yoyo:true,immediateRender:false}},{u["t"]+.3:.2f});tl.set("#{i}",{{rotation:0}},{u["t"]+1.1:.2f});')
@@ -100,14 +126,30 @@ for k, pg in enumerate(pages):
             js.append(f'gsap.set("#{f2}",{{xPercent:-50,yPercent:-50,scaleX:.2}});tl.to("#{f2}",{{opacity:1,scaleX:1,duration:.25,ease:"power2.out"}},{u["t"]-.1:.2f});')
         SONS.append((u["t"], "thump" if u["typ"] == "T" else "pop"))
     for j, u in enumerate(pg["masc"]):
-        n += 1; i = f"e{n}"; corps.append(f'<div id="{i}" class="el" style="left:1765px;top:925px">{IC.doodle(u["arg"] or "choc")}</div>')
+        n += 1; i = f"e{n}"; corps.append(f'<div id="{i}" class="el{" mk" if FP else ""}" style="left:{1760 if FP else 1765}px;top:{915 if FP else 925}px">{IC.doodle(u["arg"] or "choc")}</div>')
         fin = pg["masc"][j + 1]["t"] if j + 1 < len(pg["masc"]) else None
-        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:.6}});tl.to("#{i}",{{opacity:1,scale:1.15,duration:.3,ease:"back.out(2.2)"}},{u["t"]:.2f});' + (f'tl.set("#{i}",{{opacity:0}},{fin:.2f});' if fin else ""))
+        js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:.6}});tl.to("#{i}",{{opacity:1,scale:1.15,duration:.3,ease:"back.out(2.2)"}},{u["t"]:.2f});' + (f'tl.set("#{i}",{{opacity:0}},{fin:.2f});' if fin else "") + f'tl.to("#{i}",{{y:-38,duration:.15,yoyo:true,repeat:1,ease:"power1.out"}},{u["t"]+.3:.2f});' + (f'tl.fromTo("#{i}",{{rotation:-7}},{{rotation:7,duration:.06,repeat:7,yoyo:true,immediateRender:false}},{u["t"]+.62:.2f});tl.set("#{i}",{{rotation:0}},{u["t"]+1.12:.2f});' if (u["arg"] or "choc") == "choc" else ""))
         SONS.append((u["t"], "pop"))
-    html.append(f'<div id="pg{k}" class="page clip" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}"><div class="titre"><b>{num}</b>{titre}</div>{"".join(corps)}</div>')
+    capd = ""
+    for j, (tc, txt) in enumerate(sorted(caps)):
+        fc = sorted(caps)[j + 1][0] if j + 1 < len(caps) else None
+        capd += f'<div id="c{k}_{j}" class="cap">{txt}</div>'
+        js.append(f'gsap.set("#c{k}_{j}",{{xPercent:-50,y:30,opacity:0}});tl.to("#c{k}_{j}",{{y:0,opacity:1,duration:.22,ease:"back.out(2)"}},{tc:.2f});' + (f'tl.set("#c{k}_{j}",{{opacity:0}},{fc:.2f});' if fc else ""))
+    bg = f'<div class="bg" id="bg{k}">{IC.FONDS[FP]()}</div>' if FP else ""
+    if FP: js.append(f'tl.fromTo("#bg{k}",{{scale:1.07}},{{scale:1,duration:{max(.5, pg["fin"]-pg["debut"]):.2f},ease:"none",immediateRender:false}},{pg["debut"]:.2f});')
+    html.append(f'<div id="pg{k}" class="page clip{" pf" if FP else ""}{" pd" if FP == "dossier" else ""}" data-start="{pg["debut"]:.2f}" data-duration="{pg["fin"]-pg["debut"]:.2f}" data-track-index="{k%2}">{bg}<div class="titre"><b>{num}</b>{titre}</div><div class="cam" id="cam{k}">{"".join(corps)}</div>{capd}</div>')
+    js.append(f'tl.fromTo("#cam{k}",{{scale:1}},{{scale:1.03,duration:{max(.5, pg["fin"]-pg["debut"]):.2f},ease:"none",transformOrigin:"50% 30%",immediateRender:false}},{pg["debut"]:.2f});' + (f'tl.fromTo("#cam{k}",{{x:90}},{{x:0,duration:.3,ease:"power3.out",immediateRender:false}},{pg["debut"]:.2f});' if k else ""))
     js.append(f'tl.set("#pg{k}",{{opacity:1}},{pg["debut"]:.2f});' + (f'tl.set("#pg{k}",{{opacity:0}},{pg["fin"]:.2f});' if k < len(pages) - 1 else f'tl.to("#pg{k}",{{opacity:0,duration:.4}},{TOTAL-.5:.2f});'))
+TRACE = "\ndocument.querySelectorAll('.el[data-t]').forEach(function(el){\n  var t=+el.dataset.t, top=el.querySelector('.des>svg'); if(!top) return;\n  var subs=Array.prototype.filter.call(top.children,function(c){return c.tagName.toLowerCase()==='svg'});\n  var groupes=[{g:top,propre:true}].concat(subs.map(function(g){return {g:g,propre:false}}));\n  groupes.forEach(function(o,gi){\n    var t0=t+(gi?0.12+gi*0.2:0), geo=o.g.querySelectorAll('path,line,circle,rect,ellipse,polyline,polygon');\n    if(gi) tl.fromTo(o.g,{opacity:0},{opacity:1,duration:.12,immediateRender:true},t0);\n    Array.prototype.forEach.call(geo,function(e){\n      if(o.propre && subs.length && e.closest('svg')!==top) return;\n      if(!o.propre && e.closest('svg')!==o.g) return;\n      var st=getComputedStyle(e), L=0;\n      if(st.fill!=='none' && st.fill!=='rgba(0, 0, 0, 0)') tl.fromTo(e,{fillOpacity:0},{fillOpacity:(parseFloat(st.fillOpacity)||1),duration:.22,immediateRender:true},t0+.34);\n      if(st.stroke==='none'||e.hasAttribute('stroke-dasharray')||st.strokeDasharray!=='none') return;\n      try{L=e.getTotalLength()}catch(x){return}\n      if(!L) return;\n      e.style.strokeDasharray=L+' '+L;\n      tl.fromTo(e,{strokeDashoffset:L},{strokeDashoffset:0,duration:Math.min(.6,.25+L/1400),ease:'power1.inOut',immediateRender:true},t0);\n    });\n  });\n});\n"
 CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2) format("woff2")}.des>svg,.masc svg{filter:url(#main)}.mot{transform:rotate(-1.2deg)}*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fcfaf3;font-family:'Kalam','Trebuchet MS',Verdana,sans-serif}
-#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fcfaf3}.page{position:absolute;inset:0;opacity:0}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fcfaf3}.page{position:absolute;inset:0;opacity:0;overflow:hidden}.cam{position:absolute;inset:0}.bg{position:absolute;inset:0}.bg>svg{width:1920px;height:1080px;display:block}
+.pf .titre{left:36px;right:auto;top:28px;background:#ffd84d;border:6px solid #111;border-radius:18px;padding:4px 28px 4px 10px;font-size:44px}.pf .titre b{width:60px;height:60px;line-height:60px}
+.cap{position:absolute;left:960px;bottom:46px;background:rgba(11,16,32,.9);color:#fff;font:700 58px 'Kalam','Trebuchet MS',sans-serif;padding:8px 44px;border-radius:20px;opacity:0;white-space:nowrap;border:5px solid #ffd84d}
+.tp .gros{color:#ff4b4b;border:12px solid #ff4b4b;border-radius:18px;padding:0 36px;transform:rotate(-5deg);background:rgba(255,255,255,.92)}
+.mk{background:#fff;border:7px solid #111;border-radius:50%;padding:10px;width:200px;height:200px;justify-content:center}.mk svg{height:150px;width:auto}
+.pola{background:#f4ead0;padding:18px 18px 12px;box-shadow:0 12px 0 rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center}.pola .des{background:#fff;padding:8px 16px}
+.leg{font:700 30px 'DejaVu Sans Mono','Courier New',monospace;color:#222;margin-top:10px;white-space:nowrap}
+.pd .mot.seul{background:#fffbe6;color:#222;font-family:'DejaVu Sans Mono','Courier New',monospace;border-radius:2px;box-shadow:0 10px 0 rgba(0,0,0,.4)}.pd .titre{color:#111}
 .el{position:absolute;opacity:0;display:flex;flex-direction:column;align-items:center;gap:14px}.des{height:250px;display:flex;align-items:center;justify-content:center}.des>svg{height:250px;width:auto}.des.sc{height:auto}.des.sc>svg{height:340px;width:auto}
 .titre{position:absolute;left:0;right:0;top:34px;text-align:center;font:700 54px 'Kalam','Trebuchet MS',Verdana,sans-serif;color:#111}
 .titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
@@ -116,7 +158,7 @@ CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@font
 doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="main" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tb" type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'
        f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
        f'<div id="intro" class="clip" data-start="0" data-duration="{INTRO:.2f}" data-track-index="3" style="position:absolute;inset:0;background:#fcfaf3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px"><svg id="introsol" width="760" height="760" viewBox="-380 -380 760 760" style="position:absolute;left:580px;top:70px"><circle r="250" fill="#ffd84d"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(0)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(30)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(60)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(90)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(120)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(150)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(180)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(210)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(240)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(270)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(300)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(330)"/></svg><div id="intromasc" class="masc" style="height:470px;position:relative;margin-top:-60px">{IC.doodle("joie").replace("<svg ", '<svg style="height:470px;width:auto" ', 1)}</div><div id="introtxt" class="mot" style="font-size:86px;padding:14px 44px;position:relative;border:6px solid #111">strange cases, explained.</div></div>' + f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
-       '\n' + "".join(f'tl.set("#tb",{{attr:{{seed:{1 + i % 4}}}}},{i / 3:.2f});' for i in range(int(TOTAL * 3))) + '\ngsap.set("#introsol",{scale:.1,transformOrigin:"50% 50%"});tl.to("#introsol",{scale:1,duration:.4,ease:"back.out(1.8)"},.05);tl.to("#introsol",{rotation:40,duration:2.4,ease:"none"},.1);gsap.set("#intromasc",{scale:.2,rotation:-20});gsap.set("#introtxt",{scale:.4,opacity:0});tl.to("#intromasc",{scale:1,rotation:0,duration:.45,ease:"back.out(2.4)"},.15);tl.to("#introtxt",{scale:1,opacity:1,duration:.3,ease:"back.out(2)"},.75);tl.to("#intromasc",{y:-24,duration:.18,yoyo:true,repeat:1},1.25);tl.to("#intro",{opacity:0,duration:.25},' + f'{INTRO - .3:.2f}' + ');'+'\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
+       '\n' + "".join(f'tl.set("#tb",{{attr:{{seed:{1 + i % 4}}}}},{i / 3:.2f});' for i in range(int(TOTAL * 3))) + '\ngsap.set("#introsol",{scale:.1,transformOrigin:"50% 50%"});tl.to("#introsol",{scale:1,duration:.4,ease:"back.out(1.8)"},.05);tl.to("#introsol",{rotation:40,duration:2.4,ease:"none"},.1);gsap.set("#intromasc",{scale:.2,rotation:-20});gsap.set("#introtxt",{scale:.4,opacity:0});tl.to("#intromasc",{scale:1,rotation:0,duration:.45,ease:"back.out(2.4)"},.15);tl.to("#introtxt",{scale:1,opacity:1,duration:.3,ease:"back.out(2)"},.75);tl.to("#intromasc",{y:-24,duration:.18,yoyo:true,repeat:1},1.25);tl.to("#intro",{opacity:0,duration:.25},' + f'{INTRO - .3:.2f}' + ');'+'\n' + TRACE + '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
 open(os.path.join(ICI, "index.html"), "w", encoding="utf-8").write(doc)
 
 # ---------- le son : voix + bruitages + musique d'origine (synthèse, aucun échantillon repris) ----------
