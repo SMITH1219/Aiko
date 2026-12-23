@@ -24,6 +24,7 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: |
           mkdir -p /tmp/essai
+          curl -sS -i -m 60 "https://models.github.ai/inference/chat/completions" -H "Content-Type: application/json" -H "Authorization: Bearer $GITHUB_TOKEN" -d '{"model":"openai/gpt-4o","messages":[{"role":"user","content":"Say hello in five words."}]}' 2>&1 | grep -iv "^authorization\|set-cookie" | head -c 1800 > /tmp/essai/curl.txt || true
           python3 studio/auto/ecrire.py "$(cat studio/auto/.lancer | head -1 | tr -d '[:space:]')" /tmp/essai 2>&1 | tee /tmp/essai/sortie.txt || true
       - name: Déposer le résultat sur la branche studio-essais
         run: |
