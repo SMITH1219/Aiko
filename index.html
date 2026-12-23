@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23e';
+const BUILD = '2026-12-23f';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -5538,6 +5538,7 @@ function lifeContext() {
   const L = life.likes || { g: {}, s: [] }, up = L.s.filter((x) => x.v > 0).slice(-6), dn = L.s.filter((x) => x.v < 0).slice(-6);
   if (up.length || dn.length) out.push('Ses réactions à tes réponses (adapte ton ton, ta longueur, ton audace et tes gestes à ses goûts) :' + (up.length ? '\nElle a aimé : ' + up.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : '') + (dn.length ? '\nElle n\'a pas aimé : ' + dn.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : ''));
   if (life.lessons.length) out.push('Ce que tu as appris pour mieux lui parler (respecte-le) :\n- ' + lecTri().slice(0, 8).join('\n- '));   // (18 déc.) les 8 MIEUX soutenues, plus les 15 dernières : mesuré sur les siennes, 25 leçons venaient toutes de la même séance de test et occupaient 26 % de sa tête
+  try { const C = life.consignes || []; if (C.length) out.push('SES CONSIGNES PERMANENTES (il te les a données lui-même, mot pour mot — elles passent avant tout le reste de ce contexte) :\n- ' + C.map((c) => c.t).join('\n- ')); } catch (_) {}
   try { const O = autoEvalOrdres(); if (O.length) out.push('AUTO-ÉVALUATION (tu t\'es notée toi-même sur tes dernières réponses — corrige maintenant) :\n- ' + O.join('\n- ')); } catch (_) {}
   const _rs = ressasse();
   const open = life.tasks.filter((t) => !t.done && !ressasseTouche(t.text, _rs));
@@ -5552,7 +5553,7 @@ function lifeContext() {
   /* (23 déc.) dernière passe : dans TOUT ce qu'elle va lire (fil en cours, sujets à relancer, leçons, savoirs…), les lignes qui portent
      un sujet ressassé sont retirées — sauf l'ordre de ne plus en parler. Les données restent enregistrées ; seul ce rappel permanent s'arrête. */
   try { const R = typeof _rs !== 'undefined' ? _rs : ressasse();
-    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION)/.test(out[k])) continue;
+    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION|SES CONSIGNES PERMANENTES)/.test(out[k])) continue;
       const L = out[k].split('\n'), g = L.filter((l, n) => n === 0 && L.length > 1 ? true : !ressasseTouche(l, R));
       out[k] = g.length > (L.length > 1 ? 1 : 0) ? g.join('\n') : ''; }
   } catch (_) {}
@@ -6241,7 +6242,7 @@ const META_NON = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci|arr[eê]te)
 const EVAL_NOM = { long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
 const EVAL_ORDRE = { long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
   redite: 'Tu redis les mêmes phrases d\'une réponse à l\'autre : aucune tournure déjà employée dans tes dernières réponses.', question: 'Tu finis chaque réponse par une question : cette fois, ne pose PAS de question, affirme ou propose.',
-  refus: 'Tu lui as dit non récemment : tu fais ce qu\'il demande, tout de suite, sans condition.', chatbot: 'Tu parles comme un assistant : parle comme une femme à l\'oral, sans formule de service.' };
+  refus: 'Tu lui as dit non récemment. Sa règle, qu\'il t\'a donnée lui-même : tu fais ce qu\'il demande, tout de suite, sans chercher de prétexte.', chatbot: 'Tu parles comme un assistant : parle comme une femme à l\'oral, sans formule de service.' };
 function _evPhrases(t) { return String(t || '').split(/(?<=[.!?…])\s+/).filter((x) => x.trim().length > 1); }
 function _evSuites(t) { const w = _rsNorm(t).split(/[^a-z0-9']+/).filter(Boolean), S = new Set(); for (let i = 0; i + 4 <= w.length; i++) { const g = w.slice(i, i + 4); if (g.join('').length >= 16) S.add(g.join(' ')); } return S; }
 function autoEvalNote(rep, avant, demande) {     // avant : ses réponses précédentes (les plus récentes à la fin)
@@ -6298,7 +6299,22 @@ function metaRepetition(t) {
     return { mots };
   } catch (_) { return null; }
 }
+/* (23 déc.) SES CONSIGNES, RETENUES TOUT DE SUITE. Lu dans sa vraie mémoire à 9 h 37 : « Je ne veux pas que tu me dises non jamais » —
+   rien n'a été noté, zéro observation. Une consigne qu'il lui donne en clair (« je veux que tu… », « arrête de… », « ne … plus/jamais »,
+   « désormais… ») est maintenant gardée mot pour mot (20 dernières), comptée comme un signal, et relue avant CHAQUE réponse.
+   Il les voit avec « quelles sont mes consignes ? » et en retire une avec « oublie la consigne 2 ». */
+const CONSIGNE_RE = /^\s*(?:aiko[ ,]+)?(je (?:ne |n')?veux (?:pas |plus |jamais )?que tu\b|je (?:ne |n')?veux (?:pas|plus|jamais) (?:de|d')\b|j'aimerais que tu\b|arr[eê]te (?:de|d'|avec)\b|ne (?:me |m')?[a-zéèê]+ (?:plus|jamais|pas)\b|tu (?:ne |n')?(?:dois|devras|as) (?:pas |plus |jamais )?(?:le droit|à|a|de)?\b|d[ée]sormais\b|dor[ée]navant\b|[àa] partir de maintenant\b|[àa] l'avenir\b|toujours\b.{3,}|jamais\b.{3,})/i;
+function consigneNote(t) {
+  try { const x = String(t || '').trim().replace(/\s+/g, ' '); if (x.length < 12 || x.length > 220 || /\?\s*$/.test(x) || !CONSIGNE_RE.test(x)) return false;
+    if (!Array.isArray(life.consignes)) life.consignes = [];
+    const k = _rsNorm(x); if (life.consignes.some((c) => _rsNorm(c.t) === k)) return false;
+    life.consignes.push({ t: x, at: Date.now() }); life.consignes = life.consignes.slice(-20);
+    metaObs('negatif', 'consigne: ' + x.slice(0, 40), 'mauvais'); saveLife(); try { diagNote('consigne retenue', x); } catch (_) {} return true;
+  } catch (_) { return false; }
+}
+function consignesTexte() { const L = life.consignes || []; return L.length ? 'Tes consignes, mot pour mot : ' + L.map((c, i) => (i + 1) + '. « ' + c.t + ' »').join(' ; ') + '. Dis « oublie la consigne » suivi de son numéro pour en retirer une.' : 'Tu ne m\'as pas encore donné de consigne permanente. Dis-moi par exemple « je veux que tu… » ou « arrête de… ».'; }
 function metaSurMessage(t) {                  // le sort de ses initiatives se lit dans ce qu'il répond (ou pas)
+  try { consigneNote(t); } catch (_) {}
   try { metaRepetition(t); } catch (_) {}
   try { const M = metaEtat(), now = Date.now();
     for (const o of M.obs) { if (o.k !== 'initie' || o.r || now - o.at > 30 * 60000) continue;
@@ -9205,6 +9221,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
   /* Réponse naturelle à sa proposition (« oui », « vas-y », « note-le », « rappelle-moi demain »), dans les 10 minutes. */
   try { metaSurMessage(t); } catch (_) {}
   if (/^\s*(lis|analyse|examine|montre|regarde)[- ](moi )?(ton|ta) (propre )?(code|source|plan)( source)?\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; moiLire({}).then((r) => { const [a1, ...reste] = String(r).split('\n'); sayAsAiko({ reply: 'Je viens de me lire. ' + a1, data: { expression: 'neutral' } }); if (reste.length) addLog('sys', reste.join('\n')); try { diagNote('lit son code', 'plan (à sa demande)'); } catch (_) {} }); return; }
+  if (/^\s*(quelles? sont (mes|tes) consignes|mes consignes|(montre|dis)[- ]moi mes consignes|qu'est[- ]ce que je t'ai demand[ée])\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: consignesTexte(), data: { expression: 'neutral' } }); return; }
+  { const mC = /^\s*oublie (?:la )?consigne\s*(?:n[°o]\s*)?(\d{1,2})\s*[.!]?\s*$/i.exec(t); if (mC) { meLine.dataset.local = '1'; const i = +mC[1] - 1, L = life.consignes || []; if (L[i]) { const [x] = L.splice(i, 1); saveLife(); sayAsAiko({ reply: 'C\'est retiré : « ' + x.t + ' ».', data: { expression: 'neutral' } }); } else sayAsAiko({ reply: 'Je n\'ai pas de consigne numéro ' + mC[1] + '.', data: { expression: 'neutral' } }); return; } }
   if (/^\s*(comment (tu )?t'[ée]values( tu)?|[ée]value[- ]toi|note[- ]toi|ton bulletin|tu te notes comment|quels sont tes d[ée]fauts)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: autoEvalTexte(), data: { expression: 'neutral' } }); return; }
   if (/^\s*(v[ée]rifie (tes|mes) souvenirs|v[ée]rifie ce que tu sais (de|sur) moi)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; life.propEnAttente = null; memVerifDemande(true); return; }
   { const P = life.propEnAttente; if (P && P.type === 'memverif' && Date.now() - P.at < 600000 && memVerifReponse(P, t)) { meLine.dataset.local = '1'; return; } }
