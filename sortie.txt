@@ -1,0 +1,11 @@
+catalogue GitHub Models illisible : JSONDecodeError Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "/home/runner/work/Aiko/Aiko/studio/auto/ecrire.py", line 109, in <module>
+    os.makedirs(sys.argv[2], exist_ok=True); main(sys.argv[1], sys.argv[2])
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Aiko/Aiko/studio/auto/ecrire.py", line 89, in main
+    t, modele = dem(msgs); cand = lignes(t); err = controle_texte(cand, faits); journal.append({"etape": "texte", "essai": k + 1, "modele": modele, "erreurs": err})
+                ^^^^^^^^^
+  File "/home/runner/work/Aiko/Aiko/studio/auto/ecrire.py", line 44, in demander
+    raise RuntimeError("aucun cerveau disponible | " + " | ".join(errs))
+RuntimeError: aucun cerveau disponible | openai/gpt-4o: réponse illisible 'OK\r\n' | openai/gpt-4o-mini: réponse illisible 'OK\r\n' | gpt-oss:20b: HTTP 429 {"error":{"message":"Your free token allowance has been reached. Please retry in 3600 seconds. To continue with pay-as-you-go, add funds to your account and use | openai/gpt-4o: réponse illisible 'OK\r\n' | openai/gpt-4o-mini: réponse illisible 'OK\r\n' | gpt-oss:20b: HTTP 429 {"error":{"message":"Your free token allowance has been reached. Please retry in 40 seconds. To continue with pay-as-you-go, add funds to your account and use y
