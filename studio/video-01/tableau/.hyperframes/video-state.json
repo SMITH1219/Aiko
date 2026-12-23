@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "historyId": "b9120688-7e06-4e4c-bb20-16edb9d13ce3",
+  "currentRevision": "a8e146a9-40cc-4038-b96c-f414114f8feb",
+  "pendingChanges": false,
+  "files": {
+    "build.py": {
+      "hash": "96a5b91adc7686ee500efdcf5135ab7fa6316df195fb05fac5a389bbad97fa84",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/96/96a5b91adc7686ee500efdcf5135ab7fa6316df195fb05fac5a389bbad97fa84"
+    },
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "index.html": {
+      "hash": "e588807b040f51b76978c6d37328f71e9df849b0374ceac75577a0144398d5e6",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/e5/e588807b040f51b76978c6d37328f71e9df849b0374ceac75577a0144398d5e6"
+    },
+    "item1.txt": {
+      "hash": "3a9404071755aa1078cdd8eb832dd9841bd6469db2809bfab23f4d0f20e412fe",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/3a/3a9404071755aa1078cdd8eb832dd9841bd6469db2809bfab23f4d0f20e412fe"
+    },
+    "package.json": {
+      "hash": "3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/3d/3d214214dea3020748e91c36cb709b57fb40c0aab6c2e3158cdfb9fedae2fa8e"
+    },
+    "temps.json": {
+      "hash": "1bf02302e05408d671563121cfc452e2e723f9d87036a96fbddc0f2503a3e791",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/1b/1bf02302e05408d671563121cfc452e2e723f9d87036a96fbddc0f2503a3e791"
+    },
+    "voix.wav": {
+      "hash": "8c1302862cacf66c35dcc3019d1a5a899a3e9eb65412ec085918dc1d311ffbc6",
+      "content": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/8c/8c1302862cacf66c35dcc3019d1a5a899a3e9eb65412ec085918dc1d311ffbc6"
+    }
+  },
+  "revisions": {
+    "a8e146a9-40cc-4038-b96c-f414114f8feb": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798034392304,
+      "endedAt": 1798034392364,
+      "files": {
+        "build.py": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/03/034934c94934dedf63690bd7f5859b276d5a4f6fdcd1dc0ca292d437a30ff9e4",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/96/96a5b91adc7686ee500efdcf5135ab7fa6316df195fb05fac5a389bbad97fa84"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/c8/c8f5819ca73773ae21a00fdc56cccd6ee032d24d04a14b6293d22beb4f1145d5",
+          "after": "/root/.cache/hyperframes/history/b9120688-7e06-4e4c-bb20-16edb9d13ce3/blobs/e5/e588807b040f51b76978c6d37328f71e9df849b0374ceac75577a0144398d5e6"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "a4167bdd-91d6-4e8e-990f-aa3a0ea19554",
+      "completedAt": 1798034516033,
+      "output": "/tmp/studio/v2/Extrait format tableau blanc Socorro.mp4",
+      "status": "completed",
+      "revision": "a8e146a9-40cc-4038-b96c-f414114f8feb"
+    },
+    "retainedRevisions": [
+      "a8e146a9-40cc-4038-b96c-f414114f8feb"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}
