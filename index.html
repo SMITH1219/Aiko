@@ -5108,11 +5108,31 @@ function upcomingDates(days) {           // dates importantes (anniversaires…)
   }
   return out;
 }
+/* (23 déc.) « Pourquoi tu dis toujours la même chose, Aiko ? » — lu dans sa vraie mémoire ce matin. Sur ses 8 dernières prises de parole,
+   4 ramenaient « ta jambe levée ». La cause : trois tâches ouvertes et un souvenir sur ce sujet lui étaient remis sous les yeux à chaque message,
+   donc elle y revenait à chaque fois, même sans réponse de lui. Règle : un mot d'une tâche ou d'un souvenir qu'elle a déjà placé dans au moins
+   2 de ses 8 derniers messages, et que LUI n'a pas employé dans ses 8 derniers, est « ressassé » : la tâche et le souvenir restent enregistrés
+   (rien n'est effacé), mais ils ne lui sont plus présentés, et elle reçoit l'ordre de ne plus en parler. Dès qu'il emploie le mot, tout revient. */
+const _rsNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const _RS_BAN = /^(projet|travaille|travail|reste|finir|faire|corriger|retester|encore|toujours|ensuite|avant|apres|cette|quand|comme|aussi|meilleur|objectifs?|habitudes?|souvent|vers|matin|soir|aujourd|demain|chose|choses|temps|petit|petite|grand|grande|bien|juste|vraiment|plaisir|content|contente|envie|moment|ensemble)$/;
+function _rsMots(t) { const nom = _rsNorm(life.name || ''); return [...new Set(_rsNorm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !_RS_BAN.test(w) && w !== nom && w !== 'aiko'))]; }
+function ressasse() {
+  try {
+    const elle = history.filter((m) => m && m.role === 'assistant').slice(-8).map((m) => _rsNorm(m.content));
+    const lui = history.filter((m) => m && m.role === 'user' && !/^\(il vient/.test(String(m.content))).slice(-8).map((m) => _rsNorm(m.content)).join(' ');
+    const cand = (life.tasks || []).filter((t) => !t.done).map((t) => t.text).concat(memories.map((m) => memCat(m)[1]));
+    const out = new Set();
+    for (const c of cand) for (const w of _rsMots(c)) { if (lui.includes(w)) continue; if (elle.filter((e) => e.includes(w)).length >= 2) out.add(w); }
+    return [...out].slice(0, 12);
+  } catch (_) { return []; }
+}
+function ressasseTouche(t, R) { if (!R || !R.length) return false; const n = _rsNorm(t); return R.some((w) => n.includes(w)); }
 function profileText() {
   if (!memories.length) return '\nTu ne sais encore presque rien de la personne : apprends à la connaître, naturellement, au fil des conversations.';
   const g = {};
   { const tri = memories.slice().sort((x, y) => memForce(y) - memForce(x));                     // (20 déc.) le plus solide d'abord
-    for (const m of tri) { const [c, f] = memCat(m); const x = memMeta(m, false);
+    const _rs = ressasse();
+    for (const m of tri) { const [c, f] = memCat(m); const x = memMeta(m, false); if (ressasseTouche(f, _rs)) continue;   // un souvenir qu'elle a trop ramené sans réponse : on le garde, mais on ne le lui remet pas sous les yeux
       (g[c] = g[c] || []).push(f + (x && (x.n || 1) >= 3 ? ' (il y tient : dit ' + x.n + ' fois)' : '')); } }
   const up = upcomingDates(7);
   const gaps = ['proches', 'travail', 'goûts', 'habitudes', 'objectifs', 'dates'].filter((c) => !g[c]);
@@ -5515,15 +5535,24 @@ function lifeContext() {
   const L = life.likes || { g: {}, s: [] }, up = L.s.filter((x) => x.v > 0).slice(-6), dn = L.s.filter((x) => x.v < 0).slice(-6);
   if (up.length || dn.length) out.push('Ses réactions à tes réponses (adapte ton ton, ta longueur, ton audace et tes gestes à ses goûts) :' + (up.length ? '\nElle a aimé : ' + up.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : '') + (dn.length ? '\nElle n\'a pas aimé : ' + dn.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : ''));
   if (life.lessons.length) out.push('Ce que tu as appris pour mieux lui parler (respecte-le) :\n- ' + lecTri().slice(0, 8).join('\n- '));   // (18 déc.) les 8 MIEUX soutenues, plus les 15 dernières : mesuré sur les siennes, 25 leçons venaient toutes de la même séance de test et occupaient 26 % de sa tête
-  const open = life.tasks.filter((t) => !t.done);
+  const _rs = ressasse();
+  const open = life.tasks.filter((t) => !t.done && !ressasseTouche(t.text, _rs));
+  if (_rs.length) out.push('IMPORTANT — tu te répètes : tu as déjà ramené plusieurs fois, sans qu\'il y réponde, ce(s) sujet(s) : ' + _rs.join(', ') + '. Il te l\'a reproché. N\'en reparle PLUS, sous aucune forme, tant qu\'il n\'en parle pas lui-même. Parle d\'autre chose : de lui, de ce qu\'il vient de dire, de sa journée.');
   if (open.length) out.push('Ses tâches en cours :\n' + open.slice(-15).map((t) => (life.tasks.indexOf(t) + 1) + '. ' + t.text).join('\n'));
   if (life.notes.length) out.push('Ses notes :\n- ' + life.notes.slice(-12).map((n) => n.text).join('\n- '));
   const rem = life.reminders.filter((r) => !r.done);
   if (rem.length) out.push('Rappels programmés :\n- ' + rem.slice(-10).map((r) => new Date(r.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' : ' + r.text).join('\n- '));
   if (life.guide && life.guide.title) out.push('Parcours en cours avec lui : « ' + life.guide.title + ' » — étape : ' + life.guide.step + (life.guide.next ? ' — ensuite : ' + life.guide.next : '') + '. Reprends-le quand c\'est pertinent.');
-  if (life.journal.length) out.push('Journal de vos échanges passés (du plus ancien au plus récent) :\n- ' + life.journal.slice(-5).map((j) => j.d + ' : ' + j.t).join('\n- '));
+  if (life.journal.length) out.push('Journal de vos échanges passés (du plus ancien au plus récent) :\n- ' + life.journal.slice(-5).map((j) => j.d + ' : ' + (typeof ressasse === 'function' && ressasseTouche(j.t, ressasse()) ? String(j.t).split(/(?<=[.!?])\s+/).filter((ph) => !ressasseTouche(ph, ressasse())).join(' ') || '(rien à en retenir ici)' : j.t)).join('\n- '));   // (23 déc.) les phrases du journal sur un sujet ressassé ne lui sont plus remises sous les yeux
   try { if (typeof actionsContexte === 'function') { const ac = actionsContexte(ctxQuery); if (ac) out.push(ac.trim()); } } catch (_) {}
-  return out.length ? '\n\n' + out.join('\n\n') : '';
+  /* (23 déc.) dernière passe : dans TOUT ce qu'elle va lire (fil en cours, sujets à relancer, leçons, savoirs…), les lignes qui portent
+     un sujet ressassé sont retirées — sauf l'ordre de ne plus en parler. Les données restent enregistrées ; seul ce rappel permanent s'arrête. */
+  try { const R = typeof _rs !== 'undefined' ? _rs : ressasse();
+    if (R.length) for (let k = 0; k < out.length; k++) { if (/^IMPORTANT — tu te répètes/.test(out[k])) continue;
+      const L = out[k].split('\n'), g = L.filter((l, n) => n === 0 && L.length > 1 ? true : !ressasseTouche(l, R));
+      out[k] = g.length > (L.length > 1 ? 1 : 0) ? g.join('\n') : ''; }
+  } catch (_) {}
+  { const o2 = out.filter(Boolean); return o2.length ? '\n\n' + o2.join('\n\n') : ''; }
 }
 function parseWhen(w) {
   const now = Date.now(), t0 = _nrm(String(w || '')).trim();
