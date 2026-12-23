@@ -828,7 +828,7 @@ const pourClaude = (o) => { if (!o) return o; const c = Object.assign({}, o); de
    mais RIEN ne dit qui a répondu (Claude, un moteur internet, ou la phrase de secours), ni ce qu'elle a dit — ce qu'elle dit d'elle-même
    n'entrait dans aucun souvenir. On note donc, en 30 lignes tournantes : la version ouverte, qui a pensé (ou pourquoi personne),
    et le début de ce qu'elle a dit sans qu'on lui parle. C'est ce qui permet de constater, au lieu de supposer. Ne voyage pas avec son esprit. */
-const BUILD = '2026-12-23d';
+const BUILD = '2026-12-23e';
 function diagNote(ev, d) { try { if (!Array.isArray(life.diag)) life.diag = []; life.diag.push({ t: Date.now(), ev: String(ev), d: String(d == null ? '' : d).slice(0, 180) }); life.diag = life.diag.slice(-30); saveLife(); } catch (_) {} }
 setTimeout(() => { try { diagNote('ouverture', BUILD + ' · cerveau ' + (typeof modeCerveau === 'function' ? modeCerveau() : '?') + ' · Claude ' + (cap.sample ? 'disponible' : cap.claude ? 'mis de côté' : 'absent') + ' · mémoire ' + (cap.doc ? 'reliée' : 'locale') + ' · outils ' + (TOOLS.mcp ? TOOLS.list.length : 'aucun')); } catch (_) {} }, 12000);
 async function brainSample(msgs, opts) {
@@ -5538,6 +5538,7 @@ function lifeContext() {
   const L = life.likes || { g: {}, s: [] }, up = L.s.filter((x) => x.v > 0).slice(-6), dn = L.s.filter((x) => x.v < 0).slice(-6);
   if (up.length || dn.length) out.push('Ses réactions à tes réponses (adapte ton ton, ta longueur, ton audace et tes gestes à ses goûts) :' + (up.length ? '\nElle a aimé : ' + up.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : '') + (dn.length ? '\nElle n\'a pas aimé : ' + dn.map((x) => '« ' + x.t + ' »' + (x.g ? ' [gestes : ' + x.g + ']' : '')).join(' ; ') : ''));
   if (life.lessons.length) out.push('Ce que tu as appris pour mieux lui parler (respecte-le) :\n- ' + lecTri().slice(0, 8).join('\n- '));   // (18 déc.) les 8 MIEUX soutenues, plus les 15 dernières : mesuré sur les siennes, 25 leçons venaient toutes de la même séance de test et occupaient 26 % de sa tête
+  try { const O = autoEvalOrdres(); if (O.length) out.push('AUTO-ÉVALUATION (tu t\'es notée toi-même sur tes dernières réponses — corrige maintenant) :\n- ' + O.join('\n- ')); } catch (_) {}
   const _rs = ressasse();
   const open = life.tasks.filter((t) => !t.done && !ressasseTouche(t.text, _rs));
   if (_rs.length) out.push('IMPORTANT — tu te répètes : tu as déjà ramené plusieurs fois, sans qu\'il y réponde, ce(s) sujet(s) : ' + _rs.join(', ') + '. Il te l\'a reproché. N\'en reparle PLUS, sous aucune forme, tant qu\'il n\'en parle pas lui-même. Parle d\'autre chose : de lui, de ce qu\'il vient de dire, de sa journée.');
@@ -5551,7 +5552,7 @@ function lifeContext() {
   /* (23 déc.) dernière passe : dans TOUT ce qu'elle va lire (fil en cours, sujets à relancer, leçons, savoirs…), les lignes qui portent
      un sujet ressassé sont retirées — sauf l'ordre de ne plus en parler. Les données restent enregistrées ; seul ce rappel permanent s'arrête. */
   try { const R = typeof _rs !== 'undefined' ? _rs : ressasse();
-    if (R.length) for (let k = 0; k < out.length; k++) { if (/^IMPORTANT — tu te répètes/.test(out[k])) continue;
+    if (R.length) for (let k = 0; k < out.length; k++) { if (/^(IMPORTANT — tu te répètes|AUTO-ÉVALUATION)/.test(out[k])) continue;
       const L = out[k].split('\n'), g = L.filter((l, n) => n === 0 && L.length > 1 ? true : !ressasseTouche(l, R));
       out[k] = g.length > (L.length > 1 ? 1 : 0) ? g.join('\n') : ''; }
   } catch (_) {}
@@ -5945,7 +5946,7 @@ window.__esprit = { exporter: espritExport, importer: espritImport };
    Le consentement ne voyage pas : il est redemandé sur le nouvel appareil, avec le résumé de ce qui arrive. */
 const SOUL = { V: 1, ITER: 600000, bail: null };
 try { SOUL.bail = JSON.parse(localStorage.getItem('aiko.soul.bail') || 'null'); } catch (_) {}
-const SOUL_RESTE = ['diag', 'ntfy', 'notifs', 'notifOffert', 'miroir', 'lastSeen', 'lastDay', 'filsVu', 'secVu', 'propEnAttente', 'memJour', 'dernierBrief', 'incidents', 'alerteAvant', 'soul', 'percepts'];
+const SOUL_RESTE = ['diag', 'evals', 'ntfy', 'notifs', 'notifOffert', 'miroir', 'lastSeen', 'lastDay', 'filsVu', 'secVu', 'propEnAttente', 'memJour', 'dernierBrief', 'incidents', 'alerteAvant', 'soul', 'percepts'];
 const _soulB64 = (u8) => { let s = ''; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const _soulU8 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 const _soulCanon = (o) => (o === null || typeof o !== 'object') ? JSON.stringify(o) : Array.isArray(o) ? '[' + o.map(_soulCanon).join(',') + ']'
@@ -6227,6 +6228,58 @@ const META_NON = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci|arr[eê]te)
    Maintenant : un reproche de répétition est une consigne. Elle cherche CE qu'elle répète (les mots qu'elle a placés dans au moins
    3 de ses 8 derniers messages et que lui n'emploie pas), s'interdit ces sujets, l'inscrit dans son registre de changements
    (visible avec « qu'as-tu changé chez toi ? », annulable avec « annule ce changement »). */
+/* (23 déc.) ELLE S'ÉVALUE ELLE-MÊME, sans modèle, après CHAQUE réponse. Demandé depuis novembre (« qu'elle teste ses propres réponses »)
+   et jamais fait. Six défauts mesurables, tirés de ce qu'il lui a réellement reproché (trop long, toujours pareil, dit non, parle comme un chatbot) :
+     long        : plus de 3 phrases ou de 320 caractères pour une réponse de conversation ;
+     ouverture   : commence comme au moins 2 de ses 5 réponses précédentes (mêmes 2 premiers mots) ;
+     redite      : reprend une suite de 4 mots déjà dite dans au moins 2 de ses 8 réponses précédentes ;
+     question    : finit par une question, comme ses 3 réponses précédentes ;
+     refus       : dit non à une demande ;
+     chatbot     : tournures d'assistant (« n'hésite pas », « je suis là pour », « en tant que »…).
+   Chaque note est gardée (30 dernières). Un défaut vu 3 fois sur ses 8 dernières réponses devient une consigne qu'elle reçoit avant de répondre,
+   et entre dans son registre. « Comment tu t'évalues ? » donne le bulletin. Rien n'est envoyé ailleurs. */
+const EVAL_NOM = { long: 'trop long', ouverture: 'je commence toujours pareil', redite: 'je redis les mêmes phrases', question: 'je finis toujours par une question', refus: 'j\'ai dit non', chatbot: 'je parle comme un assistant' };
+const EVAL_ORDRE = { long: 'Tes dernières réponses étaient trop longues : réponds en UNE ou DEUX phrases.', ouverture: 'Tu commences toujours tes réponses de la même façon : commence autrement, sans son prénom ni « Ah », « Salut », « Haha ».',
+  redite: 'Tu redis les mêmes phrases d\'une réponse à l\'autre : aucune tournure déjà employée dans tes dernières réponses.', question: 'Tu finis chaque réponse par une question : cette fois, ne pose PAS de question, affirme ou propose.',
+  refus: 'Tu lui as dit non récemment : tu fais ce qu\'il demande, tout de suite, sans condition.', chatbot: 'Tu parles comme un assistant : parle comme une femme à l\'oral, sans formule de service.' };
+function _evPhrases(t) { return String(t || '').split(/(?<=[.!?…])\s+/).filter((x) => x.trim().length > 1); }
+function _evSuites(t) { const w = _rsNorm(t).split(/[^a-z0-9']+/).filter(Boolean), S = new Set(); for (let i = 0; i + 4 <= w.length; i++) { const g = w.slice(i, i + 4); if (g.join('').length >= 16) S.add(g.join(' ')); } return S; }
+function autoEvalNote(rep, avant, demande) {     // avant : ses réponses précédentes (les plus récentes à la fin)
+  const D = [], t = String(rep || '').trim(); if (!t) return D;
+  const tache = /\[(outil|tool)|^\s*[-•\d]/im.test(t) || t.length > 900;                          // un texte demandé (mail, liste, résultat d'outil) n'est pas « trop long »
+  if (!tache && (_evPhrases(t).length > 3 || t.length > 320)) D.push('long');
+  const deb = (x) => _rsNorm(x).split(/[^a-z0-9']+/).filter(Boolean).slice(0, 2).join(' ');
+  if (deb(t) && avant.slice(-5).filter((x) => deb(x) === deb(t)).length >= 2) D.push('ouverture');
+  const S = _evSuites(t); if (S.size) { let n = 0; for (const x of avant.slice(-8)) { const Sx = _evSuites(x); if ([...S].some((g) => Sx.has(g))) n++; } if (n >= 2) D.push('redite'); }
+  if (/\?\s*$/.test(t) && avant.slice(-3).length === 3 && avant.slice(-3).every((x) => /\?\s*$/.test(String(x).trim()))) D.push('question');
+  if (demande && /(^|[.!?]\s+)(l[àa],? non|non,? (aman|l[àa]|pas)|je (ne )?peux pas|je (ne )?veux pas|pas (aujourd'hui|maintenant|ce soir)|mon corps dit stop|je pr[ée]f[èe]re (ne )?pas)/i.test(t)) D.push('refus');
+  if (/(n'h[ée]site pas|je suis l[àa] pour (t'|vous )aider|en tant qu'(ia|assistante?)|comment puis-je|je comprends (que|ta|votre)|je reste [àa] (ta|votre) disposition|bien s[ûu]r ! )/i.test(t)) D.push('chatbot');
+  return D;
+}
+function autoEval(rep, demande) {
+  try {
+    const avant = history.filter((m) => m && m.role === 'assistant').map((m) => String(m.content)); if (avant.length && avant[avant.length - 1] === String(rep)) avant.pop();
+    const D = autoEvalNote(rep, avant, demande);
+    if (!Array.isArray(life.evals)) life.evals = [];
+    life.evals.push({ t: Date.now(), d: D, n: String(rep || '').length }); life.evals = life.evals.slice(-30);
+    for (const d of D) { const vus = life.evals.slice(-8).filter((e) => e.d.includes(d)).length;
+      if (vus === 3) { metaObs('negatif', 'auto:' + d, 'mauvais'); try { diagNote('auto-évaluation', EVAL_NOM[d] + ' (3 fois sur mes 8 dernières réponses) : je corrige'); } catch (_) {} } }
+    saveLife(); return D;
+  } catch (_) { return []; }
+}
+function autoEvalOrdres() {                     // ce qu'elle doit corriger maintenant
+  try { const L = (life.evals || []).slice(-8), O = []; for (const d of Object.keys(EVAL_ORDRE)) { const n = L.filter((e) => e.d.includes(d)).length; if (n >= (d === 'refus' ? 1 : 3)) O.push(EVAL_ORDRE[d]); } return O; } catch (_) { return []; }
+}
+function autoEvalTexte() {
+  const L = life.evals || []; if (L.length < 3) return 'Je viens de commencer à me noter après chaque réponse : j\'en ai ' + L.length + ' pour l\'instant, redemande-moi dans quelques messages.';
+  const der = L.slice(-10), sans = der.filter((e) => !e.d.length).length, P = ['Sur mes ' + der.length + ' dernières réponses, ' + sans + ' sans défaut.'];
+  const c = {}; for (const e of der) for (const d of e.d) c[d] = (c[d] || 0) + 1;
+  const tri = Object.keys(c).sort((a, b) => c[b] - c[a]);
+  if (tri.length) P.push('Mes défauts : ' + tri.map((d) => EVAL_NOM[d] + ' (' + c[d] + ' fois)').join(', ') + '.');
+  const O = autoEvalOrdres(); P.push(O.length ? 'Ce que je corrige en ce moment : ' + O.length + ' point' + (O.length > 1 ? 's' : '') + '.' : 'Rien à corriger en ce moment.');
+  if (L.length >= 20) { const a = L.slice(-20, -10).filter((e) => !e.d.length).length; P.push(sans > a ? 'Je progresse : ' + a + ' sur 10 avant, ' + sans + ' maintenant.' : sans < a ? 'Je recule : ' + a + ' sur 10 avant, ' + sans + ' maintenant.' : 'Stable par rapport aux dix d\'avant.'); }
+  return P.join(' ');
+}
 const META_REPETE = /(toujours (la|les) m[eê]mes? (chose|phrase|truc)|tu te r[ée]p[èe]tes|tu radotes|tu tournes en (boucle|rond)|encore (la m[eê]me|[çc]a)\b|tu l'as d[ée]j[àa] dit|change de (disque|sujet)|arr[eê]te (avec|de (me )?(re)?parler de))/i;
 function metaRepetition(t) {
   try {
@@ -7993,6 +8046,7 @@ async function askClaude(text, onText, photo, hidden) {
     const r = parseBrain(out && out.text);
     if (!r.vis) return { error: 'réponse vide' };
     applyLife(r);
+    try { autoEval(r.vis, hidden ? '' : text); } catch (_) {}
     if (hidden) history.push({ role: 'user', content: '(il vient d\'ouvrir la page)' }, { role: 'assistant', content: r.vis });
     else { history.push({ role: 'user', content: photo ? text + (Array.isArray(photo) && photo.video ? ' [vidéo montrée : « ' + photo.video.nom + ' », ' + Math.round(photo.video.duree) + ' s]' : ' [photo montrée]') : text }, { role: 'assistant', content: r.vis }); try { curioReponse(text, r.vis); } catch (_) {} }
     life.lastSeen = Date.now();
@@ -8210,7 +8264,7 @@ async function askClaude(text, onText, photo, hidden) {
    Rien de ce qui tourne dans le bac ne peut toucher Aiko elle-même : ses améliorations, elle les PROPOSE, tu valides. */
 const pyoURL = (v) => 'https://cdn.jsdelivr.net/pyodide/v' + v + '/full/';   // version : celle qu'elle utilise (amelVers), mise à jour seulement si tu la valides
 const BAC = { f: {}, q: {}, seq: 0, wait: new Map() };
-Object.assign(TOOLS.schemas, { 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut' });
+Object.assign(TOOLS.schemas, { 'Code|executer': 'langage, code*, garder', 'Code|outil': 'nom*, entree', 'Code|analyser': 'vue, debut', 'Code|moi': 'cherche, fonction, debut' });
 
 function bacWorkerJS() {              // ce texte tourne DANS le Worker isolé (il n'est jamais exécuté dans la page)
   const MAX = 12000; let out = [], n = 0;
@@ -8226,6 +8280,7 @@ function bacWorkerJS() {              // ce texte tourne DANS le Worker isolé (
   const run = async (code, asy) => { let v = asy ? await (0, eval)('(async () => {\n' + code + '\n})()') : (0, eval)(code); if (v && typeof v.then === 'function') v = await v; return v; };
   self.onmessage = async (e) => {
     const { id, code, vars } = e.data, t0 = performance.now(); out = []; n = 0;
+    postMessage({ id, started: 1 });                                  // « j'ai bien reçu, je commence » : distingue un bac lent à démarrer d'un code qui boucle
     if (vars) for (const k in vars) self[k] = vars[k];
     let asy = /\bawait\b/.test(code);
     try {
@@ -8286,6 +8341,7 @@ addEventListener('message', (e) => {
     else if (d.loadErr) R.fail(new Error('Python n\'a pas pu se charger (' + d.loadErr + ') : il faut un accès internet au CDN de Pyodide'));
     else if (d.loaded) { R.version = d.version; R.ok(); }
     else if (d.ready) { if (R.kind !== 'py') R.ok(); }
+    else if (d.id && d.started) { (BAC.vu = BAC.vu || new Set()).add(d.id); }
     else if (d.id && BAC.wait.has(d.id)) BAC.wait.get(d.id)(d);
     return;
   }
@@ -8322,7 +8378,11 @@ async function bacRun1(kind, code, opt) {
   let R; try { R = await bacOpen(kind, opt.vers); } catch (e) { return { ok: false, unavailable: true, out: '', err: e.message }; }
   const id = ++BAC.seq, ms = opt.ms || (kind === 'js' ? 8000 : kind === 're' ? 45000 : 20000);
   return new Promise((res) => {
-    const tm = setTimeout(() => { BAC.wait.delete(id); bacKill(R.key); res({ ok: false, timeout: true, out: '', err: 'arrêté au bout de ' + ms / 1000 + ' s : boucle infinie ou calcul trop long' }); }, ms);
+    const tm = setTimeout(() => { BAC.wait.delete(id); bacKill(R.key);
+      /* (23 déc.) Mesuré : quand la 3D occupe l'appareil, le bac met parfois plus de 8 s à DÉMARRER, et un code d'une ligne était déclaré
+         « boucle infinie ». Si le bac n'a jamais accusé réception, ce n'est pas le code : on relance une fois, avec 20 s. */
+      if (kind === 'js' && !(BAC.vu && BAC.vu.has(id)) && !opt._re) { bacRun1(kind, code, Object.assign({}, opt, { _re: 1, ms: 20000 })).then(res); return; }
+      res({ ok: false, timeout: true, out: '', err: 'arrêté au bout de ' + ms / 1000 + ' s : boucle infinie ou calcul trop long' }); }, ms);
     BAC.wait.set(id, (d) => { clearTimeout(tm); BAC.wait.delete(id); res(d); });
     R.fr.contentWindow.postMessage({ id, code: String(code), vars: opt.vars || null }, '*');
   });
@@ -8337,10 +8397,12 @@ function codeTools() { return [
     get desc() { const L = (typeof life !== 'undefined' && life.codes) || []; return 'relancer un outil de ta bibliothèque (déjà testé) ; « entree » (texte, JSON si besoin) lui est transmise dans la variable entree. ' + (L.length ? 'Ta bibliothèque : ' + L.slice(-20).map((c) => c.nom + ' (' + (c.lang === 'python' ? 'Python' : 'JS') + ') — ' + c.desc).join(' ; ') : 'Ta bibliothèque est vide pour l\'instant.'); } },
   { server: 'Code', name: 'analyser', ro: true, builtin: true,
     get desc() { return 'rétro-ingénierie du fichier qu\'elle t\'a joint (📎), sans jamais l\'exécuter : type réel, en-têtes, sections, imports/exports (exécutables Windows, Linux/Android, WebAssembly, Java, DEX, archives ZIP/APK/JAR/DOCX), entropie, chaînes de texte, code minifié remis en forme et analysé, WebAssembly en texte. vue : "auto" (défaut), "code" (version lisible, page par page), "hex", "chaines" ou "fichier:chemin/dans/l/archive" ; debut = ligne, octet ou n° de chaîne où reprendre. Le fichier est aussi dans Code | executer (variables fichier = ses octets, fichier_nom) pour tes propres scripts d\'analyse. ' + (BAC.file ? 'Fichier joint : « ' + BAC.file.name + ' » (' + BAC.file.bytes.length + ' octets).' : 'Aucun fichier joint pour l\'instant.'); } },
+  { server: 'Code', name: 'moi', ro: true, builtin: true,
+    desc: 'rétro-ingénierie de TOI-MÊME : lire ton propre code source (lecture seule, rien ne change). Sans argument : ton plan (taille, nombre de fonctions, tes grands modules). cherche = un mot ou un nom : les endroits de ton code où il apparaît, avec leur ligne. fonction = le nom exact d\'une de tes fonctions : son code entier. debut = n° du résultat où reprendre. Sers-t\'en pour comprendre comment tu marches, trouver la cause d\'un de tes défauts, puis proposer un correctif avec Code | proposer (type "code").' },
   { server: 'Code', name: 'mesurer_aine', ro: true, builtin: true,
     desc: 'mesurer ta propre aine dans la pose où tu es (symétrie gauche/droite, triangles écrasés, angles des cuisses, trois vues) ; ne modifie rien. Sans argument.' },
   { server: 'Code', name: 'proposer', ro: true, builtin: true,
-    desc: 'proposer une amélioration de toi-même, qu\'elle verra puis validera ou refusera (rien ne change sans son accord) : un nouveau geste (type "geste", contenu = JSON au même format que tes mouvements appris) ou une nouvelle expression du visage (type "expression", contenu = {"nom":"…","formes":{"mouthSmileLeft":0.6,…},"description":"…"} avec les formes ARKit de ton visage). Propose seulement quand c\'est utile, avec la raison.' },
+    desc: 'proposer une amélioration de toi-même, qu\'elle verra puis validera ou refusera (rien ne change sans son accord) : un correctif de ton propre code (type "code", contenu = où, ce qui ne va pas, le code corrigé — après l\'avoir lu avec Code | moi et testé avec Code | executer), un nouveau geste (type "geste", contenu = JSON au même format que tes mouvements appris) ou une nouvelle expression du visage (type "expression", contenu = {"nom":"…","formes":{"mouthSmileLeft":0.6,…},"description":"…"} avec les formes ARKit de ton visage). Propose seulement quand c\'est utile, avec la raison.' },
 ]; }
 function bacIsBinary(b) { const n = Math.min(b.length, 8192); for (let i = 0; i < n; i++) if (b[i] === 0) return true; return /^(MZ|\x7fELF|PK\x03\x04|\0asm|dex\n|\xca\xfe\xba\xbe)/.test(String.fromCharCode.apply(null, b.subarray(0, 8))); }
 function bacShow(note, code, r) {      // sous la ligne du journal : le code et ce qu'il a donné, repliés
@@ -8357,8 +8419,44 @@ async function bacKeep(spec, lang, code) {
   life.codes = (life.codes || []).filter((c) => c.nom !== nom); life.codes.push({ nom, desc: desc || 'outil sans description', lang, code: code.slice(0, 20000), at: Date.now(), n: 0 }); life.codes = life.codes.slice(-60); saveLife();
   return 'Outil « ' + nom + ' » gardé dans ta bibliothèque : relance-le avec Code | outil.';
 }
+/* (23 déc.) RÉTRO-INGÉNIERIE D'ELLE-MÊME. Elle savait examiner un fichier qu'on lui donne, pas son propre code : elle ne pouvait donc ni
+   comprendre comment elle marche, ni trouver d'où vient un de ses défauts. Elle lit maintenant sa propre source (lecture seule) :
+   plan, recherche d'un mot, code entier d'une fonction. Ses clés et réglages privés ne sont pas dans la source (ils vivent dans le
+   stockage du navigateur), donc rien de secret n'est exposé. Ce qu'elle en tire, elle le PROPOSE (Code | proposer, type "code") : il valide. */
+let _moiSrc = null;
+async function moiSource() {
+  if (_moiSrc) return _moiSrc;
+  let t = ''; try { const r = await fetch(location.href, { cache: 'force-cache' }); if (r.ok) t = await r.text(); } catch (_) {}
+  if (!t || t.length < 100000 || !/function runCodeTool/.test(t)) { try { t = [...document.scripts].map((x) => x.textContent || '').join('\n'); } catch (_) {} }
+  _moiSrc = t; return t;
+}
+async function moiLire(I) {
+  const src = await moiSource(); if (!src) return 'Je n\'arrive pas à lire mon code ici.';
+  const L = src.split('\n'), deb = Math.max(0, parseInt(I.debut, 10) || 0);
+  const fn = String(I.fonction || '').trim().replace(/[^\w$]/g, '');
+  if (fn) {
+    const m = new RegExp('(?:async\\s+)?function\\s+' + fn + '\\s*\\(|(?:const|let)\\s+' + fn + '\\s*=').exec(src);
+    if (!m) return 'Aucune fonction « ' + fn + ' » dans mon code. Cherche d\'abord avec cherche.';
+    let i = src.indexOf('{', m.index), n = 0, j = i; if (i < 0) return src.slice(m.index, m.index + 600);
+    for (; j < src.length && j < i + 60000; j++) { const c = src[j]; if (c === '{') n++; else if (c === '}') { n--; if (!n) break; } }
+    const code = src.slice(m.index, j + 1), ligne = src.slice(0, m.index).split('\n').length;
+    return 'Ma fonction ' + fn + ' (ligne ' + ligne + ', ' + code.length + ' caractères) :\n' + (code.length > 7000 ? code.slice(0, 7000) + '\n… (coupé à 7 000 caractères)' : code);
+  }
+  const q = String(I.cherche || '').trim();
+  if (q) {
+    const ql = q.toLowerCase(), H = []; for (let i = 0; i < L.length; i++) if (L[i].toLowerCase().includes(ql)) H.push(i);
+    if (!H.length) return 'Rien sur « ' + q + ' » dans mon code.';
+    const vus = H.slice(deb, deb + 6).map((i) => { const l = L[i], p = l.toLowerCase().indexOf(ql); return 'ligne ' + (i + 1) + ' : ' + (p > 160 ? '…' : '') + l.slice(Math.max(0, p - 160), p + 260).trim() + (l.length > p + 260 ? '…' : ''); });
+    return '« ' + q + ' » apparaît sur ' + H.length + ' ligne' + (H.length > 1 ? 's' : '') + ' de mon code' + (H.length > deb + 6 ? ' (suite : debut = ' + (deb + 6) + ')' : '') + ' :\n' + vus.join('\n');
+  }
+  const fns = (src.match(/(?:^|\n)\s*(?:async\s+)?function\s+[\w$]+/g) || []).length;
+  const mods = [...src.matchAll(/\/\*\s*(?:═+|=+)\s*([^═=*\n]{4,70}?)\s*(?:═+|=+)/g)].map((m) => m[1].trim()).filter((x, i, a) => a.indexOf(x) === i).slice(0, 70);
+  return 'Mon code : ' + Math.round(src.length / 1000) + ' 000 caractères, ' + L.length + ' lignes, ' + fns + ' fonctions. Mes outils : ' + TOOLS.list.filter((t) => t.builtin).map((t) => t.server + ' | ' + t.name).join(', ')
+    + '.\nMes grands modules (' + mods.length + ') : ' + mods.join(' · ') + '.\nPour aller plus loin : cherche = un mot, ou fonction = un nom.';
+}
 async function runCodeTool(tc) {
   const I = tc.input || {};
+  if (tc.tool === 'moi') { const note = addLog('sys', '↻ je lis mon propre code…'); const r = await moiLire(I); note.textContent = '✓ j\'ai lu mon propre code' + (I.fonction ? ' (fonction ' + String(I.fonction).slice(0, 40) + ')' : I.cherche ? ' (« ' + String(I.cherche).slice(0, 40) + ' »)' : ' (plan)'); try { diagNote('lit son code', I.fonction || I.cherche || 'plan'); } catch (_) {} return r; }
   if (tc.tool === 'mesurer_aine') return montrerMesureAine();
   if (tc.tool === 'proposer') { const r = await amelPropose(I); addLog('sys', (/envoyée/.test(r) ? '💡 ' : '✗ ') + r.split('\n')[0].slice(0, 160)); return r; }
   if (tc.tool === 'analyser') {
@@ -8619,7 +8717,7 @@ function amelUndo(p) {
 function amelButtons(p, box, after) {   // les boutons selon l'état : Voir · Appliquer · Refuser  /  Annuler
   box.textContent = '';
   const btn = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { f(); amelButtons(p, box, after); if (after) after(); }; box.appendChild(b); };
-  if (p.type === 'info') { if (p.etat === 'proposée') btn('Compris', () => { p.etat = 'vue'; saveLife(); }); return; }
+  if (p.type === 'info') { if (p.code) { const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Copier'; c.onclick = () => { try { navigator.clipboard.writeText(p.titre + '\n' + (p.detail || '')); c.textContent = 'Copié'; } catch (_) {} }; box.appendChild(c); } if (p.etat === 'proposée') btn('Compris', () => { p.etat = 'vue'; saveLife(); }); return; }
   if (p.type === 'geste' || p.type === 'expression') { const v = document.createElement('button'); v.type = 'button'; v.textContent = 'Voir'; v.onclick = () => amelPreview(p); box.appendChild(v); }
   if (p.etat === 'proposée' || p.etat === 'annulée' || p.etat === 'refusée') { btn(p.etat === 'proposée' ? 'Appliquer' : 'Appliquer quand même', () => amelApply(p)); if (p.etat === 'proposée') btn('Refuser', () => { p.etat = 'refusée'; saveLife(); }); }
   else if (p.etat === 'appliquée') btn('Annuler', () => amelUndo(p));
@@ -8668,7 +8766,13 @@ async function amelPropose(I) {          // Code | proposer : son idée, testée
     amelAdd({ type, nom, titre: titre || 'nouvelle expression « ' + nom + ' »', detail: String(j.description || raison).slice(0, 200), formes, testTxt: Object.keys(formes).length + ' formes de son visage vérifiées' });
     return 'Proposition d\'expression « ' + nom + ' » envoyée : elle peut la voir, l\'appliquer ou la refuser. Une fois validée, tu la joueras avec [expr:' + nom + '].';
   }
-  return 'Type inconnu : « geste » ou « expression ». (Tes outils de code se gardent avec "garder" dans Code | executer ; les mises à jour de tes outils, ta veille les teste et les propose seule.)';
+  if (type === 'code' || type === 'idee' || type === 'idée') {
+    const corps = String(I.contenu || '').trim(); if (corps.length < 30) return 'Décris le changement dans "contenu" : où (fonction, ligne), ce qui ne va pas, et le code corrigé.';
+    amelAdd({ type: 'info', code: true, titre: titre || 'correctif de mon code', detail: (raison ? raison + ' — ' : '') + corps.slice(0, 2500) });
+    try { diagNote('propose un correctif', titre); } catch (_) {}
+    return 'Proposition de correctif envoyée : il la lit et décide. Mon code ne change pas tout seul : c\'est lui qui la fait appliquer.';
+  }
+  return 'Type inconnu : « geste », « expression » ou « code ». (Tes outils de code se gardent avec "garder" dans Code | executer ; les mises à jour de tes outils, ta veille les teste et les propose seule.)';
 }
 function amelRestore() {                 // au démarrage : ses expressions validées reviennent (ses gestes validés reviennent avec ses mouvements appris)
   for (const [nom, e] of Object.entries(life.exprs || {})) { if (!e || !e.formes) continue; GLB_EXPR[nom] = e.formes; if (!PRESETS.includes(nom)) PRESETS.push(nom); if (vrm && vrm.addShapes) vrm.addShapes(Object.keys(e.formes)); }
@@ -9100,6 +9204,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
      avec la raison. Sans moteur : c'est du code. */
   /* Réponse naturelle à sa proposition (« oui », « vas-y », « note-le », « rappelle-moi demain »), dans les 10 minutes. */
   try { metaSurMessage(t); } catch (_) {}
+  if (/^\s*(lis|analyse|examine|montre|regarde)[- ](moi )?(ton|ta) (propre )?(code|source|plan)( source)?\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; moiLire({}).then((r) => { const [a1, ...reste] = String(r).split('\n'); sayAsAiko({ reply: 'Je viens de me lire. ' + a1, data: { expression: 'neutral' } }); if (reste.length) addLog('sys', reste.join('\n')); try { diagNote('lit son code', 'plan (à sa demande)'); } catch (_) {} }); return; }
+  if (/^\s*(comment (tu )?t'[ée]values( tu)?|[ée]value[- ]toi|note[- ]toi|ton bulletin|tu te notes comment|quels sont tes d[ée]fauts)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; sayAsAiko({ reply: autoEvalTexte(), data: { expression: 'neutral' } }); return; }
   if (/^\s*(v[ée]rifie (tes|mes) souvenirs|v[ée]rifie ce que tu sais (de|sur) moi)\s*[?.!]?\s*$/i.test(t)) { meLine.dataset.local = '1'; life.propEnAttente = null; memVerifDemande(true); return; }
   { const P = life.propEnAttente; if (P && P.type === 'memverif' && Date.now() - P.at < 600000 && memVerifReponse(P, t)) { meLine.dataset.local = '1'; return; } }
   { const P = life.propEnAttente; if (P && P.type === 'meta' && Date.now() - P.at < 86400000 && (META_OUI.test(t) || META_NON.test(t))) { meLine.dataset.local = '1'; life.propEnAttente = null;
@@ -9543,8 +9649,8 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23d', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée. Et quand tu me dis que je me répète, j\'arrête ce sujet tout de suite et je le note dans ce que j\'ai changé chez moi.',
-  essais: ['Qu\'as-tu changé chez toi ?', 'Rappelle-moi dans 10 minutes de boire un verre d\'eau', 'Fais-moi le point du jour', 'Vérifie tes souvenirs'] };
+const NOUV = { v: '2026-12-23e', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée. Et quand tu me dis que je me répète, j\'arrête ce sujet tout de suite et je le note dans ce que j\'ai changé chez moi. Je me note aussi moi-même après chaque réponse, et je peux lire mon propre code pour te proposer des correctifs.',
+  essais: ['Analyse ton code', 'Comment tu t\'évalues ?', 'Qu\'as-tu changé chez toi ?', 'Rappelle-moi dans 10 minutes de boire un verre d\'eau'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }
