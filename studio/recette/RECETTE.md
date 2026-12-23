@@ -1,0 +1,76 @@
+---
+name: recit-vrai-youtube
+description: Recette pour écrire, contrôler et monter une vidéo longue de récit vrai (ovni, paranormal, mystère) pour YouTube, tirée de vidéos qui marchent. À utiliser pour toute vidéo de la chaîne d'Aiko.
+---
+
+# Recette du récit vrai
+
+Tirée de trois vidéos lues en entier le 23 décembre 2026. Chaque règle cite la vidéo et la minute où on la voit.
+
+- **L** = Lighthouse Mysteries, « The 1955 Kentucky Alien Encounter », 28 min 36, 490 000 vues, 4 028 mots.
+- **R** = rook, « I Went Down Skinwalker Ranch's Darkest Rabbit Hole », 39 min 06, 592 000 vues, 6 382 mots.
+- **P** = Paintify, « Every Unexplored Place on Earth », 11 min 54, 1,6 million de vues, 2 063 mots. Sert de modèle pour la forme seulement : son texte affirme des choses invérifiables (chutes d'eau qui remontent, signaux radio réguliers). Ne jamais copier son fond.
+
+Limite : seul le texte a été lu. L'image des vidéos modèles n'a pas été regardée.
+
+## 1. Avant d'écrire
+
+1. Une seule affaire par vidéo, avec une date, un lieu et des témoins nommés (L, tout du long).
+2. Dresser la fiche de faits : chaque fait, sa date, au moins deux sources indépendantes pour les faits centraux. Un fait sans source ne va pas dans le récit.
+3. Chercher un accroche-actualité s'il existe : un document rendu public, un anniversaire, une nouvelle pièce (R 0:00 ouvre sur un rapport déclassifié le mois précédent).
+4. Lister les explications ordinaires de l'affaire et, pour chacune, ce qu'elle explique et ce qu'elle n'explique pas (L 21:35 à 27:14).
+
+## 2. L'ouverture (les 45 à 100 premières secondes)
+
+1. Entrer dans la scène au moment le plus fort, avec des détails que l'on voit : l'heure, le lieu, qui tient quoi (L 0:00).
+2. Aucune salutation, aucune présentation de la chaîne, aucun appel à s'abonner (L et R, de 0:00 à la fin : zéro).
+3. Résumer en quelques phrases ce qui a suivi et ce que l'enquête n'a pas trouvé, puis laisser une question ouverte (L 0:45 à 1:36).
+4. Donner la date exacte, le lieu et les noms seulement après la scène d'ouverture (L 1:36).
+5. Une phrase de signature courte est permise, une seule (R 0:40 ; L 28:20 à la fin).
+6. Promettre un élément gardé pour plus tard, et tenir la promesse (R 0:46 « on y viendra », tenue à 36:06).
+
+## 3. Le corps du récit
+
+1. Débit : 141 mots par minute (L) à 163 (R). Viser 140 à 165.
+2. Phrases courtes : 11 mots en moyenne chez L, 15 chez R ; un tiers des phrases a 8 mots ou moins.
+3. Suivre l'ordre du temps. Finir chaque passage sur une phrase très courte qui relance (L 3:11, 7:13).
+4. Dire qui dit quoi, à chaque fois : « selon la famille », « d'après les témoins », « ce détail vient d'un témoignage » (L 5:31). Mesuré chez L : 17,6 marques de prudence pour 1 000 mots.
+5. Dire ce qui n'a pas été trouvé : pas de trace, pas de sang, pas de pièce (L 5:31, 15:17).
+6. Expliquer pourquoi le décor compte pour ce que les gens ont pu voir (L 2:24).
+7. Marquer les tournants : le moment où l'affaire cesse d'être le récit d'un seul homme (L 6:22).
+8. Être juste envers les sceptiques : leur meilleur argument est donné tel quel (R 1:32).
+9. Chiffres, noms et dates exacts partout : surfaces, distances, calibres, années (R 0:46 à 4:36).
+10. Découper en chapitres titrés, un par époque ou par étape : 7 chapitres en 39 minutes chez R, 8 en 12 minutes chez P.
+11. Distinguer la réponse de la police d'une confirmation : venir sur place prouve que le signalement a été fait, pas que la chose existe (L 13:44).
+12. Corriger une idée reçue quand les pièces le permettent (L 18:26 : les témoins n'ont jamais dit « vert »).
+13. Respect des personnes : ni moquerie ni sacralisation des témoins (L 20:01).
+
+## 4. La fin
+
+1. Consacrer environ un cinquième de la vidéo aux explications, une par une : ce qu'elle explique, puis ses limites (L 21:35 à 27:14).
+2. Dire l'état réel du dossier officiel, y compris ce qui n'a jamais été enquêté (L 20:48 à 21:35).
+3. Garder l'hypothèse la plus étrange pour la toute fin, en trois ou quatre phrases (L 27:14 à 28:10).
+4. Finir par une question au public ou une image qui reprend l'ouverture (L 28:10 ; R 38:42).
+
+## 5. Le titre
+
+- Forme L : l'année, le lieu, la chose. « The 1955 Kentucky Alien Encounter ».
+- Forme R : la première personne et l'enquête. « I Investigated Yellowstone's Darkest Cases ».
+- Avertissement mesuré sur 750 chaînes : ces formes sont aussi fréquentes chez les chaînes qui échouent. Le titre ne suffit pas.
+
+## 6. L'image et le son
+
+1. Jamais de diaporama : YouTube cite les diaporamas d'images parmi les contenus non monétisables. Chaque plan bouge.
+2. Monter avec HyperFrames (HTML vers vidéo, licence Apache 2.0) : un plan par paragraphe, calé sur la durée réelle de la voix.
+3. Voix Kokoro (licence Apache 2.0), vitesse 0,92.
+4. Dessins originaux uniquement. Aucune image prise aux chaînes modèles.
+
+## 7. La boucle de contrôle
+
+Après chaque écriture, lancer `studio/recette/verifier_recit.py script.txt --minutes N --faits faits.json`, corriger ce qui échoue, relancer jusqu'à « TOUT PASSE ». Ne rendre le travail qu'après.
+
+Le vérificateur contrôle : le débit, la longueur des phrases, la part de phrases courtes, les marques de prudence (8 pour 1 000 mots au moins), la place du doute (6 pour 1 000 mots au moins), une année dans les 300 premiers mots, l'absence de salutation et d'appel à s'abonner, l'absence de formule sensationnelle sans source, et une source pour chaque fait.
+
+Calage : le récit L passe tous les contrôles. Le récit R échoue sur la prudence (5,8) et le doute (2,7) : ces deux seuils sont une exigence de vérité de la chaîne d'Aiko, pas une condition de succès. Le récit P est rejeté pour formules sans source, comme voulu.
+
+Ce que le vérificateur ne voit pas : si un fait est vrai, si le récit est prenant, si l'image est belle. Ces trois points restent à juger par une personne.

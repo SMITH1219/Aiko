@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+:root{--nuit:#07111c;--bleu:#12314a;--sable:#c98a4b;--sable2:#7a4a2a;--ambre:#ffb347;--cyan:#39e6d6;--papier:#e9dfc8;--encre:#141414;--rouge:#b3261e}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Georgia,'Times New Roman',serif}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#000}
+.plan{position:absolute;inset:0;overflow:hidden;opacity:0}
+.plan svg{position:absolute;left:0;top:0}
+.grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.5}
+.vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.72) 100%);pointer-events:none}
+.soustitre{position:absolute;left:0;right:0;bottom:70px;text-align:center;color:#fff;font:500 40px/1.3 Georgia,serif;text-shadow:0 2px 10px #000,0 0 3px #000;padding:0 220px;opacity:0}
+.carton{position:absolute;left:150px;bottom:190px;color:#f3ead6;letter-spacing:.14em;font:600 30px/1.2 'Courier New',monospace;opacity:0}
+.dossier{position:absolute;width:760px;height:980px;background:var(--papier);box-shadow:0 30px 80px rgba(0,0,0,.6);padding:70px 70px;color:var(--encre);font:400 30px/1.55 'Courier New',monospace}
+.dossier h2{font:700 34px/1.2 'Courier New',monospace;letter-spacing:.08em;border-bottom:3px solid var(--encre);padding-bottom:14px;margin-bottom:26px}
+.ligne{height:14px;background:#2a2a2a;opacity:.55;margin:16px 0;border-radius:2px}
+.tampon{position:absolute;border:9px solid var(--rouge);color:var(--rouge);font:800 96px/1 'Courier New',monospace;letter-spacing:.1em;padding:16px 34px;transform:rotate(-9deg);opacity:0}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="62.1" data-width="1920" data-height="1080">
+
+<!-- PLAN 1 : le désert au crépuscule, la flamme qui descend derrière les collines -->
+<div id="p1" class="plan clip" data-start="0" data-duration="20.4" data-track-index="0">
+ <svg id="p1cam" width="2300" height="1300" viewBox="0 0 2300 1300" style="left:-190px;top:-110px">
+  <defs>
+   <linearGradient id="ciel1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b16"/><stop offset=".5" stop-color="#16314e"/><stop offset=".78" stop-color="#8a4f3c"/><stop offset="1" stop-color="#e09a55"/></linearGradient>
+   <radialGradient id="feu" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#9fd8ff"/><stop offset=".45" stop-color="#ff9a3c" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+   <radialGradient id="lueur" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+   <filter id="flou1"><feGaussianBlur stdDeviation="6"/></filter>
+   <filter id="tex"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  </defs>
+  <rect width="2300" height="1300" fill="url(#ciel1)"/>
+  <g id="etoiles" fill="#dbe9ff"><circle cx="210" cy="140" r="2"/><circle cx="520" cy="90" r="1.6"/><circle cx="860" cy="210" r="1.4"/><circle cx="1180" cy="110" r="2"/><circle cx="1510" cy="180" r="1.5"/><circle cx="1830" cy="100" r="1.8"/><circle cx="2080" cy="230" r="1.4"/><circle cx="380" cy="300" r="1.3"/><circle cx="1350" cy="320" r="1.3"/><circle cx="1700" cy="350" r="1.2"/></g>
+  <g id="loin"><path d="M0 760 L260 640 L420 700 L640 590 L900 700 L1130 620 L1400 720 L1650 610 L1900 700 L2300 630 V1300 H0Z" fill="#3b2a3a"/></g>
+  <ellipse id="halo" cx="1500" cy="700" rx="420" ry="220" fill="url(#lueur)" opacity="0"/>
+  <g id="flamme" transform="translate(1480 120)"><ellipse cx="0" cy="-90" rx="16" ry="150" fill="#ffb86b" opacity=".35" filter="url(#flou1)"/><ellipse cx="0" cy="0" rx="62" ry="62" fill="url(#feu)"/><ellipse cx="0" cy="0" rx="14" ry="20" fill="#fff"/></g>
+  <g id="collines"><path d="M0 860 C240 770 420 830 660 780 S1100 720 1320 800 S1800 740 2300 820 V1300 H0Z" fill="#241a22"/><path d="M0 860 C240 770 420 830 660 780 S1100 720 1320 800 S1800 740 2300 820 V1300 H0Z" fill="#fff" filter="url(#tex)"/></g>
+  <g id="sol"><path d="M0 960 C400 920 900 950 1300 930 S1900 950 2300 930 V1300 H0Z" fill="#120d12"/>
+   <g fill="#0b080b"><path d="M300 950 l10 -70 l8 30 l10 -52 l10 92z"/><path d="M1880 940 l12 -84 l9 38 l11 -60 l12 106z"/><path d="M1120 946 l8 -46 l8 20 l8 -34 l8 60z"/></g></g>
+  <g id="voiture" transform="translate(360 905)"><path d="M0 60 L18 22 Q26 6 46 6 L170 6 Q196 6 214 26 L262 34 Q286 38 286 60 L286 78 L0 78Z" fill="#06080c"/><rect x="92" y="-6" width="44" height="12" rx="4" fill="#0a0d12"/><circle id="gyro" cx="114" cy="-2" r="7" fill="#ff3b30"/><circle cx="62" cy="80" r="24" fill="#020304"/><circle cx="226" cy="80" r="24" fill="#020304"/><path id="phare" d="M286 52 L640 20 L640 96Z" fill="#ffe9a8" opacity=".16"/></g>
+ </svg>
+ <div class="vignette"></div>
+ <div id="c1" class="carton">SOCORRO, NEW MEXICO<br>APRIL 24, 1964 &nbsp;·&nbsp; 5:50 PM</div>
+</div>
+
+<!-- PLAN 2 : le sol, les traces, les enquêteurs -->
+<div id="p2" class="plan clip" data-start="20.2" data-duration="16.2" data-track-index="1">
+ <svg id="p2cam" width="2200" height="1240" viewBox="0 0 2200 1240" style="left:-140px;top:-80px">
+  <defs><radialGradient id="torche" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3cf" stop-opacity=".55"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient>
+   <filter id="tex2"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0"/></filter>
+   <radialGradient id="brule" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0b0704"/><stop offset=".6" stop-color="#2a1a10" stop-opacity=".85"/><stop offset="1" stop-color="#2a1a10" stop-opacity="0"/></radialGradient></defs>
+  <rect width="2200" height="1240" fill="#6b4a2f"/><rect width="2200" height="1240" filter="url(#tex2)"/>
+  <g opacity=".5" stroke="#4a3220" stroke-width="3" fill="none"><path d="M0 300 C500 260 900 340 1400 290 S2000 320 2200 280"/><path d="M0 820 C600 780 1000 870 1500 810 S2000 850 2200 800"/></g>
+  <g id="traces"><ellipse cx="1100" cy="600" rx="230" ry="120" fill="url(#brule)"/>
+   <g fill="#2b1c10" stroke="#1a110a" stroke-width="4"><rect x="760" y="430" width="92" height="46" rx="8" transform="rotate(-12 806 453)"/><rect x="1360" y="420" width="92" height="46" rx="8" transform="rotate(10 1406 443)"/><rect x="800" y="760" width="92" height="46" rx="8" transform="rotate(8 846 783)"/><rect x="1330" y="770" width="92" height="46" rx="8" transform="rotate(-9 1376 793)"/></g>
+   <g fill="#3a5a2a"><path d="M1010 520 l6 -40 l6 22 l7 -30 l7 48z"/><path d="M1200 690 l6 -34 l6 18 l7 -26 l7 42z"/></g>
+   <g id="reperes" fill="#f3ead6" font-family="Courier New,monospace" font-size="30" font-weight="700"><g id="r1" opacity="0"><rect x="740" y="370" width="46" height="46"/><text x="752" y="404" fill="#141414">1</text></g><g id="r2" opacity="0"><rect x="1440" y="360" width="46" height="46"/><text x="1452" y="394" fill="#141414">2</text></g><g id="r3" opacity="0"><rect x="780" y="820" width="46" height="46"/><text x="792" y="854" fill="#141414">3</text></g><g id="r4" opacity="0"><rect x="1410" y="830" width="46" height="46"/><text x="1422" y="864" fill="#141414">4</text></g></g></g>
+  <ellipse id="faisceau" cx="700" cy="500" rx="420" ry="300" fill="url(#torche)"/>
+  <g id="ombres" fill="#0a0705" opacity=".8"><path d="M250 1240 L300 930 Q320 870 360 930 L420 1240Z"/><circle cx="335" cy="880" r="44"/><path d="M1780 1240 L1830 960 Q1850 900 1890 960 L1950 1240Z"/><circle cx="1865" cy="910" r="44"/></g>
+  <rect id="flash" width="2200" height="1240" fill="#fff" opacity="0"/>
+ </svg>
+ <div class="vignette"></div>
+ <div id="c2" class="carton" style="left:auto;right:150px;text-align:right">U.S. AIR FORCE &nbsp;·&nbsp; APRIL 26<br>FEDERAL BUREAU OF INVESTIGATION</div>
+</div>
+
+<!-- PLAN 3 : le dossier et le tampon -->
+<div id="p3" class="plan clip" data-start="36.0" data-duration="19.2" data-track-index="2" style="background:radial-gradient(ellipse at 50% 40%,#2a2620,#0b0a08)">
+ <div id="d2" class="dossier" style="left:300px;top:120px;transform:rotate(-5deg);background:#d9cfb6"><h2>STUDIES IN INTELLIGENCE</h2><div class="ligne" style="width:92%"></div><div class="ligne" style="width:80%"></div><div class="ligne" style="width:88%"></div><div class="ligne" style="width:60%"></div><p style="margin-top:34px">1966 — &ldquo;puzzling&rdquo;</p></div>
+ <div id="d1" class="dossier" style="left:820px;top:60px;transform:rotate(3deg)"><h2>PROJECT BLUE BOOK</h2><p>CASE: SOCORRO, N. MEX.</p><p>DATE: 24 APR 1964</p><p>WITNESS: SGT. L. ZAMORA</p><div class="ligne" style="width:90%;margin-top:34px"></div><div class="ligne" style="width:84%"></div><div class="ligne" style="width:95%"></div><div class="ligne" style="width:70%"></div><div class="ligne" style="width:88%"></div><p style="margin-top:34px">CONCLUSION:</p></div>
+ <div id="tampon" class="tampon" style="left:930px;top:760px">UNKNOWN</div>
+</div>
+
+<!-- PLAN 4 : le sergent, de dos, face au désert -->
+<div id="p4" class="plan clip" data-start="55.0" data-duration="7.1" data-track-index="3">
+ <svg id="p4cam" width="2100" height="1180" viewBox="0 0 2100 1180" style="left:-90px;top:-50px">
+  <defs><linearGradient id="ciel4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060c18"/><stop offset=".6" stop-color="#1b3552"/><stop offset="1" stop-color="#c47f4a"/></linearGradient></defs>
+  <rect width="2100" height="1180" fill="url(#ciel4)"/>
+  <path d="M0 800 C300 720 600 780 900 740 S1500 700 2100 770 V1180 H0Z" fill="#1c1420"/>
+  <path d="M0 930 C500 890 1100 920 2100 890 V1180 H0Z" fill="#0c090d"/>
+  <g id="homme" fill="#040506"><path d="M960 1180 L975 800 Q980 742 1030 736 L1076 736 Q1126 742 1132 800 L1148 1180Z"/><circle cx="1053" cy="682" r="46"/><path d="M982 664 Q1053 610 1124 664 L1142 668 Q1053 646 964 668Z"/><rect x="1128" y="900" width="26" height="60" rx="6"/></g>
+ </svg>
+ <div class="vignette"></div>
+ <div id="c4" class="carton" style="left:0;right:0;bottom:150px;text-align:center;font-size:44px;letter-spacing:.2em">THE SOCORRO ENCOUNTER</div>
+</div>
+
+<svg class="grain" width="1920" height="1080"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .5 0"/></filter><rect width="1920" height="1080" filter="url(#g)"/></svg>
+<audio id="voix" class="clip" data-start="0" data-duration="62.1" data-track-index="4" src="voix.wav"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+// PLAN 1
+tl.fromTo("#p1",{opacity:0},{opacity:1,duration:1.2,ease:"power2.out"},0)
+  .fromTo("#p1cam",{scale:1.0,x:0,y:0},{scale:1.12,x:-70,y:-30,duration:20.4,ease:"none",transformOrigin:"65% 55%"},0)
+  .fromTo("#loin",{x:0},{x:26,duration:20.4,ease:"none"},0)
+  .fromTo("#collines",{x:0},{x:-34,duration:20.4,ease:"none"},0)
+  .fromTo("#sol",{x:0},{x:-70,duration:20.4,ease:"none"},0)
+  .fromTo("#voiture",{x:360,y:905},{x:520,y:905,duration:9,ease:"power1.out"},0)
+  .fromTo("#gyro",{opacity:1},{opacity:.15,duration:.45,repeat:44,yoyo:true,ease:"sine.inOut"},0)
+  .fromTo("#c1",{opacity:0,y:14},{opacity:1,y:0,duration:.9,ease:"power2.out"},0.9)
+  .to("#c1",{opacity:0,duration:.8},7.5)
+  .fromTo("#flamme",{x:1620,y:-60,scale:.7,opacity:0},{x:1480,y:120,scale:.9,opacity:1,duration:1.2,ease:"power1.in"},8.6)
+  .to("#flamme",{x:1500,y:690,scale:1.25,duration:6.4,ease:"power1.in"},9.8)
+  .fromTo("#halo",{opacity:0},{opacity:.9,duration:2.2,ease:"power2.in"},14.4)
+  .to("#flamme",{opacity:0,duration:.6},16.2)
+  .to("#halo",{opacity:.35,duration:2.6,ease:"sine.inOut"},16.8)
+  .to("#voiture",{x:900,duration:4.2,ease:"power2.in"},16.2)
+  .to("#p1",{opacity:0,duration:.5},19.9);
+// PLAN 2
+tl.fromTo("#p2",{opacity:0},{opacity:1,duration:.6},20.2)
+  .fromTo("#p2cam",{scale:1.18,x:60,y:40},{scale:1.0,x:0,y:0,duration:16.2,ease:"none",transformOrigin:"50% 50%"},20.2)
+  .fromTo("#faisceau",{x:-260,y:-60},{x:520,y:120,duration:9,ease:"sine.inOut"},20.4)
+  .to("#faisceau",{x:240,y:60,duration:6.5,ease:"sine.inOut"},29.4)
+  .fromTo("#c2",{opacity:0,y:14},{opacity:1,y:0,duration:.8},21.4).to("#c2",{opacity:0,duration:.6},28.6)
+  .fromTo("#flash",{opacity:0},{opacity:.85,duration:.06},30.6).to("#flash",{opacity:0,duration:.5},30.66)
+  .fromTo("#r1",{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,transformOrigin:"763px 393px"},31.0)
+  .fromTo("#r2",{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,transformOrigin:"1463px 383px"},31.5)
+  .fromTo("#flash",{opacity:0},{opacity:.85,duration:.06,immediateRender:false},32.4).to("#flash",{opacity:0,duration:.5},32.46)
+  .fromTo("#r3",{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,transformOrigin:"803px 843px"},32.8)
+  .fromTo("#r4",{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,transformOrigin:"1433px 853px"},33.3)
+  .to("#p2",{opacity:0,duration:.5},35.9);
+// PLAN 3
+tl.fromTo("#p3",{opacity:0},{opacity:1,duration:.6},36.0)
+  .fromTo("#d1",{y:900,rotation:9},{y:0,rotation:3,duration:1.1,ease:"power3.out"},36.2)
+  .fromTo("#d1",{scale:1},{scale:1.05,duration:17.4,ease:"none",immediateRender:false},37.3)
+  .fromTo("#d2",{x:-900,rotation:-14,opacity:1},{x:0,rotation:-5,duration:1.0,ease:"power3.out"},41.4)
+  .fromTo("#tampon",{opacity:0,scale:2.4},{opacity:.92,scale:1,duration:.22,ease:"power4.in"},52.9)
+  .to("#p3",{opacity:0,duration:.5},54.7);
+// PLAN 4
+tl.fromTo("#p4",{opacity:0},{opacity:1,duration:.8},55.0)
+  .fromTo("#p4cam",{scale:1.08},{scale:1.0,duration:7.1,ease:"none",transformOrigin:"50% 60%"},55.0)
+  .fromTo("#c4",{opacity:0,scale:1.12},{opacity:1,scale:1,duration:1.6,ease:"power2.out"},57.6)
+  .to("#p4",{opacity:0,duration:.9},61.2);
+window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl; tl.seek(0);
+</script>
+</body>
+</html>
