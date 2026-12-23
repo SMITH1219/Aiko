@@ -7353,7 +7353,7 @@ function registrePhrase() {
 /* ── Connecteurs de la personne (Google Agenda, Drive, Gmail, Notion, Base44…) : Aiko s'en sert pour répondre ──
    Elle écrit [outil: Serveur | outil | {arguments JSON}] ; la page exécute avec ses droits et lui rend le résultat.
    Toute action qui modifie quelque chose (créer, envoyer, supprimer…) attend d'abord son accord. */
-const TOOLS = { mcp: null, mcpResolu: false, chargee: false, list: [], types: {}, dedans: {}, schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
+const TOOLS = { mcp: null, mcpResolu: false, chargee: false, list: [], types: {}, dedans: {}, elements: {}, schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
 /* Claude comme OUTIL, jamais comme Aiko (demande d'Aman, 4 déc.) : elle pense et parle avec ses propres moteurs ; pour une tâche qu'elle ne sait pas
    faire seule (long document, code difficile, analyse, traduction délicate), elle peut demander à Claude, présent seulement dans l'app Claude.
    Claude reçoit la tâche nue, sans sa persona ni sa mémoire ; elle reçoit le résultat et répond avec SES mots. Réglage : aiko.claudeOutil = off. */
@@ -7498,6 +7498,7 @@ async function toolsRefresh() {
             /* (23 déc.) Vérifié sur la vraie météo (AccuWeather) : tout est rangé DANS un argument « queryParams » ({ query }, { locationKey, unit, lang }).
                Elle n'en voyait que le nom, donc elle ne pouvait pas deviner quoi mettre dedans. On retient le contenu de ces arguments-objets. */
             TOOLS.dedans[key] = {}; for (const k of ordre) if (props[k] && props[k].properties && typeof props[k].properties === 'object') TOOLS.dedans[key][k] = Object.keys(props[k].properties).slice(0, 12);
+            TOOLS.elements[key] = {}; for (const k of ordre) { const it = props[k] && props[k].type === 'array' && props[k].items; if (it && it.properties && typeof it.properties === 'object') TOOLS.elements[key][k] = Object.keys(it.properties).filter((x) => !(it.properties[x] && it.properties[x].readOnly)).slice(0, 8); }   // une liste d'objets (les pages Notion, les invités d'un rendez-vous) : ce que chaque élément contient
           }
         }).catch(() => {});
       }
@@ -7539,6 +7540,12 @@ function toolsPrompt(q) {
   const meteoAide = liste.some((t) => /accuweather/i.test(t.server))
     ? '\nMétéo (AccuWeather), toujours en deux temps : 1) widgets-search-claude {queryParams: {query: "Ville, Pays"}} — donne le pays, sinon tu tombes sur une ville homonyme ailleurs ; 2) avec le locationKey reçu, widgets-current-claude (maintenant), widgets-hourly-claude (heure par heure) ou widgets-daily-claude (jours suivants). Réponds en une ou deux phrases : la température, le ciel, et ce que ça change pour lui (parapluie, veste).'
     : '';
+  const driveAide = liste.some((t) => /drive/i.test(t.server) && t.name === 'search_files')
+    ? '\nGoogle Drive | search_files : query s\'écrit title contains \'mot\' (nom du fichier) ou fullText contains \'mot\' (nom ou contenu), reliés par and / or. Pour ses derniers fichiers : list_recent_files. Pour lire un fichier trouvé : read_file_content {fileId}.'
+    : '';
+  const notionAide = liste.some((t) => t.name === 'notion-create-pages')
+    ? '\nNotion | notion-create-pages : {pages: [{properties: {title: "Titre"}, content: "texte"}]} ; sans destination précise, la page est privée. Cherche d\'abord avec notion-search {query}, lis avec notion-fetch {id}.'
+    : '';
   const pj = liste.some((t) => t.name === 'download_gmail_attachment')
     ? '\nPièce jointe d\'un mail : prends messageId et le nom exact du fichier dans get_message ou get_thread, puis appelle download_gmail_attachment {messageId, filename}. Si plusieurs fichiers portent ce nom, l\'erreur les liste numérotés : rappelle avec attachmentIndex. Au-delà de 12 Mo c\'est refusé : dis-le et donne le lien du mail.'
     : '';
@@ -7548,7 +7555,7 @@ function toolsPrompt(q) {
     + 'Tu peux mettre avant cette balise tes balises note, tache, rappel ou souvenir. '
     + 'Pour un calcul, un code à écrire ou à vérifier, un traitement de données : écris le code et LANCE-le dans ton bac à essai (Code | executer) avant d\'affirmer que ça marche ; si une erreur revient, corrige et relance. '
     + (TOOLS.list.some((t) => t.server === 'Google Calendar' && t.name === 'create_event') ? 'Quand tu programmes un rappel, crée aussi l\'événement correspondant dans son agenda avec Google Calendar | create_event (à l\'heure du rappel, 10 minutes, avec une notification) pour que son téléphone le prévienne même page fermée ; elle validera. ' : '')
-    + 'Un outil à la fois, 3 au maximum par demande (6 quand tu corriges du code). N\'invente jamais un résultat. Arguments marqués * obligatoires. Dates au format ISO.\nOutils :\n' + lines.join('\n') + env + pj + meteoAide + autres;
+    + 'Un outil à la fois, 3 au maximum par demande (6 quand tu corriges du code). N\'invente jamais un résultat. Arguments marqués * obligatoires. Dates au format ISO.\nOutils :\n' + lines.join('\n') + env + pj + meteoAide + driveAide + notionAide + autres;
 }
 function parseTool(txt) {
   const i = String(txt || '').indexOf('[outil:');
@@ -7582,10 +7589,31 @@ function askUser(label) {          // la personne valide (ou refuse) une action 
 function toolArgsAffiche(key) {      // ce que son cerveau lit : les obligatoires, puis 14 autres au plus ; « [liste] » quand l'outil attend plusieurs valeurs
   const ty = TOOLS.types[key] || {}, k = String(TOOLS.schemas[key] || '').split(',').map((x) => x.trim()).filter(Boolean);
   const ob = k.filter((x) => x.endsWith('*')), au = k.filter((x) => !x.endsWith('*')).slice(0, 14);
-  const de = TOOLS.dedans[key] || {};
-  return ob.concat(au).map((x) => { const n = x.replace(/\*$/, ''); return x + (ty[n] === 'array' ? ' [liste]' : '') + (de[n] && de[n].length ? ' {' + de[n].join(', ') + '}' : ''); }).join(', ');
+  const de = TOOLS.dedans[key] || {}, el = TOOLS.elements[key] || {};
+  return ob.concat(au).map((x) => { const n = x.replace(/\*$/, ''); return x + (ty[n] === 'array' ? (el[n] && el[n].length ? ' [liste de {' + el[n].join(', ') + '}]' : ' [liste]') : '') + (de[n] && de[n].length ? ' {' + de[n].join(', ') + '}' : ''); }).join(', ');
 }
 function toolArgsAjuste(tc) {         // « to » donné comme un texte alors que l'outil attend une liste, un nombre donné entre guillemets… : on met en forme au lieu d'échouer
+  /* (23 déc.) Trois formes vérifiées sur ses vrais comptes, que rien ne laissait deviner :
+     - Google Drive cherche avec une petite langue à lui (fullText contains 'mot') : des mots simples sont refusés ;
+     - créer un fichier texte dans Drive exige de dire que c'est du texte (contentMimeType) ;
+     - Notion crée des pages rangées dans une liste « pages », le titre dans properties. */
+  if (tc.input && typeof tc.input === 'object') {
+    const I = tc.input;
+    if (/drive/i.test(tc.server) && tc.tool === 'search_files' && typeof I.query === 'string' && I.query.trim() && !/\b(contains|in)\b|[=<>]/.test(I.query))
+      I.query = "fullText contains '" + I.query.trim().replace(/\\/g, '').replace(/'/g, "\\'").slice(0, 200) + "'";
+    if (/drive/i.test(tc.server) && /^(read_file_content|get_file_metadata|download_file_content)$/.test(tc.tool) && I.fileId === undefined && typeof I.id === 'string') { I.fileId = I.id; delete I.id; }
+    if (/drive/i.test(tc.server) && tc.tool === 'create_file') {
+      if (I.textContent === undefined && typeof I.content === 'string') { I.textContent = I.content; delete I.content; }
+      if (I.title === undefined && typeof I.name === 'string') { I.title = I.name; delete I.name; }
+      if (typeof I.textContent === 'string' && !I.contentMimeType) I.contentMimeType = 'text/plain';
+      delete I.mimeType;
+    }
+    if (/notion/i.test(tc.server) && tc.tool === 'notion-create-pages' && !Array.isArray(I.pages) && (I.title !== undefined || I.content !== undefined)) {
+      const pg = { properties: { title: String(I.title || 'Sans titre') } }; if (typeof I.content === 'string') pg.content = I.content;
+      delete I.title; delete I.content; I.pages = [pg];
+    }
+    if (/notion/i.test(tc.server) && tc.tool === 'notion-create-pages' && Array.isArray(I.pages)) for (const pg of I.pages) if (pg && typeof pg === 'object' && pg.title !== undefined && !(pg.properties && pg.properties.title)) { pg.properties = Object.assign({}, pg.properties, { title: String(pg.title) }); delete pg.title; }
+  }
   const de = TOOLS.dedans[tc.server + '|' + tc.tool];
   if (de && tc.input && typeof tc.input === 'object') for (const obj of Object.keys(de)) {       // { query: 'Paris' } → { queryParams: { query: 'Paris' } }
     const dans = de[obj], aPlat = Object.keys(tc.input).filter((k) => k !== obj && dans.includes(k) && !(String(TOOLS.schemas[tc.server + '|' + tc.tool] || '').split(',').map((x) => x.trim().replace(/\*$/, '')).includes(k)));
