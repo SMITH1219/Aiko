@@ -11,7 +11,7 @@ for i in range(len(PH)):
     s, _ = sf.read(f"{VOIX}/s{i:02d}.wav", dtype="float32"); T0.append(t); DU.append(len(s) / SR); t += len(s) / SR + GAP
     sons += [s, np.zeros(int(SR * GAP), dtype=np.float32)]
 sons.append(np.zeros(int(SR * 1.2), dtype=np.float32)); audio = np.concatenate(sons); TOTAL = len(audio) / SR
-sf.write(os.path.join(ICI, "voix.wav"), audio, SR)
+SONS = []
 json.dump({"total": round(TOTAL, 2), "phrases": [{"debut": round(a, 2), "duree": round(b, 2), "texte": c} for a, b, c in zip(T0, DU, PH)]}, open(os.path.join(ICI, "temps.json"), "w"), ensure_ascii=False, indent=1)
 
 K = 'stroke="#111" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"'
@@ -62,24 +62,24 @@ E = lambda p, f, h, x, y, s=1, **o: (p, f, h, x, y, s, o)
 PAGES = [
  ([0, 1], [E(0, 0, epingle(), 520, 470, 1.5), E(0, .45, mot("socorro, new mexico"), 520, 720), E(1, 0, horloge(), 1330, 450, 1.5, tourne=True), E(1, .3, mot("april 24, 1964"), 1330, 700), E(1, .75, mot("5:50 pm", "mot gris"), 1330, 800)]),
  ([2, 3], [E(2, 0, voiture(True), 480, 620, 1.5, vers=(140, 0)), E(2, .2, mot("sgt. lonnie zamora"), 480, 830), E(2, .5, voiture(False, True), 1400, 620, 1.3, vers=(180, 0)), E(2, .72, mot("speeding", "mot gris"), 1400, 800),
-           E(3, .1, gros("ROAR"), 960, 300, 1, secoue=True), E(3, .45, doodle("choc"), 960, 880, 1.1)]),
- ([4, 5, 6], [E(4, 0, bonhomme(True, "pointe"), 380, 640, 1.5), E(4, .25, flamme(), 1380, 250, 1.2, vers=(0, 150)), E(4, .6, mot("a flame in the sky"), 1700, 330, 1),
+           E(3, .1, gros("ROAR"), 960, 300, 1, secoue=True, son="roar"), E(3, .45, doodle("choc"), 1740, 880, 1.3)]),
+ ([4, 5, 6], [E(4, 0, bonhomme(True, "pointe"), 380, 640, 1.5), E(4, .25, flamme(), 1380, 250, 1.2, vers=(0, 150)), E(4, .6, mot("a flame in the sky"), 1020, 300, 1),
               E(5, .15, cabane(), 1380, 720, 1.3), E(5, .45, mot("dynamite shack"), 1380, 930), E(5, .75, gros("?", "#111", 170), 1640, 640),
               E(6, .1, fleche(520, 0, -90), 880, 600), E(6, .5, mot("drops the chase"), 880, 440)]),
  ([7, 8, 9, 10, 11], [E(7, 0, colline(), 760, 800), E(7, .1, voiture(True), 360, 610, 1.1, vers=(60, -20)), E(7, .5, etincelle(), 1420, 760, 1.2, id="etin", pulse=True),
-              E(8, .25, bulle(), 760, 300, 1.1, id="bul"), E(9, .05, oeuf(), 1420, 640, 1.5, cache=["etin"]), E(9, .55, mot("oval"), 1420, 400), E(10, .3, mot("like aluminum"), 1680, 900),
-              E(11, .3, petit(), 1010, 790, 1.4), E(11, .42, petit(), 1120, 800, 1.3), E(11, .62, mot("two figures · white coveralls"), 760, 960), E(11, .85, doodle("pense"), 200, 900, 1.0)]),
+              E(8, .25, bulle(), 760, 300, 1.1, id="bul"), E(9, .05, oeuf(), 1420, 640, 1.5, cache=["etin"]), E(9, .55, mot("oval"), 1420, 400), E(10, .3, mot("like aluminum"), 1420, 900),
+              E(11, .3, petit(), 1010, 790, 1.4), E(11, .42, petit(), 1120, 800, 1.3), E(11, .62, mot("two figures · white coveralls"), 760, 960), E(11, .85, doodle("pense"), 1740, 880, 1.3)]),
  ([12, 13, 14], [E(12, 0, oeuf(True, True), 1250, 600, 1.4, id="ov"), E(12, 0, cabane(), 1740, 800, .9), E(12, .05, bonhomme(True, "bas"), 300, 720, 1.4, vers=(260, 0)),
-              E(13, .1, gros("THUMP", "#111", 90), 700, 300, 1, id="t1"), E(13, .25, gros("THUMP", "#111", 90), 840, 400, 1, id="t2"), E(13, .5, gros("ROAR"), 760, 560, 1, secoue=True, id="rr"), E(13, .78, None, 0, 0, 1, feu="ov"),
-              E(14, .05, None, 0, 0, 1, envol="ov", cache=["t1", "t2", "rr"]), E(14, .5, mot("clears it by ≈ 3 ft"), 1480, 960), E(14, .9, mot("gone"), 760, 620)]),
+              E(13, .1, gros("THUMP", "#111", 90), 700, 300, 1, id="t1", son="thump"), E(13, .25, gros("THUMP", "#111", 90), 840, 400, 1, id="t2", son="thump"), E(13, .5, gros("ROAR"), 760, 560, 1, secoue=True, id="rr", son="roar"), E(13, .78, None, 0, 0, 1, feu="ov"),
+              E(14, .05, None, 0, 0, 1, envol="ov", cache=["t1", "t2", "rr"]), E(14, .5, mot("clears it by ≈ 3 ft"), 1480, 960), E(14, .72, mot("gone"), 760, 620), E(14, .8, doodle("choc"), 1740, 880, 1.3)]),
  ([15, 16, 17], [E(15, .1, bonhomme(True, "bas"), 380, 600, 1.5), E(15, .5, mot("state police · sgt. chavez"), 380, 850), E(16, .05, buisson(), 980, 640, 1.4, fume=True), E(16, .5, mot("still smoldering"), 980, 890),
-              E(17, .3, marques(), 1540, 600, 1.3), E(17, .65, mot("four impressions"), 1540, 860), E(17, .9, doodle("choc"), 1780, 250, .9)]),
- ([18, 19, 20, 21], [E(18, .25, bonhomme(False, "bas", "neutre"), 330, 520, 1.4), E(18, .35, mot("army captain"), 330, 760), E(18, .55, bonhomme(False, "bas", "neutre"), 700, 520, 1.4), E(18, .65, mot("fbi agent"), 700, 760),
+              E(17, .3, marques(), 1540, 600, 1.3), E(17, .65, mot("four impressions"), 1540, 860), E(17, .9, doodle("choc"), 1740, 880, 1.3)]),
+ ([18, 19, 20, 21], [E(18, 0, bonhomme(False, "bas", "neutre"), 330, 520, 1.4), E(18, .2, mot("army captain"), 330, 760), E(18, .55, bonhomme(False, "bas", "neutre"), 700, 520, 1.4), E(18, .65, mot("fbi agent"), 700, 760),
               E(19, .2, dossier(), 1420, 380, 1.3), E(19, .5, mot("air force · project blue book"), 1420, 590), E(20, .3, fusee(), 1150, 840, 1.0, id="fus"), E(20, .7, gros("?", "#111", 150), 1330, 800),
               E(21, .4, croix(), 1150, 840, 1.2), E(21, .6, mot("white sands: no tests"), 1640, 940)]),
  ([22, 23, 24], [E(22, .1, gros("hoax?", "#111", 120), 400, 280), E(22, .5, ballon(), 400, 600, 1.3, vers=(0, -40)), E(22, .7, mot("“a candle in a balloon”"), 430, 900),
               E(23, .2, bonhomme(False, "bas", "rien", "?"), 880, 620, 1.2), E(23, .3, bonhomme(False, "bas", "rien", "?"), 1040, 620, 1.2), E(23, .4, bonhomme(False, "bas", "rien", "?"), 1200, 620, 1.2), E(23, .6, mot("no student came forward"), 1040, 880),
-              E(24, .15, dossier(), 1620, 420, 1.5), E(24, .82, tampon("UNKNOWN"), 1620, 440), E(24, .95, doodle("hausse"), 1700, 880, 1.0)]),
+              E(24, .15, dossier(), 1620, 420, 1.5), E(24, .82, tampon("UNKNOWN"), 1620, 440, 1, son="tampon"), E(24, .95, doodle("hausse"), 1740, 880, 1.3)]),
 ]
 CSS = """*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Trebuchet MS',Verdana,Arial,sans-serif}
 #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff}
@@ -101,9 +101,9 @@ for k, (phs, els) in enumerate(PAGES):
             if "feu" in o:
                 js.append(f'tl.to("#{cible} .feu",{{opacity:1,duration:.15}},{ta:.2f});tl.fromTo("#{cible} .feu",{{scaleY:.8}},{{scaleY:1.2,transformOrigin:"50% 0%",duration:.1,repeat:60,yoyo:true,immediateRender:false}},{ta:.2f});tl.fromTo("#{cible}",{{x:0}},{{x:8,duration:.06,repeat:20,yoyo:true,immediateRender:false}},{ta:.2f});')
             else:
-                d = DU[p]; js.append(f'tl.to("#{cible}",{{y:-230,duration:{d*.3:.2f},ease:"power1.inOut"}},{ta:.2f});tl.to("#{cible}",{{x:460,y:-250,duration:{d*.3:.2f},ease:"power1.inOut"}},{ta+d*.32:.2f});tl.to("#{cible}",{{x:1400,y:-700,scale:{s*.3:.2f},duration:{d*.28:.2f},ease:"power2.in"}},{ta+d*.64:.2f});')
+                d = DU[p]; js.append(f'tl.to("#{cible}",{{y:-330,duration:{d*.3:.2f},ease:"power1.inOut"}},{ta:.2f});tl.to("#{cible}",{{x:460,y:-350,duration:{d*.3:.2f},ease:"power1.inOut"}},{ta+d*.32:.2f});tl.to("#{cible}",{{x:1400,y:-700,scale:{s*.3:.2f},duration:{d*.28:.2f},ease:"power2.in"}},{ta+d*.64:.2f});')
             continue
-        n += 1; i = f"e{n}"; ids[o.get("id", i)] = i
+        n += 1; i = f"e{n}"; ids[o.get("id", i)] = i; SONS.append((ta, o.get("son", "pop")))
         corps.append(f'<div id="{i}" class="el" style="left:{x}px;top:{y}px">{h}</div>')
         js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{s*.5:.2f}}});tl.to("#{i}",{{opacity:1,scale:{s},duration:.3,ease:"back.out(2.2)"}},{ta:.2f});')
         if "vers" in o: js.append(f'tl.to("#{i}",{{x:{o["vers"][0]},y:{o["vers"][1]},duration:{max(1.2, DU[p]*1.1):.2f},ease:"power1.out"}},{ta+.1:.2f});')
@@ -118,5 +118,42 @@ doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name=
        f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
        f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
        '\nwindow.__timelines=window.__timelines||{};window.__timelines["main"]=tl;tl.seek(0);</script></body></html>')
+
+# ---------- le son : voix + bruitages + musique d'origine (synthèse, aucun échantillon repris) ----------
+rng = np.random.default_rng(7); N = len(audio); piste = np.zeros(N + SR * 2, dtype=np.float32)
+def pose(t, x, v=1.0):
+    i = int(t * SR); piste[i:i + len(x)] += (x * v).astype(np.float32)
+def env(n, d): return np.exp(-np.arange(n) / (SR * d))
+def pop():
+    n = int(SR * .07); f = np.linspace(700, 1500, n); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, .018)
+def coup(f0=62, d=.09, long=.35):
+    n = int(SR * long); f = f0 * (1 + 1.5 * env(n, .02)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, d)
+def bruit(long, grave=.985):
+    x = rng.standard_normal(int(SR * long)); y = np.zeros_like(x); a = 0.0
+    for i in range(len(x)): a = grave * a + (1 - grave) * x[i]; y[i] = a
+    return y / (np.abs(y).max() + 1e-9)
+ROAR = bruit(1.0) * np.hanning(int(SR * 1.0))
+for tt, typ in SONS:
+    if typ == "pop": pose(tt, pop(), .10)
+    elif typ == "thump": pose(tt, coup(), .55)
+    elif typ == "roar": pose(tt, ROAR, .5); pose(tt, coup(48, .2, .8), .35)
+    elif typ == "tampon": pose(tt, coup(80, .05, .25), .7); pose(tt, bruit(.05, .5) * env(int(SR * .05), .01), .25)
+# musique : 84 battements par minute, grosse caisse feutrée, charleston discret, nappe de quatre accords
+bpm = 84; bt = 60 / bpm; accords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
+mus = np.zeros_like(piste); nb = int(TOTAL / bt) + 2
+chl = bruit(.04, .2) * env(int(SR * .04), .008)
+for b in range(nb):
+    i = int(b * bt * SR)
+    if b % 2 == 0: k = coup(52, .12, .4); mus[i:i + len(k)] += k[:len(mus) - i] * .5
+    j = int((b + .5) * bt * SR)
+    if j + len(chl) < len(mus): mus[j:j + len(chl)] += chl * .10
+    if b % 4 == 0:
+        n = int(SR * bt * 4); tps = np.arange(n) / SR; e = np.minimum(1, tps / .6) * np.minimum(1, (n / SR - tps) / .8)
+        x = sum(np.sin(2 * np.pi * f * tps) + .3 * np.sin(2 * np.pi * 2 * f * tps) for f in accords[(b // 4) % 4]) * e / 3
+        m = min(n, len(mus) - i); mus[i:i + m] += x[:m] * .22
+fin_m = np.ones_like(mus); q = int(SR * 1.5); fin_m[N - q:N] = np.linspace(1, 0, q); fin_m[N:] = 0
+mixe = audio + piste[:N] + (mus * fin_m)[:N] * .16
+mixe = mixe / max(1.0, np.abs(mixe).max() / .97)
+sf.write(os.path.join(ICI, "voix.wav"), mixe.astype(np.float32), SR)
 open(os.path.join(ICI, "index.html"), "w", encoding="utf-8").write(doc)
-print(f"{TOTAL:.1f} s, {len(PH)} phrases, {n} éléments, soit un élément toutes les {TOTAL/n:.1f} s")
+print(f"{TOTAL:.1f} s, {len(PH)} phrases, {len(SONS)} éléments, soit un élément toutes les {TOTAL/len(SONS):.1f} s")

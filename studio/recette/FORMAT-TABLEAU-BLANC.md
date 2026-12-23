@@ -17,3 +17,16 @@ Règles relevées sur cette vidéo :
 
 Notre essai : `studio/video-01/tableau/` (affaire de Socorro, 75 s, 65 éléments, rendu en 2 min 09).
 Ce qui manque encore face au modèle : musique et bruitages, voix plus naturelle, vraies pièces d'archives à l'image.
+
+## Règle de travail : on copie uniquement ce qui marche
+
+Ne rien ajouter qui ne soit pas dans une vidéo modèle. Retirés de l'essai le 23 déc. parce qu'absents du modèle :
+accroche réécrite avant le sujet, barre de progression, mention « 1 of 6 », décor de fond, annonce du sujet suivant.
+Gardés parce que présents dans le modèle : musique, bruitages à chaque apparition, personnage rond qui réagit.
+
+## Le même format sur des mystères (relevé vidIQ du 23 déc., vues lues)
+
+- Drawn In (5 200 abonnés) : « Impossible Mysteries That Were FINALLY SOLVED », 8 min 10, 109 400 vues.
+- Back 2 Drawing Board (148 000 abonnés) : « Disturbing Unsolved Internet Mysteries », 21 min 43, 198 600 vues.
+- Paint Maniac (65 800 abonnés) : « 1 Hour of Horrific Information », 1 h, 301 400 vues.
+Ces trois vidéos n'ont pas été regardées : le style dessiné est déduit du nom des chaînes, à vérifier.
