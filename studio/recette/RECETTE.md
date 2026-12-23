@@ -91,3 +91,10 @@ Règles ajoutées pour les prochaines vidéos :
 ## Signature et mot de soutien (demandés le 23 déc. 2026)
 - Ouverture : 2,6 secondes, la même à chaque vidéo (mascotte qui saute, trois notes montantes, « strange cases, explained. »). Faite par le moteur, rien à écrire.
 - Fin : une phrase de soutien sobre avant le renvoi vers une autre vidéo (« If you enjoyed this one, subscribing really helps this small channel. Thank you for watching. »). Jamais au début, jamais d'injonction.
+
+## Esprit de communauté (demandé le 23 déc. 2026)
+- Dans la vidéo : avant le mot de soutien, une question ouverte au public sur le sujet (« Which of these six do you believe? Tell me below. »). Une seule, jamais d'injonction.
+- Dans la description : la même question en première ligne, puis les chapitres et les sources.
+- Après la mise en ligne : lire les commentaires à 7 jours ; les sujets demandés par le public passent en tête de la file.
+- Public du monde entier : anglais simple, phrases courtes, unités en double quand c'est utile ; pistes audio en d'autres langues seulement quand YouTube ouvre la fonction à la chaîne (aide YouTube 13338784 : réservée pour l'instant à une partie des chaînes ayant les fonctions avancées).
+- Voix : ElevenLabs gratuit interdit tout usage commercial (aide ElevenLabs) ; la voix reste Kokoro tant qu'aucune dépense n'est décidée.
