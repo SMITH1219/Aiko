@@ -7353,7 +7353,7 @@ function registrePhrase() {
 /* ── Connecteurs de la personne (Google Agenda, Drive, Gmail, Notion, Base44…) : Aiko s'en sert pour répondre ──
    Elle écrit [outil: Serveur | outil | {arguments JSON}] ; la page exécute avec ses droits et lui rend le résultat.
    Toute action qui modifie quelque chose (créer, envoyer, supprimer…) attend d'abord son accord. */
-const TOOLS = { mcp: null, mcpResolu: false, chargee: false, list: [], schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
+const TOOLS = { mcp: null, mcpResolu: false, chargee: false, list: [], types: {}, schemas: { 'Web|recherche': 'q*', 'Web|lire': 'url*', 'Aide|claude': 'tache*' } };
 /* Claude comme OUTIL, jamais comme Aiko (demande d'Aman, 4 déc.) : elle pense et parle avec ses propres moteurs ; pour une tâche qu'elle ne sait pas
    faire seule (long document, code difficile, analyse, traduction délicate), elle peut demander à Claude, présent seulement dans l'app Claude.
    Claude reçoit la tâche nue, sans sa persona ni sa mémoire ; elle reçoit le résultat et répond avec SES mots. Réglage : aiko.claudeOutil = off. */
@@ -7486,7 +7486,15 @@ async function toolsRefresh() {
         const key = sv.server + '|' + t.name;
         if (!TOOLS.schemas[key]) TOOLS.mcp.describeTool(sv.server, t.name).then((d) => {
           const props = d && d.inputSchema && d.inputSchema.properties ? d.inputSchema.properties : null;
-          if (props) TOOLS.schemas[key] = Object.keys(props).slice(0, 12).map((k) => k + ((d.inputSchema.required || []).includes(k) ? '*' : '')).join(', ');
+          if (props) {
+            /* (23 déc.) Vérifié sur le vrai Google Agenda : create_event a 27 arguments rangés par ordre alphabétique ; en n'en gardant que les 12 premiers,
+               elle ne voyait ni startTime ni summary (les deux obligatoires). On garde donc TOUS les noms, les obligatoires d'abord, sans les champs
+               techniques ou dépréciés, et on retient le type de chacun pour corriger une liste donnée comme un simple texte. */
+            const req = d.inputSchema.required || [], noms = Object.keys(props).filter((k) => k[0] !== '_' && !(props[k] && (props[k].deprecated || props[k].readOnly)));
+            const ordre = noms.filter((k) => req.includes(k)).concat(noms.filter((k) => !req.includes(k))).slice(0, 40);
+            TOOLS.schemas[key] = ordre.map((k) => k + (req.includes(k) ? '*' : '')).join(', ');
+            TOOLS.types[key] = {}; for (const k of ordre) if (props[k] && typeof props[k].type === 'string') TOOLS.types[key][k] = props[k].type;
+          }
         }).catch(() => {});
       }
     }
@@ -7520,7 +7528,7 @@ function toolsPrompt(q) {
       if (garde.length >= 1 && garde.length < TOOLS.list.length) liste = garde;
     }
   }
-  const lines = liste.map((t) => '- ' + t.server + ' | ' + t.name + (TOOLS.schemas[t.server + '|' + t.name] ? ' (arguments : ' + TOOLS.schemas[t.server + '|' + t.name] + ')' : '') + (t.desc ? ' — ' + t.desc : '') + (t.ro ? '' : ' [modifie : la personne doit valider]'));
+  const lines = liste.map((t) => '- ' + t.server + ' | ' + t.name + (TOOLS.schemas[t.server + '|' + t.name] ? ' (arguments : ' + toolArgsAffiche(t.server + '|' + t.name) + ')' : '') + (t.desc ? ' — ' + t.desc : '') + (t.ro ? '' : ' [modifie : la personne doit valider]'));
   const env = liste.some((t) => t.server === 'Gmail' && /^(send_message|reply|forward)$/.test(t.name))
     ? '\nEnvoyer un mail (Gmail send_message, reply, forward) : seulement s\'il te demande d\'ENVOYER ; sinon fais un brouillon (create_draft). Pour répondre à un fil : get_thread, puis reply {messageId du dernier message, body}. Écris le corps en texte simple, sans Markdown, dans sa façon d\'écrire. Il verra le destinataire et le texte exact sur son bouton Autoriser : rien ne part sans son appui. N\'invente jamais une adresse : prends-la dans un mail existant ou demande-la.'
     : '';
@@ -7564,6 +7572,21 @@ function askUser(label) {          // la personne valide (ou refuse) une action 
   });
 }
 // Validation commune des arguments, AVANT tout effet de bord (chat, outils Web, connecteurs) : refuse extras, manquants, mauvais types.
+function toolArgsAffiche(key) {      // ce que son cerveau lit : les obligatoires, puis 14 autres au plus ; « [liste] » quand l'outil attend plusieurs valeurs
+  const ty = TOOLS.types[key] || {}, k = String(TOOLS.schemas[key] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const ob = k.filter((x) => x.endsWith('*')), au = k.filter((x) => !x.endsWith('*')).slice(0, 14);
+  return ob.concat(au).map((x) => x + (ty[x.replace(/\*$/, '')] === 'array' ? ' [liste]' : '')).join(', ');
+}
+function toolArgsAjuste(tc) {         // « to » donné comme un texte alors que l'outil attend une liste, un nombre donné entre guillemets… : on met en forme au lieu d'échouer
+  const ty = TOOLS.types[tc.server + '|' + tc.tool]; if (!ty || !tc.input || typeof tc.input !== 'object') return;
+  for (const k of Object.keys(tc.input)) {
+    const v = tc.input[k], t = ty[k];
+    if (t === 'array' && typeof v === 'string') tc.input[k] = v.split(/\s*[,;]\s*/).filter(Boolean);
+    else if ((t === 'integer' || t === 'number') && typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) tc.input[k] = Number(v);
+    else if (t === 'boolean' && typeof v === 'string' && /^(true|false)$/i.test(v.trim())) tc.input[k] = /^true$/i.test(v.trim());
+    else if (t === 'string' && typeof v === 'number') tc.input[k] = String(v);
+  }
+}
 function validateToolArgs(tc, def) {
   const inp = tc.input === undefined ? {} : tc.input;
   if (!inp || typeof inp !== 'object' || Array.isArray(inp)) return 'les arguments doivent être un objet JSON';
@@ -7574,7 +7597,7 @@ function validateToolArgs(tc, def) {
   if (def && def.builtin) {
     for (const k of Object.keys(inp)) if (!all.includes(k)) return 'argument inconnu : ' + k;
     for (const k of all) if (inp[k] !== undefined && typeof inp[k] !== 'string') return 'type incorrect pour ' + k + ' (texte attendu)';
-  } else if (all.length < 12) for (const k of Object.keys(inp)) if (!all.includes(k)) return 'argument inconnu : ' + k;
+  } else if (all.length < 40) for (const k of Object.keys(inp)) if (!all.includes(k)) return 'argument inconnu : ' + k;
   return null;
 }
 /* (20 déc.) LE RAPPEL QUI SONNE POUR DE VRAI. Établi cette nuit : sur l'artefact, aucun service worker n'est enregistré,
@@ -7769,6 +7792,7 @@ async function runTool(tc) {
   if (tc.bad) return 'Arguments JSON illisibles : corrige la balise.';
   const def = TOOLS.list.find((t) => t.server === tc.server && t.name === tc.tool);
   if (!def) return 'Outil inconnu : ' + tc.server + ' | ' + tc.tool + '. Utilise un outil de la liste.';
+  if (!def.builtin) toolArgsAjuste(tc);
   { const bad = validateToolArgs(tc, def); if (bad) { addLog('sys', '✗ ' + tc.server + ' · ' + tc.tool + ' refusé : ' + bad); return 'Appel refusé avant exécution : ' + bad + '. Corrige la balise.'; } }
   if (def.builtin) return def.server === 'Code' ? runCodeTool(tc) : def.server === 'Aide' ? runAideTool(tc) : runWebTool(tc);
   const label = tc.server + ' · ' + tc.tool;
