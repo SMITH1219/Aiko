@@ -1,3 +1,110 @@
+/* ══ (20 déc.) UNE MÉMOIRE QUI COMPOSE ══
+   Mesuré sur son vrai document de mémoire : il est vivant et suit d'un appareil à l'autre, mais il ne contenait que
+   9 souvenirs, en texte nu — sans date, sans poids. Rien ne distinguait une préférence répétée dix fois d'une remarque
+   d'un soir, et rien ne s'effaçait jamais autrement que par manque de place.
+   Les souvenirs RESTENT des textes « catégorie | fait » (49 endroits du code les lisent ainsi : on n'y touche pas).
+   À côté, life.memMeta garde pour chacun : c = quand il est né, v = quand il a servi ou a été redit, n = combien de fois.
+   • Composition : un fait redit se RENFORCE (n monte) au lieu de s'ajouter en double ; ce dont il parle reste vivant.
+   • Décroissance : la force d'un goût, d'une habitude, d'un objectif est divisée par deux tous les 60 jours × n. Sous
+     0,2 il quitte le profil et part aux archives (il n'est pas détruit : son rappel profond peut le retrouver).
+   • Ce qui ne s'efface jamais : identité, proches, dates, travail.
+   Tout voyage avec « life », donc avec sa mémoire hors de la page. */
+const MEM_STABLE = { 'identité': 1, proches: 1, dates: 1, travail: 1 };
+const MEM_DEMI_VIE = 60, MEM_SEUIL = 0.2;
+const memCle = (m) => _fN(memCat(String(m))[1]).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+function memMeta(m, creer) {
+  if (!life.memMeta || typeof life.memMeta !== 'object') life.memMeta = {};
+  const k = memCle(m); if (!k) return null; let x = life.memMeta[k];
+  if (!x && creer !== false) x = life.memMeta[k] = { c: Date.now(), v: Date.now(), n: 1 };
+  return x || null;
+}
+function memRenforce(m) { const x = memMeta(m); if (!x) return 0; x.n = Math.min(12, (x.n || 1) + 1); x.v = Date.now(); return x.n; }
+function memForce(m, now) {
+  if (MEM_STABLE[memCat(String(m))[0]]) return 1;
+  const x = memMeta(m, false); if (!x) return 1;
+  const jours = Math.max(0, ((now || Date.now()) - (x.v || x.c || 0)) / 86400000);
+  return Math.pow(0.5, jours / (MEM_DEMI_VIE * Math.max(1, x.n || 1)));
+}
+function memDecroissance(now) {             // ce qui s'est effacé quitte le profil ; rend le nombre de souvenirs archivés
+  if (!life.memMeta || typeof life.memMeta !== 'object') life.memMeta = {};
+  for (const m of memories) memMeta(m);     // tout souvenir a ses métadonnées (les anciens naissent aujourd'hui)
+  const partis = memories.filter((m) => memForce(m, now) < MEM_SEUIL);
+  if (partis.length) { try { archiver('souvenir', partis); } catch (_) {} for (const m of partis) { const i = memories.indexOf(m); if (i >= 0) memories.splice(i, 1); } try { store.set('aiko.memories', JSON.stringify(memories)); } catch (_) {} }
+  const vivants = new Set(memories.map(memCle)); for (const k of Object.keys(life.memMeta)) if (!vivants.has(k)) delete life.memMeta[k];
+  return partis.length;
+}
+function memUtilise(texte) {                // ce dont il parle reste vivant : le souvenir concerné est « vu » aujourd'hui
+  let n = 0; try { const mots = new Set(_jetons(texte)); if (!mots.size) return 0;
+    for (const m of memories) { if (_jetons(memCat(m)[1]).some((w) => mots.has(w))) { const x = memMeta(m); if (x) { x.v = Date.now(); n++; } } } } catch (_) {}
+  return n;
+}
+function memEtiquette(m) {                  // pour « Ce qu'elle sait de moi » : il voit ce qui tient et ce qui s'estompe
+  const x = memMeta(m, false); if (!x) return '';
+  const f = memForce(m), fois = (x.n || 1) >= 2 ? ' · dit ' + x.n + ' fois' : '';
+  return fois + (MEM_STABLE[memCat(m)[0]] ? '' : f < 0.4 ? ' · presque oublié' : f < 0.7 ? ' · s\'estompe' : '');
+}
+function memAjoute(txt) {
+  const raw = String(txt || '').trim().replace(/^[-•\s]+/, '');
+  if (!raw || /^(aucun|rien\b|n[ée]ant)/i.test(raw)) return false;
+  const [c, f0] = memCat(raw); const f = f0.slice(0, 160);
+  if (f.length < 8) return false;
+  const ligne = (c && c !== 'divers' ? c + ' | ' : '') + f;
+  let best = null, bs = 0;
+  for (const m of memories) { const s = lecSim(memCat(m)[1], f); if (s > bs) { bs = s; best = m; } }
+  if (best && bs >= 0.8) {
+    const anc = memMeta(best, false);
+    if (f.length > memCat(best)[1].length * 1.25) { memories[memories.indexOf(best)] = ligne;      // version plus précise : elle hérite de l'histoire de l'ancienne
+      if (anc) { try { delete life.memMeta[memCle(best)]; } catch (_) {} const nv = memMeta(ligne); if (nv) { nv.c = anc.c; nv.n = anc.n; } } memRenforce(ligne); }
+    else memRenforce(best);
+    return false; }
+  memories.push(ligne); memMeta(ligne); memGarder(60);
+  return true;
+}
+function lecGarder(max) {
+  life.lecMeta = life.lecMeta || {};
+  for (const k of Object.keys(life.lecMeta)) if (!life.lessons.includes(k)) delete life.lecMeta[k];
+  if (life.lessons.length <= max) return;
+  const jetees = lecTri().slice(max);                            // on retire les moins soutenues, jamais simplement les plus anciennes
+  try { archiver('lecon', jetees); } catch (_) {}
+  life.lessons = life.lessons.filter((l) => !jetees.includes(l));
+  for (const l of jetees) delete life.lecMeta[l];
+}
+
+// Rappel : les souvenirs archivés les plus pertinents pour la question (pertinence d'abord, puis importance et récence)
+function archRappel(q, n, sorte) {
+  const Q = new Set(_jetons(q)); if (!Q.size || !ARCH.items.length) return [];
+  const N = ARCH.items.length, now = Date.now(), res = [];
+  for (const it of ARCH.items) {
+    if (sorte && it.k !== sorte) continue;
+    let rel = 0, comm = 0; for (const w of it.j) if (Q.has(w)) { rel += Math.log(1 + N / (ARCH.df.get(w) || 1)); comm++; }
+    if (!comm) continue;
+    rel /= Math.sqrt(Math.max(4, it.j.size));                                  // un long texte ne gagne pas juste parce qu'il est long
+    const rec = Math.pow(0.5, Math.max(0, now - (it.at || now)) / (30 * 864e5));   // demi-vie de 30 jours
+    res.push([it, rel + 0.25 * (ARCH_IMP[it.k] || 0.5) + 0.15 * rec, rel]);
+  }
+  if (!res.length) return [];
+  const top = Math.max(...res.map((x) => x[2]));
+  return res.filter((x) => x[2] >= 0.35 * top && x[2] > 0.2).sort((a, b) => b[1] - a[1]).slice(0, n || 5).map((x) => x[0]);
+}
+const archDate = (at) => { try { return new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
+function archPhrase(q) {
+  const r = archRappel(q, 5); if (!r.length) return '';
+  return 'Souvenirs plus anciens qui te reviennent (ton archive : rien de ce que tu as vécu ou appris n\'est effacé ; utilise-les seulement s\'ils servent ici, sans les réciter) :\n- '
+    + r.map((it) => '[' + archDate(it.at) + ', ' + (ARCH_NOM[it.k] || it.k) + '] ' + it.t.slice(0, 320)).join('\n- ');
+}
+function archEtatTexte() {
+  const par = {}; for (const it of ARCH.items) par[it.k] = (par[it.k] || 0) + 1;
+  const det = Object.entries(par).sort((a, b) => b[1] - a[1]).map(([k, v]) => v + ' ' + (ARCH_NOM[k] || k) + (v > 1 && !/s$/.test(ARCH_NOM[k] || k) ? 's' : '')).join(', ');
+  return 'Ma mémoire n\'a plus de plafond : ' + (ARCH.items.length ? ARCH.items.length + ' éléments archivés (' + det + ')' : 'rien d\'archivé pour l\'instant, tout tient encore dans ma mémoire de travail')
+    + '. ' + (ARCH.db ? (ARCH.persistance === true ? 'Archive protégée contre l\'effacement automatique du navigateur.' : 'Archive enregistrée dans ce navigateur.') : 'Attention : ' + (ARCH.erreur || 'archive indisponible ici') + ', je garde mon archive dans le stockage local de secours, limité à quelques mégaoctets.')
+    + (ARCH.erreur && ARCH.db ? ' (' + ARCH.erreur + ')' : '');
+}
+function archChercherTexte(q) {
+  const r = archRappel(q, 8); if (!r.length) return 'Je ne retrouve rien là-dessus dans mon archive.';
+  return 'Dans mon archive :\n' + r.map((it) => '• ' + archDate(it.at) + ' (' + (ARCH_NOM[it.k] || it.k) + ') — ' + it.t.slice(0, 220)).join('\n');
+}
+try { archCharger(); } catch (_) {}
+
 /* ══ MÉMOIRE PROFONDE : son moteur, étage B1 — se souvenir par le SENS ══
    Le rappel de l'archive (08a) compare des MOTS : « quand est-ce que je pars au Portugal ? » ne retrouvait pas « voyage à
    Lisbonne en mars ». Ici un petit réseau neuronal (multilingual-e5-small : 12 couches, vecteurs de 384 dimensions, conçu
