@@ -122,3 +122,9 @@ Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse
 - Règles lues (Descript, guides de mixage) : la voix d'abord, les bruitages en dernier et en petit nombre ; une boucle unique fatigue, changer la musique marque un changement de récit ; musique 18 à 24 dB sous la voix pour une narration.
 - Dans le moteur : un bruitage seulement s'il n'y a rien eu depuis 3,5 s, hauteur, timbre et force tirés au sort ; une ambiance par sujet (tonalité, tempo, motif), qui évolue dans le sujet (nappe seule, puis arpège, respirations) ; 4 s de calme entre deux sujets ; pas de batterie en continu ; musique réglée à 24 dB sous la voix par mesure.
 - Limite : Claude n'entend pas le son ; le niveau et la variété sont mesurés, l'agrément se juge à l'oreille par Aman.
+
+## Titres, durée, vignette : ce que font Good Enough, Chat History et Cipher (24 déc. 2026)
+- Titre : un seul moule, « The + superlatif + nom au pluriel » (ou « The X That Changed Y » pour une histoire unique).
+- Durée visée : 11 à 19 min.
+- Vignette : fond blanc, titre en gros, la mascotte à gauche, une foule de visages exagérés.
+- Détail et chiffres : etude/ce-qui-distingue-2026-12-24.md.
