@@ -29,3 +29,10 @@ Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.
 - 24 déc. 2026 : vidéo 004 « sept faux souvenirs » (effet Mandela) fabriquée : 11 min 29, 7 sujets, 65 pages, 0 défaut au contrôle, nouveau son, nouveaux visages. Pas en ligne.
 - 24 déc. 2026 : 004 « The Most Famous Mandela Effects (And What Really Happened) » en ligne, publique : https://www.youtube.com/watch?v=QDL8sW5Sqfw
 - 005 « The Miami Mall Alien Incident (And What Really Happened) » : en ligne le 24 déc. 2026, publique, https://www.youtube.com/watch?v=vjPixIIUhA4 (12 min 15).
+
+## Vidéo 006 — plan arrêté le 24 déc. 2026
+Sujet : « The Most Famous Paranormal Police Encounters (And What Really Happened) » — 6 cas documentés où des policiers sont témoins, le plus étrange en dernier.
+Pourquoi (relevé vidIQ du 24 déc. 2026, vidéos de moins de 3 mois, chaînes < 100 000 abonnés, > 100 000 vues) : au moins 8 petites chaînes différentes dépassent 100 000 vues avec « Paranormal Police Encounters No One Can Explain » (ex. 2 100 abonnés → 278 500 vues ; 3 700 → 691 100 ; 17 000 → 914 900 ; 1 800 → 117 000). Ce sont des compilations d'images filmées ; la nôtre est une enquête dessinée (risque noté).
+Cas candidats (à sourcer, 2 sources par fait, avant d'écrire) : Las Vegas 2023 (appel au 911 + caméra-piéton, classé « unfounded ») ; Socorro 1964 ; poursuite de Portage County 1966 ; Val Johnson 1979 ; Kelly-Hopkinsville 1955 ; Enfield 1977 (déclaration signée d'une policière). Miami en renvoi vers la 005.
+Étapes : 1) sourcer les 6 cas, écarter ceux qui n'ont pas 2 sources ; 2) relevé des titres/vignettes gagnants déjà fait, vignette formule nuit (policier + lampe + silhouette) ; 3) texte 1 800-1 900 mots, ouverture sur l'image la plus forte, relance toutes les 3 min ; 4) dessins (décors route de nuit, désert, ferme, commissariat) ; 5) fabrication, planche de toutes les pages, crête du son ; 6) envoi à Aman, mise en ligne sur son « publie ».
+En réserve pour la 007 : « The Las Vegas Alien Incident (And What Really Happened) » (une chaîne de 6 000 abonnés : 274 000 vues, mais il y a un an ; à décider selon les chiffres de la 005 et de la 006).
