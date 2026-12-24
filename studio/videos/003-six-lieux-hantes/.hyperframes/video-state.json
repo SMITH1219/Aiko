@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "a936b20d-8bec-4ea5-8115-862f032f4cd6",
-  "currentRevision": "b6648c04-cdeb-4394-9e1f-a78d9e1071e7",
+  "currentRevision": "72a802ad-3858-4d5b-b124-645ae74743c0",
   "pendingChanges": false,
   "files": {
     "chapitres.txt": {
@@ -17,8 +17,8 @@
       "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
     },
     "index.html": {
-      "hash": "0668b213f172da1d06913d222411f5b8a8b7b8226f80142d5af79ee3ce9eb50c",
-      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/06/0668b213f172da1d06913d222411f5b8a8b7b8226f80142d5af79ee3ce9eb50c"
+      "hash": "322882f4f4eaba28e772743dfa4a86ca8dd6a50629f19118634beef6b0eea4ee",
+      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/32/322882f4f4eaba28e772743dfa4a86ca8dd6a50629f19118634beef6b0eea4ee"
     },
     "items/1-skinwalker-ranch.plan": {
       "hash": "c45038d8965c3d3218f8237db26adf0a90cbf5a9e25a57e4aa9d87b7e87cc95a",
@@ -1105,20 +1105,20 @@
       "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/16/16a6e30d9835ca3af9ca1998349331ea8905f3cc617c5a7a339fbf8173458390"
     },
     "voix.wav": {
-      "hash": "94852c4357e1ecdf96f5715b62213b234b5fa2598b7a682312902d3296d1a738",
-      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/94/94852c4357e1ecdf96f5715b62213b234b5fa2598b7a682312902d3296d1a738"
+      "hash": "5c70e1e8600737a18aef47fdbababfd40baf88fbe8ed9d3d3c33d45e94e6853e",
+      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/5c/5c70e1e8600737a18aef47fdbababfd40baf88fbe8ed9d3d3c33d45e94e6853e"
     },
     "sortie/controle-pages.jpg": {
-      "hash": "26674fe8531ebab3633dd2f5d3b03040ae065f9ca01c4191e8e6a29d8394f656",
-      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/26/26674fe8531ebab3633dd2f5d3b03040ae065f9ca01c4191e8e6a29d8394f656"
+      "hash": "ff7b9a3aa4e9897c051563544c29bf59ee4a778558b3cddbc50869224b56ebff",
+      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/ff/ff7b9a3aa4e9897c051563544c29bf59ee4a778558b3cddbc50869224b56ebff"
     },
     "sortie/controle-pages.txt": {
       "hash": "7dd94318d24f8ac5019a4c70a25944b788d4124f91744f87f9a0009f34b21992",
       "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/7d/7dd94318d24f8ac5019a4c70a25944b788d4124f91744f87f9a0009f34b21992"
     },
     "sortie/rendu.log": {
-      "hash": "12b89563f3046eb4d22f655303162969870bccafa4a30cc996d8fc1c0535d8b7",
-      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/12/12b89563f3046eb4d22f655303162969870bccafa4a30cc996d8fc1c0535d8b7"
+      "hash": "51b72a721e807e412e794040215de5c9cac281631407bf42fa3531ca2bb68ecd",
+      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/51/51b72a721e807e412e794040215de5c9cac281631407bf42fa3531ca2bb68ecd"
     },
     "sortie/vignette.png": {
       "hash": "0993866631514bde731cc433199dfccb9a22c8bbc49ab7926556190dde560815",
@@ -1239,6 +1239,10 @@
     "voix/5/s22.wav.txt": {
       "hash": "1d0ed46f0ee05a2dbd1b872086809afc40d2235fa9cc5ae23ea761cfeecf032d",
       "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/1d/1d0ed46f0ee05a2dbd1b872086809afc40d2235fa9cc5ae23ea761cfeecf032d"
+    },
+    "son.json": {
+      "hash": "af0afe4ba6134dc95e33705795e862654f709d1166bf598e46dc60adb9cdc5cc",
+      "content": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/af/af0afe4ba6134dc95e33705795e862654f709d1166bf598e46dc60adb9cdc5cc"
     }
   },
   "revisions": {
@@ -2134,6 +2138,98 @@
           "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/12/12b89563f3046eb4d22f655303162969870bccafa4a30cc996d8fc1c0535d8b7"
         }
       }
+    },
+    "ad1d2324-8f3f-41c8-a5df-a1134f9f6562": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798079826873,
+      "endedAt": 1798079826957,
+      "files": {
+        "description.txt": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/f9/f9df56361d5db368c54d603f4ed82e0041fe8e0741ac271dd189c9f99ffb2c77",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/9c/9ce0e0204a2cc954ade395b998d0b5a85350c5cddb12e74f60822b1da7c77161"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/06/0668b213f172da1d06913d222411f5b8a8b7b8226f80142d5af79ee3ce9eb50c",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/aa/aaef4af0157b00e1b737313e88271f0812ab914dc6d1cb73d09f86a9f96c2e26"
+        },
+        "son.json": {
+          "before": null,
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/af/af0afe4ba6134dc95e33705795e862654f709d1166bf598e46dc60adb9cdc5cc"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/12/12b89563f3046eb4d22f655303162969870bccafa4a30cc996d8fc1c0535d8b7",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/dc/dcf310b593289e9548b5760f7b7756282c448366c27640067da8036a2e1fb5c8"
+        },
+        "voix.wav": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/94/94852c4357e1ecdf96f5715b62213b234b5fa2598b7a682312902d3296d1a738",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/5c/5c70e1e8600737a18aef47fdbababfd40baf88fbe8ed9d3d3c33d45e94e6853e"
+        }
+      }
+    },
+    "ee6a6acb-472f-4c9c-a5aa-974dc47bd1d0": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798079876045,
+      "endedAt": 1798079876058,
+      "files": {
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/26/26674fe8531ebab3633dd2f5d3b03040ae065f9ca01c4191e8e6a29d8394f656",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/c8/c8f1ad08a4edb59b45b10e66f531e8b7d83509b147f52c2952643ba14756cc14"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/dc/dcf310b593289e9548b5760f7b7756282c448366c27640067da8036a2e1fb5c8",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/81/81d3a29396b0808dc6fece22ee11a7bed35d9a900f1aa65592703cfc6f15eb29"
+        }
+      }
+    },
+    "ba4327a2-23b1-4f4e-9974-d2862e88ba41": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798080028888,
+      "endedAt": 1798080028969,
+      "files": {
+        "description.txt": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/9c/9ce0e0204a2cc954ade395b998d0b5a85350c5cddb12e74f60822b1da7c77161",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/f9/f9df56361d5db368c54d603f4ed82e0041fe8e0741ac271dd189c9f99ffb2c77"
+        },
+        "index.html": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/aa/aaef4af0157b00e1b737313e88271f0812ab914dc6d1cb73d09f86a9f96c2e26",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/32/322882f4f4eaba28e772743dfa4a86ca8dd6a50629f19118634beef6b0eea4ee"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/81/81d3a29396b0808dc6fece22ee11a7bed35d9a900f1aa65592703cfc6f15eb29",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/e5/e5efad704be6e3254cd829c4172dd3df72b849c48ea71ad9646733aba2127367"
+        }
+      }
+    },
+    "72a802ad-3858-4d5b-b124-645ae74743c0": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798080076444,
+      "endedAt": 1798080076457,
+      "files": {
+        "sortie/controle-pages.jpg": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/c8/c8f1ad08a4edb59b45b10e66f531e8b7d83509b147f52c2952643ba14756cc14",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/ff/ff7b9a3aa4e9897c051563544c29bf59ee4a778558b3cddbc50869224b56ebff"
+        },
+        "sortie/rendu.log": {
+          "before": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/e5/e5efad704be6e3254cd829c4172dd3df72b849c48ea71ad9646733aba2127367",
+          "after": "/root/.cache/hyperframes/history/a936b20d-8bec-4ea5-8115-862f032f4cd6/blobs/51/51b72a721e807e412e794040215de5c9cac281631407bf42fa3531ca2bb68ecd"
+        }
+      }
     }
   },
   "checks": {
@@ -2144,7 +2240,7 @@
   "snapshots": {
     "latest": {
       "revision": null,
-      "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-15"
+      "id": "80e84016-5e05-493d-a430-f031f0d4e986-15"
     },
     "revisions": {
       "4b3dbf4c-753e-43ee-9d0e-c91c55a1137d": [],
@@ -2356,7 +2452,7 @@
     "unversioned": [
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-0",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-0",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-00-at-12.85s.png",
         "time": 12.85,
         "metadata": {
@@ -2367,16 +2463,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619236,
+        "createdAt": 1798080035697,
         "contentHash": "37994a08d22e9db25211188630178abef0791ce52e9dfa23e5f935725cb04053",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-1",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-1",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-01-at-15.48s.png",
         "time": 15.48,
         "metadata": {
@@ -2387,16 +2483,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "740707244b27b77272bcd58f51161f2210af4f00e2c544277465933502f955fc",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-2",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-2",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-02-at-23.98s.png",
         "time": 23.98,
         "metadata": {
@@ -2407,16 +2503,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
-        "contentHash": "8bcdb2cad164cdb7e97095dd46e5d11bcbde5f6f35692db130e1fadf92927291",
+        "createdAt": 1798080035698,
+        "contentHash": "062008bbeea455019512b185e415f7a8df1983ae48fb2d670c60e724c70474aa",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-3",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-3",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-03-at-26.85s.png",
         "time": 26.85,
         "metadata": {
@@ -2427,16 +2523,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "767a34a19f7b73220f0f3b0c1ac79f994e02aa41fd3ac1be55342b179656ac0e",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-4",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-4",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-04-at-40.63s.png",
         "time": 40.63,
         "metadata": {
@@ -2447,16 +2543,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
-        "contentHash": "5986f6b0259bce92ad8d67d784cc782f8be7d856f7e36a31c9e0c9fa72779c9b",
+        "createdAt": 1798080035698,
+        "contentHash": "700bfdc4a460af22d3405c913053f3a2c5c1cd4bbafd42e5127506aca67c2c74",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-5",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-5",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-05-at-45.9s.png",
         "time": 45.9,
         "metadata": {
@@ -2467,16 +2563,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
-        "contentHash": "6210266e46964fd07faabfd8cb041ad9b1a37840f2a0eb86bd56ac7e5c45b250",
+        "createdAt": 1798080035698,
+        "contentHash": "5160f50f3bb2bf16262067b92d79c8dfc58feb839ca9cbd8446262a0a0945454",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-6",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-6",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-06-at-47.96s.png",
         "time": 47.96,
         "metadata": {
@@ -2487,16 +2583,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "1ff3d84a86c05bc7883fd0be3c37e3ed8c2d794e3c2d8cb73d628f5416d62eb5",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-7",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-7",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-07-at-58.4s.png",
         "time": 58.4,
         "metadata": {
@@ -2507,16 +2603,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
-        "contentHash": "396842e0cdbfecbe3bface238edcc90c32c0b5bf3b6ef217c4cf88fd509756a1",
+        "createdAt": 1798080035698,
+        "contentHash": "e84b635bd109c008ac4ae0a23a56ffcdc63c376ea89ae3f4992e4245a27649f4",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-8",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-8",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-08-at-71.65s.png",
         "time": 71.65,
         "metadata": {
@@ -2527,16 +2623,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "2e9d4faf890e6a35082ec84472dfec82409bdd871983ca8e91e33c8b435d161f",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-9",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-9",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-09-at-84.49s.png",
         "time": 84.49,
         "metadata": {
@@ -2547,16 +2643,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "475414c6e8c743f0168f33fe308258319a7e6dbd241bddb3b32771568addc4a6",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-10",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-10",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-10-at-96.37s.png",
         "time": 96.37,
         "metadata": {
@@ -2567,16 +2663,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
-        "contentHash": "8056aee046bf90db5ddc83451e236ee4cccfa31581b91686f47386f8ffba4b58",
+        "createdAt": 1798080035698,
+        "contentHash": "e3fd383f7cd01b981ea69489e8095ca6a860b116aff11966eb42b28a7d4bb165",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-11",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-11",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-11-at-106.32s.png",
         "time": 106.32,
         "metadata": {
@@ -2587,16 +2683,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619239,
+        "createdAt": 1798080035698,
         "contentHash": "b75aac1b113869668516013b1701abb05e0f2c68746e2592fb7b3501d42b8977",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-12",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-12",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-12-at-111.57s.png",
         "time": 111.57,
         "metadata": {
@@ -2607,16 +2703,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619240,
+        "createdAt": 1798080035698,
         "contentHash": "383e7499a986783a3e9676bd3b126bc7dfa44d02d5e2f3930f66dda8c0325727",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-13",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-13",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-13-at-116.59s.png",
         "time": 116.59,
         "metadata": {
@@ -2627,16 +2723,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619240,
+        "createdAt": 1798080035698,
         "contentHash": "f510f21b816d4b2980f6789b1a3a822d84479128c890cc984b0217590302fc64",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-14",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-14",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-14-at-122.61s.png",
         "time": 122.61,
         "metadata": {
@@ -2647,16 +2743,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619240,
+        "createdAt": 1798080035698,
         "contentHash": "92f0de977b99bc99dd89aa5d8cda3ac79cf81bbe45c773548dbf2afd45887aa1",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "07d71217-fa30-4af0-951a-784272ee64a8-15",
+        "id": "2a1d6cab-beae-48c6-a91d-562eacf93df0-15",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s0/frame-15-at-126.01s.png",
         "time": 126.01,
         "metadata": {
@@ -2667,16 +2763,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077619240,
+        "createdAt": 1798080035698,
         "contentHash": "46b9ae720f04ec49ba538c31ea4a965e0b137fac480abf4cdf362fa894895057",
         "revision": null,
-        "inputFingerprint": "3d797bff82891933b3bc69e7f11ad356a232f777c88bc8704017b2001c6ede07",
+        "inputFingerprint": "6416e99adee22bcabdd18845386df46890643572a5f448e5e82aaffe88ced711",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-0",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-0",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-00-at-130.35s.png",
         "time": 130.35,
         "metadata": {
@@ -2687,16 +2783,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047782,
         "contentHash": "f61a373d659c459b0013cbd316402201eb0f7bdf8e7dbd689338faa077ef1d6e",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-1",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-1",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-01-at-138.58s.png",
         "time": 138.58,
         "metadata": {
@@ -2707,16 +2803,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
-        "contentHash": "2c650e9b8ae3d3c5f0c3806f1871c9a84d87dcbe3ea368719ddb77fd22f4ab7a",
+        "createdAt": 1798080047782,
+        "contentHash": "649fa18a0ea01a09a6bcd2abf73ac6d849086134a1ecdb7b7efea1cb3b1bd88e",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-2",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-2",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-02-at-141.89s.png",
         "time": 141.89,
         "metadata": {
@@ -2727,16 +2823,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
-        "contentHash": "12a090ca6e09947643c2d3f0db4c8aaee8ca72e34b85d451b18722a193cba042",
+        "createdAt": 1798080047782,
+        "contentHash": "169ed9a738abb8be80a04d5c15dcf5f0d9a4e5bb75268a2455cf613c5e071212",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-3",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-3",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-03-at-149.67s.png",
         "time": 149.67,
         "metadata": {
@@ -2747,16 +2843,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047782,
         "contentHash": "5b9b3419b5edb65f2e7b5c68cc9b3d855791bf9d37b1506cb5efbb14a5d0f318",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-4",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-4",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-04-at-164.1s.png",
         "time": 164.1,
         "metadata": {
@@ -2767,16 +2863,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047782,
         "contentHash": "68011a5a718e0204265592e44f8ae76005f48d2936d1b4d9be4cb45b6545c0b1",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-5",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-5",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-05-at-173.8s.png",
         "time": 173.8,
         "metadata": {
@@ -2787,16 +2883,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
-        "contentHash": "13451ea59b035816d4c400ccea1a6ff466cc609f833e6dac6381897834c81446",
+        "createdAt": 1798080047783,
+        "contentHash": "30093ec9074f96df7d3ba32dff863d41406ba0f34c3de099afe35e05f38cc93d",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-6",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-6",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-06-at-181.96s.png",
         "time": 181.96,
         "metadata": {
@@ -2807,16 +2903,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047783,
         "contentHash": "27e4b9af7eecc1d6e40da1154bd16a395d8dd123d01716942f40296e4652f123",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-7",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-7",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-07-at-192.54s.png",
         "time": 192.54,
         "metadata": {
@@ -2827,16 +2923,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
-        "contentHash": "e51ea24a13a9e3d75b303c70af6135aea2817a037c781f46b7db2df1c77903d7",
+        "createdAt": 1798080047783,
+        "contentHash": "ee4150f359343b634f2f06a07d83a56ad58b93d9f50d0c8482ac4ee837db1d7f",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-8",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-8",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-08-at-197.07s.png",
         "time": 197.07,
         "metadata": {
@@ -2847,16 +2943,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047783,
         "contentHash": "ef56e45c3068ba4d755e4f8ec7903c3b7a7ad164bdbcf1b02b263bb3aa3085bf",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-9",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-9",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-09-at-201.43s.png",
         "time": 201.43,
         "metadata": {
@@ -2867,16 +2963,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631342,
+        "createdAt": 1798080047783,
         "contentHash": "acce46cf890c641143c369318eea65e0103a155501c8edfef8e8f740692a6238",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-10",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-10",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-10-at-211.81s.png",
         "time": 211.81,
         "metadata": {
@@ -2887,16 +2983,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
-        "contentHash": "6014021f0879ef50c3098b6282a74724c35c3172b675ddbd05b341eb7cc05bde",
+        "createdAt": 1798080047783,
+        "contentHash": "946609297886aa988317ab80e5a12c14423b9ad654bf405c53f837d356af522a",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-11",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-11",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-11-at-220.42s.png",
         "time": 220.42,
         "metadata": {
@@ -2907,16 +3003,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
-        "contentHash": "c256a5b5be2d63abf1bb7ab08a829cb02bacb2e8ff4bd6b0a0ad31371edfb495",
+        "createdAt": 1798080047783,
+        "contentHash": "e1bfe216cbb90b83f5a5c81947d491c0b1624192946d8824bf3c43c15d5e39bf",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-12",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-12",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-12-at-227.51s.png",
         "time": 227.51,
         "metadata": {
@@ -2927,16 +3023,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
-        "contentHash": "4ec769513ecc4942e8d1af0fe4120d88a87479245d2d8c8b8ce014e789726e26",
+        "createdAt": 1798080047783,
+        "contentHash": "21b326d4bdbe424a946eed2e597958fed80659704cdf9f41c73cbf17f7b136d0",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-13",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-13",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-13-at-239.63s.png",
         "time": 239.63,
         "metadata": {
@@ -2947,16 +3043,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
-        "contentHash": "d66fa20c1ef8962649d201d1efe8698457972b753f95c04f276a6d74d3dc8d24",
+        "createdAt": 1798080047783,
+        "contentHash": "b835251ce90dc0e7e45651041abe9d8cde1532d6419f9261b8e01c7ee4151ebe",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-14",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-14",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-14-at-248.35s.png",
         "time": 248.35,
         "metadata": {
@@ -2967,16 +3063,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
-        "contentHash": "a6fc2c3fa57baecf2a6eab6a6ffeaee66842ecf4db3b74b07ba389350c7de559",
+        "createdAt": 1798080047783,
+        "contentHash": "dc9b1a6af61303883623c36d88330cc24e0b99b99a58170e7bee936eac79e6d0",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "69d9284f-cbd3-4da6-b8b9-d72e1997d342-15",
+        "id": "495b2d35-bd9a-4173-bf92-b532ac72d265-15",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s16/frame-15-at-258.46s.png",
         "time": 258.46,
         "metadata": {
@@ -2987,16 +3083,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077631343,
+        "createdAt": 1798080047783,
         "contentHash": "79c0a2d460b35c19a740bd8a0bf16a55de886c1236a027161a027fcfed1325e1",
         "revision": null,
-        "inputFingerprint": "406251caeaca779d1b707163b3dcb16d440d5aa2ddb22de738dbef9d83ef0eaa",
+        "inputFingerprint": "fda47cb2f4a7acb7ce31d8ced4f8a3ea0293ebadd29fc575dd4b3f2772bae62b",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-0",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-0",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-00-at-272.62s.png",
         "time": 272.62,
         "metadata": {
@@ -3007,16 +3103,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642903,
-        "contentHash": "7ecd4c7f03e967b36456f89c4ad023ab070eed8e217e6047f75851e12187f734",
+        "createdAt": 1798080059318,
+        "contentHash": "bdcdb7979400a6191bde3b39d50ef092e043b2e9e73e3955d11fdd20076e1273",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-1",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-1",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-01-at-287.15s.png",
         "time": 287.15,
         "metadata": {
@@ -3027,16 +3123,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
-        "contentHash": "c4176c98a62c1bd0c32e7ee05f1b7b08ba341ea88faa0e4f45fd14feffc91f66",
+        "createdAt": 1798080059318,
+        "contentHash": "5621d0d292c11314800935a52bcbeaa793ce584637e313b94c8c0a42df6c0dff",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-2",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-2",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-02-at-292.08s.png",
         "time": 292.08,
         "metadata": {
@@ -3047,16 +3143,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059318,
         "contentHash": "eb904cfd940fb10bf117248b168f93c941680b8595ed0872bb830b7233c701b8",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-3",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-3",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-03-at-297.33s.png",
         "time": 297.33,
         "metadata": {
@@ -3067,16 +3163,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059318,
         "contentHash": "c0882cc7a95a10b1d6b13b9d3357292b8920e88ca6e3bf3a8056e84e7a54fc44",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-4",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-4",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-04-at-304.86s.png",
         "time": 304.86,
         "metadata": {
@@ -3087,16 +3183,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
-        "contentHash": "871119e279546e5dc0cb68a54b44d1a8f773619eb1ecbda27239a500ef0efed4",
+        "createdAt": 1798080059319,
+        "contentHash": "a65a8f367e14337846453a918f56cfdb434e6a2dcfd4565f9749a844c6e27dfa",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-5",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-5",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-05-at-310.49s.png",
         "time": 310.49,
         "metadata": {
@@ -3107,16 +3203,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059319,
         "contentHash": "1ef8d49113c4fd14683f1c780262220c69e1aa1a43bfe46b96b36462543bbfa9",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-6",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-6",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-06-at-325.68s.png",
         "time": 325.68,
         "metadata": {
@@ -3127,16 +3223,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
-        "contentHash": "5c22b33efb7c7be566fe11a868765964c0eb90559ceb0d596752610bca0e880b",
+        "createdAt": 1798080059319,
+        "contentHash": "919b3e5e752f5f6490f74fb669a71339b667cf5939f330c2341ab5d1ce24ff2a",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-7",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-7",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-07-at-328.61s.png",
         "time": 328.61,
         "metadata": {
@@ -3147,16 +3243,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059319,
         "contentHash": "7cc7533f8b2e1de005515abcd7e18ce6abe4f423a07d96c178a511af45ab6359",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-8",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-8",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-08-at-341.05s.png",
         "time": 341.05,
         "metadata": {
@@ -3167,16 +3263,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059319,
         "contentHash": "8d3c983ea08300623a7b61ba53ce5abbf16dbde95bde5e2721c8622edcdee061",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-9",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-9",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-09-at-355.72s.png",
         "time": 355.72,
         "metadata": {
@@ -3187,16 +3283,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642904,
+        "createdAt": 1798080059319,
         "contentHash": "241725365b44f79ca20d0eb76ed8022c0956cdd4c09022f39476f934bb47534d",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-10",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-10",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-10-at-369.06s.png",
         "time": 369.06,
         "metadata": {
@@ -3207,16 +3303,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
-        "contentHash": "9a77d57255ac449907b9847370b0af4ab1dcf6ad7e9753793c97bc3cfaa8836d",
+        "createdAt": 1798080059319,
+        "contentHash": "9f20b635ce3eb4eacff834b066d813a4113b87a9d33e48408748fdbef428a92e",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-11",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-11",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-11-at-384.19s.png",
         "time": 384.19,
         "metadata": {
@@ -3227,16 +3323,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
-        "contentHash": "19cd796eee6b829ab474e018ef8c586c523e2d8a3f8dd16f066dba6b67e58ed4",
+        "createdAt": 1798080059319,
+        "contentHash": "9723a480905f93bc92bdb8fdeb9720d8923ce57e504c6bd7500620c57598049c",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-12",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-12",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-12-at-389.39s.png",
         "time": 389.39,
         "metadata": {
@@ -3247,16 +3343,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
+        "createdAt": 1798080059319,
         "contentHash": "10a7b2408432115314a1ef9ab80e4d68d39d1655a8ad5d9f56e4d80ecef8247d",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-13",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-13",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-13-at-393.69s.png",
         "time": 393.69,
         "metadata": {
@@ -3267,16 +3363,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
+        "createdAt": 1798080059320,
         "contentHash": "3b9300bb51f79fd3ece255f4cb5d22c89d3c26060079a167458d0ed3550e3a1b",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-14",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-14",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-14-at-404.27s.png",
         "time": 404.27,
         "metadata": {
@@ -3287,16 +3383,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
-        "contentHash": "6c9f111f6d654c64d6b0717dda9cec2e863f54884ab42b818c3d982a5cce026e",
+        "createdAt": 1798080059320,
+        "contentHash": "203e7f97d6e0f796f06eca163965262549ae2027f5b42ae6b63798705dc7728c",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "7e660173-2445-495c-9c23-bc4ea4059515-15",
+        "id": "7bd21050-ebb0-4ff2-b326-646bfc1bf2bd-15",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s32/frame-15-at-411.19s.png",
         "time": 411.19,
         "metadata": {
@@ -3307,16 +3403,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077642905,
+        "createdAt": 1798080059320,
         "contentHash": "ebbb6e1dfdc36a5675c8784f824df5e4685c8c8c65c6561c7740d3b5250919cf",
         "revision": null,
-        "inputFingerprint": "b53e7c64c70a5216320a19e146978adae6e146b44c3a0a79f19fefaf7a432cab",
+        "inputFingerprint": "73c479bb9b5afa02e9d66d033dd76bfa87e963ac004494c59000b86180583fef",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-0",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-0",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-00-at-427.84s.png",
         "time": 427.84,
         "metadata": {
@@ -3327,16 +3423,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654801,
-        "contentHash": "0d41c1f9363cb48a16b66193c4039f65aa1fbf95d686d270e2b8b381383d6a63",
+        "createdAt": 1798080071185,
+        "contentHash": "7f4b5a91a61e7f74ce33004da49a82db4d7c28a4f03e6b760137cb8591c10b41",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-1",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-1",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-01-at-440.12s.png",
         "time": 440.12,
         "metadata": {
@@ -3347,16 +3443,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654801,
+        "createdAt": 1798080071185,
         "contentHash": "be6b44ac6ee4aa1f2ffdd692bed51922f05149f113b697f96dad4aa28e7f5ab5",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-2",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-2",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-02-at-456.07s.png",
         "time": 456.07,
         "metadata": {
@@ -3367,16 +3463,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654801,
-        "contentHash": "167a332e261258c0c6a7f6ca6646ef04ee1dfba085a9a900d187d22ef34b346f",
+        "createdAt": 1798080071185,
+        "contentHash": "54a1d0099f4e2c7fc10d23b02312b035b8a8bcd97b011920c2c7fe0bbebd21d8",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-3",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-3",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-03-at-472.11s.png",
         "time": 472.11,
         "metadata": {
@@ -3387,16 +3483,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654801,
-        "contentHash": "9f11ccf9d2932ecbcec7d566e76546a3bbebfa311b61f6e2bea5701bc585ec69",
+        "createdAt": 1798080071185,
+        "contentHash": "21fb46b4572c3447c7c4a40e8f45e5367f36b1aba997de33c134307bea4d1a1f",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-4",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-4",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-04-at-474.52s.png",
         "time": 474.52,
         "metadata": {
@@ -3407,16 +3503,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071185,
         "contentHash": "75a98ac961d150f275e7459d150e0e593730c761f076af31eb6056ab2cb414d3",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-5",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-5",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-05-at-479.82s.png",
         "time": 479.82,
         "metadata": {
@@ -3427,16 +3523,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071186,
         "contentHash": "f12fe2518fe055edf52bb27dd8384480cabbccc1eb4fb9f7898c8930af859b4b",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-6",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-6",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-06-at-485.24s.png",
         "time": 485.24,
         "metadata": {
@@ -3447,16 +3543,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071186,
         "contentHash": "7c26988a49767c872071d44e7eba8dd0b835f5bb2141de9af055b7e97cfadb16",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-7",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-7",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-07-at-493.52s.png",
         "time": 493.52,
         "metadata": {
@@ -3467,16 +3563,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071186,
         "contentHash": "dcc3c96151eb2348439c2850211274f751cc50adbc16f9bee69d7f323b4eca73",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-8",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-8",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-08-at-506.3s.png",
         "time": 506.3,
         "metadata": {
@@ -3487,16 +3583,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
-        "contentHash": "689ee6a9bb23a1baa565d5b9a82c0c24707e61350f956a43ef99fd6502c0017f",
+        "createdAt": 1798080071186,
+        "contentHash": "c6cf8f76d8f6cfb6614515b75838be836093a1cf7605f39f7862a9dbb5f34062",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-9",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-9",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-09-at-512.4s.png",
         "time": 512.4,
         "metadata": {
@@ -3507,16 +3603,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071186,
         "contentHash": "39798774c4a8a03c089c92730ca1af6b55494264f0ee308ca4612ed444b789fa",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-10",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-10",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-10-at-530.76s.png",
         "time": 530.76,
         "metadata": {
@@ -3527,16 +3623,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654802,
+        "createdAt": 1798080071186,
         "contentHash": "c5d248d109d04c376994db26330bfe0a803931cc7cac595cc0e2281bdad35c79",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-11",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-11",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-11-at-532.19s.png",
         "time": 532.19,
         "metadata": {
@@ -3547,16 +3643,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654803,
+        "createdAt": 1798080071186,
         "contentHash": "31841fe5c69501f0599317fc8cae7532a36e6c13a83535a628043ad33d0b6706",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-12",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-12",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-12-at-548.28s.png",
         "time": 548.28,
         "metadata": {
@@ -3567,16 +3663,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654803,
-        "contentHash": "cf830e71ff2f1149effbe634586794e88bb52bdf65a400a10b0b337d34ff9537",
+        "createdAt": 1798080071187,
+        "contentHash": "f0e5dc6a3270b81a0716c199e1e31cda6aa52a27078870231772980faa216c41",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-13",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-13",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-13-at-558.28s.png",
         "time": 558.28,
         "metadata": {
@@ -3587,16 +3683,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654803,
-        "contentHash": "25aa6044bd5dd20f326f1be844373909eac564c83f2594c01b6a31b52dec7488",
+        "createdAt": 1798080071187,
+        "contentHash": "834728ba907c71ac507616153b2bb40e7bfbe9c676925834d373b13c41d8ca3f",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-14",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-14",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-14-at-568.6s.png",
         "time": 568.6,
         "metadata": {
@@ -3607,16 +3703,16 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654803,
+        "createdAt": 1798080071187,
         "contentHash": "3773986c6a439fbf12794adbd89c8a3710f2a301a0a05c79fee8113d3af36ead",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       },
       {
         "scope": "full",
-        "id": "d080ef92-018a-4fe4-a883-bd6a358ea848-15",
+        "id": "80e84016-5e05-493d-a430-f031f0d4e986-15",
         "image": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/.controle/s48/frame-15-at-573.84s.png",
         "time": 573.84,
         "metadata": {
@@ -3627,10 +3723,10 @@
           "warnings": [],
           "partial": false
         },
-        "createdAt": 1798077654803,
+        "createdAt": 1798080071187,
         "contentHash": "64298dd453c821aaf43a69ddcbd20190aecb25711ea9471feef145feb3945c5e",
         "revision": null,
-        "inputFingerprint": "a1d5589ac6c4c3780edd7cbfa02984733b4bfe5552c3d383160933ba122d414e",
+        "inputFingerprint": "77a5fc35826908d09d2ed4953d5cc9ceb673d1bc67e7849a08c1d87214ec1826",
         "inputScope": "local-project-files",
         "attribution": "inputs-changed"
       }
@@ -3638,9 +3734,9 @@
   },
   "renders": {
     "latest": {
-      "id": "17d7dca2-7f4d-46de-b4ec-b6a93d222182",
-      "completedAt": 1798079019433,
-      "output": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/sortie/003-six-lieux-hantes.mp4",
+      "id": "39876b91-b014-4ff7-84b4-4fbf45409802",
+      "completedAt": 1798080192251,
+      "output": "/home/claude/aiko-gh/studio/videos/003-six-lieux-hantes/sortie/extrait.mp4",
       "status": "completed",
       "revision": null
     },
