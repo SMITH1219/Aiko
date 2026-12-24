@@ -74,7 +74,10 @@ for pg in pages:  # la place de chaque élément dépend du nombre final d'élé
             if u["typ"] == "T": u["pos"] = (960, 190, 1)
         for u in S1: u["pos"] = (960, 500, 1.3)
         n_ = len(de); xs = {1: [960], 2: [500, 1340], 3: [320, 910, 1500]}.get(n_) or [250 + j * (1290 / max(1, n_ - 1)) for j in range(n_)]
-        for j, u in enumerate(de): u["pos"] = (int(xs[j]), 880 if S1 else 640, .8 if S1 else {1: 2.2, 2: 1.9, 3: 1.5}.get(n_, 1.2))
+        k_ = {1: 2.2, 2: 1.9, 3: 1.5}.get(n_, 1.2); avp = any(u["typ"] in IC.PERSOS for u in de)  # à côté d'un personnage, un objet est plus petit que lui et posé sur le même sol
+        for j, u in enumerate(de):
+            obj = avp and not S1 and u["typ"] not in IC.PERSOS and u["typ"] not in ("ovni", "orbe", "fantome", "nonne")
+            u["pos"] = (int(xs[j]), 880 if S1 else 640 + (int(125 * k_ * .28) if obj else 0), .8 if S1 else k_ * (.72 if obj else 1))
         continue
     if sc:
         seul = not au
@@ -118,6 +121,7 @@ for k, pg in enumerate(pages):
         corps.append(f'<div id="{i}" class="el{" tp" if FP and u["typ"] == "T" else ""}" data-t="{u["t"]:.2f}" style="left:{x}px;top:{y}px">{dedans}</div>')
         estp = scene and u["typ"] in IC.PERSOS; dx = GLISSE.get(u["typ"], 0) or ((-260 if x < 960 else 260) if estp else 0); rp = int((pg["fin"] - u["t"]) / 1.1) + 1
         if estp: js.append(f'tl.fromTo("#{i} .des>svg",{{y:0}},{{y:-20,duration:.11,repeat:5,yoyo:true,ease:"power1.out",immediateRender:false}},{u["t"]:.2f});tl.fromTo("#{i} .des>svg",{{rotation:-2.5}},{{rotation:2.5,transformOrigin:"50% 100%",duration:1.1,repeat:{rp},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.75:.2f});')
+        if estp and u["typ"].endswith("_peur"): js.append(f'tl.fromTo("#{i} .des",{{x:-6}},{{x:6,duration:.06,repeat:23,yoyo:true,ease:"none",immediateRender:false}},{u["t"]+.8:.2f});tl.set("#{i} .des",{{x:0}},{u["t"]+2.3:.2f});')
         if u["typ"] in ("ovni", "orbe", "fantome"): js.append(f'tl.fromTo("#{i} .des>svg",{{x:-28}},{{x:28,duration:1.7,repeat:{rp},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.4:.2f});')
         js.append(f'gsap.set("#{i}",{{xPercent:-50,yPercent:-50,scale:{ech*(.5 if u["typ"] in ("T","X") else .92):.2f},x:{dx}}});tl.to("#{i}",{{opacity:1,scale:{ech},x:0,duration:{.55 if dx else .3},ease:"{"power2.out" if dx else "back.out(2.2)"}"}},{u["t"]:.2f});')
         js.append(f'tl.fromTo("#{i} .des",{{y:-5}},{{y:5,duration:1.3,repeat:{int((pg["fin"]-u["t"])/1.3)+1},yoyo:true,ease:"sine.inOut",immediateRender:false}},{u["t"]+.35:.2f});')

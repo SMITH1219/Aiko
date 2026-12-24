@@ -23,4 +23,5 @@ Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.
 - 23 déc. 2026, chaîne @aman7669, publiques, envoyées par vidIQ (3 envois gratuits par jour) :
   - 002 « Impossible Mysteries That Were FINALLY Solved (Part 1) » : https://www.youtube.com/watch?v=Duyvpbr878E
   - 001 « The Most Unsettling UFO Cases Explained In 8 Minutes » : https://www.youtube.com/watch?v=Q0iKoRS4JcQ
+- 24 déc. 2026 : 003 « The Most Haunted Places on Earth (And What Really Happened) », nouveau style, publique : https://www.youtube.com/watch?v=jaL_a6pddLI
 - Vignettes pas encore posées ; réponse « contenu modifié ou synthétique » laissée sans réponse.

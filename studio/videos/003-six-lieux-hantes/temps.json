@@ -1382,7 +1382,7 @@
    "debut": 506.61,
    "duree": 5.89,
    "texte": "In 1984, researchers logged one hundred and eighty-eight reports in five weeks.",
-   "plan": "#T:1984 ; X:188 reports in five weeks",
+   "plan": "#T:1984 ; dossier:188 reports in five weeks",
    "chg": false,
    "titre": null,
    "fond": "vallee_nuit"
