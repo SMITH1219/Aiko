@@ -1,0 +1,5 @@
+file '../001-six-affaires-ovni/sortie/001-six-affaires-ovni.mp4'
+file '../002-six-mysteres-expliques/sortie/002-six-mysteres-expliques.mp4'
+file '../003-six-lieux-hantes/sortie/003-six-lieux-hantes.mp4'
+file '../004-sept-faux-souvenirs/sortie/004-sept-faux-souvenirs.mp4'
+file '../005-miami-mall-aliens/sortie/005-miami-mall-aliens.mp4'
