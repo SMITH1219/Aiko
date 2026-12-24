@@ -1,10 +1,11 @@
 TITRE: the night
-@dossier =the miami mall aliens= ombre:ten-foot aliens ; X:in a miami mall
-foule:millions read it ; M:choc
-voiture_police:60 police cars: real
+@balcon_nuit =the miami mall aliens= ombre:ten-foot aliens ; X:in a miami mall
+#internaute_choc:millions read it ; mobile:january 2024 ; M:choc
+#policier:60 police cars: real
 X:the panic: real
-loupe:what was it? ; question_:who started it?
+#enqueteur:what was it? ; question_:who started it?
 pouce:it kept growing ; M:pense
+#internaute:late 2026: it is back ; M:choc
 @mall_nuit =-= T:JAN 1, 2024
 epingle:bayside marketplace ; X:downtown miami
 #foule:a crowded holiday night

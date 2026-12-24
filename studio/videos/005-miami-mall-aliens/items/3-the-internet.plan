@@ -1,9 +1,9 @@
 TITRE: the internet
 @dossier T:JANUARY 5
 mobile:“miami mall alien” ; X:trending on x
-memo:a single post
+internaute:a single post
 badge:a paid checkmark ; X:under 1,000 followers
-#bulle:“the government is lying”
+#internaute_choc:“the government is lying”
 X:“no kids fighting”
 ombre:“grey creatures”
 loupe:a detail
@@ -14,7 +14,7 @@ T:7.7 MILLION ; X:views, one post
 mobile:2 million, one tiktok
 #internaute:“biggest response ever”
 loupe:“i zoomed in”
-#X:the story grows new parts
+#createur:the theory grows
 panneau:“the airport closed”
 ampoule:“the power went out”
 helico:“black helicopters”

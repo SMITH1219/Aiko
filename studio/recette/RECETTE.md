@@ -128,3 +128,10 @@ Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse
 - Durée visée : 11 à 19 min.
 - Vignette : fond blanc, titre en gros, la mascotte à gauche, une foule de visages exagérés.
 - Détail et chiffres : etude/ce-qui-distingue-2026-12-24.md.
+
+## Avant chaque vidéo : regarder ce qui marche déjà sur le sujet (ajouté le 24 déc. 2026)
+- Un relevé vidIQ des vidéos les plus vues sur le sujet exact (5 crédits) AVANT d'écrire : titres, durées, vignettes, dates.
+- Reprendre le mot commun aux titres gagnants (Miami : « Incident ») et le motif commun des vignettes (Miami : nuit, voitures de police, silhouette, « MIAMI MALL ALIEN »), avec nos propres dessins.
+- Si le sujet connaît une nouvelle vague, la traiter dans la vidéo (ce qui circule maintenant, ce que ça vaut).
+- Ouvrir sur l'image la plus forte du sujet, avec un personnage, jamais sur des fiches seules.
+- Vignette : 5e ligne `nuit` dans vignette.txt = formule scène de nuit.
