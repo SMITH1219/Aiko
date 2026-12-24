@@ -116,3 +116,9 @@ Sources : aide YouTube 9314415 (moments clés de la rétention), aide YouTube 13
 6. Pour faire revenir : même format, même voix, mêmes rendez-vous ; séries sur les sujets qui ont déjà marché ; répondre aux commentaires.
 7. Mesure : part du public à 30 s, creux et pics de la courbe, spectateurs réguliers (YouTube Studio).
 Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse d'ensemble, et chaque sujet se referme complètement (« The proof is still missing. ») sans annoncer le suivant : cinq occasions de partir.
+
+## Son agréable sur la durée (remarque d'Aman du 24 déc. 2026)
+- Constat : l'ancien son rejouait le même « pop » 221 fois en 9 min 34 (un toutes les 2,6 s) et la même boucle de 4 accords avec la même batterie du début à la fin.
+- Règles lues (Descript, guides de mixage) : la voix d'abord, les bruitages en dernier et en petit nombre ; une boucle unique fatigue, changer la musique marque un changement de récit ; musique 18 à 24 dB sous la voix pour une narration.
+- Dans le moteur : un bruitage seulement s'il n'y a rien eu depuis 3,5 s, hauteur, timbre et force tirés au sort ; une ambiance par sujet (tonalité, tempo, motif), qui évolue dans le sujet (nappe seule, puis arpège, respirations) ; 4 s de calme entre deux sujets ; pas de batterie en continu ; musique réglée à 24 dB sous la voix par mesure.
+- Limite : Claude n'entend pas le son ; le niveau et la variété sont mesurés, l'agrément se juge à l'oreille par Aman.

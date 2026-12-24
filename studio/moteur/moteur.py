@@ -179,25 +179,57 @@ def pop():
     m = int(SR * .07); f = np.linspace(700, 1500, m); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, .018)
 def coup(f0=62, d=.09, long=.35):
     m = int(SR * long); f = f0 * (1 + 1.5 * env(m, .02)); return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, d)
-POP, COUP = pop(), coup()
-for tt, typ in SONS: pose(tt, POP if typ == "pop" else COUP, .10 if typ == "pop" else .45)
+COUP = coup()
+# Bruitages : jamais deux fois le même, et pas à chaque dessin. Un « pop » seulement s'il n'y a rien eu depuis 3,5 s ; hauteur, timbre et force tirés au sort.
+def pop_v(k):
+    m = int(SR * (.05 + .03 * rng.random())); f0 = 520 * 2 ** (rng.integers(-3, 6) / 12); f = np.linspace(f0, f0 * (1.6 + .6 * rng.random()), m)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(m, .012 + .01 * rng.random())
+    if k % 3 == 2: x = x * .6 + rng.standard_normal(m) * env(m, .006) * .25   # une fois sur trois : un frottement de crayon
+    return x
+dern, NBR = -9.0, 0
+for tt, typ in sorted(SONS):
+    if typ != "pop": pose(tt, coup(52 + 20 * rng.random(), .07 + .04 * rng.random()), .30 + .1 * rng.random()); dern = tt; NBR += 1
+    elif tt - dern >= 3.5: pose(tt, pop_v(NBR), .05 + .03 * rng.random()); dern = tt; NBR += 1
 def note(f, d=.32):
     m = int(SR * d); tps = np.arange(m) / SR; return (np.sin(2 * np.pi * f * tps) + .4 * np.sin(2 * np.pi * 2 * f * tps) + .15 * np.sin(2 * np.pi * 3 * f * tps)) * env(m, .11) * np.minimum(1, tps / .008)
 for k, f in enumerate((392.0, 493.88, 587.33)): pose(.15 + k * .2, note(f), .32)
 pose(.78, note(783.99, .7), .30); pose(.78, COUP, .5)
-bpm = 84; bt = 60 / bpm; accords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 164.81, 196.0), (196.0, 246.94, 293.66)]
-mus = np.zeros_like(piste); K0 = coup(52, .12, .4); ch = rng.standard_normal(int(SR * .04)) * env(int(SR * .04), .008)
-for b in range(int(TOTAL / bt) + 2):
-    i = int(b * bt * SR)
-    if b % 2 == 0 and i + len(K0) < len(mus): mus[i:i + len(K0)] += K0 * .5
-    j = int((b + .5) * bt * SR)
-    if j + len(ch) < len(mus): mus[j:j + len(ch)] += ch * .05
-    if b % 4 == 0:
-        m = int(SR * bt * 4); tps = np.arange(m) / SR; e = np.minimum(1, tps / .6) * np.minimum(1, (m / SR - tps) / .8)
-        x = sum(np.sin(2 * np.pi * f * tps) + .3 * np.sin(2 * np.pi * 2 * f * tps) for f in accords[(b // 4) % 4]) * e / 3
-        q = min(m, len(mus) - i); mus[i:i + q] += x[:q] * .22
-fond = np.ones_like(mus); q = int(SR * 1.5); fond[N - q:N] = np.linspace(1, 0, q); fond[N:] = 0; qi = int(SR * INTRO); fond[:qi] = 0; fond[qi:qi + SR] *= np.linspace(0, 1, SR)
-mixe = audio + piste[:N] + (mus * fond)[:N] * .16; mixe = mixe / max(1.0, np.abs(mixe).max() / .97)
+# Musique : une ambiance par sujet (tonalité, tempo, motif), qui évolue à l'intérieur du sujet, avec un silence entre deux sujets. Pas de batterie en continu.
+def hz(n): return 440.0 * 2 ** (n / 12)
+AMB = [  # (tempo, accords en demi-tons depuis la4, motif d'arpège, pulsation douce ?)
+    (84, [(-12, -9, -5), (-16, -12, -9), (-21, -17, -14), (-14, -10, -7)], (0, 1, 2, 1), False),      # la mineur
+    (66, [(-19, -16, -12), (-23, -19, -16), (-16, -12, -9), (-21, -17, -14)], (2, 1, 0, None), False),  # ré mineur, lent
+    (90, [(-17, -14, -10), (-21, -17, -14), (-14, -10, -7), (-19, -15, -12)], (0, 2, 1, 2), True),     # mi mineur, plus vif
+    (72, [(-21, -18, -14), (-13, -9, -6), (-18, -14, -11), (-23, -19, -16)], (0, None, 1, 2), False),  # do mineur
+    (78, [(-14, -11, -7), (-18, -14, -11), (-23, -19, -16), (-16, -12, -9)], (2, 0, 1, None), True),   # sol mineur
+    (60, [(-10, -7, -3), (-14, -10, -7), (-19, -15, -12), (-12, -8, -5)], (0, None, 2, None), False)]  # si mineur, très calme
+mus = np.zeros_like(piste); bornes = sorted({p["sujet"]: p["debut"] for p in reversed(PH)}.values()) + [TOTAL]; bornes[0] = INTRO
+for si in range(len(bornes) - 1):
+    a, z = bornes[si] + (0 if si == 0 else 1.2), bornes[si + 1] - 2.8   # 4 s de calme entre deux sujets
+    if z - a < 8: continue
+    bpm, acc, motif, pulse = AMB[si % len(AMB)]; bt = 60 / bpm; seg = np.zeros(int((z - a) * SR) + SR, dtype=np.float32); K0 = coup(50, .1, .35)
+    for mes in range(int((z - a) / (bt * 4)) + 1):
+        i = int(mes * bt * 4 * SR); m = int(SR * bt * 4); tps = np.arange(m) / SR; e = np.minimum(1, tps / .9) * np.minimum(1, (m / SR - tps) / 1.0)
+        ch = acc[mes % 4]; x = sum(np.sin(2 * np.pi * hz(n) * tps) + .25 * np.sin(2 * np.pi * hz(n) * 2.003 * tps) for n in ch) * e / 3
+        q = min(m, len(seg) - i); seg[i:i + q] += x[:q] * .20
+        respire = mes % 8 >= 6   # deux mesures sur huit : la nappe seule
+        if mes >= 2 and not respire:
+            for b in range(4):
+                k = motif[(b + mes // 4) % 4]
+                if k is None or rng.random() < .2: continue
+                nt = note(hz(ch[k] + 12), .5); ii = i + int(b * bt * SR); q = min(len(nt), len(seg) - ii)
+                if q > 0: seg[ii:ii + q] += nt[:q] * (.07 + .03 * rng.random())
+        if pulse and mes >= 4 and not respire:
+            for b in (0, 2):
+                ii = i + int(b * bt * SR); q = min(len(K0), len(seg) - ii)
+                if q > 0: seg[ii:ii + q] += K0[:q] * .22
+    L = int((z - a) * SR); seg = seg[:L]; f_ = np.ones(L); q = int(SR * 2.5); f_[:q] = np.linspace(0, 1, q); f_[-q:] = np.linspace(1, 0, q)
+    i0 = int(a * SR); mus[i0:i0 + L] += (seg * f_).astype(np.float32)[:len(mus) - i0]
+# Niveau : la musique 24 dB sous la voix, mesurée, pas au jugé.
+parle = np.abs(audio) > .02; rv = float(np.sqrt(np.mean(audio[parle] ** 2))) if parle.any() else .1; joue = np.abs(mus[:N]) > 1e-4; rm = float(np.sqrt(np.mean(mus[:N][joue] ** 2))) if joue.any() else 1
+gm = rv * 10 ** (-24 / 20) / rm
+mixe = audio + piste[:N] + mus[:N] * gm; mixe = mixe / max(1.0, np.abs(mixe).max() / .97)
+json.dump({"bruitages_joues": NBR, "bruitages_demandes": len(SONS), "musique_sous_voix_dB": -24, "ambiances": [(round(bornes[k], 1), AMB[k % len(AMB)][0]) for k in range(len(bornes) - 1)]}, open(os.path.join(ICI, "son.json"), "w"))
 sf.write(os.path.join(ICI, "voix.wav"), mixe.astype(np.float32), SR)
 
 # ---------- fichiers d'accompagnement ----------
