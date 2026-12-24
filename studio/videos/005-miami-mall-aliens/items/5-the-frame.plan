@@ -3,8 +3,8 @@ TITRE: the frame
 ombre:the shadow ; X:the person: at its base
 #ombre:not a body
 X:a shadow, stretched
-bulle:“no creature”
-#question_:why so tall?
+parole:“no creature”
+#enqueteur:why so tall?
 voiture_police:lights, low to the ground
 X:low light = long shadow
 #mobile:zoomed in, at night ; resident:many floors up

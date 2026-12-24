@@ -135,3 +135,5 @@ Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse
 - Si le sujet connaît une nouvelle vague, la traiter dans la vidéo (ce qui circule maintenant, ce que ça vaut).
 - Ouvrir sur l'image la plus forte du sujet, avec un personnage, jamais sur des fiches seules.
 - Vignette : 5e ligne `nuit` dans vignette.txt = formule scène de nuit.
+- Avant d'envoyer : regarder la planche de TOUTES les pages (sortie/controle-pages.jpg), pas un échantillon ; mesurer la crête du son (elle doit rester sous -1 dBFS ; un limiteur est maintenant dans la fabrication).
+- `bulle` est une bulle de pensée avec une voiture retournée (vidéo 001) : pour une citation, utiliser `parole`.

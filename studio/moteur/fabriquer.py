@@ -68,7 +68,7 @@ else: arret("le rendu a échoué deux fois")
 
 etape("4b", "niveau sonore ramené à -14 LUFS (la vidéo sortait à -21, trop faible à côté des autres)")
 _t = sortie[:-4] + ".tmp.mp4"
-if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sortie, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", _t], stdin=subprocess.DEVNULL).returncode == 0: os.replace(_t, sortie)
+if subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sortie, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.79:level=false:attack=2:release=40", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", _t], stdin=subprocess.DEVNULL).returncode == 0: os.replace(_t, sortie)
 else: print("  (niveau sonore non corrigé)")
 if os.path.exists(os.path.join(V, "vignette.txt")) and not EXTRAIT:
     etape("4c", "vignette"); subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vignette.py"), V])
