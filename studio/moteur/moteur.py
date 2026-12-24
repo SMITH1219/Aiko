@@ -54,8 +54,8 @@ pages, cour = [], None
 for p in PH:
     us = [unite(u) for u in p["plan"].lstrip("#").split(";") if u.strip()]
     grille = [u for u in us if u["typ"] != "M"]
-    dec = bool(p["fond"]) and p["fond"] != "dossier"; pd_ = lambda u: 3 if u["typ"] == "S" else (0 if dec and u["typ"] == "X" else 1); poids = sum(pd_(u) for u in grille)
-    if cour is None or p["plan"].startswith("#") or p["chg"] or p["i"] == 0 or cour["poids"] + poids > (4 if p["fond"] and p["fond"] != "dossier" else 6):
+    dec = bool(p["fond"]) and p["fond"] != "dossier"; pd_ = lambda u: 3 if u["typ"] == "S" else (0 if dec and u["typ"] in ("X", "T") else 1); poids = sum(pd_(u) for u in grille)
+    if cour is None or p["plan"].startswith("#") or p["chg"] or p["i"] == 0 or cour["poids"] + poids > (3 if p["fond"] and p["fond"] != "dossier" else 6):   # 3 dessins au plus sur un décor : au-delà, les personnages deviennent trop petits
         cour = dict(sujet=p["sujet"], debut=p["debut"] - .06 if pages else INTRO - .25, el=[], masc=[], poids=0, fond=p["fond"], titre=p["titre"]); pages.append(cour)
     n = max(1, len(us))
     for j, u in enumerate(us):

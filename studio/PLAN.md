@@ -25,3 +25,5 @@ Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.
   - 001 « The Most Unsettling UFO Cases Explained In 8 Minutes » : https://www.youtube.com/watch?v=Q0iKoRS4JcQ
 - 24 déc. 2026 : 003 « The Most Haunted Places on Earth (And What Really Happened) », nouveau style, publique : https://www.youtube.com/watch?v=jaL_a6pddLI
 - Vignettes pas encore posées ; réponse « contenu modifié ou synthétique » laissée sans réponse.
+
+- 24 déc. 2026 : vidéo 004 « sept faux souvenirs » (effet Mandela) fabriquée : 11 min 29, 7 sujets, 65 pages, 0 défaut au contrôle, nouveau son, nouveaux visages. Pas en ligne.
