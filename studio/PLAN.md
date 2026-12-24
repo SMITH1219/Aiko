@@ -28,3 +28,4 @@ Noter ici ce qui a été appris (ce qui a plu, ce qui a raté) pour la suivante.
 
 - 24 déc. 2026 : vidéo 004 « sept faux souvenirs » (effet Mandela) fabriquée : 11 min 29, 7 sujets, 65 pages, 0 défaut au contrôle, nouveau son, nouveaux visages. Pas en ligne.
 - 24 déc. 2026 : 004 « The Most Famous Mandela Effects (And What Really Happened) » en ligne, publique : https://www.youtube.com/watch?v=QDL8sW5Sqfw
+- 005 « The Miami Mall Aliens (And What Really Happened) » : fabriquée le 24 déc. (10 min 54, 63 pages, 0 défaut au contrôle), pas encore en ligne.

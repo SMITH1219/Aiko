@@ -1,0 +1,32 @@
+TITRE: the night
+@dossier =the miami mall aliens= ombre:ten-foot aliens ; X:in a miami mall
+foule:millions read it ; M:choc
+voiture_police:60 police cars: real
+X:the panic: real
+loupe:what was it? ; question_:who started it?
+pouce:it kept growing ; M:pense
+@mall_nuit =-= T:JAN 1, 2024
+epingle:bayside marketplace ; X:downtown miami
+#foule:a crowded holiday night
+ado:a large group fighting ; X:just before 8:30 pm
+X:a knife is seen
+#policier:security overwhelmed ; ado2:the crowd grows
+petard:loud pops ; M:choc
+#ado:about 50 teenagers ; petard:fireworks, at people
+X:it sounds like gunshots
+#ado_peur:people run ; touriste_choc:between the cars
+#resident:a driver · a thrown bottle ; ado2:then he is jumped
+@balcon_nuit resident_choc:26th floor ; X:“through the streets”
+telephone:911: “shots fired”
+#policier:the police respond
+T:CITY-WIDE 3
+voiture_police:every active officer ; epingle:one address
+@mall_nuit T:60+ ; voiture_police:police vehicles
+policier:some carried rifles
+#panneau:biscayne boulevard closed
+X:“unruly juveniles” · 10:17
+menottes:four arrests ; X:aged 14 to 16
+dossier:burglary · theft · battery
+policier:no shots were fired ; M:hausse
+#X:the end of the story?
+mobile:it is the beginning ; M:pense
