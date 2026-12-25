@@ -41,3 +41,6 @@ Mesures du 24 déc. 2026 (échecs comptés, pas seulement les réussites) : filo
 Compilation 001-005 assemblée (49 min 42) dans videos/compilation-001-005, pas en ligne.
 Vidéo 006 « The Most Famous Paranormal Police Encounters (And What Really Happened) » : en ligne le 24 déc. 2026, publique, https://www.youtube.com/watch?v=NBan-B8HTEo (11 min 12, 6 cas).
 Vidéo 007 « Falcon Lake » (1967) : premier documentaire en images. Pilote de 92 s fait le 25 déc. (17 plans), en attente de l'avis d'Aman avant la vidéo entière. Sources lues : Bibliothèque et Archives Canada (balados 53 et 54), Vice (note de nov. 1967), Université du Manitoba, Wikipédia.
+Vidéo 007 « Burned by a UFO? The Falcon Lake Incident » : en ligne le 26 déc. 2026, publique, https://www.youtube.com/watch?v=hrNNJBRdBpg (10 min 30, 137 plans, premier documentaire en images). Contenu synthétique déclaré. Fabrication : moteur/documentaire/film.py (montage), engin.py (3D), son.py, voix.py.
+À améliorer pour la 008 : personnages immobiles, images répétées (chemise, verres, mousse), dynamique du son faible (2,2 LU), son jamais écouté à l'oreille.
+Règle depuis le 1er février 2027 : 8 000 h pour la publicité. Plan 90 jours : https://claude.ai/artifact/8LxtdkZKnSCtg8ktj1Q2uL

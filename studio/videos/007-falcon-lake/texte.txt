@@ -1,0 +1,97 @@
+a1|0.35|s05|This hat was burned in a Canadian forest, in May of 1967.
+a2|0.55|a01|The man who wore it said that a spaceship did it.
+a3|0.35|b01,s14,a03|The police investigated. The air force investigated. And the case was never solved.
+a4|0.55|a02,s15|There was a burned shirt. There was a hospital. There was radioactive soil.
+a5|0.6|schema_p|And there is one famous photograph: a man's bare chest, marked by a neat grid of burns.
+a6|0.45|f03|You may have seen it. But that photograph has a problem.
+a7|0.9|a04|And before the end of this video, you will see exactly what it is.
+t1|2.4|s17|This is the Falcon Lake file.
+b1|0.9|carte|May 20th, 1967. The Trans-Canada Highway, in the woods of Manitoba.
+b2|0.35|s02,s03|It is around three in the afternoon. Constable Solotki, of the mounted police, is on patrol,
+b3|0.5|s04|when a man flags him down.
+b4|0.7|b02|The constable walks toward him. The man backs away, and tells him to keep his distance.
+b5|0.45|b03,s04|His eyes are red. He seems confused. And the constable's first thought is simple: this man has a hangover.
+b6|0.6|s06|But in his report, he adds one detail. He could not smell any liquor on him.
+b7|0.6|s05,b02|He sees the burned hat. And on the man's chest, a mark, as if ash had been rubbed into the skin.
+b8|0.45|s07|The constable will write that he offered to drive the man to get help, and that the man refused.
+b9|0.45|s04|The man will write that he asked for help, and that he was told:
+c0|0.7|g07|Sorry, but I have duties to perform here.
+c1|1.0|s08|That is the first contradiction in this file. It will not be the last.
+d1|0.5|n06,s09|His name is Stefan Michalak. He is fifty years old, he is a mechanic from Winnipeg, and a former military policeman.
+d2|0.5|n05|On his days off, he goes into the wilderness to look for minerals.
+d3|0.6|c01,c02|That morning, he left his motel at half past five, with a hammer, a map, a compass, and some food.
+d4|0.9|c04|What you are about to see is his account. No one else was there.
+d5|0.6|s10|Around noon, he says, the geese began to panic.
+d6|0.6|s11|He looked up. Two objects were coming down, glowing red, like cigars with a hump on top.
+d7|0.5|v_ciel|As they came lower, they looked more like ovals.
+d8|0.5|v_ciel2|One of them stopped, stayed there for about three minutes, and left.
+d9|0.8|v_pose|The other one landed. On a flat rock, a hundred and sixty feet away from him.
+e1|0.7|v_rouge|He watched it change color. From red, to grey, to something like hot steel.
+e2|0.6|c06,c07|He hid behind the rocks, and he watched it. For about forty minutes, according to his son.
+e3|0.6|v_homme,g03|And notice this. He did not think of aliens. He thought it was a secret aircraft, Canadian or American, on a test flight.
+e4|0.7|v_porte|A door was open. Out of it came a bright violet light.
+e5|0.7|v_porte2|He heard a hiss of air. And then, he heard voices.
+e6|0.6|c05|He later insisted on one point. The voices were definitely human.
+e7|0.8|v_homme2|So he called out to them. In English first, and then in other languages. Nobody answered.
+e8|0.7|v_metal|He came close enough to touch it. The metal was hot. He could see no welds, and no joints.
+e9|0.7|c08|And the fingertips of his glove melted.
+g1|0.7|v_part|Then the craft began to turn. In the story as it is told today, a panel of small holes was now facing him.
+g2|0.7|v_grille|Remember that panel.
+g3|0.45|v_souffle|A blast of hot gas hit him in the chest.
+g4|0.6|c09|His shirt caught fire. He tore it off, and he stamped on it.
+g5|0.9|c10,v_vol|And the craft went up, over the trees, and it was gone.
+g6|0.6|c11|He was sick. He was alone.
+g7|0.6|c12|The rock looked as if it had been swept clean, with debris in a circle, about fifteen feet across.
+g8|1.0|c13|And he still had to find the road.
+h1|0.6|d01,d02|That evening, he took a bus back to Winnipeg.
+h2|0.6|s13,d03|At the hospital, he was treated for first degree burns. And he did not tell the staff about a flying saucer.
+h3|0.6|d06|In the days that followed, he stayed sick. He said that he lost thirteen pounds in three days. That number comes from him.
+h4|0.6|d05,d07|On May 23rd, two policemen came to his house. They questioned him for about two hours. He was too ill to guide them to the place.
+h5|0.7|d09,n07|So they searched without him, from the air, and on the ground. They found nothing.
+h6|0.6|d10,d11|Then the police spoke to the staff of his hotel. They said that he had been drinking beer, the evening before.
+h7|0.6|s09|He denied it.
+h8|0.8|n01,d12|And an air force officer, Squadron Leader Paul Bissky, came to suspect a hallucination, caused by alcohol.
+h9|1.0|g05|At that point, the case could have died. A man, a bad night, and a strange story.
+i1|0.6|e01,c04|But in June, Michalak went back into the forest, with another man. And on June 26th, he announced that he had found the place.
+i2|0.6|g06,a02|He had been told not to touch anything. He came out with his burned shirt, and his steel tape.
+i3|0.6|e04|The investigators went to see the rock. There was a half circle, where the moss was missing.
+i4|0.9|s15|And in a crack in that rock, there was radiation.
+i5|0.6|e05,n02|The laboratory had a guess. It looked like radium, the material that once made watch dials glow in the dark.
+i6|0.6|n08,e02|One official review found no danger. Another note says the samples were so radioactive, that they had to be safely disposed of.
+i7|0.8|n11|So how did radium get into a crack, on a rock, in the middle of a forest? The police never found out.
+i8|0.6|e06,e04|Then, in 1968, it got stranger. Michalak brought back pieces of silver, from the same rock. There was uranium ore stuck to them.
+i9|0.6|n02,n09|The scientist Peter Millman was blunt. In his opinion, somebody had coated the metal, to make it look real.
+j1|1.0|g01,c04,n08|And here is what should bother you. The strongest physical evidence comes from a place that Michalak found himself, and searched, before the investigators did.
+k1|0.9|schema_p|Which brings us to the photograph.
+k2|0.6|schema_g|This is a drawing of it. Rows of round marks, evenly spaced, like the holes of a grill.
+k3|0.7|schema_n,f04|It was published in a newspaper, on January 17th, 1968. Now, count the months.
+k4|0.8|schema_t|He was burned in May of 1967. That picture came out eight months later.
+k5|0.7|schema_m|And there is an earlier photograph, from May. It does not show a neat grid. It shows irregular blotches.
+k6|0.6|n10,schema_m|His medical file agrees. On May 23rd, it describes several round and irregular shaped burns, the size of a silver dollar.
+k7|0.8|schema_2|Side by side, these are not the same marks.
+k8|0.6|schema_n,schema_m|So the most famous image of this case does not show the original injury. It shows marks that came back, months later.
+k9|0.8|f04,schema_g|To be fair to him, one thing. In May of 1967, the press was already writing about a checkerboard pattern. The idea of a grid was not invented in January.
+l1|0.6|f05|In August of 1968, he went to the Mayo Clinic, one of the best hospitals in America.
+l2|0.8|f06|The doctors looked at the marks he had by then, and they wrote two words.
+l3|0.8|s08|Obviously factitial.
+l4|0.6|n09,f06|In medicine, that means produced artificially, most often by the patient. They also noted that he had no significant mental illness.
+m1|0.8|g05|So, what happened at Falcon Lake? There are three serious answers.
+m2|0.6|g01,n05|The first one is a hoax. He wanted to protect a mining claim, and a frightening story keeps other prospectors away.
+m3|0.6|e06,schema_g|It would explain the silver, the grid, and the site that only he could find.
+m4|0.9|a02|But it asks you to believe that a man burned his own chest, and then made very little money out of it.
+m5|0.6|d11,n12|The second answer is an accident. Too much to drink, a burn, and a story that grew.
+m6|0.9|s06,e05|It is the simplest. But the constable smelled no liquor. And a hangover does not bring radium into a forest.
+m7|0.6|g03|The third answer is a secret aircraft. It is what Michalak himself believed, at the beginning.
+m8|0.8|avro1,avro2|And this is not a reconstruction. This is a real photograph. It is called the Avrocar, and it was built in Canada, for the American military.
+m9|0.6|avro3|But according to the researcher Palmiro Campagna, it never got more than three feet off the ground.
+n1|0.9|v_vol|It did not fly away over the trees of Manitoba.
+n2|0.6|n10,s14|As for the official answer: the police wrote that some of the facts were unexplainable. The Department of National Defence filed the case as unsolved.
+n3|0.7|s08|A letter in the archives says that both teams were unable to provide evidence which would dispute Michalak's story.
+n4|0.9|g07,s08|Read that sentence carefully. It does not say that he told the truth. It says that nobody could prove he did not.
+o1|0.7|a01,s04|So here is what is solid. A man walked out of that forest, burned and sick, and a police officer saw him.
+o2|0.9|n08|And here is what is weak. Almost everything that was found afterwards.
+o3|0.7|g04|Stefan Michalak died in 1999. His son says that he never changed his story.
+o4|0.7|schema_c|In 2018, Canada put it on a silver coin. In the dark, it glows.
+o5|0.8|g01,d11,v_homme|So I will leave the verdict to you. A hoax, an accident, or an aircraft? Tell me in the comments, and tell me which piece of evidence convinced you.
+o6|0.6|h01|If you enjoy cases that stay honest until the last page, subscribe. It is what keeps these files open.
+o7|3.4|s17|And if you trust police officers more than photographs, the next file is waiting for you, on the screen, right now.

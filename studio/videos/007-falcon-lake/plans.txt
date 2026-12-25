@@ -1,0 +1,55 @@
+a01|1,2|back view of a man in a dark work jacket walking out of a dense pine forest toward an empty highway, stumbling, one hand on his chest, overcast light, 1967
+a02|3,4|close-up of a man's chest seen through a torn open burned work shirt, charred fabric edges, soot, no face visible, dim light
+a03|5,6|rows of old grey metal filing cabinets in a dark 1960s government archive room, one drawer open, single ceiling lamp
+a04|7,8|hands of an archivist opening an old brown case folder on a table, black and white photographs inside, warm lamp, dark room
+a05|9,10|a stack of old black and white photographs lying face down on a dark wooden table next to a magnifying glass, single lamp, mystery
+b01|11,12|1960s police officer in uniform standing beside his patrol car on a forest highway, seen from behind, overcast
+b02|13,14|close-up of a frightened middle aged man's hands held up in front of him, palms out, dirty with ash, blurred forest highway background
+b03|15,16|extreme close-up of a tired bloodshot human eye, sweat, realistic macro photography
+b05|19,20|old leather briefcase held by a man's dirty hand, work trousers, gravel roadside, 1967, close-up
+c01|21,22|a small roadside motel in a forest at dawn, 1960s, mist, one lit window, old cars parked
+c02|23,24|close-up of a geologist hammer, a folded paper map, a compass and a canvas bag on a grey granite rock, 1960s
+c03|25,26|close-up of a hammer chipping a white quartz vein in dark granite rock, gloved hand, sparks and dust
+c04|27,28|wide view of a flat bare granite rock clearing in a pine forest, empty, overcast daylight, moss and lichen
+c05|29,30|back view of a man in a work jacket and flat cap standing at the edge of a rocky forest clearing, looking at the clearing, tense, overcast daylight
+c06|31,32|back view of a man crouching and hiding behind a large granite boulder at the edge of a forest clearing, 1967
+c07|33,34|close-up of a wristwatch on a man's wrist, 1960s mechanical watch, forest background blurred
+c08|35,36|close-up of a thick rubber work glove with melted burned fingertips, held in front of a blurred forest, soot
+c09|37,38|a shirt burning on the ground in a rocky forest clearing, small flames and smoke, a man's boot stamping on it
+c10|39,40|low angle view of tall pine trees bending in a violent wind, dust and pine needles flying, bright light behind
+c11|41,42|back view of a lone shirtless exhausted man kneeling on a bare rock in a forest clearing, head down, smoke in the air, seen from far
+c12|43,44|a circular area of swept bare granite rock in a forest clearing, ring of pine needles and dirt around it, overcast, high angle view
+c13|45,46|first person view walking through dense dark pine forest, blurry motion, disoriented
+d01|47,48|a 1960s greyhound style intercity bus driving at night on an empty highway, headlights, rain, prairie
+d02|49,50|view through a rainy bus window at night, reflection of a tired man in a cap, dark, out of focus
+d03|51,52|1960s hospital emergency room, empty examination table, bright round lamp, steel tray, dark around
+d04|53,54|close-up of a doctor's hands writing on a medical chart clipboard, 1960s hospital, white coat
+d05|55,56|a small wooden bungalow house in Winnipeg in 1967, quiet street, evening, one window lit
+d06|57,58|a dark bedroom at night, man lying sick in bed turned away from camera, glass of water and basin on the night table, dim lamp, 1960s
+d07|59,60|two 1960s police officers in uniform seen from behind sitting at a kitchen table interviewing a man out of focus, lamp light
+d08|61,62|a small 1960s propeller search airplane flying low over endless boreal forest, overcast sky, aerial view
+d09|63,64|aerial view looking down on endless dark green boreal pine forest with small lakes, overcast
+d10|65,66|interior of a small 1960s hotel bar, empty glasses of beer on a wooden counter, dim lamps, smoke
+d11|67,68|close-up of three empty beer glasses on a dark wooden bar counter, 1960s, warm low light
+d12|69,70|back view of a 1960s air force officer in uniform and cap standing at a large window in a dark office, desk with papers
+e01|71,72|two men seen from behind walking with backpacks on a rocky forest trail, 1967, mist
+e02|73,74|close-up of a glass jar filled with dark soil and small rocks on a laboratory table, 1960s, tag tied to it, cold light
+e03|75,76|1960s laboratory scientist hands in rubber gloves placing a small rock sample under an instrument with dials, dark laboratory
+e04|77,78|a bare grey rock surface with a half circle where the moss is missing, forest clearing, close view from above
+e05|79,80|glowing green luminous numbers of an old watch dial in total darkness, macro photography
+e06|81,82|small jagged pieces of tarnished silver metal in a crack of dark granite rock, macro photography, shallow depth of field
+e07|83,84|a lead container box with a radiation warning label on a laboratory shelf, 1960s, dark
+f01|85,86|1960s newspaper printing press running, blurred newspapers moving, dramatic light
+f02|87,88|darkroom with red light, black and white photographs hanging on a line, 1960s, trays of chemicals
+f03|89,90|a hand holding a magnifying glass over an old black and white photograph on a table, single lamp, photograph out of focus
+f04|91,92|a stack of 1960s newspapers tied with string on a doorstep covered with snow, winter morning
+f05|93,94|long empty corridor of a large 1960s medical clinic, polished floor, windows, winter light
+f06|95,96|two empty chairs facing each other in a 1960s psychiatrist office, desk lamp, dark wood walls
+g01|97,98|a wooden stake with a mining claim marker in a rocky forest, 1960s, fog
+g02|99,100|an old copper still with glass jars and smoke hidden in a forest shack, dim light, 1960s
+g03|101,102|a secret 1960s military aircraft hangar at night, door half open, bright light coming out, fog, silhouettes of guards
+g04|103,104|an old man seen from behind sitting on a wooden chair on a porch looking at the forest at sunset
+g05|105,106|empty flat rock clearing in a pine forest at dusk, first stars, silence, mist
+g06|107,108|a dark evidence room table with a burned undershirt in a clear bag and a melted glove, single lamp from above
+g07|109,110|a pine forest road at night lit by car headlights, fog, nobody
+h01|111,112|back view of a man in a flat cap standing very close in front of a huge bright golden light in a misty forest, silhouette, dramatic
