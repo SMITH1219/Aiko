@@ -137,3 +137,9 @@ Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse
 - Vignette : 5e ligne `nuit` dans vignette.txt = formule scène de nuit.
 - Avant d'envoyer : regarder la planche de TOUTES les pages (sortie/controle-pages.jpg), pas un échantillon ; mesurer la crête du son (elle doit rester sous -1 dBFS ; un limiteur est maintenant dans la fabrication).
 - `bulle` est une bulle de pensée avec une voiture retournée (vidéo 001) : pour une citation, utiliser `parole`.
+
+## Style documentaire avec images (demandé le 25 déc. 2026 : « je veux des images », plus de bonshommes dessinés)
+- Images réalistes fabriquées sur place, gratuitement : modèle libre LCM_Dreamshaper_v7 (licence MIT), 768×432, 5 pas, environ 75 s par image sur l'atelier (moteur/images/generer.py, une ligne par image : nom|graine|description).
+- Sources d'archives joignables depuis l'atelier : NASA (images-api.nasa.gov), Bibliothèque du Congrès (loc.gov/pictures, fonds FSA), Archives nationales américaines. Wikimedia et Openverse répondent 429, Pexels et Pixabay 403 : ne pas contourner.
+- Toute image fabriquée est une reconstitution : le dire dans la description, ne jamais la présenter comme une photo de l'événement.
+- Le style « documentaire » du moteur (style.txt) sert d'habillage : bandes noires, textes en serif, grain.
