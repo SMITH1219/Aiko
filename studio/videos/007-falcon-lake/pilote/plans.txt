@@ -1,0 +1,15 @@
+s02|21,22,23|wide shot of an empty two-lane highway cutting through dense boreal pine forest in Manitoba, overcast afternoon, one 1960s police sedan driving away in the distance
+s03|31,32,33|view through the windshield from inside a 1960s police car, dashboard and steering wheel in the foreground, forest highway ahead, a lone man standing at the roadside far away
+s04|41,42,43|back view of a lone man in a dark work jacket and cap standing on a gravel roadside, raising one arm to stop, forest highway, overcast light
+s05|51,52,53|close-up of an old scorched work cap with a burned hole lying on gravel, ash and soot, shallow depth of field
+s06|61,62,63|close-up of a police officer's hands writing in a small notebook with a pen, uniform sleeve, car door, 1960s, shallow depth of field
+s07|71,72,73|rear view of a 1960s police sedan leaving on a long empty forest road, dust behind the wheels, lonely mood, dusk
+s08|81,82,83|old manila case file folders tied with string on a wooden desk, warm desk lamp, dark office, 1960s archive
+s09|91,92,93|back view of a man kneeling on a grey granite rock in a pine forest, using a small geologist hammer, canvas bag beside him, 1967
+s10|101,102,103|flock of canada geese taking off in panic from a small forest lake, water splashing, pine trees, spring
+s11|111,112,113|two small glowing red oval lights in a pale cloudy sky above dark pine forest treetops, daytime, eerie, seen from the ground
+s12|121,122,123|a large smooth metallic saucer shaped craft resting on a flat granite rock clearing in a pine forest, faint golden glow, light mist, seen from far behind bushes
+s13|131,132,133|empty 1960s hospital corridor at night, green tiled walls, one gurney, fluorescent light, a distant nurse silhouette
+s14|141,142,143|back view of a line of 1960s uniformed men searching through a pine forest, overcast, mist
+s15|151,152,153|close-up of an old 1960s geiger counter instrument with a needle dial placed on mossy granite rock, forest floor
+s17|171,172,173|calm forest lake at dusk in Manitoba, granite shore, dark pine silhouettes, last red light on the horizon, mist on the water

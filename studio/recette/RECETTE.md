@@ -143,3 +143,5 @@ Défaut constaté sur la 003 : elle commence par « 1994. Utah. » sans promesse
 - Sources d'archives joignables depuis l'atelier : NASA (images-api.nasa.gov), Bibliothèque du Congrès (loc.gov/pictures, fonds FSA), Archives nationales américaines. Wikimedia et Openverse répondent 429, Pexels et Pixabay 403 : ne pas contourner.
 - Toute image fabriquée est une reconstitution : le dire dans la description, ne jamais la présenter comme une photo de l'événement.
 - Le style « documentaire » du moteur (style.txt) sert d'habillage : bandes noires, textes en serif, grain.
+- Mise à jour (25 déc.) : modèle retenu Realistic_Vision_V5.1 + LCM-LoRA (896×504, 7 pas, environ 40 s par image), 3 essais par plan, choix à l'œil sur planche, agrandissement Real-ESRGAN, profondeur Depth-Anything V2 Small pour le mouvement de caméra (moteur/documentaire/).
+- « RECONSTRUCTION » affiché sur chaque image fabriquée de scène ; visages évités ; objets impossibles à générer (soucoupe, brûlure) ajoutés par retouche.
