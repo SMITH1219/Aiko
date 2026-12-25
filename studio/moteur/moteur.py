@@ -119,7 +119,7 @@ for k, pg in enumerate(pages):
         if FP == "dossier" and u["typ"] not in ("X", "T"): dedans = f'<div class="pola" style="transform:rotate({(-3, 2, -2, 3)[n % 4]}deg)">{dedans}' + (f'<div class="leg">{label}</div>' if label else "") + '</div>'
         elif not scene: dedans += lab
         if scene or FP == "dossier": label = ""
-        corps.append(f'<div id="{i}" class="el{" tp" if FP and u["typ"] == "T" else ""}" data-t="{u["t"]:.2f}" style="left:{x}px;top:{y}px">{dedans}</div>')
+        corps.append(f'<div id="{i}" class="el{" tp" if FP and u["typ"] == "T" else ""}{" ps" if scene and u["typ"] in IC.PERSOS else ""}" data-t="{u["t"]:.2f}" style="left:{x}px;top:{y}px">{dedans}</div>')
         estp = scene and u["typ"] in IC.PERSOS; dx = GLISSE.get(u["typ"], 0) or ((-260 if x < 960 else 260) if estp else 0); rp = int((pg["fin"] - u["t"]) / 1.1) + 1
         if estp:
             t_ = u["t"]; js.append(f'tl.fromTo("#{i} .des>svg",{{y:0}},{{y:-20,duration:.11,repeat:5,yoyo:true,ease:"power1.out",immediateRender:false}},{t_:.2f});tl.fromTo("#{i} .des>svg",{{rotation:-1.2}},{{rotation:1.2,transformOrigin:"50% 100%",duration:1.1,repeat:{rp},yoyo:true,ease:"sine.inOut",immediateRender:false}},{t_+.75:.2f});')
@@ -170,6 +170,26 @@ CSS = """@font-face{font-family:Kalam;font-weight:700;src:url(node_modules/@font
 .titre b{display:inline-block;background:#111;color:#fff;border-radius:50%;width:74px;height:74px;line-height:74px;margin-right:18px}
 .mot{background:#ffd84d;color:#111;font:700 40px 'Kalam','Trebuchet MS',Verdana,sans-serif;padding:7px 20px;border-radius:10px;white-space:nowrap}.mot.seul{font-size:56px;padding:12px 28px}
 .gros{font:700 130px 'Kalam','Trebuchet MS',Verdana,sans-serif;white-space:nowrap;letter-spacing:3px;color:#111}"""
+STYLE = open(os.path.join(ICI, "style.txt")).read().strip() if os.path.exists(os.path.join(ICI, "style.txt")) else ""
+if STYLE == "documentaire":
+    CSS += """
+html,body,#root{background:#07090d}.des>svg,.masc svg{filter:none}.mot{transform:none}
+.bg>svg{filter:saturate(.62) brightness(.8) contrast(1.12)}
+.page::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 42%,rgba(0,0,0,.78) 100%);pointer-events:none;z-index:3}
+.page::before{content:"";position:absolute;left:0;right:0;top:0;height:84px;background:#000;z-index:6;box-shadow:0 996px 0 #000}
+#root::after{content:"";position:absolute;inset:0;z-index:9;pointer-events:none;opacity:.13;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23g)'/></svg>")}
+.ps .des>svg{filter:brightness(0) drop-shadow(0 0 3px rgba(255,214,140,.95)) drop-shadow(0 0 26px rgba(255,186,90,.5))}
+.pf .el:not(.ps):not(.tp) .des>svg{filter:grayscale(.55) contrast(1.05) drop-shadow(0 0 2px rgba(255,214,140,.7)) drop-shadow(0 12px 26px rgba(0,0,0,.7))}
+.pf .titre,.pf .titre.libre{left:72px;right:auto;top:108px;z-index:7;background:none;border:0;border-left:6px solid #d8b25a;border-radius:0;color:#e9e3d2;font:700 38px 'DejaVu Serif',Georgia,serif;letter-spacing:6px;text-transform:uppercase;padding:2px 0 2px 22px;text-shadow:0 2px 10px #000}
+.pf .titre b{display:none}
+.cap{bottom:122px;z-index:7;background:none;border:0;border-bottom:3px solid #d8b25a;border-radius:0;color:#f3efe4;font:500 58px 'DejaVu Serif',Georgia,serif;letter-spacing:1px;padding:6px 18px;text-shadow:0 2px 14px #000,0 0 4px #000}
+.tp .gros{color:#f3efe4;border:0;background:none;transform:none;font:700 118px 'DejaVu Serif',Georgia,serif;letter-spacing:12px;text-shadow:0 4px 34px #000;padding:0}
+.mk{display:none}
+.pd .titre{color:#e9e3d2;font:700 30px 'DejaVu Serif',Georgia,serif;letter-spacing:6px;text-transform:uppercase;text-align:left;left:72px;top:108px;z-index:7}
+.pola{background:#e6dcc0;box-shadow:0 18px 40px rgba(0,0,0,.75)}.pola .des>svg{filter:grayscale(1) contrast(1.15)}.pola .des{background:#f4f0e4}
+.pd .gros{color:#f3efe4;font:700 110px 'DejaVu Serif',Georgia,serif;letter-spacing:12px}
+#intro{background:#07090d !important}#introsol,#intromasc{display:none}
+#introtxt.mot{background:none;border:0 !important;border-top:3px solid #d8b25a !important;border-bottom:3px solid #d8b25a !important;border-radius:0;color:#e9e3d2;font:700 58px 'DejaVu Serif',Georgia,serif !important;letter-spacing:14px;text-transform:uppercase;padding:22px 30px !important}"""
 doc = (f'<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/><script src="node_modules/gsap/dist/gsap.min.js"></script><style>{CSS}</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="main" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tb" type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'
        f'<div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL:.2f}" data-width="1920" data-height="1080" data-fps="24">' + "\n".join(html) +
        f'<div id="intro" class="clip" data-start="0" data-duration="{INTRO:.2f}" data-track-index="3" style="position:absolute;inset:0;background:#fcfaf3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px"><svg id="introsol" width="760" height="760" viewBox="-380 -380 760 760" style="position:absolute;left:580px;top:70px"><circle r="250" fill="#ffd84d"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(0)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(30)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(60)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(90)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(120)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(150)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(180)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(210)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(240)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(270)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(300)"/><path d="M0 -250 L26 -330 L-26 -330Z" fill="#ffd84d" transform="rotate(330)"/></svg><div id="intromasc" class="masc" style="height:470px;position:relative;margin-top:-60px">{IC.doodle("joie").replace("<svg ", '<svg style="height:470px;width:auto" ', 1)}</div><div id="introtxt" class="mot" style="font-size:86px;padding:14px 44px;position:relative;border:6px solid #111">strange cases, explained.</div></div>' + f'<audio id="voix" class="clip" data-start="0" data-duration="{TOTAL:.2f}" data-track-index="4" src="voix.wav"></audio></div><script>const tl=gsap.timeline({{paused:true}});\n' + "\n".join(js) +
