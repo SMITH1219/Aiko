@@ -1,0 +1,10 @@
+a|0.35|avro1v|This flying saucer is real.
+b|0.30|avro3v|This is not a drawing, and it is not a fake. It is a real photograph, from a NASA archive.
+c|0.35|avro2v|It was built in Canada, for the American military. They called it the Avrocar.
+d|0.30|a01,s05|In 1967, a man walked out of a Canadian forest with burns on his chest.
+e|0.35|v_homme|He said that a flying saucer did it.
+f|0.35|g03|But at first, he did not blame aliens. He thought it was a secret military aircraft.
+g|0.45|avro3v|So, was it this one?
+h|0.35|avro1v|There is one problem. According to one researcher, the Avrocar never got more than three feet off the ground.
+i|0.40|v_vol|And the thing he described flew away, over the trees.
+j|0.9|h01|So what burned him? The full case is on this channel.

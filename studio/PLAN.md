@@ -44,3 +44,6 @@ Vidéo 007 « Falcon Lake » (1967) : premier documentaire en images. Pilote de 
 Vidéo 007 « Burned by a UFO? The Falcon Lake Incident » : en ligne le 26 déc. 2026, publique, https://www.youtube.com/watch?v=hrNNJBRdBpg (10 min 30, 137 plans, premier documentaire en images). Contenu synthétique déclaré. Fabrication : moteur/documentaire/film.py (montage), engin.py (3D), son.py, voix.py.
 À améliorer pour la 008 : personnages immobiles, images répétées (chemise, verres, mousse), dynamique du son faible (2,2 LU), son jamais écouté à l'oreille.
 Règle depuis le 1er février 2027 : 8 000 h pour la publicité. Plan 90 jours : https://claude.ai/artifact/8LxtdkZKnSCtg8ktj1Q2uL
+26 déc. 2026 : 2 Shorts Falcon Lake fabriqués (47 s chacun, moteur film_v.py), PAS en ligne, attendent le « publie » d'Aman.
+Vues relevées le 26 déc. vers 20 h 45 : 004 Mandela 110 ; 002 38 ; 003 12 ; 005 12 ; 001 8 ; 007 6 (20 h après sortie) ; 006 3. Le sujet Mandela est de loin le premier.
+Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par pertinence, donc biaisé vers les réussites) : 12 longues, dont 6 entre 10 000 et 100 000 vues et 6 au-dessus ; 38 courtes, dont 6 sous 1 000. Sujet proposé pour la 008 : Mandela, en images réalistes.

@@ -1,0 +1,12 @@
+a|0.18|v_homme|In 1967, this man said a UFO burned him.
+b|0.30|schema_p|And this grid, on his chest, made him famous.
+c|0.35|schema_n|But look at the date on the photo.
+d|0.30|schema_t|He was burned in May. This picture came out eight months later.
+e|0.25|schema_m|And an earlier photo, from May, does not show a grid. It shows irregular blotches.
+f|0.35|schema_2|These are not the same marks.
+g|0.30|f05,n09|So doctors at the Mayo Clinic looked at his skin. And they wrote two words.
+h|0.45|f06|Obviously factitial.
+i|0.40|f06|In plain English: made artificially.
+j|0.30|s15,n11|But here is the strange part. The rock he pointed to was radioactive.
+k|0.45|e04|And the police never found out why.
+l|0.9|h01|So, was it a hoax? The full case is on this channel.
