@@ -1,0 +1,58 @@
+i01|1|interior of a small 1990s video rental store at night, shelves full of vhs tapes, warm neon light, nobody, cinematic
+i02|2|close-up of a man's hands holding a plain black vhs videocassette in front of video store shelves, 1990s
+i03|3|a man seen from behind sitting alone in a dark room watching a small glowing television, vhs player below, 1990s
+i04|4|two children seen from behind sitting on a carpet in front of a glowing old television in a dark 1990s living room
+i05|5|two children seen from behind in a dusty attic looking at an old brass oil lamp with glowing purple smoke rising from it
+i06|6|empty wooden shelf with thick dust and one clean rectangular mark where an object was, dark room, single light
+i07|7|empty illuminated movie poster frame on a brick wall at night, blank white, rain, 1990s
+i08|8|back view of a comedian on stage holding a microphone in a spotlight, dark theater, smoke, silhouette
+i09|9|a dark archive room full of film reels in metal cans, narrow corridor, single light bulb
+i10|10|an old crt television glowing blue in a completely dark living room, dust in the air, cinematic
+i11|11|silhouette of a man in his thirties standing in the doorway of a video rental store at night, seen from behind, neon light, 1990s
+i12|12|counter of a 1990s video rental store with an old cash register and stacks of vhs tapes, warm light, nobody
+i13|13|an open cardboard box with two black vhs videocassettes inside on a store counter, 1990s, top light
+i14|14|a woman seen from behind returning a videocassette at the counter of a 1990s video store
+i15|15|an old porcelain doll with a cracked face lying on a wooden floor, dim light, dust
+i16|16|a swimming pool party at night seen from far away, colored lights, blurred people, 1990s
+i17|17|extreme close-up of two hands holding a black vhs tape, fingertips, low light
+i18|18|abandoned video rental store, empty dusty shelves, broken light, nobody
+i19|19|an old beige computer with a crt monitor glowing in a dark bedroom at night, 2000s, nobody
+i20|20|a person seen from behind sitting alone in the dark in front of a glowing computer screen at night
+i21|21|close-up of hands typing on an old keyboard in the dark, blue screen light
+i22|22|a hand holding a smartphone in bed at night, face not visible, blue light, dark
+i23|23|many windows of an apartment building at night, each one lit by a blue screen glow
+i24|24|a lonely man sitting on a couch in a dark 1990s living room, seen from behind, framed photograph on the wall
+i25|25|close-up of a woman's hand writing in a notebook with a pen, desk lamp, night
+i26|26|a man seen from behind searching through big boxes of vhs tapes at a flea market, morning fog
+i27|27|a stack of old hundred dollar bills on a dark wooden table next to a black vhs tape, single lamp
+i28|28|a huge warehouse full of cardboard boxes, a small man with a flashlight seen from behind
+i29|29|an empty 1990s film set with big studio lights and a camera on a tripod, dark soundstage, nobody
+i30|30|a wall covered with old torn movie posters, blurred, peeling paper, alley at night
+i31|31|an empty stage with a single microphone stand in a spotlight, dark theater
+i32|32|audience seen from behind in a dark theater, silhouettes of heads, bright stage light, smoke
+i33|33|empty comedy club with red curtain and wooden stool, spotlight, brick wall
+i34|34|a man seen from behind looking at a smartphone in a dark hotel room, city lights through the window
+i35|35|an old school photograph album open on a table, blurred faces, single lamp
+i36|36|a cork board with pinned papers and red string in a dark room, single lamp, nobody
+i37|37|1990s television studio with cameras and an empty decorated set with curtains and cushions, arabian style
+i38|38|a folded silk headscarf and an ornate vest on a wooden chair in a theater dressing room, mirror with light bulbs
+i39|39|an empty indoor basketball court at night, one spotlight on the wooden floor, a single ball
+i40|40|close-up of a human eye reflecting a glowing television screen, macro photography, dark
+i41|41|empty university laboratory room with a table, two chairs and an old television, 1990s, cold light
+i42|42|a cargo airplane flying low at dusk above a big european city, grey clouds, seen from far away
+i43|43|large concrete apartment buildings in the netherlands at dusk, 1990s, grey sky, nobody
+i44|44|news cameras and microphones on tripods at night, blue emergency lights blurred in the background, nobody
+i45|45|an old television showing blurred smoke in a dark kitchen, 1990s, nobody
+i46|46|a researcher seen from behind with a clipboard sitting in front of a person out of focus, 1990s office
+i47|47|a long road tunnel at night with yellow lights and concrete pillars, empty, nobody
+i48|48|flowers and candles laid on the ground at night in front of an iron gate, blurred
+i49|49|rows of old wooden index card drawers in a library, one drawer open, warm light
+i50|50|an old corded telephone on a small table in a dark hallway, 1990s, single lamp
+i51|51|a woman journalist seen from behind working late at a desk with papers and a lamp, dark office
+i52|52|a plate of golden chicken nuggets on a kitchen table, 1990s, warm light, close-up
+i53|53|hands turning the pages of an old bound newspaper archive in a library, single lamp
+i54|54|one single person standing alone in an empty street at night under a street lamp, seen from behind
+i55|55|a film crew silhouettes around a camera on a dark set with purple smoke in the light
+i56|56|a child seen from behind lying on a bed at night watching a glowing tablet, dark room
+i57|57|an empty chair in front of an old glowing television in a dark living room, cinematic
+i58|58|an old television glowing in a dark forest at night, fog, surreal, cinematic

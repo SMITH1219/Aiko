@@ -47,3 +47,8 @@ Règle depuis le 1er février 2027 : 8 000 h pour la publicité. Plan 90 jours :
 26 déc. 2026 : 2 Shorts Falcon Lake fabriqués (47 s chacun, moteur film_v.py), PAS en ligne, attendent le « publie » d'Aman.
 Vues relevées le 26 déc. vers 20 h 45 : 004 Mandela 110 ; 002 38 ; 003 12 ; 005 12 ; 001 8 ; 007 6 (20 h après sortie) ; 006 3. Le sujet Mandela est de loin le premier.
 Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par pertinence, donc biaisé vers les réussites) : 12 longues, dont 6 entre 10 000 et 100 000 vues et 6 au-dessus ; 38 courtes, dont 6 sous 1 000. Sujet proposé pour la 008 : Mandela, en images réalistes.
+
+## 27 décembre 2026
+- 2 Shorts Falcon Lake en ligne : Tn29gLTad-Y (Avrocar), ZfdWS4tx2KE (photo).
+- Vidéo 008 « le film qui n'a jamais existé » (effet Mandela, Shazaam/Sinbad) fabriquée : 9 min 31, 124 plans, -15 LUFS. En attente de l'accord d'Aman pour publier. Titre : « The 90s Movie People Remember That Never Existed ».
+- Nouveaux outils : décors 3D (`moteur/documentaire/scenes.py` : cassette, rayon, étagère vide, téléviseur) et télévision animée (`film.py` de la 008).
