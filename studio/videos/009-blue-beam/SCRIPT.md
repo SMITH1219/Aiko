@@ -1,22 +1,22 @@
-### OPENING (0:00 – 0:55)
-In 1994, a man in Quebec told the world how the last great lie would work.
+### OPENING (0:00 – 0:50), filmed
+June 14, 1994. An American newspaper announces the biggest deception in history.
 
-One night, the sky would become a screen. Above every country, people would see their own god. And then, a war with visitors who did not exist.
+A false god, projected in the sky, above every city on Earth.
 
-He called it Project Blue Beam. Two years later, he was dead, at fifty-one.
+And the voice behind this newspaper? He says that he commands a fleet from the stars.
 
-For thirty years, we have been told that he made it all up.
+It sounds like a joke. And for thirty years, that was the end of the story.
 
-But I found two things while preparing this film. The first is the newspaper page where Blue Beam was launched. Wait until you see who was running that newspaper.
+Except for this. A study, made for the United States Air Force. Page one hundred and fifteen.
 
-The second is an official study made for the United States Air Force. On page one hundred and fifteen, there is a machine that puts pictures in the sky, to deceive people.
+A machine that puts an image wherever you choose. And its purpose, in their own words: psychological operations.
 
-Both of them are real. And they do not say what either side wants you to believe.
+One side believes everything. The other side laughs. Tonight, we open both documents.
 
 *[Opening titles: THE SKY SCREEN]*
 
 ### PART ONE — THE FOUR STEPS
-The man is Serge Monast. He is a journalist and a writer. In the last months of 1994, he sends out a newsletter, by fax, in French.
+The man behind the story is Serge Monast, a journalist from Quebec. At the end of 1994, his newsletter goes out by fax, in French. Two years later, he is dead, at fifty-one. A heart attack, says the record. His readers never accepted it.
 
 He describes a plan by NASA and the United Nations. It has four steps.
 
@@ -28,14 +28,14 @@ Step three. Voices. A beam that talks inside your head, and you believe that it 
 
 Step four. Fear. A false invasion, a false rescue, and one government left to save everybody.
 
-It is a brilliant story. That is worth saying. It explains any strange light that you will ever see.
+And here is why it never dies. This story explains any strange light that you will ever see.
 
 So where is the proof? Monast printed one official memo with it, dated June 27, 1994. I looked for what that memo is. It comes from a committee on radiation experiments on human beings. A real scandal. And in what he printed, the pages about Blue Beam are not from the memo. They are a quote from an American newspaper.
 
-So let us go and find that newspaper.
+So where did that newspaper get it? I went to find it. And I did not expect what was on the page.
 
 ### PART TWO — THE FRONT PAGE
-June 14, 1994. Six months before the fax. The newspaper is called Contact. And there it is, on the front page: Project Blue Beam.
+Its name is Contact. June 14, 1994. Months before the fax. And Blue Beam takes the front page.
 
 It is an interview with Serge Monast, recorded in a college in Montreal, on March 19 of that year.
 
@@ -51,12 +51,14 @@ Commander Hatonn is not an officer. He is not a source inside NASA. According to
 
 Think about that for a second. The most famous theory about a fake alien invasion was launched on the front page of a newspaper made to carry the messages of an alien.
 
-That does not prove that Monast lied. But it tells you what was checked before printing. Nothing.
+That does not prove that Monast lied. He may have believed every word. But it tells you what was checked before printing. Nothing.
 
 The same pages also attack Jewish people, again and again. When this story is passed on today, that part is usually left out. You should know that it was there.
 
+But the strangest page of this newspaper is not the first one. It came four months later.
+
 ### PART THREE — THE CANCELLATION
-Now, October 18, 1994. Four months later. The same newspaper prints the interview again, because new readers have asked for it. And above it, the editors add a note.
+October 18, 1994. The same newspaper prints the interview again, because new readers have asked for it. And above it, the editors add a note.
 
 They say that reliable sources have told them something. Because of their article, NASA has had to shelve the entire project. For now.
 
@@ -67,6 +69,8 @@ In the same issue, another man says that it was planned for January 1994, and pu
 So let us put the dates on a line. 1983. 1985. January 1994. Then 1995. 1996. The year 2000. Every date passed, and every date was replaced.
 
 A prediction that can always be moved can never be wrong. And that is exactly why it is still alive.
+
+But an idea always comes from somewhere. And this one had already been on television.
 
 ### PART FOUR — THE STARSHIP
 Where did the idea come from? In 2010, a writer named Christopher Knowles noticed something. He had seen this plot before.
@@ -82,7 +86,7 @@ February 1, 1999. The website of the Washington Post publishes an article by Wil
 
 He tells what happened in 1990, before the Gulf War. A senior Air Force officer asks a question. What if we projected a giant image of Allah, above Baghdad, and he told the people to rise against Saddam?
 
-It was not a joke. Somebody did the calculation. For an image a few hundred feet tall, they would need a mirror in space, more than one mile wide on each side. Plus huge projectors, and the power to run them. And then came the question that no engineer could answer. What does Allah look like? In Islam, you do not draw him.
+It was not a joke. The question went to a military physicist. And his first answer was not no. Large images that seem to float in the air, he said, were feasible. Then came the calculation for Baghdad. For an image a few hundred feet tall, they would need a mirror in space, more than one mile wide on each side. Plus huge projectors, and the power to run them. And then came the question that no engineer could answer. What does Allah look like? In Islam, you do not draw him.
 
 The idea was dropped. But Arkin adds something. He writes that a very secret program was created to pursue that technology. And he gives the year.
 
@@ -92,7 +96,7 @@ The same year as the front page. The same year as the fax.
 
 He quotes a classified Air Force document. It speaks of projecting information power from space, for deception missions.
 
-Now, I have to be careful here. We have Arkin's word, and one quote. The document itself, I have not seen. It may be a coincidence. But the next document, anybody can read.
+Now, I have to be careful here. We have Arkin's word, and one quote. The document itself, I have not seen. It may be a coincidence. But the next document, anybody can read. You can open it tonight.
 
 ### PART SIX — PAGE 115
 In 1996, the Air Force receives a study that its own chief of staff had asked for. What weapons will America need in the year 2025? It is public. It is still online.
@@ -107,20 +111,22 @@ But read the first page too. The authors say that these are their own ideas, and
 
 That is the real Project Blue Beam. Not a plan to rule the world. A wish list.
 
-So the question changes. The study was written for the year 2025. That year has passed. Did anybody build it?
+So the question changes. The study was written for the year 2025. That year has passed. So, did anybody build it?
 
 ### PART SEVEN — CAN IT BE DONE?
 A hologram is not a picture that floats in the air. Light goes straight, until it hits something. To see an image in the sky, there must be something there. Smoke. Water. Dust. Clouds.
 
 In Utah, a professor named Daniel Smalley can draw in the air with light. He traps a tiny particle, and moves it so fast that you see a shape. It is real, it is beautiful, and it is very small.
 
-From space, the numbers are worse. That was the mile-wide mirror.
+The military physicist of 1990 thought that larger images were possible. But from space, the numbers explode. That was the mile-wide mirror.
 
 But there are two ways to fake a sky. The first is clouds. On October 31, 2026, people in Talca, in Chile, reported lights in the night. The official office studied it. The answer was projectors on the ground, shining on the clouds. No NASA. No satellite. And for one evening, people really saw something impossible.
 
 The second is drones. Hundreds of small lights, moving together. You have seen it at a festival. It can draw a face. It does not need a mirror in space. It needs a permit.
 
 So a perfect god, above every city, on the same night? No. Nothing we know can do that. But a sign in one sky, for one hour, for people who are already afraid? That is not science fiction any more.
+
+And two winters ago, millions of people thought that it had started.
 
 ### PART EIGHT — THE WINTER OF THE DRONES
 And that brings us to New Jersey. The end of 2024. Night after night, people film lights above their houses. The FBI receives more than five thousand reports. Out of those, about one hundred become real leads.
@@ -132,6 +138,8 @@ But at the same time, one message goes around the world, with millions of views.
 In January 2025, the White House gives a new answer. Many of these drones had been authorized by the aviation agency. By whom, and for what exactly? The full list was not given.
 
 That silence is not proof of a plot. But look at what it does. When people get half an answer, they finish it themselves. And there is a story, already written, waiting since 1994.
+
+Then came 2026, and the story got the one thing it had always been missing. Real files.
 
 ### PART NINE — 2026
 Which leads to this year. On May 8, 2026, the American government starts to publish its files on unidentified objects. By December, there have been nine releases, and six hundred and two files.
@@ -149,7 +157,7 @@ And this is also solid. An American officer did suggest a false god above a city
 
 Here is what is open. What was in that program of 1994? Did it die, like most ideas on a wish list? Arkin's document was never published. If you ever see it, that is the page to look for.
 
-And the last thing is the one I cannot forget. In 1999, the same article described another weapon. At Los Alamos, a scientist could take ten minutes of your voice, and make it say anything. At that time, it sounded like a fantasy, like the image in the sky.
+And there is one last line in that article from 1999. I left it for the end, because it changes everything else. It described another weapon. At Los Alamos, a scientist could take ten minutes of your voice, and make it say anything. At that time, it sounded like a fantasy, like the image in the sky.
 
 Today, it is a free application on a phone.
 

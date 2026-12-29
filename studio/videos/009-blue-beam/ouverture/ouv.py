@@ -93,7 +93,7 @@ COIN = cv2.resize(LG_.mark(1200, False)[240:960, 60:1140], (138, 92), interpolat
 RE, RD = "RECONSTRUCTION", "REDRAWN FROM THE ORIGINAL"
 def image(tt):
     n, a, b = [c for c in CUT if c[1] <= tt][-1]; q, dur = tt - a, b - a
-    CI = {"froid": ("haut", 22, 22), "visage0": ("rue", 72, 24), "rue": ("rue", 40, 30), "haut": ("haut", 30, 24), "visage": ("visage", 28, 24), "eteint": ("eteint", 6, 24), "rue2": ("rue", 96, 24), "vol": ("vol", 20, 24), "haut2": ("haut", 40, 20)}
+    CI = {"froid": ("haut", 24, 22), "visage0": ("rue", 72, 24), "rue": ("rue", 40, 30), "haut": ("haut", 30, 24), "visage": ("visage", 28, 24), "eteint": ("eteint", 6, 24), "rue2": ("rue", 96, 24), "vol": ("vol", 20, 24), "haut2": ("haut", 40, 20)}
     if n in CI: p, k0, vi = CI[n]; f = texte(ciel(p, k0 + q * vi), [], RE)
     if n == "noir": f = np.zeros((H, W, 3), np.float32)
     if n == "jour": f = texte(page(J, n, q, dur, 2.0, 1.75, .84, .205, .70, .235, -3.5, .10, [("date", .30, .55)]), [], RD)
