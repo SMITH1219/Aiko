@@ -1,0 +1,7 @@
+o1|0.30|x|June 14, 1994. An American newspaper announces the biggest deception in history.
+o2|0.55|x|A false god, projected in the sky, above every city on Earth.
+o3|0.45|x|And the voice behind this newspaper? He says that he commands a fleet from the stars.
+o4|0.75|x|It sounds like a joke. And for thirty years, that was the end of the story.
+o5|0.45|x|Except for this. A study, made for the United States Air Force. Page one hundred and fifteen.
+o6|0.55|x|A machine that puts an image wherever you choose. And its purpose, in their own words: psychological operations.
+o7|0.90|x|One side believes everything. The other side laughs. Tonight, we open both documents.
