@@ -52,3 +52,8 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 2 Shorts Falcon Lake en ligne : Tn29gLTad-Y (Avrocar), ZfdWS4tx2KE (photo).
 - Vidéo 008 « le film qui n'a jamais existé » (effet Mandela, Shazaam/Sinbad) fabriquée : 9 min 31, 124 plans, -15 LUFS. En attente de l'accord d'Aman pour publier. Titre : « The 90s Movie People Remember That Never Existed ».
 - Nouveaux outils : décors 3D (`moteur/documentaire/scenes.py` : cassette, rayon, étagère vide, téléviseur) et télévision animée (`film.py` de la 008).
+
+## 29 décembre 2026
+- 008 (Shazaam) NON publiée, gardée en réserve : elle n'a ni le logo ni le générique communs exigés le 28 déc., pas de Short, et elle gênerait le test des 3 films de navires (5, 9, 13 janv., verdict le 20). Date envisagée : après le film 2012, vers le 28 janvier, une fois mise aux normes et avec l'accord d'Aman.
+- Compilation 001-005 : sans objet, les anciennes vidéos en dessins doivent passer en non répertorié.
+- Le plan qui fait foi est « Mystery Channel : le plan ».
