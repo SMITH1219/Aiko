@@ -1,15 +1,15 @@
-a1|0.35|v_k7,i01|Around 1994, a man ordered two copies of this movie, for his video store.
-a2|0.45|i02,v_k7b|He rented them out. He rewound them. He watched one again and again, looking for a problem with the tape.
-a3|0.45|i04,i05|Years later, hundreds of people remembered the same movie. The same genie. The same children.
+a1|0.35|v_k7,i60|Around 1994, a man ordered two copies of this movie, for his video store.
+a2|0.45|i61,v_mag|He rented them out. He rewound them. He watched one again and again, looking for a problem with the tape.
+a3|0.45|v_mur,i05|Years later, hundreds of people remembered the same movie. The same genie. The same children.
 a4|0.7|v_tvneige|There is only one problem. That movie was never made.
 a5|0.6|i06,i07,i33|No tape. No poster. No review. And the star says that he was never in it.
 a6|0.9|i30,v_tv2|This is the strangest missing film on the internet. And before the end of this video, somebody will actually film it.
-t1|2.4|i10|This is the case of the movie that never was.
-b1|0.5|i11,i01|The man is called Don. That is the only name he gave to the journalist Amelia Tait, of the New Statesman.
+t1|8.2|v_mur,schema_gen|This is the case of the movie that never was.
+b1|0.5|i11,i60|The man is called Don. That is the only name he gave to the journalist Amelia Tait, of the New Statesman.
 b2|0.5|i02|In the early nineties, he helps to run his uncle's video store.
 b3|0.6|i13,schema_cov|One day, two new tapes come in. A family comedy. On the cover, a comedian called Sinbad, arms crossed, one eyebrow raised.
-b4|0.5|v_k7b,i02|Don handles those tapes dozens of times. He checks them. He puts them back on the shelf.
-b5|0.5|i14,i03|Customers complain that one of them does not work. So he watches it himself, more than once.
+b4|0.5|v_k7b,i61|Don handles those tapes dozens of times. He checks them. He puts them back on the shelf.
+b5|0.5|v_mag,i03|Customers complain that one of them does not work. So he watches it himself, more than once.
 b6|0.7|i05,i15,i16|And he remembers the story. Two children, who wish for a new wife for their father. A little girl, with a broken doll. And a big finale, at a pool party.
 b7|0.6|v_k7,i13|This is not a vague feeling from childhood. This was his job. He held the object in his hands.
 b8|1.0|i18|But today, nobody can find the object.
@@ -18,7 +18,7 @@ c2|0.7|i20|Nobody did.
 c3|0.5|i21,i19|About two years later, somebody asks again, on Reddit. The answer is the same. This is a false memory.
 c4|0.6|i22,i23|Then, in August of 2015, an article about the Mandela effect spreads online. Within hours, people are talking about the genie.
 c5|0.6|schema_foule|And now, they come by the hundreds.
-c6|0.6|i05,i24|A woman in Nashville remembers two children, who call a genie by accident. And one wish that he cannot grant: to make their father fall in love again.
+c6|0.6|i24,i04|A woman in Nashville remembers two children, who call a genie by accident. And one wish that he cannot grant: to make their father fall in love again.
 c7|0.7|i25,schema_cov2|A woman in Canada remembers a purple cover, with the genie back to back with a boy. And she says that she wrote it down, before she read what the others saw.
 c8|0.7|i26,i27|And a man that the article calls Carl offers one thousand dollars, to anyone who can find him a copy.
 c9|0.6|i28|He searched everywhere he could. He found nothing.
@@ -30,7 +30,7 @@ d3|0.6|i33,i38|In 2009, he joked about it. He must have played a genie, he said,
 d4|0.5|i22,i31|In 2016, he was more serious. If that movie existed, he wrote, it would be easy to find.
 d5|0.7|i35|And he asked a very good question. Why had nobody of his own age ever seen it?
 d6|0.6|i04|Because most of the people who remember it were children at the time.
-d7|0.9|i11,i13|Most of them. But not Don. In 1994, Don was about thirty years old. Keep that in mind.
+d7|0.9|i11,i61|Most of them. But not Don. In 1994, Don was about thirty years old. Keep that in mind.
 d8|0.6|i36|In October of 2016, Sinbad announces that he has solved the mystery.
 d9|0.6|v_tv3,i37|In 1994, he had hosted an afternoon of old movies on television. Movies about another Sinbad. Sinbad the Sailor. And he had dressed for the part.
 d10|0.9|i38|A headscarf, and a costume from the Arabian nights. For a child, that is a genie.
@@ -38,11 +38,11 @@ e1|0.6|schema_s1|So that is suspect number one. A costume.
 e2|0.6|i39,schema_s2|Suspect number two is a real movie. In 1996, the basketball star Shaquille O'Neal played a genie, who helps a boy find his father.
 e3|0.7|schema_kaz|It was called Kazaam. The cover was purple. And on that cover, the genie had his arms folded.
 e4|0.9|schema_deux|Now, listen to the witnesses again. Don saw crossed arms. The woman in Canada saw purple.
-e5|0.6|v_k7b,schema_s3|Suspect number three is a cassette. According to Vice, a preview for Kazaam was apparently included on the tape of another comedy, from the same year. A comedy with Sinbad.
+e5|0.6|v_mag,schema_s3|Suspect number three is a cassette. According to Vice, a preview for Kazaam was apparently included on the tape of another comedy, from the same year. A comedy with Sinbad.
 e6|0.7|v_tvneige|One tape. A comedian called Sinbad. And a genie, just before the film.
 e7|0.7|schema_s3|So the case looks closed. Three real memories, cut together, into one false movie.
-e8|0.7|i26,i02|But the believers have an answer. They remember both movies. Carl says that he never saw Kazaam, because it looked like a cheap copy of the one he knew.
-e9|0.6|i40,i03|So there is only one question left. Can you really remember watching a film that does not exist?
+e8|0.7|i26,i60|But the believers have an answer. They remember both movies. Carl says that he never saw Kazaam, because it looked like a cheap copy of the one he knew.
+e9|0.6|i40,v_mur|So there is only one question left. Can you really remember watching a film that does not exist?
 e10|1.0|i41|Somebody had already tested that. Twenty years earlier.
 f1|0.6|i42,i43|October, 1992. A cargo plane crashes into an apartment building, in Amsterdam.
 f2|0.6|i44,i45|It is on every news program. But the cameras arrived after the crash. Nobody had filmed the impact.
@@ -62,18 +62,18 @@ g6|0.6|i25|But before you laugh, there is one more detail in this story.
 g7|0.6|i52,i49|The journalist, Amelia Tait, had a strange memory of her own. Bugs Bunny chicken nuggets, from a British store. She asked other people. Nobody remembered them.
 g8|0.6|i18|By the logic of the crowd, she had made it up.
 g9|0.9|i53|Then she found a newspaper article. The nuggets were real.
-g10|0.6|schema_foule,i54|So hundreds of people can remember something that never existed. And one person, alone, can remember something true.
+g10|0.6|v_mur,i54|So hundreds of people can remember something that never existed. And one person, alone, can remember something true.
 g11|1.0|i06|How many people agree with you proves nothing. Only a trace does.
 h1|0.6|i10,i22|And this story should end here. But on April first, 2017, a video appears online.
 h2|0.6|v_tv2|An old tape. A bad picture. Two children, and a genie.
-h3|0.7|i05|And this time, the genie is Sinbad.
+h3|0.7|v_tvneige|And this time, the genie is Sinbad.
 h4|0.6|i55,i29|It was a joke. The comedy site CollegeHumor had filmed it for April Fools' Day, with the man himself. One scene, from the movie that never was.
 h5|0.6|i32|It has been watched more than four million times.
 h6|0.6|i56,v_tv3|Now, think of a child who finds that clip today. In twenty years, that child will remember Sinbad, dressed as a genie, on an old tape.
 h7|1.0|v_k7b|And that memory will be true.
-j1|0.6|i11,i02|So what did Don see, in his uncle's store? He was not a child. He held something in his hands. The simplest answer is a real tape, with a different movie on it.
+j1|0.6|i11,i61|So what did Don see, in his uncle's store? He was not a child. He held something in his hands. The simplest answer is a real tape, with a different movie on it.
 j2|0.7|i18|But that is only the simplest answer. Nobody has proved it.
 j3|0.7|i06,schema_foule|Here is what is solid. No trace of that movie has ever been found, and its star denies it. And here is what is still open. Why did so many people build the same one?
 j4|0.8|v_tv4,i20|So tell me. Do you remember it? Write down what you see in your head, before you read the other comments. That part matters.
-j5|0.6|i10,i01|If you enjoy cases that stay honest until the last minute, subscribe. It is what keeps these files open.
-j6|3.4|i58|And if you want to test your own memory, seven more cases are waiting for you, on the screen, right now.
+j5|0.6|i60|If you enjoy cases that stay honest until the last minute, subscribe. It is what keeps these files open.
+j6|3.4|i58|And the next case is already waiting for you, on this channel. Test your memory while you still trust it.

@@ -57,3 +57,9 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 008 (Shazaam) NON publiée, gardée en réserve : elle n'a ni le logo ni le générique communs exigés le 28 déc., pas de Short, et elle gênerait le test des 3 films de navires (5, 9, 13 janv., verdict le 20). Date envisagée : après le film 2012, vers le 28 janvier, une fois mise aux normes et avec l'accord d'Aman.
 - Compilation 001-005 : sans objet, les anciennes vidéos en dessins doivent passer en non répertorié.
 - Le plan qui fait foi est « Mystery Channel : le plan ».
+
+## 30 décembre 2026 : 008 améliorée, programmée
+- 008 v2 (9 min 36, logo, générique, cassette avalée en 3D, mur de télévisions) + Short 41 s. Accord d'Aman : « Tu les améliore et tu les post ». Remplace la ligne « en réserve ».
+- Déposées dans vidIQ, brouillons datés du 4 janvier (film 18 h, Short 20 h). Envoi à YouTube le 2 janvier vers 9 h 30, après Giant Ships (3 envois par jour au plus).
+- 009 Blue Beam : dossier et script dans `videos/009-blue-beam/`. Fabrication et publication : attendre l'accord d'Aman.
+

@@ -61,16 +61,22 @@ def clac(g=1.):
 for k in ("v_k7","v_k7b"):       # bande qui tourne : souffle, moteur, petit battement régulier
     for a,b in IM.get(k,[]):
         amb+=hiss*.020*plage(a,b,.25)+mot_*(.75+.25*np.sin(2*np.pi*5.2*t))*.055*plage(a,b,.3); place(dry,clac(),a+.05,.16)
-for k in ("v_tvneige","i58"):
+for k in ("v_tvneige","i58","v_mur"):
     for a,b in IM.get(k,[]): amb+=hiss*.050*plage(a,b,.05)+secteur*.012*plage(a,b,.05); place(dry,clac(),a,.12)
 for k in ("v_tv2","v_tv3"):
     for a,b in IM.get(k,[]): amb+=hiss*.026*plage(a,b,.05)+secteur*.014*plage(a,b,.05); place(dry,clac(),a,.12)
 for k in ("i10","i04","i57","i03","i45","i56"):
     for a,b in IM.get(k,[]): amb+=secteur*.010*plage(a,b,.2)+hiss*.008*plage(a,b,.2)
-for k in ("i01","i11","i12","i14"):   # magasin : néon
+for k in ("i01","i60","i11","i14"):   # magasin : néon
     for a,b in IM.get(k,[]): amb+=(np.sin(2*np.pi*120*t)+.5*np.sin(2*np.pi*240*t)+.25*np.sin(2*np.pi*480*t))*.006*plage(a,b,.2)
 for k in ("i13","i17"):
     for a,b in IM.get(k,[]): place(dry,clac(.8),a+.6,.12,.2)
+for a,b in IM.get("v_mag",[]):   # cassette avalée : moteur puis claquement
+    amb+=mot_*.09*plage(a+.2,min(b,a+3.1),.15); place(dry,clac(1.1),a+2.75,.24); place(dry,clac(.7),a+3.05,.18)
+for a,b in IM.get("schema_gen",[]):   # générique de la chaîne : balayage radar, cloche, accord grave
+    for j,(dt_,f_,g_) in enumerate(((.05,220,.16),(.05,329.6,.12),(1.5,440,.15),(1.7,523.3,.12),(3.0,164.8,.2),(3.0,246.9,.16),(3.0,392,.13),(3.9,493.9,.10),(4.8,587.3,.08))):
+        q=np.arange(int(4.2*SR))/SR; w_=(np.sin(2*np.pi*f_*q)+.45*np.sin(2*np.pi*f_*2.01*q)*np.exp(-q*2)+.2*np.sin(2*np.pi*f_*3.98*q)*np.exp(-q*5))*np.exp(-q*1.15)*np.clip(q/.008,0,1)*np.clip((4.2-q)/.3,0,1); place(dry,w_,a+dt_,g_*1.15,(-1)**j*.35)
+    q=np.arange(int(1.5*SR))/SR; place(dry,filt(rng.normal(0,1,len(q)),300,3800)*(q/1.5)**2.2,a-.9 if a>1 else a,.09); q=np.arange(int(2.8*SR))/SR; place(dry,np.sin(2*np.pi*(46*q+22*(1-np.exp(-q*9))/9))*np.exp(-q*1.7),a+3.0,.42); place(dry,np.sin(2*np.pi*(52*q+20*(1-np.exp(-q*9))/9))*np.exp(-q*1.9),a+.1,.30)
 vv=np.arange(0,T+3,1.7); vent=np.stack([filt(rng.normal(0,1,N),160,620)*(.55+.45*np.interp(t,vv,rng.uniform(0,1,len(vv))).astype(np.float32)) for _ in (0,1)])
 for k,g in (("i18",.05),("i06",.05),("i09",.05),("i28",.055),("i26",.05),("i07",.05),("i30",.05),("i43",.06),("i48",.05),("i54",.055),("i58",.05),("i47",.06)):
     for a,b in IM.get(k,[]): amb+=vent*g*plage(a,b,.5)

@@ -95,21 +95,85 @@ if MODE in("tele","tele2"):
     cube(3.2,-2.78,.95,.12,.06,.12,mat("led",(0,0,0),.4,0,0,((1,.06,.03),9)),0)
     cube(0,1.6,-.62,14.6,7.4,1.05,coq,.10); cube(-2.4,-2.12,-.5,6.4,.06,.42,noir,.02); cube(4.4,-2.13,-.55,2.2,.05,.38,mat("aff",(0,0,0),.4,0,0,((.12,1,.55),0.02)),0)   # magnétoscope
     for k_,(x,rz) in enumerate(((-10.6,.12),(-10.4,-.05),(-10.7,.03))): cube(x,-.4,-.60+k_*1.27,4.9,8.6*.55,1.2,MC[(7,2,0)[k_]],.05,rz); cube(x-.0,-2.82,-.60+k_*1.27,3.2,.03,.7,etq,0,rz)
+
+if MODE in("allee","mur","magneto","pile"):
+    for o in list(S.collection.objects):
+        if o.type in("MESH","EMPTY"): o.hide_render=True
+    def lum(x,y,z,sx,sy,f,c,rx=0): 
+        l=bpy.data.lights.new("a","AREA"); l.shape="RECTANGLE"; l.size=sx; l.size_y=sy; l.energy=f; l.color=c; q=bpy.data.objects.new("a",l); S.collection.objects.link(q); q.location=(x,y,z); q.rotation_euler=(rx,0,0); return q
+if MODE=="allee":   # vidéoclub la nuit : une allée entre deux murs de cassettes
+    lin=mat("lin",(.05,.045,.042),.22); pl=mat("pl",(.10,.10,.105),.9); neon=mat("neon",(0,0,0),.4,0,0,((.80,.92,1),5)); prt=mat("prt",(0,0,0),.4,0,0,((1,.62,.30),1.6))
+    cube(0,30,-.2,60,120,.4,lin,0); cube(0,30,24,60,120,.4,pl,0)
+    for y in (0,16,48): cube(0,y,23.4,1.2,9,.3,neon,0)
+    for y in (0,16,48): lum(0,y,23,2,9,1500,(.80,.92,1))
+    cube(0,79,12,60,.4,26,mur if "mur" in globals() else pl,0); cube(0,78.6,7.5,8,.3,15,prt,0); cube(0,78.3,7.5,.4,.3,15,noir,0); cube(0,78.3,11,8,.3,.35,noir,0); lum(0,70,9,8,14,900,(1,.62,.3),-1.57)
+    for sg in (-1,1):
+        cube(sg*13.6,30,9,.5,92,18.4,bois,0)
+        for k in range(5):
+            z=.6+k*3.6; X=sg*(12.2-k*0.0); cube(X,30,z-.25,3.2,92,.3,bois,.03); y=-14
+            while y<75:
+                w=2.35; m=rd.choice(MC); vide_=(sg==1 and k==2 and 1.5<y<3.9)
+                if not vide_:
+                    o=cube(X-sg*.2,y+w/2,z+1.55,.95,w*.94,3.1,m,.04)
+                    if rd.random()<.92:
+                        q=cube(X-sg*.68,y+w/2,z+rd.choice((2.1,1.8)),.02,w*rd.uniform(.6,.86),rd.choice((1.3,.8,1.7)),rd.choice(ET),0)
+                        for h_ in range(rd.choice((1,2))): q=cube(X-sg*.68,y+w/2,z+.35+h_*.28,.02,w*rd.uniform(.35,.65),.10,rd.choice((ET[4],ET[3])),0)
+                y+=w+rd.choice((0,.05,.1))
+    S.view_settings.exposure=.2
+if MODE=="mur":   # mur de téléviseurs
+    coq=mat("coq",(.032,.031,.032),.4); coq2=mat("coq2",(.09,.085,.078),.5); ecr=mat("ecr",(0,0,0),.1,0,0,((.60,.76,1),3.2)); cube(0,9,12,120,.4,70,mat("m2",(.05,.05,.052),.9),0)
+    for i in range(5):
+        for j in range(3):
+            x=(i-2)*16+rd.uniform(-.4,.4); z=j*13+6; cube(x,3.4,z,15.2,6,12.4,coq,.6)
+            for (dx,dz,sx,sz) in ((0,5.55,15,1.2),(0,-5.35,15,1.6),(-7,0,1.2,12.2),(7,0,1.2,12.2)): cube(x+dx,.2,z+dz,sx,1.0,sz,coq2,.2)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=40,radius=1,location=(x,1.0,z+.1)); es=bpy.context.object; es.scale=(10.2,1.0,7.9); bpy.ops.object.shade_smooth(); es.data.materials.append(ecr); bt=cube(x,.4,z+.1,12.9,4,9.8,ecr,0); bt.hide_render=True; md=es.modifiers.new("i","BOOLEAN"); md.object=bt; md.operation="INTERSECT"
+    lum(-20,-40,34,20,14,9000,(1,.68,.42),.75); lum(30,-34,20,14,14,5200,(.42,.6,1),.9); cube(0,2,-1,90,14,1.2,bois,.05); cube(0,-20,-1.4,120,60,.3,mat("sm",(.03,.03,.032),.16),0)
+if MODE=="magneto":   # cassette avalée par le magnétoscope
+    coq=mat("coq",(.030,.030,.032),.33); coq2=mat("coq2",(.075,.072,.070),.36,.4); led=mat("led",(0,0,0),.4,0,0,((.10,1,.72),4)); rg=mat("rg",(0,0,0),.4,0,0,((1,.07,.03),8)); trou=mat("trou",(.002,.002,.002),.9)
+    cube(0,5,-1.2,70,34,.6,bois,.05); cube(0,14,10,90,.4,40,mat("m3",(.06,.055,.05),.9),0)
+    cube(0,5,-.6,27,9.4,.5,coq,.1); cube(0,5,4.0,27,9.4,1.4,coq,.15); cube(-10.8,5,1.7,5.4,9.4,4.2,coq,.1); cube(8.0,5,1.7,11,9.4,4.2,coq,.1); cube(-2.7,8.6,1.7,11,1,4.2,trou,0); cube(-2.8,5,.15,10.8,9,1.0,coq,.05); cube(-2.8,5,2.95,10.8,9,1.2,coq,.05)
+    cube(8.0,.27,2.35,8.2,.10,1.5,trou,.05)
+    SEG={"0":"abcdef","1":"bc","2":"abged","9":"abcdfg"}
+    def seg(x,z,n):
+        for s_ in SEG[n]:
+            dx,dz,sx,sz={"a":(0,.45,.42,.09),"b":(.24,.23,.09,.38),"c":(.24,-.23,.09,.38),"d":(0,-.45,.42,.09),"e":(-.24,-.23,.09,.38),"f":(-.24,.23,.09,.38),"g":(0,0,.42,.09)}[s_]; cube(x+dx,.2,z+dz,sx,.04,sz,led,0)
+    for x,n in ((6.0,"1"),(7.0,"2"),(8.5,"0"),(9.5,"0")): seg(x,2.35,n)
+    cube(7.75,.2,2.55,.1,.04,.1,led,0); cube(7.75,.2,2.15,.1,.04,.1,led,0)
+    for i in range(6): cube(4.6+i*1.35,.2,.75,1.0,.25,.42,coq2,.06)
+    cube(-11,.2,2.6,2.2,.25,1.1,coq2,.08); cube(-11,.2,.9,.16,.1,.16,rg,0)
+    for x in range(5): cube(-12.6+x*.0,.27,3.9+x*.0,.1,.05,.1,coq2,0)
+    KT=bpy.data.objects.new("KT",None); S.collection.objects.link(KT)
+    cube(0,0,0,9.4,5.2,1.25,noir,.09,0,0,KT); cube(0,-.35,.64,7.4,2.2,.02,etq,0,0,0,KT); [cube(0,-.35+u_,.655,6.6,.03,.01,lig2,0,0,0,KT) for u_ in (.55,.15,-.25,-.65)]; cube(0,.62,.655,7.4,.12,.01,lig,0,0,0,KT); cube(0,-2.62,.05,7.6,.02,.72,etq,0,0,0,KT)
+    for q_ in (.12,-.10): cube(0,-2.635,.05+q_,6.6,.01,.03,lig2,0,0,0,KT)
+    lum(-9,-9,14,5,5,1700,(1,.72,.44),.55); lum(15,-6,9,4,7,650,(.42,.60,1),.7); lum(0,-16,3,14,3,150,(.7,.8,1),1.4)
+if MODE=="pile":   # pile de cassettes et lampe
+    cube(0,8,-1.2,90,60,.6,bois,.05); cube(0,26,14,120,.4,50,mat("m4",(.05,.045,.042),.95),0); z=-.9
+    for i in range(9):
+        a_=rd.uniform(-.22,.22); x_=rd.uniform(-.5,.5); m=[noir,noir,MC[2],noir,MC[0],noir,MC[1],noir,MC[3]][i]; cube(x_,0,z+.62,9.4,5.2,1.2,m,.07,a_); q=cube(x_+math.sin(a_)*2.62,-math.cos(a_)*2.62,z+.62,7.4,.03,.74,ET[i%5] if i%2 else etq,0,a_)
+        for h_ in (.12,-.1): cube(x_+math.sin(a_)*2.645,-math.cos(a_)*2.645,z+.62+h_,rd.uniform(3,6.4),.01,.035,lig2,0,a_)
+        z+=1.24
+    for i in range(5): a_=rd.uniform(-.5,.5); cube(12+rd.uniform(-1,1),4+rd.uniform(-1,1),-.28+i*1.24,9.4,5.2,1.2,noir,.07,a_); cube(12.2+math.sin(a_)*2.6,4-math.cos(a_)*2.63,-.28+i*1.24,7.2,.03,.7,ET[i],0,a_)
+    lum(-15,-8,16,4,4,7000,(1,.70,.42),0).rotation_euler=(.45,-.75,0); lum(18,-14,10,6,7,3000,(.40,.58,1),.9)
 def lampe(x,y,z,t,e,c):
     l=bpy.data.lights.new("l","AREA"); l.energy=e; l.size=t; l.color=c; o=bpy.data.objects.new("l",l); o.location=(x,y,z); S.collection.objects.link(o); d=o.constraints.new("TRACK_TO"); d.target=R; d.track_axis="TRACK_NEGATIVE_Z"; d.up_axis="UP_Y"
 if MODE in('rayon','vide'): lampe(-9,-18,12,2.5,3400,(1,.74,.46)); lampe(13,-12,6,4,700,(.40,.58,1))
+elif MODE in('allee','mur','magneto','pile'): pass
 elif MODE in('tele','tele2'): lampe(-26,-22,20,7,3400,(1,.66,.38)); lampe(24,-8,22,6,1900,(.45,.6,1))
 else:
   lampe(-7,5,9,2.2,1250,(1,.78,.52)); lampe(9,8,3.2,3,230,(.42,.60,1)); lampe(0,-9,5,5,70,(1,.9,.8))
 w=bpy.data.worlds.new("w"); S.world=w; w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(.02,.025,.035,1); w.node_tree.nodes["Background"].inputs[1].default_value=.6
 cam=bpy.data.cameras.new("c"); C=bpy.data.objects.new("c",cam); S.collection.objects.link(C); S.camera=C; cam.dof.use_dof=True; cam.dof.aperture_fstop=1.1; cible=bpy.data.objects.new("cible",None); S.collection.objects.link(cible); k=C.constraints.new("TRACK_TO"); k.target=cible; k.track_axis="TRACK_NEGATIVE_Z"; k.up_axis="UP_Y"; cam.dof.focus_object=cible
 S.render.image_settings.file_format="JPEG"; S.render.image_settings.quality=94
-for f in [q for q in range(a,b) if len(sys.argv)<9 or not os.path.exists(f"{O}/{q:04d}.jpg") and q%2==0]:
+for f in [q for q in range(a,b) if len(sys.argv)<9 or not os.path.exists(f"{O}/{q:04d}.jpg") and (q%2==0 or MODE=="magneto")]:
     t=f/12; u=f/30*math.pi/3; bob[0].rotation_euler=(0,0,u); bob[1].rotation_euler=(0,0,u*2); t=20/12
     if MODE=="large": an=-1.05+.055*t; C.location=(11.5*math.sin(an),-11.5*math.cos(an)*.86,7.2-.18*t); cible.location=(0,.2,.3); cam.lens=52
     elif MODE=="rayon": C.location=(-13+.8*t,-20,3.9); cible.location=(-4.0+.8*t,-2.6,2.7); cam.lens=36
     elif MODE=="vide": C.location=(4.6-.16*t,-14.2+.22*t,5.4-.05*t); cible.location=(1.05,-.9,1.5); cam.lens=46
     elif MODE=="carton": C.location=(4.6-.25*t,-10.5,13.2-.15*t); cible.location=(-.2,-.1,1.2); cam.lens=40; S.view_settings.exposure=.7
+    elif MODE=="allee": C.location=(-2.6,-17,7.2); cible.location=(1.2,22,7.4); cam.lens=30; cam.dof.aperture_fstop=4
+    elif MODE=="mur": C.location=(-17,-64,12); cible.location=(1.5,0,18); cam.lens=36; cam.dof.use_dof=False
+    elif MODE=="magneto": v=min(1,max(0,(f-4)/30)); v=v*v*(3-2*v); KT.location=(-2.75,-7.6+9.9*v,1.55+.06*math.sin(f*.7)*(1-v)); C.location=(-9.5+.03*f,-15+.05*f,6.6-.02*f); cible.location=(-.9,-.6,1.7); cam.lens=46; cam.dof.aperture_fstop=1.6
+    elif MODE=="pile": C.location=(-7,-22,6.5); cible.location=(1.6,-1,4.4); cam.lens=50; cam.dof.aperture_fstop=1.4
     elif MODE=="tele": C.location=(-9.5,-36,8.2); cible.location=(-1.6,-2,6.0); cam.lens=50; cam.dof.use_dof=False
     elif MODE=="tele2": C.location=(9,-29,6.4); cible.location=(1.2,-2,6.7); cam.lens=48; cam.dof.use_dof=False
     else: C.location=(-4.6+.30*t,-4.2,3.4); cible.location=(-1.6+.34*t,.3,.45); cam.lens=58

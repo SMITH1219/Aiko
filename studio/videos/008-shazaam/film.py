@@ -25,6 +25,17 @@ def plan(s, tt):
         nm = "large" if im == "v_k7" else "pres"; k = int(tt * 12) * 2 % 30; a = garde((nm, k), lambda: cv2.imread(f"{D}/eng/{nm}/{k:04d}.jpg"), 40); u = (tt - s["deb"]) / (s["fin"] - s["deb"]); C_ = CAM.get(s["cle"], {}); z = C_.get("z", [1.02, 1.12] if nm == "large" else [1.16, 1.04]); z = z[0] + (z[1] - z[0]) * u; px, py = C_.get("p", [.5, .5]); r = C_.get("r", 1.2) * (u - .5)
         ah, aw = a.shape[:2]; q_ = W / aw * z; mx_, my_ = W / 2 / q_, H / 2 / q_; cx = min(max(px * aw, mx_ + 9), aw - mx_ - 9) if mx_ * 2 + 18 < aw else aw / 2; cy = min(max(py * ah, my_ + 9), ah - my_ - 9) if my_ * 2 + 18 < ah else ah / 2
         M = cv2.getRotationMatrix2D((cx, cy), r, q_); M[:, 2] += [W / 2 - cx, H / 2 - cy]; return cv2.convertScaleAbs(grade(cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), .9), alpha=1.18)
+    if im == "v_mag":
+        k = min(35, int((tt - s["deb"]) * 11)); a = garde(("mag", k), lambda: cv2.imread(f"{D}/eng/mag/{k:04d}.jpg"), 40); u = (tt - s["deb"]) / (s["fin"] - s["deb"]); z = 1.02 + .09 * u; M = cv2.getRotationMatrix2D((a.shape[1] * .5, a.shape[0] * .5), 0, W / a.shape[1] * z); M[:, 2] += [W / 2 - a.shape[1] / 2, H / 2 - a.shape[0] / 2]
+        return cv2.convertScaleAbs(grade(cv2.warpAffine(a, M, (W, H), flags=cv2.INTER_CUBIC), .9), alpha=1.35)
+    if im == "v_mur":
+        pl = garde(("pl", "mur"), lambda: cv2.imread(f"{D}/plq_mur/0020.jpg")); ih, iw = pl.shape[:2]; dr = tt - s["deb"]; u = dr / (s["fin"] - s["deb"])
+        def pm():
+            m = cv2.morphologyEx((pl.min(2) > 178).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9))); n, lb, st, _ = cv2.connectedComponentsWithStats(m); K = [j for j in range(1, n) if st[j][4] > 6000]; mm = cv2.GaussianBlur((np.isin(lb, K) * 255).astype(np.uint8), (0, 0), 1.3); return mm, [st[j][:4] for j in K]
+        mm, K = garde(("ms", "mur"), pm); e = np.zeros_like(pl); SC = ["i04", "i05", "i60", "i33", "i16", "i24", "i55"]
+        for j, (x0, y0, w0, h0) in enumerate(K):
+            q = dr - .10 * ((j * 7) % 11); on = q > 0; tour = (int(max(0, q) / 1.7) + j) % 3; e[y0:y0 + h0, x0:x0 + w0] = (neige(tt + j * 3.1, w0, h0) if tour != 1 else cv2.convertScaleAbs(vhs(garde(("mi", j), lambda: cv2.resize(cv2.imread(f"{D}/net/{SC[j % 7]}.png"), (w0, h0), interpolation=cv2.INTER_AREA), 60), tt + j, 1.6), alpha=1.25)) if on else 6
+        g = float(cv2.mean(e, (mm > 128).astype(np.uint8))[0]) / 255; M_ = mm[..., None].astype(np.float32) / 255; f = pl * (.30 + .95 * g) * (1 - M_) + e * M_; z = 1.10 - .08 * u; k = 1 / z * iw / W; A = np.float32([[1 / k, 0, W / 2 - iw * .5 / k], [0, 1 / k, H / 2 - ih * .5 / k]]); f = cv2.warpAffine(f.clip(0, 255).astype(np.uint8), A, (W, H), flags=cv2.INTER_LINEAR); f = grade(f, .85); P = cv2.resize(cv2.GaussianBlur(cv2.resize(f, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 14), (W, H)); return cv2.addWeighted(f, 1., P, .35, 0)
     if im.startswith("v_tv"):
         t = TV[im]; C_ = {**t, **CAM.get(s["cle"], {})}; dr = tt - s["deb"]; pl = garde(("pl", t["fond"]), lambda: cv2.imread(f"{D}/plq_{t['fond']}/0020.jpg")); ih, iw = pl.shape[:2]; u = dr / (s["fin"] - s["deb"]); z = C_["z"][0] + (C_["z"][1] - C_["z"][0]) * u
         def prep_():
@@ -75,6 +86,14 @@ def ic3(c, a):
 def bonhomme(c, x, y, e, col, a): c.set_source_rgba(*col, a); c.new_path(); c.arc(x, y - 15 * e, 7.5 * e, 0, 7); c.fill(); c.new_path(); c.arc(x, y + 8 * e, 13 * e, math.pi, 0); c.line_to(x + 13 * e, y + 15 * e); c.line_to(x - 13 * e, y + 15 * e); c.close_path(); c.fill()
 def schema(s, tt):
     q = tt - s["deb"]; dur = s["fin"] - s["deb"]; f = papier(); b, c = surf(); k = s["img"][7:]; zo = 1 + .04 * q / dur; c.translate(W/2, H/2); c.scale(zo, zo); c.translate(-W/2, -H/2); G = (.55, .53, .47); V = (.90, .34, .22)
+    if k == "gen":
+        sys.path.insert(0, D + "/logo") if D + "/logo" not in sys.path else None; import logo as LG_
+        r = np.arange(H)[:, None], np.arange(W)[None]; f = garde("fgen", lambda: np.dstack([np.clip(v * (1.15 - np.sqrt(((np.arange(W)[None] - W / 2) / 1150) ** 2 + ((np.arange(H)[:, None] - H / 2) / 760) ** 2)), 2, 255) for v in (38, 29, 15)]).astype(np.uint8)).copy(); b, c = surf(); rad = 1500 * dou(q / 2.4); an = -.95 + max(0, q - .6) * 1.5
+        c.set_line_width(2)
+        for R_ in range(260, 1300, 210): c.new_path(); c.arc(W/2, 430, R_, 0, 7); c.set_source_rgba(.47, .92, .59, .16 * dou((rad - R_) / 200)); c.stroke()
+        for i in range(60): x_ = i / 60; c.move_to(W/2, 430); c.arc(W/2, 430, 1300, an - 1.1 * (x_ + 1 / 60), an - 1.1 * x_); c.close_path(); c.set_source_rgba(.47, .92, .59, .09 * (1 - x_) ** 2 * dou(q / 1.2)); c.fill()
+        f = pose(f, b); L = 700; m = LG_.mark(L, False, a0=an, ouv=max(.02, dou((q - .15) / .8)), pt=dou((q - 1.5) / .3) * (.75 + .25 * math.sin(q * 5))); e2 = 1 + .05 * q / dur; m = cv2.resize(m, None, fx=e2, fy=e2, interpolation=cv2.INTER_LINEAR); hh = m.shape[0]; x0, y0 = (W - hh) // 2, 400 - hh // 2; al = (m[..., 3:].astype(np.float32) / 255); aa = dou(q / .35); rg = f[y0:y0 + hh, x0:x0 + hh]; rg[:] = (rg * (1 - al * aa) + m[..., :3] * aa).clip(0, 255).astype(np.uint8)
+        b, c = surf(); a1 = dou((q - 1.7) / .5); police(c, "Inter", 40, True); centre(c, "MYSTERY CHANNEL", W/2, 690, 16 + 3 * q / dur, a1, (.70, .95, .78)); a2 = dou((q - 3.0) / .6); police(c, SER, 124, True); centre(c, "THE MISSING MOVIE", W/2, 860, 14 + 4 * q / dur, a2, (.96, .94, .89)); c.set_source_rgba(.86, .66, .33, a2); c.rectangle(W/2 - 60 * a2, 915, 120 * a2, 3); c.fill(); f = pose(f, b); return cv2.convertScaleAbs(f, alpha=1 - dou((q - dur + .5) / .5))
     if k == "cov":
         a = dou(q / .5); jaquette(c, W/2, 540, 470, 700, -.03 + .02 * q / dur, (.30, .30, .34), a); police(c, "Inter", 104, True); centre(c, "SINBAD", 0, -210, 6, dou((q - .9) / .4), (.95, .90, .78)); genie(c, 0, 118, 1.0, (.62, .60, .58), True, dou((q - 1.6) / .5)); c.restore(); police(c, "Inter", 28); esp(c, "As Don describes it", 1260, 560, 1, dou((q - 2.) / .5), OR)
     if k == "cov2":
@@ -107,6 +126,14 @@ def schema(s, tt):
             for i in range(100): on = O_[i] < N * u; bonhomme(c, 190 + (i % 10) * 82, 190 + (i // 10) * 80, 1.75, V if on else G, 1 if on else .42)
             police(c, SER, 330, True); esp(c, f"{int(N * u)}%", 1110, 600, 0); police(c, "Inter", 38); esp(c, "said they saw the film", 1122, 690, 1); police(c, "Inter", 27); esp(c, "Crombag, Wagenaar & van Koppen, 1996", 1124, 742, .6, .8, OR)
     return pose(f, b)
+_image = image
+def coin():
+    sys.path.insert(0, D + "/logo"); import logo as LG_; m = LG_.mark(1200, False)[240:960, 60:1140]; return cv2.resize(m, (138, 92), interpolation=cv2.INTER_AREA)
+COIN = coin()
+def image(tt):
+    f = _image(tt); s = S[max(k for k, s in enumerate(S) if s["deb"] <= tt + 1e-6)]
+    if s["n"] == "t1" or tt < .6: return f
+    a = COIN[..., 3:].astype(np.float32) / 255 * .6; r = f[74:166, 58:196]; r[:] = (r * (1 - a) + COIN[..., :3] * .6).clip(0, 255).astype(np.uint8); return f
 if __name__ == "__main__":
     json.dump(dict(total=TOTAL, plans=[{k: s[k] for k in ("n", "cle", "img", "deb", "fin")} for s in S], lignes=[{k: s[k] for k in ("n", "voix", "deb", "fin")} for s in LG]), open(D + "/temps.json", "w")); m = sys.argv[1]
     if m == "apercu":
