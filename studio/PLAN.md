@@ -85,3 +85,4 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 30 déc., 4 h 10 : nouvelle miniature 008 « REMEMBER IT? » (image 04fb6877-40bf-4712-b939-2b6547a77c01), révision du brouillon film 223f54fb (8ccdfcbc périmée).
 - Prêtes, à poser quand Chrome est ouvert ou par vidIQ (5 crédits) : ordre edmund.jpg, ia.jpg (lftTLKDuxxk), washington.jpg, pilote.jpg (kNu9HTTy89I). IA et pilote : accord d'Aman demandé le 30 déc. 4 h 10.
 - Chrome non joignable à 4 h 05. Vidéo associée : ordinateur seulement.
+- 30 déc., 4 h 08 : « Débrouille toi » = accord pour poser aussi les miniatures IA et pilote. Pose par vidIQ dans l'ordre edmund, ia, washington, pilote ; essai par Chrome le 30 déc. à 14 h 20.
