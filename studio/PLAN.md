@@ -64,3 +64,9 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 009 Blue Beam : dossier et script dans `videos/009-blue-beam/`. Fabrication et publication : attendre l'accord d'Aman.
 
 - 009 Blue Beam, Short test (43 s) : accord d'Aman le 30 dec. (« Si tout est bon et verifier oui »). Envoi le 3 janvier 9 h 30, sortie 15 h. Lecture le 5 janvier : 70 % et plus de gens qui restent = film ; 60 a 70 % = refaire l'ouverture ; moins de 60 % = pas de film.
+
+## 30 décembre 2026 (nuit) : défauts repris, brouillons remplacés
+- 008 v3 : 8 min 41, 128 plans, voix plus rapide (157 mots/min), 26 images nouvelles, son LRA 5,0 LU (2,2 avant), faits revérifiés. Short refait (LRA 3,6).
+- Short et ouverture Blue Beam refaits (« But then, there is this. »), LRA 5,8 et 6,9.
+- Les anciens brouillons affichaient une heure de sortie vide : heures remises et contrôlées. Toujours vérifier scheduledFor avant d'envoyer.
+- RÉVISIONS À UTILISER (celles écrites dans les rappels sont périmées) : film c0797084 rev 95d78162 (4 janv. 18 h) ; Short 79f2e9b0 rev e5b43283 (4 janv. 20 h) ; Short Blue Beam eccabfb9 rev 58262b34 (3 janv. 15 h).

@@ -1,7 +1,10 @@
 import json,numpy as np,soundfile as sf
-from scipy.signal import butter,sosfilt,fftconvolve
+from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 D="/tmp/studio/f9/s"; SR=48000; J=json.load(open(D+"/temps.json")); T=J["total"]; N=int(T*SR); rng=np.random.default_rng(21); V=J["V"]; CUT=J["CUT"]; C={}
 for n,a,b in CUT: C.setdefault(n,(a,b))
+def desser(v):
+    """adoucit les « s » trop forts : au-dessus de 4,2 kHz, compression 5:1 au-delà du seuil"""
+    h=sosfiltfilt(butter(2,4200,"high",fs=SR,output="sos"),v); e=np.sqrt(np.maximum(sosfilt(butter(1,45,fs=SR,output="sos"),h*h),1e-12)); s=np.sqrt((v[np.abs(v)>.02]**2).mean())*.42; g=np.minimum(1,(s/np.maximum(e,s))**.8); return (v-h*(1-g)).astype(v.dtype)
 def filt(x,a,b=None,k="low"): return sosfilt(butter(2,[a,b] if b else a,"band" if b else k,fs=SR,output="sos"),x)
 def tq(d): return np.arange(int(d*SR))/SR
 def place(L,x,at,g=1.,pan=0.):
@@ -52,6 +55,8 @@ r=int(2.8*SR); ir=np.stack([filt(rng.normal(0,1,r),2800)*np.exp(-np.arange(r)/SR
 lit=mus*.5+fx+w*.6; t=np.arange(N)/SR; lit*=1-.96*np.clip((t-(n0-.30))/.25,0,1)*(t<e0-.02)
 v=np.zeros(N)
 for n,(a,b) in V.items(): x,sr=sf.read(f"{D}/voix/{n}.wav"); x=np.interp(np.arange(int(len(x)*SR/sr))*sr/SR,np.arange(len(x)),x); i=int(a*SR); v[i:i+len(x)]+=x[:N-i]
-v=filt(v,75,k="high"); v=v+.3*filt(v,90,240)+.16*filt(v,3200,7500); e=np.sqrt(np.maximum(filt(v*v,14),1e-9)); ref=np.sqrt((v[np.abs(v)>.02]**2).mean()); v*=np.minimum(1,(ref/np.maximum(e,ref*.2))**.4); v/=np.sqrt((v[np.abs(v)>.02]**2).mean())
-en=np.repeat(np.convolve(np.abs(v)[::480],np.ones(20)/20,"same"),480)[:N]; en=np.pad(en,(0,N-len(en))); pa=np.clip(filt((en>.12)*1.,2.2),0,1); lit/=np.sqrt((lit**2).mean()); mix=v*.13+lit*10**(-13.5*pa/20)*.175; mix*=np.clip((T-t)/.12,0,1); mix=np.tanh(mix*1.05)/1.05; sf.write(D+"/mix.wav",mix.T,SR)
+v=filt(v,75,k="high"); v=v+.3*filt(v,90,240)+.16*filt(v,3200,7500); v=desser(v); e=np.sqrt(np.maximum(filt(v*v,14),1e-9)); ref=np.sqrt((v[np.abs(v)>.02]**2).mean()); v*=np.minimum(1,(ref/np.maximum(e,ref*.2))**.4); v/=np.sqrt((v[np.abs(v)>.02]**2).mean())
+en=np.repeat(np.convolve(np.abs(v)[::480],np.ones(20)/20,"same"),480)[:N]; en=np.pad(en,(0,N-len(en))); pa=np.clip(filt((en>.12)*1.,2.2),0,1); lit/=np.sqrt((lit**2).mean()); GA=dict(o1=0,o2=2.2,o3=-1,o4=-3,o5=-4.5,o6=0,o7=-2.5); xs=[];ys=[]
+for n_,(a_,b_) in V.items(): xs+=[a_,b_]; ys+=[GA[n_],GA[n_]+(3.5 if n_=="o5" else 2 if n_=="o6" else 0)]
+rel=10**(np.interp(t,xs,ys)/20); mix=v*.13*rel+lit*(rel**.5)*10**(-13.5*pa/20)*.185; mix*=np.clip((T-t)/.12,0,1); mix=np.tanh(mix*1.05)/1.05; sf.write(D+"/mix.wav",mix.T,SR)
 on=pa>.8; print("voix/lit dB",round(20*np.log10(np.sqrt(((v*.13)[on]**2).mean())/np.sqrt(((lit*10**(-13.5*pa/20)*.175)[:,on]**2).mean())),1))

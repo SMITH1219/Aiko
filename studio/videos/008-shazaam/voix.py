@@ -10,5 +10,5 @@ for l in open("texte.txt"):
     for a,b in MOT.items(): s=s.replace(a,b)
     f=k.tokenizer.phonemize(s,"en-us")
     for a,b in PH.items(): f=f.replace(a,b)
-    x,sr=k.create(f,voice="am_michael",speed=.94,lang="en-us",is_phonemes=True); sf.write(o,x,sr); open(h,"w").write(t)
+    x,sr=k.create(f,voice="am_michael",speed=1.07,lang="en-us",is_phonemes=True); sf.write(o,x,sr); open(h,"w").write(t)
 print("ok")

@@ -1,9 +1,12 @@
 """Bande-son originale : six climats (un par partie), silences voulus, bruitages liés aux images, voix chaleureuse."""
 import json,numpy as np,soundfile as sf
-from scipy.signal import butter,sosfilt,fftconvolve
+from scipy.signal import butter,sosfilt,sosfiltfilt,fftconvolve
 SR=48000; J=json.load(open("temps.json")); T=J["total"]; N=int(T*SR); rng=np.random.default_rng(3); t=(np.arange(N)/SR).astype(np.float32)
 P={p["n"]:p for p in J["lignes"]}; IM={}
 for p in J["plans"]: IM.setdefault(p["img"],[]).append((p["deb"],p["fin"]))
+def desser(v):
+    """adoucit les « s » trop forts : au-dessus de 4,2 kHz, compression 5:1 au-delà du seuil"""
+    h=sosfiltfilt(butter(2,4200,"high",fs=SR,output="sos"),v); e=np.sqrt(np.maximum(sosfilt(butter(1,45,fs=SR,output="sos"),h*h),1e-12)); s=np.sqrt((v[np.abs(v)>.02]**2).mean())*.42; g=np.minimum(1,(s/np.maximum(e,s))**.8); return (v-h*(1-g)).astype(v.dtype)
 def filt(x,a,b=None,k="low"): return sosfilt(butter(2,[a,b] if b else a,"band" if b else k,fs=SR,output="sos"),x).astype(np.float32)
 def place(L,x,at,g=1.,pan=0.):
     i=int(at*SR)
@@ -115,9 +118,15 @@ v=np.zeros(N,np.float32)
 for l in open("texte.txt"):
     n=l.split("|")[0]; x,sr=sf.read(f"voix/{n}.wav"); x=np.interp(np.arange(int(len(x)*SR/sr))*sr/SR,np.arange(len(x)),x); i=int(P[n]["voix"]*SR); v[i:i+len(x)]+=x[:N-i]
 v=filt(v,75,k="high"); v=v+.32*filt(v,90,240)+.12*filt(v,3200,7500)
-e=np.sqrt(np.maximum(filt(v*v,14),1e-9)); ref=np.sqrt((v[np.abs(v)>.02]**2).mean()); v*=np.minimum(1,(ref/np.maximum(e,ref*.2))**.4); v/=np.sqrt((v[np.abs(v)>.02]**2).mean())
+v=desser(v); e=np.sqrt(np.maximum(filt(v*v,14),1e-9)); ref=np.sqrt((v[np.abs(v)>.02]**2).mean()); v*=np.minimum(1,(ref/np.maximum(e,ref*.2))**.4); v/=np.sqrt((v[np.abs(v)>.02]**2).mean())
 env=np.repeat(np.convolve(np.abs(v)[::480],np.ones(20)/20,"same"),480)[:N]; env=np.pad(env,(0,N-len(env)))
 parle=np.clip(filt((env>.12).astype(np.float32),1.6),0,1)
-lit/=np.sqrt((lit**2).mean()); duck=10**(-(6.5*parle)/20); piece=np.stack([fftconvolve(v,ir[c]*np.exp(-np.arange(r)/SR*6))[:N] for c in (0,1)])
-vv=v*.16; print("voix/lit dB sous la voix", round(20*np.log10(np.sqrt((vv[parle>.8]**2).mean())/np.sqrt(((lit*duck*.045)[:,parle>.8]**2).mean())),1))
-mix=vv+piece*.006+lit*duck*.045; mix*=np.clip(t/.25,0,1)*np.clip((T-t)/1.8,0,1); sf.write("mix.wav",(mix/max(1,np.abs(mix).max()*1.05)).T,SR); print("ok",round(T,1))
+lit/=np.sqrt((lit**2).mean()); duck=10**(-(11.5*parle)/20); piece=np.stack([fftconvolve(v,ir[c]*np.exp(-np.arange(r)/SR*6))[:N] for c in (0,1)])
+vv=v*.16; print("voix/lit dB sous la voix", round(20*np.log10(np.sqrt((vv[parle>.8]**2).mean())/np.sqrt(((lit*duck*.095)[:,parle>.8]**2).mean())),1))
+# relief : passages intimes plus bas, révélations plus hautes
+GA=dict(a1=0,a2=0,a3=.5,a4=-3.5,a5=-.5,a6=1.5,t1=1.5,b1=-1.5,b2=-2,b3=-1,b4=-1,b5=-.5,b6=-1.5,b7=.5,b8=-4,c1=-2,c2=-4.5,c3=-1.5,c4=.5,c5=2,c6=-1.5,c7=-1.5,c8=0,c9=-2,c10=.5,c11=-4,d1=-1.5,d2=-1,d3=-.5,d4=-1,d5=0,d6=-1.5,d7=1,d8=.5,d9=.5,d10=-2.5,e1=1.5,e2=.5,e3=.5,e4=1.5,e5=1,e6=0,e7=1.5,e8=-1,e9=0,e10=-3.5,f1=1,f2=0,f3=.5,f4=-4,f5=2,f6=1.5,f7=0,f8=-2,f9=1.5,g1=-3,g2=-1.5,g3=-4,g4=-1,g5=-1.5,g6=-2.5,g7=-1.5,g8=-2.5,g9=1,g10=0,g11=-3.5,h1=-.5,h2=.5,h3=2,h4=0,h5=0,h6=-1.5,h7=-4,j1=-.5,j2=-3,j3=0,j4=-1,j5=0,j6=-2)
+xs=[];ys=[]
+for l_ in J["lignes"]:
+    g_=1.5*GA.get(l_["n"],0); xs+=[l_["deb"]+.12,l_["fin"]-.12]; ys+=[g_,g_]
+rel=10**(np.interp(t,xs,ys)/20).astype(np.float32); vv=vv*rel; lit=lit*(rel**.6)
+mix=vv+piece*.006+lit*duck*.095; mix*=np.clip(t/.25,0,1)*np.clip((T-t)/1.8,0,1); mix=np.tanh(mix*1.02); sf.write("mix.wav",mix.T,SR); print("ok",round(T,1))

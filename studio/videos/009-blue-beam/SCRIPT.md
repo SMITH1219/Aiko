@@ -7,7 +7,7 @@ And the voice behind this newspaper? He says that he commands a fleet from the s
 
 It sounds like a joke. And for thirty years, that was the end of the story.
 
-Except for this. A study, made for the United States Air Force. Page one hundred and fifteen.
+But then, there is this. A study, made for the United States Air Force. Page one hundred and fifteen.
 
 A machine that puts an image wherever you choose. And its purpose, in their own words: psychological operations.
 
