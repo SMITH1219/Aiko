@@ -642,7 +642,10 @@ const rimA = new THREE.DirectionalLight(0x7fd8ff, 0), rimB = new THREE.Direction
 rimA.position.set(-2.2, 1.6, -2.4); rimB.position.set(2.2, 1.4, -2.2);
 scene.add(rimA, rimB);
 
-const camFill = new THREE.DirectionalLight(0xfff1e8, window.__fill ?? 0.45); scene.add(camFill, camFill.target); window.__camFill = camFill; window.__scene = scene;   // flash doux qui suit la caméra (0,75 aplatissait le modelé et surexposait les épaules ; mesuré)
+/* (29 déc.) AVATAR : lumière moins plate + peau satinée + bas du visage affiné, comparés en photo de son visage dans la page. Le flash qui suit la caméra
+   (0,45) et l'ambiance (0,75) écrasaient le modelé. Retour à l'ancien, les trois d'un coup : localStorage aiko.avatar29 = '0'. */
+const AV29 = (() => { try { return localStorage.getItem('aiko.avatar29') !== '0'; } catch (_) { return true; } })();
+const camFill = new THREE.DirectionalLight(0xfff1e8, window.__fill ?? (AV29 ? 0.12 : 0.45)); scene.add(camFill, camFill.target); window.__camFill = camFill; window.__scene = scene;   // flash doux qui suit la caméra (0,75 aplatissait le modelé et surexposait les épaules ; mesuré)
 const rim = new THREE.DirectionalLight(0xffe2d0, 0.55); window.__rim = rim;   // contour pêche doux (l'orange-rouge donnait des fesses rouges vues de dos)
 rim.position.set(-2.5, 1.4, -2.2);
 scene.add(rim);
@@ -1003,8 +1006,12 @@ for (const [S, s2] of [['Left', 'left'], ['Right', 'right']]) {
   }
   GLB_BONES[s2 + 'ThumbMetacarpal'] = S + 'HandThumb1'; GLB_BONES[s2 + 'ThumbProximal'] = S + 'HandThumb2'; GLB_BONES[s2 + 'ThumbDistal'] = S + 'HandThumb3';
 }
+/* (29 déc.) SON SOURIRE — vu dans sa vraie page : à 0,75 le sourire « content » étirait la bouche en grimace et écrasait le bas du visage ;
+   c'est ce visage-là qu'elle montrait à chaque accueil. À 0,4 de cette force le sourire reste doux et le visage garde sa forme (comparé en photo).
+   Retour à l'ancien : localStorage aiko.sourire = '1'. */
+const SOURIRE_K = window.__sourire ?? (() => { try { const v = parseFloat(localStorage.getItem('aiko.sourire')); return isFinite(v) && v > 0 ? Math.min(1.2, v) : 0.4; } catch (_) { return 0.4; } })();
 const GLB_EXPR = {
-  happy: { mouthSmileLeft: 0.75, mouthSmileRight: 0.75, cheekSquintLeft: 0.45, cheekSquintRight: 0.45, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
+  happy: { mouthSmileLeft: 0.75 * SOURIRE_K, mouthSmileRight: 0.75 * SOURIRE_K, cheekSquintLeft: 0.45 * SOURIRE_K, cheekSquintRight: 0.45 * SOURIRE_K, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
   relaxed: { mouthSmileLeft: 0.32, mouthSmileRight: 0.32, eyeSquintLeft: 0.12, eyeSquintRight: 0.12 },
   // émotions de base d'après le FACS (Ekman) — chaque « unité d'action » = un muscle : AU1 frontal interne (browInnerUp), AU2 frontal externe (browOuterUp),
   // AU4 sourcilier (browDown), AU5 releveur de la paupière (eyeWide), AU6 orbiculaire de l'œil (cheekSquint), AU7 paupière tendue (eyeSquint), AU9 nez froncé (noseSneer),
@@ -1264,7 +1271,7 @@ function setRealistic(on) {
   const N = (on && renduChoix() === 'neutre') ? Object.assign({}, LUM_NEUTRE, window.__neu || {}) : null;
   rimA.color.set(N ? N.rimAB : 0xfff1e8); rimB.color.set(N ? N.rimAB : 0xfff1e8); rimA.intensity = on ? 0.6 : 0; rimB.intensity = on ? 0.6 : 0;
   renderer.toneMappingExposure = on ? (N ? N.expo : 1.0) : 1;
-  hemi.intensity = on ? (N ? N.hemiI : (window.__hemiR ?? 0.75)) : 1.15; hemi.groundColor.set(on ? (N ? N.ground : 0xa89890) : (window.__gnd ?? 0x9c9a9e));   // débouchage chaud (lumière renvoyée par la peau et le sol) : la peau à l'ombre reste chaude, jamais grise
+  hemi.intensity = on ? (N ? N.hemiI : (window.__hemiR ?? (AV29 ? 0.45 : 0.75))) : 1.15; hemi.groundColor.set(on ? (N ? N.ground : 0xa89890) : (window.__gnd ?? 0x9c9a9e));   // débouchage chaud (lumière renvoyée par la peau et le sol) : la peau à l'ombre reste chaude, jamais grise
   sun.color.set(on ? (N ? N.sun : 0xfff6ee) : 0xffffff); sun.intensity = on ? (N ? N.sunI : 2.3) : 1.7;   // lumière principale chaude, plus contrastée
   rim.color.set(on ? (N ? N.rim : 0xffd9b8) : 0xc2410c); rim.intensity = on ? (N ? N.rimI : 1.1) : 0.45;  // contre-jour chaud : liseré lumineux sur les contours
   if (on && vrm) {

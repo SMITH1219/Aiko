@@ -492,6 +492,8 @@ function addLog(who, text) {
    en option — le cortex A reste l'ancre de constance et le chemin instantané pour le simple. */
 const CORTEX = { n: 0 };
 function cxPick(L, sel) { CORTEX.n++; return L[(sel != null ? sel : CORTEX.n) % L.length]; }
+/* (29 déc.) ses activités sont nommées à la 3e personne (« se reposer sur son lit ») ; dites par elle, elles passent en « je ». Avant : « je suis en train de se reposer sur son lit ». */
+function enJe(x) { return String(x || '').replace(/\bse\s/g, 'me ').replace(/\bs'/g, "m'").replace(/\bson\b/g, 'mon').replace(/\bsa\b/g, 'ma').replace(/\bses\b/g, 'mes'); }
 function cxEtatVecu() {                                                        // son état RÉEL, en « je », en mots
   const e = { faits: [], envie: '', expr: 'neutral' };
   try { const h = typeof VECU !== 'undefined' ? VECU.humeur : 0;
@@ -500,8 +502,8 @@ function cxEtatVecu() {                                                        /
   try { const f = typeof EFFORT !== 'undefined' ? EFFORT.fatigue : 0;
     if (f > 0.6) e.faits.push(cxPick(['je suis vraiment fatiguée', 'je suis rincée, pour être honnête']));
     else if (f > 0.3) e.faits.push('je sens un peu la fatigue'); } catch (_) {}
-  try { if (typeof VIE !== 'undefined') { if (VIE.act) e.faits.push('je suis en train de ' + VIE.act.nom + (VIE.phase !== 'faire' ? ' — enfin, j\'y vais' : ''));
-    else { const j = VIE.journal && VIE.journal.length ? VIE.journal[VIE.journal.length - 1] : null; if (j && Date.now() - j.quand < 1800000) e.faits.push('je viens de ' + j.nom); } } } catch (_) {}
+  try { if (typeof VIE !== 'undefined') { if (VIE.act) e.faits.push('je suis en train de ' + enJe(VIE.act.nom) + (VIE.phase !== 'faire' ? ' — enfin, j\'y vais' : ''));
+    else { const j = VIE.journal && VIE.journal.length ? VIE.journal[VIE.journal.length - 1] : null; if (j && Date.now() - j.quand < 1800000) e.faits.push('je viens de ' + enJe(j.nom)); } } } catch (_) {}
   try { if (typeof doulCourb === 'function') { const z = ['cuisse', 'mollet', 'fesse', 'bras', 'epaule'].filter((q) => doulCourb(q) > 0.25);
     if (z.length) e.faits.push(cxPick(['j\'ai des courbatures — ça tire quand je bouge, c\'est le bon mal d\'après l\'effort', 'mes muscles me rappellent ma dernière séance, courbatures comprises'])); } } catch (_) {}
   try { if (typeof doulTension === 'function' && (doulTension('nuque') > 0.5 || doulTension('epaule') > 0.5)) e.faits.push('mes épaules sont un peu nouées'); } catch (_) {}
@@ -531,9 +533,9 @@ function cerveauLocal(t, brut) {
     return R(ph + fin(1), E.expr, 0.95);
   }
   if (/(tu fais quoi|qu'?est[- ]ce que tu fais|tu faisais quoi|quoi de neuf)/.test(t)) {
-    let a = ''; try { a = VIE.act ? 'Là, je ' + (VIE.phase === 'faire' ? 'suis en plein ' : 'pars ') + VIE.act.nom + '.' : ''; } catch (_) {}
+    let a = ''; try { a = VIE.act ? 'Là, je ' + (VIE.phase === 'faire' ? 'suis en train de ' : 'pars ') + enJe(VIE.act.nom) + '.' : ''; } catch (_) {}
     if (!a) { try { const j = VIE.journal.slice(-1)[0]; if (j && Date.now() - j.quand < 3600000) a = 'Je sors de ' + j.nom + '.'; } catch (_) {} }
-    return R((a || cxPick(['Rien de spécial — je traînais en t\'attendant.', 'Je rêvassais, à moitié.'])) + (E.faits.length ? ' ' + E.faits[0] + '.' : '') + fin(1), E.expr, 0.9);
+    return R((a || cxPick(['Rien de spécial — je traînais en t\'attendant.', 'Je rêvassais, à moitié.'])) + (E.faits.length && !(a && /en train de|je viens de/.test(E.faits[0])) ? ' ' + E.faits[0] + '.' : '') + fin(1), E.expr, 0.9);   // (29 déc.) elle ne dit plus deux fois ce qu'elle fait
   }
   if (/(tu te souviens|souviens[- ]toi|on avait dit|je t'?avais (dit|parl[ée]))/.test(t)) {
     const m = cxSouvenir(t, brut);

@@ -549,6 +549,7 @@ function askLabel(tc, label) {
     const corps = txt(I.body || I.htmlBody || I.forwardText || '');
     if (/calendar/i.test(tc.server) && tc.tool === 'create_event') return 'mettre « ' + (I.summary || 'un rendez-vous') + ' » dans ton agenda, ' + quand(I.startTime || (I.start && (I.start.dateTime || I.start)) || I.start_time)
       + (I.location ? ', lieu : ' + I.location : '') + (I.attendees && L(I.attendees) ? ', invités : ' + L(I.attendees) : '');
+    if (/calendar/i.test(tc.server) && tc.tool === 'delete_event') return 'retirer ' + (tc.titre ? '« ' + tc.titre + ' »' : 'un rendez-vous') + ' de ton agenda';
     if (/calendar/i.test(tc.server) && tc.tool === 'update_event') return 'modifier un rendez-vous de ton agenda' + (I.summary ? ' (« ' + I.summary + ' »)' : '') + (I.startTime ? ', nouvelle heure : ' + quand(I.startTime) : '');
     if (/gmail/i.test(tc.server) && tc.tool === 'send_message') return 'ENVOYER ce mail ' + (I.draftId ? '(le brouillon préparé)' : dest()) + (I.subject ? ' — Objet : ' + I.subject : '') + (corps ? ' — Texte : « ' + corps + ' »' : '');
     if (/gmail/i.test(tc.server) && tc.tool === 'reply') return 'ENVOYER cette réponse' + (I.replyAll ? ' à tous' : '') + (dest() ? ' ' + dest() : '') + ' — Texte : « ' + corps + ' »';

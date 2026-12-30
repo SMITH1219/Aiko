@@ -265,6 +265,7 @@ window.__ACT = { actionNote, actionsPrevues, veilleAjoute, veilleFin, veilleVeri
 function _fN(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’]/g, "'"); }
 function _fHeure(t) { const m = _fN(t).match(/(?:a|vers)?\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/); return m && +m[1] < 24 ? [+m[1], +(m[2] || 0)] : null; }
 function filetQuand(t) {   // date absolue d'une phrase française courante, ou null
+  if (typeof quandFr === 'function') { const q = quandFr(t); return q ? q.at : null; }
   const n = _fN(t), now = new Date();
   { const m = n.match(/dans\s+(\d+)\s*(min|minute|h\b|heure)/); if (m) return Date.now() + (+m[1]) * (m[2].startsWith('min') ? 60000 : 3600e3); }
   { const m = n.match(/dans\s+(une|1)\s+(heure|demi)/); if (m) return Date.now() + (m[2] === 'demi' ? 1800e3 : 3600e3); }
@@ -278,8 +279,8 @@ const FILET_PROCHES = 'soeur|sœur|frere|frère|mere|mère|maman|pere|père|papa
 function filetAnalyse(texte) {   // ce que la phrase demande ou apprend (sans rien enregistrer)
   const t = String(texte || '').trim(), n = _fN(t), R = {};
   { const m = t.match(/\b(?:rappelle[- ]moi|fais[- ]moi penser|pense [àa] me rappeler)\b\s*(.*)$/i);
-    if (m && m[1]) { const at = filetQuand(m[1]); let quoi = m[1].replace(/\b(demain|apr[eè]s[- ]demain|ce soir|ce matin|cet apr[eè]s[- ]midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|prochain|dans\s+\d+\s*\w+|dans une (?:heure|demi[- ]heure))\b/gi, ' ').replace(/(^|\s)(?:à|a|vers)\s*\d{1,2}\s*(?:h|:)\s*\d{0,2}/gi, ' ').replace(/(^|\s)\d{1,2}\s*h\s*\d{0,2}(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim().replace(/^(de |d'|d’|que |qu'|qu’)/i, '').replace(/[.!?]+$/, '').trim();
-      if (at && quoi.length >= 2) R.rappel = { at, quoi: quoi.charAt(0).toUpperCase() + quoi.slice(1) }; } }
+    if (m && m[1]) { const qf = quandFr(m[1]), at = qf ? qf.at : null; let quoi = qf && qf.reste ? qf.reste : m[1].replace(/\b(demain|apr[eè]s[- ]demain|ce soir|ce matin|cet apr[eè]s[- ]midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|prochain|dans\s+\d+\s*\w+|dans une (?:heure|demi[- ]heure))\b/gi, ' ').replace(/(^|\s)(?:à|a|vers)\s*\d{1,2}\s*(?:h|:)\s*\d{0,2}/gi, ' ').replace(/(^|\s)\d{1,2}\s*h\s*\d{0,2}(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim().replace(/^(de |d'|d’|que |qu'|qu’)/i, '').replace(/[.!?]+$/, '').trim();
+      if (at && quoi.length >= 2) R.rappel = { at, rep: qf.rep || null, quoi: quoi.charAt(0).toUpperCase() + quoi.slice(1) }; } }
   { const m = t.match(/\b(?:pr[ée]viens|avertis|alerte|pr[ée]viens[- ]moi|dis[- ]moi)[- ]moi\s+(?:si|quand|d[èe]s que|lorsque)\s+(.{3,140})$/i) || t.match(/\bpr[ée]viens[- ]moi\s+(?:si|quand|d[èe]s que|lorsque)\s+(.{3,140})$/i);
     if (m) R.veille = m[1].replace(/[.!?]+$/, '').trim(); }
   { const m = t.match(/(?:^|\s)je m['’]?appelle\s+([A-ZÀ-Ýa-zà-ÿ][\p{L}-]{1,30})/iu) || t.match(/\bmon pr[ée]nom (?:c'est|est)\s+([A-ZÀ-Ý][\p{L}-]{1,30})/iu); if (m) R.prenom = m[1]; }
@@ -310,7 +311,7 @@ function filetAppliquer(texte, avant) {   // enregistre ce que le moteur a oubli
   if (window.__noFilet) return [];
   const R = filetAnalyse(texte), apres = filetCompte(), fait = []; if (!avant || !apres) return fait;
   try {
-    if (R.rappel && apres.rem === avant.rem && !life.reminders.some((x) => !x.done && Math.abs(x.at - R.rappel.at) < 120000)) { applyLife(parseBrain('ok [rappel: ' + _fDate(R.rappel.at) + ' | ' + R.rappel.quoi + ']')); if (life.reminders.length > avant.rem) fait.push('rappel noté : ' + new Date(R.rappel.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' — ' + R.rappel.quoi); }
+    if (R.rappel && apres.rem === avant.rem && !life.reminders.some((x) => !x.done && Math.abs(x.at - R.rappel.at) < 120000)) { applyLife(parseBrain('ok [rappel: ' + _fDate(R.rappel.at) + ' | ' + R.rappel.quoi + ']')); if (R.rappel.rep && life.reminders.length > avant.rem) life.reminders[life.reminders.length - 1].rep = R.rappel.rep; if (life.reminders.length > avant.rem) fait.push('rappel noté : ' + new Date(R.rappel.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' — ' + R.rappel.quoi); }
     if (R.veille && apres.vei === avant.vei && typeof veilleAjoute === 'function' && veilleAjoute(R.veille)) fait.push('veille lancée : ' + R.veille + ' (vérifiée toutes les 6 h, page ouverte)');
     if (R.prenom && !life.name) { life.name = R.prenom.charAt(0).toUpperCase() + R.prenom.slice(1); fait.push('prénom retenu : ' + R.prenom); }
     if (R.souvenir && R.contre) { try {                                          // un goût contraire à un ancien le remplace
@@ -438,11 +439,11 @@ $('#chat-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   unlockAudio();
   const input = $('#chat-input');
-  const text = input.value.trim();
+  const text = input.value.trim().replace(/[’‘]/g, "'");   // (29 déc.) l'apostrophe courbe du clavier de téléphone est lue comme la droite PARTOUT : « Qu’est-ce que tu sais faire ? » tombait à plat
   if (text && thinking && accueilEnCours) { accueilEnCours = false; setThinking(false); }   // tu écris pendant qu'elle prépare son accueil : elle l'abandonne et te répond
   if (!text || thinking) return;
   if (typeof vpDemande === 'function') { try { vpDemande(text); } catch (_) {} }   // ses demandes d'abord : elle lâche ce qu'elle faisait d'elle-même
-  if (typeof volonteOrdre === 'function') volonteOrdre(text);   // « va courir », « va dormir » : compris sur place, sans modèle
+  let volOk = false; if (typeof volonteOrdre === 'function') { try { volOk = !!volonteOrdre(text); } catch (_) {} }   // « va courir », « va dormir » : compris sur place, sans modèle ; (29 déc.) on garde si elle a obéi
   setPanel(false);
   input.value = '';
   stopSpeech();               // un nouveau message coupe la phrase en cours
@@ -632,6 +633,8 @@ $('#chat-form').addEventListener('submit', async (e) => {
       { const ks = Object.keys(LIEUX).sort((a, b) => (/[éèêàâîôûç]/.test(b) ? 1 : 0) - (/[éèêàâîôûç]/.test(a) ? 1 : 0)), vus = [];   // le nom accentué d'abord : « cheminée », pas « cheminee »
         for (const k of ks) if (!vus.some((v) => LIEUX[v] === LIEUX[k])) vus.push(k);   // (19 déc.) un lieu qu'elle ne connaît pas : elle dit où elle PEUT aller, au lieu de laisser la phrase filer au moteur
         meLine.dataset.local = '1';
+        /* (29 déc.) vu dans la vraie page : « Va dormir » → elle allait bien se coucher, mais répondait « Je ne connais pas dormir chez moi ». Si l'ordre a été compris comme une activité, elle le dit. */
+        if (volOk) { try { addLog('ai', ['J\'y vais.', 'Tout de suite.', 'D\'accord, j\'y vais.'][Math.floor(Math.random() * 3)]); } catch (_) {} return; }
         try { addLog('ai', 'Je ne connais pas « ' + cle + ' » chez moi. Je peux aller : ' + vus.slice(0, 12).join(', ') + '.'); } catch (_) {}
         return; }
     } }
@@ -1164,6 +1167,7 @@ function routRecurrence(w) {
 }
 function routProchaine(rec, from) {          // prochaine occurrence strictement après « from »
   const f = from === undefined ? Date.now() : from;
+  if (rec.mois) { for (let k = 0; k < 3; k++) { const d = new Date(f); d.setDate(1); d.setMonth(d.getMonth() + k); d.setDate(Math.min(rec.mois, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); d.setHours(rec.h, rec.m, 0, 0); if (d.getTime() > f) return d.getTime(); } return null; }   // (25 déc.) « le 5 de chaque mois »
   for (let k = 0; k < 8; k++) { const d = new Date(f); d.setDate(d.getDate() + k); d.setHours(rec.h, rec.m, 0, 0); if (rec.jours.includes(d.getDay()) && d.getTime() > f) return d.getTime(); }
   return null;
 }
@@ -1173,7 +1177,7 @@ function routDerniere(rec, at) {             // dernière occurrence déjà pass
   return null;
 }
 function routRecTexte(rec) {
-  const j = rec.jours.length === 7 ? 'tous les jours' : rec.jours.join() === '1,2,3,4,5' ? 'en semaine' : rec.jours.join() === '0,6' ? 'le week-end' : 'chaque ' + rec.jours.map((x) => ROUT_JOURS[x]).join(' et ');
+  const j = rec.mois ? 'le ' + (rec.mois === 1 ? '1er' : rec.mois) + ' de chaque mois' : rec.jours.length === 7 ? 'tous les jours' : rec.jours.join() === '1,2,3,4,5' ? 'en semaine' : rec.jours.join() === '0,6' ? 'le week-end' : 'chaque ' + rec.jours.map((x) => ROUT_JOURS[x]).join(' et ');
   return j + ' à ' + rec.h + 'h' + (rec.m ? String(rec.m).padStart(2, '0') : '');
 }
 /* Un rappel récurrent qui vient de sonner (ou a sonné pendant son absence) passe à sa prochaine occurrence au lieu de disparaître. */

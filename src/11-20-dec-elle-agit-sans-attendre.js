@@ -161,7 +161,7 @@ async function rappelVersAgenda(x) {
     const essais = [];
     /* (23 déc.) Vérifié sur le vrai connecteur Google Agenda de son compte : il attend startTime / endTime à plat (heure locale, sans décalage) et summary.
        Aucune des deux familles ci-dessous ne lui convenait : le rappel n'arrivait donc jamais dans son agenda. Cette forme passe en premier. */
-    if (a('startTime')) { const i = { summary: titre, startTime: loc(d0), endTime: loc(d1) }; if (a('overrideReminders')) i.overrideReminders = [{ method: 'popup', minutes: 0 }]; essais.push(i); }
+    if (a('startTime')) { const i = { summary: titre, startTime: loc(d0), endTime: loc(d1) }; if (x.rep && a('recurrenceData')) i.recurrenceData = [x.rep.mois ? 'RRULE:FREQ=MONTHLY;BYMONTHDAY=' + x.rep.mois : 'RRULE:FREQ=WEEKLY;BYDAY=' + x.rep.jours.map((j) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][j]).join(',')]; if (a('overrideReminders')) i.overrideReminders = [{ method: 'popup', minutes: 0 }]; essais.push(i); }
     if (noms.length && essais.length) { /* les noms sont connus et la bonne forme est trouvée : on n'essaie rien d'autre, pour ne pas lui redemander son accord sur une forme fausse */ }
     else if (a('start_time')) { const i = { start_time: loc(d0), end_time: loc(d1) }; if (a('summary')) i.summary = titre; if (a('time_zone')) i.time_zone = tz; essais.push(i); }
     if (!(noms.length && essais.length) && a('start')) {
@@ -175,7 +175,7 @@ async function rappelVersAgenda(x) {
     for (const input of essais) {
       const r = String(await runTool({ server: def.server, tool: def.name, input }) || '');
       if (/refusé cette action|a refusé/i.test(r)) return false;             // il a dit non : on n'insiste pas
-      if (!/refus|inconnu|illisible|erreur|error|invalid|manquant/i.test(r)) { x.agenda = true; saveLife(); return true; }
+      if (!/refus|inconnu|illisible|erreur|error|invalid|manquant/i.test(r)) { x.agenda = true; try { const id = agendaIdDe(r, titre); if (id) x.agendaId = id; else delete x.agendaId; } catch (_) {} saveLife(); return true; }
     }
     return false;
   } catch (_) { return false; }

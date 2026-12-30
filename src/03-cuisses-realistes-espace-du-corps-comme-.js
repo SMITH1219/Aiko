@@ -362,7 +362,7 @@ function skinUpgrade() {
       name: 'Peau', map: old.map, color: old.color.clone().multiply(new THREE.Color(SKIN_TONE)), roughness: window.__rough ?? 0.52, metalness: 0,
       normalMap: poreTex, normalScale: new THREE.Vector2(window.__pore ?? 0.6, window.__pore ?? 0.6), roughnessMap: window.__noRoughMap ? null : roughTex,
       sheen: window.__sheen ?? 0.06, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff), specularIntensity: window.__spec ?? 0.42,
-      clearcoat: window.__cc ?? 0.02, clearcoatRoughness: window.__ccr ?? 0.32,
+      clearcoat: window.__cc ?? (AV29 ? 0.10 : 0.02), clearcoatRoughness: window.__ccr ?? 0.32,
       clearcoatNormalMap: (window.__ccn ?? 0.6) > 0 ? poreTex : null, clearcoatNormalScale: new THREE.Vector2(window.__ccn ?? 0.8, window.__ccn ?? 0.8),   // ce film est cassé par les pores, comme sur une vraie peau                 // film hydraté (sébum, crème) : reflets doux et larges comme sur la référence d'Aiko, pas plastique
       envMapIntensity: window.__envSkin ?? 0.32, side: old.side,   // moins de lumière d'ambiance uniforme : la forme se lit par la lumière principale (avant 0,75 : corps aplati, épaules surexposées)
     });

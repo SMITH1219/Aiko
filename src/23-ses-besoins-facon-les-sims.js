@@ -218,15 +218,23 @@ function cyFlowTex(img) {
   return t;
 }
 const CY_KK = { value: new THREE.Vector4(window.__kk1 ?? 0.10, window.__kk2 ?? 0.06, window.__kks1 ?? -0.10, window.__kks2 ?? 0.15) };
+const CY_MECHE = { value: (() => { try { return localStorage.getItem('aiko.meches') === '0' ? 0 : (window.__meche ?? 1); } catch (_) { return 1; } })() };   // « aiko.meches » = '0' rend l'ancienne chevelure
 function cyHairShader(m, flow) {
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     if (prev) try { prev.call(m, sh, r); } catch (_) {}
-    sh.uniforms.uFlow = { value: flow }; sh.uniforms.uKK = CY_KK;
-    sh.fragmentShader = 'uniform sampler2D uFlow; uniform vec4 uKK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    sh.uniforms.uFlow = { value: flow }; sh.uniforms.uKK = CY_KK; sh.uniforms.uMeche = CY_MECHE;
+    sh.fragmentShader = 'uniform sampler2D uFlow; uniform vec4 uKK; uniform float uMeche;\nfloat hM_(float x){ return fract(sin(x * 127.1) * 43758.5453); }\nfloat nM_(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hM_(i), hM_(i + 1.0), f); }\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
   #ifdef USE_MAP
   {
     vec4 fl_ = texture2D(uFlow, vMapUv); float th_ = atan(fl_.g * 2.0 - 1.0, fl_.r * 2.0 - 1.0) * 0.5; vec2 dir_ = vec2(cos(th_), sin(th_));
+    // (28 déc.) MÈCHES FINES. Vu en photo de près : la chevelure était une coque noire unie, à facettes. Ici chaque mèche a sa teinte et son
+    // décalage de reflet (la « texture de décalage » de Scheuermann 2004, calculée au lieu d'être peinte) : des fils se dessinent le long des fibres.
+    float sc_ = vMapUv.x + 0.012 * nM_(vMapUv.y * 9.0 + floor(vMapUv.x * 60.0) * 3.1);   /* fibres le long de l'axe vertical de la texture (vérifié sur l'image) ; léger ondulé */ float fw_ = fwidth(sc_ * 380.0);
+    float fin_ = uMeche * (1.0 - smoothstep(0.35, 1.1, fw_)), gros_ = uMeche * (1.0 - smoothstep(0.35, 1.1, fw_ * 0.16));
+    float mG_ = nM_(sc_ * 60.0), mF_ = nM_(sc_ * 380.0 + 3.7), mT_ = nM_(sc_ * 1150.0 + 9.1);
+    float me_ = mix(0.5, mG_, gros_) * 0.45 + mix(0.5, mF_ * 0.65 + mT_ * 0.35, fin_) * 0.55;
+    outgoingLight *= mix(1.0, 0.5 + 1.0 * me_, max(fin_, gros_ * 0.6));
     vec3 q0_ = dFdx(-vViewPosition), q1_ = dFdy(-vViewPosition); vec2 st0_ = dFdx(vMapUv), st1_ = dFdy(vMapUv);
     vec3 N_ = normal, q1p_ = cross(q1_, N_), q0p_ = cross(N_, q0_);
     vec3 Tu_ = q1p_ * st0_.x + q0p_ * st1_.x, Tv_ = q1p_ * st0_.y + q0p_ * st1_.y;
@@ -236,10 +244,10 @@ function cyHairShader(m, flow) {
       #if NUM_DIR_LIGHTS > 0
       for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
         vec3 L_ = directionalLights[i].direction, H_ = normalize(L_ + V_);
-        vec3 T1_ = normalize(T_ + uKK.z * N_), T2_ = normalize(T_ + uKK.w * N_);
+        float dM_ = (me_ - 0.5) * 0.5 * max(fin_, gros_); vec3 T1_ = normalize(T_ + (uKK.z + dM_) * N_), T2_ = normalize(T_ + (uKK.w + dM_) * N_);
         float d1_ = dot(T1_, H_), d2_ = dot(T2_, H_);
         float s1_ = pow(sqrt(max(0.0, 1.0 - d1_ * d1_)), 160.0) * uKK.x, s2_ = pow(sqrt(max(0.0, 1.0 - d2_ * d2_)), 36.0) * uKK.y;
-        add_ += directionalLights[i].color * smoothstep(-0.1, 0.5, dot(N_, L_)) * (s1_ * vec3(1.0) + s2_ * diffuseColor.rgb * 2.2);
+        add_ += directionalLights[i].color * smoothstep(-0.1, 0.5, dot(N_, L_)) * (s1_ * vec3(1.0) + s2_ * diffuseColor.rgb * 2.2) * mix(1.0, 0.35 + 2.6 * me_ * me_, max(fin_, gros_)) * (1.0 + 0.25 * uMeche);
       }
       #endif
       outgoingLight += add_ * fl_.b * fl_.b * smoothstep(0.02, 0.25, dot(diffuseColor.rgb, vec3(0.333)) * 4.0);   // seulement où les mèches sont nettes (orientation fiable) et sur la fibre, pas dans les trous
@@ -248,7 +256,7 @@ function cyHairShader(m, flow) {
   #endif
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'aiko-cheveux-kk';
+  m.customProgramCacheKey = () => 'aiko-cheveux-kk2';
   m.needsUpdate = true;
 }
 function cyIris(m) {
@@ -353,9 +361,9 @@ function qualiteCY() {
       { const occ = m.onBeforeCompile; m.clearcoat = 0; m.roughness = 0.5; m.specularIntensity = 0.35;
         m.onBeforeCompile = (sh, r) => { if (occ) occ(sh, r);
           sh.fragmentShader = sh.fragmentShader
-            .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMapUv.x > 0.86 && vMapUv.y > 0.86) discard;\n  float dI_ = min(distance(vMapUv, vec2(0.707, 0.289)), distance(vMapUv, vec2(0.289, 0.707))); float wI_ = 1.0 - smoothstep(0.112, 0.128, dI_);\n  normal = normalize(mix(normal, normalize((viewMatrix * vec4(uEF, 0.0)).xyz), wI_));')
+            .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vMapUv.x > 0.86 && vMapUv.y > 0.86) discard;\n  float dI_ = min(distance(vMapUv, vec2(0.707, 0.289)), distance(vMapUv, vec2(0.289, 0.707))); float wI_ = 1.0 - smoothstep(0.112, 0.128, dI_);\n  vec3 nIr_ = normalize((viewMatrix * vec4(uEF, 0.0)).xyz);\n  { vec2 cI_ = distance(vMapUv, vec2(0.707, 0.289)) < distance(vMapUv, vec2(0.289, 0.707)) ? vec2(0.707, 0.289) : vec2(0.289, 0.707); vec2 dU_ = (vMapUv - cI_) / 0.118;\n    vec3 q0_ = dFdx(-vViewPosition), q1_ = dFdy(-vViewPosition); vec2 s0_ = dFdx(vMapUv), s1_ = dFdy(vMapUv); vec3 q1p_ = cross(q1_, nIr_), q0p_ = cross(nIr_, q0_);\n    vec3 rad_ = (q1p_ * s0_.x + q0p_ * s1_.x) * dU_.x + (q1p_ * s0_.y + q0p_ * s1_.y) * dU_.y; float lr_ = length(rad_);\n    if (lr_ > 1e-9) nIr_ = normalize(nIr_ - ' + (window.__irisConc ?? 0.9).toFixed(3) + ' * min(1.0, length(dU_)) * rad_ / lr_); }   /* iris en cuvette : sa normale penche vers la pupille, la lumiere eclaire le cote oppose a la source */\n  normal = normalize(mix(normal, nIr_, wI_));')
             .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.roughness = mix(material.roughness, 1.0, wI_); material.specularColor *= 1.0 - wI_;'); };
-        m.customProgramCacheKey = () => 'aiko-oeil-plat';
+        m.customProgramCacheKey = () => 'aiko-oeil-cuvette';
         const c = new THREE.MeshPhysicalMaterial({ name: 'cornee', map: old.map, color: 0x000000, roughness: window.__cor ?? 0.07, metalness: 0, specularIntensity: 1, envMapIntensity: window.__coenv ?? 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: old.side });
         c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '  if (vMapUv.x < 0.86 || vMapUv.y < 0.86) discard;\n  diffuseColor = vec4(0.0, 0.0, 0.0, 1.0);'); };
         c.customProgramCacheKey = () => 'aiko-cornee';
@@ -365,7 +373,7 @@ function qualiteCY() {
         if (o.morphTargetInfluences) e.morphTargetInfluences = o.morphTargetInfluences;
         o.add(e); e.matrixAutoUpdate = false; e.matrix.identity();
         // ESSAI : texture d'œil CC0 (paquet « realistic eyes » de la communauté MakeHuman) — sclère veinée, iris brun texturé ; même dépliage UV
-        if (!window.__noYeux) new THREE.TextureLoader().load('./yeux.webp', (t) => { const a0 = old.map; t.flipY = a0.flipY; t.colorSpace = a0.colorSpace; t.wrapS = a0.wrapS; t.wrapT = a0.wrapT; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); m.map = t; m.alphaTest = 0; m.transparent = false; m.needsUpdate = true; }, undefined, () => {}); }
+        if (!window.__noYeux) new THREE.TextureLoader().load((() => { try { return localStorage.getItem('aiko.iris') === '0'; } catch (_) { return false; } })() ? './yeux.webp' : './yeux_clair.webp', (t) => {   /* (28 déc.) iris brun qui se lit : l'ancien (28,11,3 au plus clair) sortait noir à l'écran. « aiko.iris » = '0' rend l'ancien */  const a0 = old.map; t.flipY = a0.flipY; t.colorSpace = a0.colorSpace; t.wrapS = a0.wrapS; t.wrapT = a0.wrapT; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); m.map = t; m.alphaTest = 0; m.transparent = false; m.needsUpdate = true; }, undefined, () => {}); }
       m.userData.irisRef = true; o.material = m; QCY.yeux++;
     } catch (err) { console.warn('[Aiko] yeux', err); }
   }

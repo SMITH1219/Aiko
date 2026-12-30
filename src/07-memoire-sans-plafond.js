@@ -207,7 +207,7 @@ function espritExport() {
   return { aiko: 'esprit', v: ESPRIT_V, date: new Date().toISOString(),
     personne: { nom: L.name || '', mode: L.mode || 'complice' },
     souvenirs: (memories || []).slice(),
-    vie: { notes: L.notes || [], tasks: L.tasks || [], reminders: L.reminders || [], journal: L.journal || [],
+    vie: { notes: L.notes || [], tasks: L.tasks || [], courses: L.courses || [], reminders: L.reminders || [], journal: L.journal || [],
       lessons: L.lessons || [], lecMeta: L.lecMeta || {}, savoirs: L.savoirs || [], etat: L.etat || null,
       follow: L.follow || [], likes: L.likes || null, domains: L.domains || null } };
 }
@@ -229,6 +229,7 @@ function espritImport(o) {
   const ajoute = (src, dst, cle, cpt) => { const vu = new Set((dst || []).map(cle)); for (const x of src || []) if (x && !vu.has(cle(x))) { vu.add(cle(x)); dst.push(x); n[cpt]++; } };
   ajoute(V.notes, life.notes, (x) => x.text, 'notes');
   ajoute(V.tasks, life.tasks, (x) => x.text, 'taches');
+  if (!Array.isArray(life.courses)) life.courses = []; ajoute(V.courses, life.courses, (x) => x.text, 'notes');
   ajoute(V.reminders, life.reminders, (x) => x.text + '|' + x.at, 'rappels');
   ajoute(V.follow, life.follow, (x) => x.text, 'notes');
   if (V.etat && V.etat.t && (!life.etat || !life.etat.at || (V.etat.at || 0) > life.etat.at)) life.etat = V.etat;
