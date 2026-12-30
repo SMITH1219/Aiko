@@ -86,3 +86,6 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Prêtes, à poser quand Chrome est ouvert ou par vidIQ (5 crédits) : ordre edmund.jpg, ia.jpg (lftTLKDuxxk), washington.jpg, pilote.jpg (kNu9HTTy89I). IA et pilote : accord d'Aman demandé le 30 déc. 4 h 10.
 - Chrome non joignable à 4 h 05. Vidéo associée : ordinateur seulement.
 - 30 déc., 4 h 08 : « Débrouille toi » = accord pour poser aussi les miniatures IA et pilote. Pose par vidIQ dans l'ordre edmund, ia, washington, pilote ; essai par Chrome le 30 déc. à 14 h 20.
+- 30 déc., 4 h 30 : ouvertures refaites (film et Short 008 commencent sur les deux enfants et le génie de lumière, comme la miniature). Vidéos : film 357bc223-a138-42d1-b816-d38eb894e2b4, Short a74a5791-7ddb-43ec-abe4-d8377a9e1e14.
+- RÉVISIONS À JOUR : film 0e975f61, Short 008 a85bbe03, Short Blue Beam 58262b34 (toutes les autres sont périmées).
+- Règle : la première image d'une vidéo doit reprendre la miniature (promesse tenue dans les 2 premières secondes).
