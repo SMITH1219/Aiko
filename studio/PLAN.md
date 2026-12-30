@@ -63,3 +63,4 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Déposées dans vidIQ, brouillons datés du 4 janvier (film 18 h, Short 20 h). Envoi à YouTube le 2 janvier vers 9 h 30, après Giant Ships (3 envois par jour au plus).
 - 009 Blue Beam : dossier et script dans `videos/009-blue-beam/`. Fabrication et publication : attendre l'accord d'Aman.
 
+- 009 Blue Beam, Short test (43 s) : accord d'Aman le 30 dec. (« Si tout est bon et verifier oui »). Envoi le 3 janvier 9 h 30, sortie 15 h. Lecture le 5 janvier : 70 % et plus de gens qui restent = film ; 60 a 70 % = refaire l'ouverture ; moins de 60 % = pas de film.
