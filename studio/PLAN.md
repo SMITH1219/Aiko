@@ -75,3 +75,10 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - CORRECTION : vidiq_social_post_draft_get affiche toujours scheduledFor vide, même juste après une mise à jour réussie. « L'heure était vide » n'est donc pas prouvé. Procédure d'envoi : 1) draft_update avec publishAt + privacyStatus public (+ thumbnailImageId pour le film) ; 2) lire scheduledFor dans CETTE réponse ; 3) publish avec la révision rendue ; 4) status : contrôler l'heure. Heures UTC : film 2027-01-04T17:00Z, Short 2027-01-04T19:00Z, Short Blue Beam 2027-01-03T14:00Z.
 - Miniatures : au 30 déc., Edmund (4wZPm1K98Qs) et Washington 1952 (xMFe3b4cv0U) affichent encore une image prise dans la vidéo.
 - Miniatures Edmund (4wZPm1K98Qs) et Washington 1952 (xMFe3b4cv0U) : accord d'Aman le 30 déc. 3 h 41. Fichiers dans studio/vignettes/en-ligne. PAS posées : 5 crédits vidIQ chacune, solde 4. Reprise le 31 déc. à 1 h 10.
+
+## 30 décembre 2026, 4 h : relevé public (page de la chaîne)
+- Shorts : Edmund 1 4 820 ; Edmund 2 1 700 ; Pacifique 1 200 ; Avrocar 1 200 ; pilote OVNI 871 ; photo 512. Total environ 10 300.
+- Films : Mandela 149 ; Washington 106 ; pilote 50 ; Impossible Mysteries 42 ; Miami 25 ; Falcon Lake 18 ; Haunted 15 ; UFO 8 min 10 ; Police 8 ; IA 1 (6 h) ; Edmund 0 (9 h). Total 424. 19 abonnés (16 le 28 déc.).
+- Constat : les Shorts Edmund (6 500 vues) ne mènent pas au film Edmund : aucune mention dans leur description, pas de « vidéo associée » (à régler dans Studio, fonctions avancées requises ; vidIQ ne le fait pas).
+- Mots-clés de chaîne hors sujet : relax, binaural, hypnose, Asmr, motivation, fun, chakra, secret.
+- Règle : tout Short doit avoir sa vidéo associée le jour de sa sortie. Short Blue Beam -> Washington 1952 ; Short 008 -> film 008.
