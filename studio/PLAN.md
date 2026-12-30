@@ -70,3 +70,4 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Short et ouverture Blue Beam refaits (« But then, there is this. »), LRA 5,8 et 6,9.
 - Les anciens brouillons affichaient une heure de sortie vide : heures remises et contrôlées. Toujours vérifier scheduledFor avant d'envoyer.
 - RÉVISIONS À UTILISER (celles écrites dans les rappels sont périmées) : film c0797084 rev 95d78162 (4 janv. 18 h) ; Short 79f2e9b0 rev e5b43283 (4 janv. 20 h) ; Short Blue Beam eccabfb9 rev 58262b34 (3 janv. 15 h).
+- Accord renouvelé d'Aman le 30 déc. à 3 h 03 (« Balance tout publier après vérification ») pour les trois brouillons ci-dessus. Aucun envoi possible cette nuit : 3 sur 3 utilisés le 29 déc. après 9 h. Places : 30 déc. MH370 + 2 Shorts ; 31 déc. Voyager 1 ; 1er janv. El Faro ; 2 janv. Giant Ships + 008 + Short ; 3 janv. Short Blue Beam. Le film Blue Beam complet n'est pas fabriqué.
