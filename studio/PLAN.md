@@ -82,3 +82,6 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Constat : les Shorts Edmund (6 500 vues) ne mènent pas au film Edmund : aucune mention dans leur description, pas de « vidéo associée » (à régler dans Studio, fonctions avancées requises ; vidIQ ne le fait pas).
 - Mots-clés de chaîne hors sujet : relax, binaural, hypnose, Asmr, motivation, fun, chakra, secret.
 - Règle : tout Short doit avoir sa vidéo associée le jour de sa sortie. Short Blue Beam -> Washington 1952 ; Short 008 -> film 008.
+- 30 déc., 4 h 10 : nouvelle miniature 008 « REMEMBER IT? » (image 04fb6877-40bf-4712-b939-2b6547a77c01), révision du brouillon film 223f54fb (8ccdfcbc périmée).
+- Prêtes, à poser quand Chrome est ouvert ou par vidIQ (5 crédits) : ordre edmund.jpg, ia.jpg (lftTLKDuxxk), washington.jpg, pilote.jpg (kNu9HTTy89I). IA et pilote : accord d'Aman demandé le 30 déc. 4 h 10.
+- Chrome non joignable à 4 h 05. Vidéo associée : ordinateur seulement.
