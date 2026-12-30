@@ -1,0 +1,12 @@
+a02|203,204|a burned torn plaid work shirt lying on a dark wooden table, charred holes in the fabric, single warm lamp from above, nobody
+a05|209,210|old black and white photographs of a forest scattered on a dark wooden table next to a brass magnifying glass, close-up, single lamp, nobody
+b02|213,214|a lone man in a dark work jacket standing far away in the middle of an empty forest highway, one hand raised, overcast, mist
+c03|225,226|a geologist hammer lying on a grey granite rock with a white quartz vein, close-up, forest floor, nobody
+c04|227,228|a large flat bare grey granite rock in the middle of a pine forest clearing, empty, overcast daylight, wide shot, nobody
+c05|229,230,231,232|one lone man in a brown work jacket and flat cap seen from behind in the foreground, facing an empty clearing with flat grey rock in a misty pine forest
+c08|235,236|an old leather work glove with blackened burned fingertips lying on a grey rock, close-up, nobody
+c11|241,242|a lone man wearing a torn white undershirt and dark trousers and a flat cap sitting on a rock in a misty pine forest, head down, seen from behind
+c12|243,244|a wide bare flat grey rock in a pine forest clearing, ring of dead branches and dry pine needles around it, high angle, overcast daylight, nobody
+e03|275,276|small grey rock samples in a glass dish on a dark 1960s laboratory bench beside a metal instrument with a round dial, nobody
+d08|261,262|a small 1960s propeller airplane high in a grey overcast sky above the tops of pine trees, seen from the ground
+d04|253|a hand writing with a fountain pen on an old yellowed medical form, 1960s, white coat sleeve, close-up

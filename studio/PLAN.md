@@ -40,3 +40,49 @@ Ajout « monétisation et vues » (24 déc. 2026) : le palier se joue sur les he
 Mesures du 24 déc. 2026 (échecs comptés, pas seulement les réussites) : filon « paranormal police encounters », 41 vidéos du 21 au 29 nov. : 16 sous 1 000 vues, 12 entre 1 000 et 10 000, 8 entre 10 000 et 100 000, 5 au-dessus ; chaînes < 10 000 abonnés : 8 sur 35 dépassent 10 000 vues. Sujet Las Vegas, 17 vidéos (juin 2025 à nov. 2026) : 9 sous 1 000 vues, 8 au-dessus de 10 000 ; les 9 échecs sont toutes de petites chaînes anglophones au titre sobre ; deux petites chaînes hispanophones dépassent 34 000 vues. Vignettes des 5 réussites et de 5 échecs du filon police : même style (images réalistes de caméra-piéton), pas de différence visible. Crêtes du son des vidéos 001 à 004 : entre -1,1 et -1,3 dBFS, rien à corriger.
 Compilation 001-005 assemblée (49 min 42) dans videos/compilation-001-005, pas en ligne.
 Vidéo 006 « The Most Famous Paranormal Police Encounters (And What Really Happened) » : en ligne le 24 déc. 2026, publique, https://www.youtube.com/watch?v=NBan-B8HTEo (11 min 12, 6 cas).
+Vidéo 007 « Falcon Lake » (1967) : premier documentaire en images. Pilote de 92 s fait le 25 déc. (17 plans), en attente de l'avis d'Aman avant la vidéo entière. Sources lues : Bibliothèque et Archives Canada (balados 53 et 54), Vice (note de nov. 1967), Université du Manitoba, Wikipédia.
+Vidéo 007 « Burned by a UFO? The Falcon Lake Incident » : en ligne le 26 déc. 2026, publique, https://www.youtube.com/watch?v=hrNNJBRdBpg (10 min 30, 137 plans, premier documentaire en images). Contenu synthétique déclaré. Fabrication : moteur/documentaire/film.py (montage), engin.py (3D), son.py, voix.py.
+À améliorer pour la 008 : personnages immobiles, images répétées (chemise, verres, mousse), dynamique du son faible (2,2 LU), son jamais écouté à l'oreille.
+Règle depuis le 1er février 2027 : 8 000 h pour la publicité. Plan 90 jours : https://claude.ai/artifact/8LxtdkZKnSCtg8ktj1Q2uL
+26 déc. 2026 : 2 Shorts Falcon Lake fabriqués (47 s chacun, moteur film_v.py), PAS en ligne, attendent le « publie » d'Aman.
+Vues relevées le 26 déc. vers 20 h 45 : 004 Mandela 110 ; 002 38 ; 003 12 ; 005 12 ; 001 8 ; 007 6 (20 h après sortie) ; 006 3. Le sujet Mandela est de loin le premier.
+Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par pertinence, donc biaisé vers les réussites) : 12 longues, dont 6 entre 10 000 et 100 000 vues et 6 au-dessus ; 38 courtes, dont 6 sous 1 000. Sujet proposé pour la 008 : Mandela, en images réalistes.
+
+## 27 décembre 2026
+- 2 Shorts Falcon Lake en ligne : Tn29gLTad-Y (Avrocar), ZfdWS4tx2KE (photo).
+- Vidéo 008 « le film qui n'a jamais existé » (effet Mandela, Shazaam/Sinbad) fabriquée : 9 min 31, 124 plans, -15 LUFS. En attente de l'accord d'Aman pour publier. Titre : « The 90s Movie People Remember That Never Existed ».
+- Nouveaux outils : décors 3D (`moteur/documentaire/scenes.py` : cassette, rayon, étagère vide, téléviseur) et télévision animée (`film.py` de la 008).
+
+## 29 décembre 2026
+- 008 (Shazaam) NON publiée, gardée en réserve : elle n'a ni le logo ni le générique communs exigés le 28 déc., pas de Short, et elle gênerait le test des 3 films de navires (5, 9, 13 janv., verdict le 20). Date envisagée : après le film 2012, vers le 28 janvier, une fois mise aux normes et avec l'accord d'Aman.
+- Compilation 001-005 : sans objet, les anciennes vidéos en dessins doivent passer en non répertorié.
+- Le plan qui fait foi est « Mystery Channel : le plan ».
+
+## 30 décembre 2026 : 008 améliorée, programmée
+- 008 v2 (9 min 36, logo, générique, cassette avalée en 3D, mur de télévisions) + Short 41 s. Accord d'Aman : « Tu les améliore et tu les post ». Remplace la ligne « en réserve ».
+- Déposées dans vidIQ, brouillons datés du 4 janvier (film 18 h, Short 20 h). Envoi à YouTube le 2 janvier vers 9 h 30, après Giant Ships (3 envois par jour au plus).
+- 009 Blue Beam : dossier et script dans `videos/009-blue-beam/`. Fabrication et publication : attendre l'accord d'Aman.
+
+- 009 Blue Beam, Short test (43 s) : accord d'Aman le 30 dec. (« Si tout est bon et verifier oui »). Envoi le 3 janvier 9 h 30, sortie 15 h. Lecture le 5 janvier : 70 % et plus de gens qui restent = film ; 60 a 70 % = refaire l'ouverture ; moins de 60 % = pas de film.
+
+## 30 décembre 2026 (nuit) : défauts repris, brouillons remplacés
+- 008 v3 : 8 min 41, 128 plans, voix plus rapide (157 mots/min), 26 images nouvelles, son LRA 5,0 LU (2,2 avant), faits revérifiés. Short refait (LRA 3,6).
+- Short et ouverture Blue Beam refaits (« But then, there is this. »), LRA 5,8 et 6,9.
+- Les anciens brouillons affichaient une heure de sortie vide : heures remises et contrôlées. Toujours vérifier scheduledFor avant d'envoyer.
+- RÉVISIONS À UTILISER (celles écrites dans les rappels sont périmées) : film c0797084 rev 95d78162 (4 janv. 18 h) ; Short 79f2e9b0 rev e5b43283 (4 janv. 20 h) ; Short Blue Beam eccabfb9 rev 58262b34 (3 janv. 15 h).
+- Accord renouvelé d'Aman le 30 déc. à 3 h 03 (« Balance tout publier après vérification ») pour les trois brouillons ci-dessus. Aucun envoi possible cette nuit : 3 sur 3 utilisés le 29 déc. après 9 h. Places : 30 déc. MH370 + 2 Shorts ; 31 déc. Voyager 1 ; 1er janv. El Faro ; 2 janv. Giant Ships + 008 + Short ; 3 janv. Short Blue Beam. Le film Blue Beam complet n'est pas fabriqué.
+- 30 déc., 3 h 10 : miniature ajoutée au film 008 (image 82e5c5a6-9f7d-4dc0-bac9-435502f24519), nouvelle révision 8ccdfcbc (95d78162 est périmée).
+- CORRECTION : vidiq_social_post_draft_get affiche toujours scheduledFor vide, même juste après une mise à jour réussie. « L'heure était vide » n'est donc pas prouvé. Procédure d'envoi : 1) draft_update avec publishAt + privacyStatus public (+ thumbnailImageId pour le film) ; 2) lire scheduledFor dans CETTE réponse ; 3) publish avec la révision rendue ; 4) status : contrôler l'heure. Heures UTC : film 2027-01-04T17:00Z, Short 2027-01-04T19:00Z, Short Blue Beam 2027-01-03T14:00Z.
+- Miniatures : au 30 déc., Edmund (4wZPm1K98Qs) et Washington 1952 (xMFe3b4cv0U) affichent encore une image prise dans la vidéo.
+- Miniatures Edmund (4wZPm1K98Qs) et Washington 1952 (xMFe3b4cv0U) : accord d'Aman le 30 déc. 3 h 41. Fichiers dans studio/vignettes/en-ligne. PAS posées : 5 crédits vidIQ chacune, solde 4. Reprise le 31 déc. à 1 h 10.
+
+## 30 décembre 2026, 4 h : relevé public (page de la chaîne)
+- Shorts : Edmund 1 4 820 ; Edmund 2 1 700 ; Pacifique 1 200 ; Avrocar 1 200 ; pilote OVNI 871 ; photo 512. Total environ 10 300.
+- Films : Mandela 149 ; Washington 106 ; pilote 50 ; Impossible Mysteries 42 ; Miami 25 ; Falcon Lake 18 ; Haunted 15 ; UFO 8 min 10 ; Police 8 ; IA 1 (6 h) ; Edmund 0 (9 h). Total 424. 19 abonnés (16 le 28 déc.).
+- Constat : les Shorts Edmund (6 500 vues) ne mènent pas au film Edmund : aucune mention dans leur description, pas de « vidéo associée » (à régler dans Studio, fonctions avancées requises ; vidIQ ne le fait pas).
+- Mots-clés de chaîne hors sujet : relax, binaural, hypnose, Asmr, motivation, fun, chakra, secret.
+- Règle : tout Short doit avoir sa vidéo associée le jour de sa sortie. Short Blue Beam -> Washington 1952 ; Short 008 -> film 008.
+- 30 déc., 4 h 10 : nouvelle miniature 008 « REMEMBER IT? » (image 04fb6877-40bf-4712-b939-2b6547a77c01), révision du brouillon film 223f54fb (8ccdfcbc périmée).
+- Prêtes, à poser quand Chrome est ouvert ou par vidIQ (5 crédits) : ordre edmund.jpg, ia.jpg (lftTLKDuxxk), washington.jpg, pilote.jpg (kNu9HTTy89I). IA et pilote : accord d'Aman demandé le 30 déc. 4 h 10.
+- Chrome non joignable à 4 h 05. Vidéo associée : ordinateur seulement.
+- 30 déc., 4 h 08 : « Débrouille toi » = accord pour poser aussi les miniatures IA et pilote. Pose par vidIQ dans l'ordre edmund, ia, washington, pilote ; essai par Chrome le 30 déc. à 14 h 20.

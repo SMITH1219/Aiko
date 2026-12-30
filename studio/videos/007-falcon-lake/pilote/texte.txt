@@ -1,0 +1,17 @@
+s01|0.9|May 20th, 1967. The Trans-Canada Highway, in the woods of Manitoba.
+s02|0.35|It is around three in the afternoon. A police constable is on patrol,
+s03|0.5|when a man flags him down.
+s04|0.7|The man tells him to stay back.
+s05|0.9|His hat is burned. And he says that a spaceship did it.
+s06|0.45|The constable will write that he offered to drive the man to get help, and that the man refused.
+s07|0.8|The man will write that he asked for help, and that the constable would not give it.
+s08|1.0|That is the first contradiction in this file. It will not be the last.
+s09|0.6|His name is Stefan Michalak. He is a mechanic from Winnipeg, and he came here to look for quartz.
+s10|0.5|Around noon, he says, the geese began to panic.
+s11|0.7|He looked up. Two objects were coming down, glowing red.
+s12|1.1|One of them stopped in the air, and left. The other one landed.
+s13|0.4|What happened next sent him to a hospital,
+s14|0.6|and put the police, the air force, and the health department on the same case.
+s15|0.9|They found burns. They found radioactive soil. And they found reasons to doubt him.
+s16|1.2|And in November 1967, a government briefing admitted that a satisfactory ending, or conclusion, was still lacking.
+s17|2.6|This is the Falcon Lake file.

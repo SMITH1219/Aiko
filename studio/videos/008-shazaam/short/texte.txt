@@ -1,0 +1,9 @@
+a|0.25|v_k7,v_mur|Hundreds of people remember this movie. Not one of them can find it.
+b|0.25|i04,schema_cov|A genie, played by the comedian Sinbad. Two children. One old tape.
+c|0.25|i02,v_mag|One man says that he ordered two copies, for a video store.
+d|0.25|i26,i60|Another offered a thousand dollars for one. He found nothing.
+e|0.35|i13,i31|No tape. No poster. And Sinbad says that he never made it.
+f|0.3|i40|So how can you remember a movie that does not exist?
+g|0.3|i43,schema_55|Dutch researchers asked people about the television film of a plane hitting a building. Fifty-five percent said they saw it.
+h|0.45|v_tvneige|There was no film.
+i|0.7|i61,v_mur|Before you read the comments: what do you remember?

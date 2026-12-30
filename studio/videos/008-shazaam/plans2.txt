@@ -1,0 +1,15 @@
+r03|3,31|silhouette of a man on a couch seen from behind, dark living room at night, the wall in front of him lit by a cold flickering blue glow
+r05|5,51|a boy and a girl seen from behind kneeling on the floor of a dark attic, thick purple smoke rising in front of them, glowing violet light, dust
+r09|9|metal film reel cans stacked on shelves, dark film archive corridor, single light bulb, dust
+r11|11,111|silhouette of a man standing in an open doorway at night, seen from behind, warm light coming from inside, dark street, wet pavement
+r16|16,61|garden swimming pool at night with string lights and colored paper lanterns, empty chairs, balloons floating on the water, nobody
+r19|19|old computer screen glowing on a wooden desk in a dark teenage bedroom at night, nobody, blue light on the wall
+r27|27,72|close-up of banknotes spread on a dark wooden table, single lamp, shallow depth of field
+r28|28,82|one small man seen from behind walking with a flashlight between very high shelves of cardboard boxes, dark warehouse
+r35|35|old family photo album open on a table with small faded black and white photographs, single lamp, close-up
+r42|42,142|silhouette of a large four engine cargo jet airplane in the evening sky, side view, heavy grey clouds, seen from the ground far away
+r44|44|professional television cameras on tripods at night outdoors, blue emergency lights blurred in the background, wet ground, nobody
+r50|50,150|old black rotary telephone on a small wooden table in a dark hallway, single lamp
+r51|51,151|dark office at night, a person seen from behind sitting at a desk under a lamp, piles of paper, long shadow
+r53|53,153|very old yellowed newspapers in a bound volume on a library table, close-up, blurred columns, single lamp, nobody
+r56|56|glowing tablet lying on a dark wooden table in a dark room at night, nobody, soft blue light on the wall

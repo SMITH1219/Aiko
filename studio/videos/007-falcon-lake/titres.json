@@ -1,0 +1,288 @@
+{
+"t1": [
+{
+"type": "titre",
+"de": 0.1,
+"l1": "FALCON LAKE",
+"l2": "STRANGE CASES, EXPLAINED",
+"s": 0.9
+}
+],
+"a5": [],
+"b2": [
+{
+"type": "chap",
+"de": 0.5,
+"a": 4.6,
+"l1": "PART ONE",
+"l2": "The road"
+}
+],
+"d1": [
+{
+"type": "bas",
+"de": 0.7,
+"a": 6,
+"l1": "STEFAN MICHALAK",
+"l2": "Industrial mechanic, amateur geologist, 50"
+}
+],
+"d4": [
+{
+"type": "chap",
+"de": 0.3,
+"a": 4.4,
+"l1": "PART TWO",
+"l2": "His account"
+}
+],
+"d9": [
+{
+"type": "rep",
+"de": 2.4,
+"l1": "160 FEET AWAY"
+}
+],
+"c0": [
+{
+"type": "cit",
+"de": 0.0,
+"lignes": [
+"“Sorry, but I have duties",
+"to perform here.”"
+],
+"src": "As told by Michalak in his own manuscript",
+"t": 92
+}
+],
+"b6": [
+{
+"type": "rep",
+"de": 2.6,
+"l1": "NO SMELL OF LIQUOR"
+}
+],
+"h1": [
+{
+"type": "chap",
+"de": 0.3,
+"l1": "PART THREE",
+"l2": "The doubts",
+"s": 0.4
+}
+],
+"h2": [
+{
+"type": "rep",
+"de": 1.6,
+"a": 4.6,
+"l1": "FIRST DEGREE BURNS"
+}
+],
+"h3": [
+{
+"type": "rep",
+"de": 2.6,
+"a": 5.6,
+"l1": "13 POUNDS IN 3 DAYS, HE SAID"
+}
+],
+"h5": [
+{
+"type": "rep",
+"de": 4.3,
+"l1": "NOTHING FOUND"
+}
+],
+"h8": [
+{
+"type": "bas",
+"de": 1.0,
+"a": 5.4,
+"l1": "SQUADRON LEADER PAUL BISSKY",
+"l2": "Royal Canadian Air Force"
+}
+],
+"i1": [
+{
+"type": "chap",
+"de": 0.4,
+"a": 4.2,
+"l1": "PART FOUR",
+"l2": "The rock"
+}
+],
+"i4": [
+{
+"type": "rep",
+"de": 1.8,
+"l1": "RADIOACTIVE"
+}
+],
+"i5": [
+{
+"type": "rep",
+"de": 2.6,
+"a": 6.4,
+"l1": "RADIUM"
+}
+],
+"i8": [
+{
+"type": "rep",
+"de": 3.4,
+"a": 8.6,
+"l1": "SILVER + URANIUM ORE"
+}
+],
+"k1": [
+{
+"type": "chap",
+"de": 0.2,
+"l1": "PART FIVE",
+"l2": "The photograph"
+}
+],
+"k6": [
+{
+"type": "cit",
+"de": 2.6,
+"lignes": [
+"“…several round and irregular",
+"shaped burns the size",
+"of a silver dollar.”"
+],
+"src": "Medical file, May 23, 1967",
+"t": 78
+}
+],
+"l1": [
+{
+"type": "bas",
+"de": 1.6,
+"l1": "AUGUST 1968",
+"l2": "Mayo Clinic, Rochester, Minnesota"
+}
+],
+"l3": [
+{
+"type": "cit",
+"de": 0.0,
+"lignes": [
+"“Obviously factitial.”"
+],
+"src": "Mayo Clinic, August 6, 1968",
+"t": 130
+}
+],
+"m1": [
+{
+"type": "chap",
+"de": 0.2,
+"a": 5,
+"l1": "PART SIX",
+"l2": "Three answers"
+}
+],
+"m2": [
+{
+"type": "rep",
+"de": 0.3,
+"a": 4.6,
+"l1": "1.  A HOAX"
+}
+],
+"m5": [
+{
+"type": "rep",
+"de": 0.3,
+"a": 4.6,
+"l1": "2.  AN ACCIDENT"
+}
+],
+"m7": [
+{
+"type": "rep",
+"de": 0.3,
+"a": 4.6,
+"l1": "3.  A SECRET AIRCRAFT"
+}
+],
+"m8": [
+{
+"type": "bas",
+"de": 3.2,
+"l1": "THE AVROCAR",
+"l2": "Built by Avro Canada. Photographed at NASA Ames"
+}
+],
+"m9": [
+{
+"type": "rep",
+"de": 2.6,
+"l1": "NEVER ABOVE 3 FEET"
+}
+],
+"n2": [
+{
+"type": "rep",
+"de": 6.4,
+"l1": "FILED AS UNSOLVED"
+}
+],
+"n3": [
+{
+"type": "cit",
+"de": 1.2,
+"lignes": [
+"“…unable to provide evidence",
+"which would dispute",
+"Michalak’s story.”"
+],
+"src": "Undated letter, Department of National Defence",
+"t": 84
+}
+],
+"o1": [
+{
+"type": "rep",
+"de": 2.8,
+"l1": "WHAT IS SOLID"
+}
+],
+"o2": [
+{
+"type": "rep",
+"de": 1.0,
+"l1": "WHAT IS WEAK"
+}
+],
+"o3": [
+{
+"type": "rep",
+"de": 1.2,
+"a": 4,
+"l1": "DIED IN 1999"
+}
+],
+"o5": [
+{
+"type": "mot",
+"i": 0,
+"de": 1.9,
+"l1": "HOAX?"
+},
+{
+"type": "mot",
+"i": 1,
+"de": 2.8,
+"l1": "ACCIDENT?"
+},
+{
+"type": "mot",
+"i": 2,
+"de": 3.6,
+"l1": "AIRCRAFT?"
+}
+]
+}
