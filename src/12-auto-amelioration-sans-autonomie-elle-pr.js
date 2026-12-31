@@ -706,9 +706,20 @@ $('#chat-form').addEventListener('submit', async (e) => {
   { const a = t.match(/^\s*(exporte|sauvegarde|donne[- ]moi|sors)\s+(ton|son)\s+esprit\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1';   // (18 déc.) pas de bouton de plus : elle sort son esprit quand on le lui demande
     try {
       const o = espritExport(), txt = JSON.stringify(o, null, 1);
-      const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); el.download = 'aiko-esprit.json'; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 2000);
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-      addLog('ai', 'Voilà mon esprit : ' + o.souvenirs.length + ' souvenirs, ' + (o.vie.lessons || []).length + ' leçons, ' + (o.vie.savoirs || []).length + ' savoirs, ' + Math.round(txt.length / 1024) + ' Ko. Fichier téléchargé et copié. Aucune clé dedans : je peux renaître ailleurs avec ça, pas me connecter à ta place.');
+      /* (31 déc.) Dans Claude, le téléchargement direct est refusé par la page : elle annonçait pourtant « Fichier téléchargé ». Elle passe
+         maintenant par l'enregistrement que Claude autorise, et dit ce qui s'est réellement passé. Hors de Claude : comme avant. */
+      const dire = (ou) => addLog('ai', 'Voilà mon esprit : ' + o.souvenirs.length + ' souvenirs, ' + (o.vie.lessons || []).length + ' leçons, ' + (o.vie.savoirs || []).length + ' savoirs, ' + Math.round(txt.length / 1024) + ' Ko. ' + ou + ' Aucune clé dedans : je peux renaître ailleurs avec ça, pas me connecter à ta place. Sur mon autre adresse, joins-moi ce fichier avec 📎 et je retrouve tout.');
+      if (window.claude && typeof window.claude.use === 'function') {
+        let copie = false; const pc = navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => { copie = true; }, () => {}) : Promise.resolve();
+        (async () => { let ok = false;
+          try { const dl = await window.claude.use('downloads'); if (dl) { try { await dl.save({ filename: 'aiko-esprit.json', data: new Blob([txt], { type: 'application/json' }) }); ok = true; } catch (_) { try { await dl.save({ filename: 'aiko-esprit.txt', data: new Blob([txt], { type: 'text/plain' }) }); ok = true; } catch (_) {} } } } catch (_) {}
+          await pc;
+          dire(ok ? 'Fichier enregistré' + (copie ? ' et copié.' : '.') : copie ? 'Je n\'ai pas pu enregistrer le fichier ici, mais il est copié : colle-le dans une note.' : 'Je n\'ai pu ni enregistrer le fichier ni le copier ici.'); })();
+      } else {
+        const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); el.download = 'aiko-esprit.json'; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 2000);
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+        dire('Fichier téléchargé et copié.');
+      }
     } catch (e) { addLog('ai', 'Je n\'arrive pas à sortir mon esprit : ' + e.message); }
     return; } }
   { const a = t.match(/^\s*(ta curiosit[ée]|qu'est-ce qui te rend curieuse|qu'as-tu appris (toute )?seule|cherche (toute )?seule maintenant)\s*[?.!]?\s*$/i); if (a) { meLine.dataset.local = '1'; if (/^cherche/i.test(a[1])) { addLog('ai', 'Je pars chercher…'); curioEtudier(false).then((e) => { try { addLog('ai', e && e.ok ? 'Trouvé : ' + e.note + '.' : 'Pas de réponse fiable cette fois : ' + ((e && e.note) || '?') + '.'); } catch (_) {} }); return; } let r = ''; try { r = curioEtatTexte(); } catch (e) { r = 'Curiosité indisponible : ' + e.message; } try { addLog('ai', r); } catch (_) {} return; } }   // sa curiosité : ce qu elle se demande, ce qu elle a trouvé

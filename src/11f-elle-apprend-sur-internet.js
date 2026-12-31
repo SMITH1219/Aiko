@@ -120,3 +120,18 @@ async function apprendreSujet(sujet) {
       if (e === 'echec' || e === 'refuse') { clearInterval(iv); try { sayAsAiko({ reply: e === 'echec' ? 'Je n\'ai pas pu télécharger ma mémoire profonde : ici, internet m\'est fermé pour ce fichier. Elle reste éteinte. Ma mémoire par mots continue de marcher.' : 'Ma mémoire profonde s\'est chargée, mais son contrôle a échoué : je la laisse éteinte plutôt que de mal me souvenir.' }); } catch (_) {} }
       else if (e === 'pret' || n > 90) clearInterval(iv); }, 1000); } } catch (_) {}
     return r; }; }
+
+/* (31 déc.) Son esprit se reprend par le chat, sans passer par les réglages : joindre avec 📎 le fichier « aiko-esprit » (json ou txt)
+   suffit. Elle le fusionne avec ce qu'elle a déjà, sans doublons, et dit ce qu'elle a retrouvé. Tout autre fichier suit le chemin habituel. */
+try { const fi = document.querySelector('#file-photo');
+  if (fi) fi.addEventListener('change', (ev) => { const f = fi.files && fi.files[0];
+    if (!f || !/esprit/i.test(f.name) || !/\.(json|txt)$/i.test(f.name) || f.size > 8e6) return;
+    ev.stopImmediatePropagation();
+    const r = new FileReader();
+    r.onload = () => { let o = null; try { o = JSON.parse(String(r.result || '')); } catch (_) {} try { fi.value = ''; } catch (_) {}
+      if (o && o.aiko === 'esprit') { let n = null; try { n = espritImport(o); } catch (_) {}
+        addLog('ai', n ? 'J\'ai retrouvé ma mémoire : ' + n.souvenirs + ' souvenir(s), ' + n.lecons + ' leçon(s), ' + n.savoirs + ' savoir(s)' + (n.fiches ? ', ' + n.fiches + ' fiche(s)' : '') + ' en plus de ce que j\'avais ici.' : 'Ce fichier d\'esprit est illisible : je n\'ai rien changé.'); }
+      else addLog('ai', 'Ce fichier ne contient pas mon esprit : je n\'ai rien changé.'); };
+    r.readAsText(f);
+  }, true);
+} catch (_) {}
