@@ -97,3 +97,4 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Demandé par Aman (« ajoute le témoignage du policier… mall Miami »). La vidéo 005 en ligne ne peut pas être modifiée : nouveau Short de 53 s fabriqué, fin refaite en boucle à sa demande (`studio/videos/010-miami-officer-short/`).
 - PAS publié : attend son accord. Proposition : 1er janvier (3e anniversaire) à 15 h à la place du Short Blue Beam, Blue Beam décalé au 3 janvier.
 - La vidéo 005 dit qu'aucune image de police n'existe : périmé depuis avril 2026 (cqNNDmvJA2c).
+- 31 déc., 22 h : accord d'Aman (« Ok va y vérifie et go »). Short Miami : postId 558f5a0f-0484-4f63-8994-5552cde21478, rév. dfd3a549, envoi le 1er janv. 9 h 01, sortie 15 h. Short Blue Beam : rév. 01751c87, envoi le 3 janv. 9 h 30, sortie 15 h. Le 2e Short El Faro (20eee5cc) perd sa place : Aman ne veut plus de vidéos sur les bateaux, ne pas l'envoyer sans son accord.
