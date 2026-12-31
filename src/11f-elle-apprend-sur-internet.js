@@ -83,6 +83,8 @@ async function apprendreSujet(sujet) {
         if (k === 'SUJET') j.sujet = v; else if (k === 'RESUME') j.resume = v; else if (k === 'ETAPE') j.etapes.push(v); else if (k === 'REGLE') j.regles.push(v); else if (k === 'ERREUR') j.erreurs.push(v); else if (k === 'EXEMPLE') j.exemple = v; else if (k === 'SOURCE') j.sources.push((v.match(/https?:\/\/[^\s"'<>)\]]+/) || [''])[0]); } }
     let src = liste(j.sources, 5, 300).filter((u) => /^https?:\/\//.test(u) && brut.includes(u));
     if (!src.length) src = pagesLues.slice(0, 3);
+    /* (31 déc., vu sur son site) Elle avait lu 2 pages et n'en citait qu'une : une partie de la fiche venait de l'autre. Toute page réellement lue et donnée au moteur est une source. */
+    if (lu) for (const u of pagesLues.slice(0, lu)) if (!src.includes(u)) src.push(u);
     /* (31 déc., vu sur son site) Sans vraie page web, elle n'avait lu que l'article Wikipédia « Gmail » et son moteur a écrit une
        méthode de tête, signée de cette source : une fiche fausse. Une source ne compte désormais que si le texte qui l'entoure parle
        vraiment du sujet ; sinon, pas de fiche. */
@@ -90,7 +92,7 @@ async function apprendreSujet(sujet) {
       const parle = (u) => { const i = brut.indexOf(u); if (i < 0 || !besoin) return false; const zone = sansAccent(brut.slice(Math.max(0, i - 700), i + 2600)); return cles.filter((k) => zone.includes(k)).length >= besoin; };
       src = src.filter(parle); }
     const f = { s: apprPropre(j.sujet || sujet, 80), resume: apprPropre(j.resume, 400), etapes: liste(j.etapes, 8, 260), regles: liste(j.regles, 6, 220), erreurs: liste(j.erreurs, 5, 220), exemple: apprPropre(j.exemple, 300), src, at: Date.now(), demande: sujet, pages: lu };
-    try { window.__appr = { pagesWeb: APPR.pages || 0, sujet, requetes: reqs, brut: brut.length, adresses: urls.length, pagesLues: pagesLues.length, sortie: String(out).length, debut: String(out).slice(0, 300), etapes: f.etapes.length, resume: f.resume.length, sources: src.length }; } catch (_) {}
+    try { window.__appr = { pagesWeb: APPR.pages || 0, sujet, requetes: reqs, brut: brut.length, adresses: urls.length, pagesLues: pagesLues.length, lues: pagesLues.slice(0, 3), sortie: String(out).length, debut: String(out).slice(0, 300), etapes: f.etapes.length, resume: f.resume.length, sources: src.length }; } catch (_) {}
     if (!f.resume && f.etapes.length >= 2) f.resume = apprPropre(f.etapes[0], 400);
     if (f.etapes.length < 2) { sayAsAiko({ reply: 'J\'ai cherché « ' + sujet + ' », mais je n\'en ai pas tiré de méthode fiable (' + (String(out).trim() ? 'mon moteur m\'a rendu ' + f.etapes.length + ' étape' : 'mon moteur ne m\'a rien rendu') + '). Je ne garde rien plutôt que d\'inventer.' }); return null; }
     if (!src.length) { sayAsAiko({ reply: 'Je n\'ai trouvé sur internet aucune page qui parle vraiment de « ' + sujet + ' »' + (court && !(APPR.pages > 0) ? ' : ma recherche de pages web n\'a rien rendu ici, il ne me restait que Wikipédia' : '') + '. Je ne garde pas de fiche : je ne veux pas te donner une méthode écrite de tête en la faisant passer pour apprise.' }); return null; }
