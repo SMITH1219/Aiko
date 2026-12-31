@@ -1,0 +1,5 @@
+ordi2|131|open laptop glowing on a wooden desk in a dark room at night, empty chair, coffee mug, blue light, nobody
+couloir|141,142|empty foggy shopping mall corridor at night, bright white light in the fog at the far end, dark shop windows on both sides, wet floor, nobody
+siege|91|interior of a police patrol car at night seen from the driver side, empty passenger seat, rain on the window, blue light, nobody
+camera|101|close-up of a small black body camera clipped on the chest of a dark police uniform, red recording light, night, shallow depth of field
+badge|111|old empty metal locker standing open in a dark police locker room, one lamp, nobody

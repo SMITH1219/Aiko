@@ -92,3 +92,8 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 31 déc., 1 h 10 : YouTube refuse la miniature d'Edmund (youtube_custom_thumbnail_permission_denied). Aucune des 4 posée, pas de nouvel essai avant qu'Aman ait activé les miniatures personnalisées (Studio > Paramètres > Chaîne > Éligibilité). La miniature du film 008 risque le même refus le 2 janv. Garder 20 crédits vidIQ pour les 4 poses.
 - 31 déc., 19 h 07 : essai d'envoi réel du Short Blue Beam refusé par vidIQ (3 envois par jour sur l'offre gratuite, remise à zéro à 9 h). Avancé au 1er janv. 9 h 01, sortie 15 h. Échange de place : le 2e Short El Faro (20eee5cc, sortie 3 janv. 18 h) part le 3 janv. au matin.
 - Miniature d'Edmund refusée une 2e fois le 31 déc. à 19 h 03. Relevé : film Edmund 255 vues, 21 abonnés.
+
+## 31 déc. 2026, 21 h 30 — Short Miami « le policier »
+- Demandé par Aman (« ajoute le témoignage du policier… mall Miami »). La vidéo 005 en ligne ne peut pas être modifiée : nouveau Short de 51 s fabriqué (`studio/videos/010-miami-officer-short/`).
+- PAS publié : attend son accord. Proposition : 1er janvier (3e anniversaire) à 15 h à la place du Short Blue Beam, Blue Beam décalé au 3 janvier.
+- La vidéo 005 dit qu'aucune image de police n'existe : périmé depuis avril 2026 (cqNNDmvJA2c).

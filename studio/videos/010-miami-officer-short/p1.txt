@@ -1,0 +1,8 @@
+flic|11,12|back view of a lone police officer in dark uniform standing in an empty shopping mall at night, dim corridor, fog, red and blue light on the walls
+mall|21,22|open air shopping mall plaza at night, empty, palm trees, wet floor reflecting red and blue emergency lights, shop windows glowing
+autos|31,32|long row of police cars parked on a city boulevard at night, red and blue lights glowing, palm trees, seen from high above
+esca|41,42|empty escalator in a dark shopping mall at night, foggy, one flickering light at the top, ominous
+ombre|51,52|very tall thin dark human shadow figure standing at the far end of a foggy shopping mall corridor at night, backlit, silhouette
+figes|61,62|crowd of people standing still seen from behind in a dark shopping mall, silhouettes, fog, cold blue light
+ordi|71,72|back view of a man reading a glowing computer screen in a dark room at night, blue light, silhouette
+feux|81,82|fireworks exploding between palm trees over a city street at night, crowd silhouettes running, smoke
