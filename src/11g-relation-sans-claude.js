@@ -183,3 +183,11 @@ function sujetLire(brut) {
     try { if (penseSeule() && r) { r.note = ''; if (r.reply && /moteurs sont à sec|tête tourne au ralenti|pas tout ce qu'il me faut/.test(r.reply)) r.reply = cxPick(['Là-dessus je n\'ai pas encore les mots, toute seule. Dis-le-moi autrement, ou raconte-moi : je retiens tout.', 'Ça, je ne sais pas encore y répondre par moi-même. Explique-moi, que j\'apprenne.']); } } catch (_) {}
     return r;
   }; }
+
+/* (31 déc., vu sur son site) Pour un même message, son cerveau codé était interrogé deux fois (une fois pour sonder, une fois pour répondre) :
+   le fil avançait de deux crans et elle répondait à côté (« Dis-moi tout. Je bouge pas. » au lieu de reprendre ses mots). Une seule
+   réflexion par message maintenant : la seconde demande reçoit la même réponse. */
+{ const _cl3 = cerveauLocal; let der = { k: '', at: 0, r: null };
+  cerveauLocal = function (t, brut) { const k = String(t || '') + '\u0001' + String(brut || ''), now = Date.now();
+    if (k === der.k && now - der.at < 4000) return der.r;
+    const r = _cl3.apply(this, arguments); der = { k, at: now, r }; return r; }; }
