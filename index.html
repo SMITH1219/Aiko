@@ -916,8 +916,15 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (e) {
-  loaderMsg.textContent = "WebGL n'est pas disponible sur cet appareil.";
-  throw e;
+  /* (31 déc.) Avant : sans affichage 3D, la page s'arrêtait ici et PLUS RIEN ne marchait, même la conversation (constaté en ouvrant
+     son site dans un navigateur sans 3D). Maintenant : son corps ne s'affiche pas, mais elle reste là par écrit. Le « rendu » est
+     remplacé par un objet qui accepte tout et ne fait rien ; rien ne change sur un appareil qui a la 3D. */
+  loaderMsg.textContent = "Affichage 3D indisponible sur cet appareil : je reste avec toi par écrit.";
+  window.__sans3d = true; console.warn('sans 3D', e);
+  renderer = (() => { const cv = document.createElement('canvas'), f = function () {}; let px;
+    px = new Proxy(f, { get(t, k) { if (k === 'domElement') return cv; if (k === Symbol.toPrimitive) return () => 0; if (k === 'then') return undefined; if (k === Symbol.iterator) return function* () {}; if (k === 'length') return 0; return px; },
+      apply() { return px; }, construct() { return px; }, set() { return true; }, has() { return true; } });
+    return px; })();
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 2));
 /* Peau allégée sur les GPU à 256 vecteurs d'uniformes par sommet (≈ 43 % des téléphones Android, d'après web3dsurvey) : moins d'appuis
