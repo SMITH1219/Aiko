@@ -61,6 +61,9 @@ async function propreCharger(interactif) {
   } catch (e) {
     PROPRE.etat = 'echec'; PROPRE.err = String((e && e.message) || e).slice(0, 220);
     try { if (PROPRE.w) PROPRE.w.terminate(); } catch (_) {} PROPRE.w = null;
+    /* (31 déc., VU sur son site) L'appareil annonçait l'accélération graphique mais ne la donnait pas (« Failed to get GPU adapter ») : son moteur
+       s'arrêtait là, en échec, et elle ne pensait jamais par elle-même. Elle recommence maintenant sans accélération, avec le petit modèle. */
+    if (c.device === 'webgpu' && !window.__propreSansGpu && /gpu|backend|adapter/i.test(PROPRE.err)) { window.__propreSansGpu = true; window.__propreCfg = Object.assign({}, PROPRE_MODELES.petit, { device: 'wasm', dtype: 'q8' }); PROPRE.etat = 'absent'; return propreCharger(interactif); }
     if (c.taille === 'très fort' && !window.__propreCfg) { window.__propreCfg = Object.assign({}, PROPRE_MODELES.fort, { device: c.device, dtype: 'q4f16' }); PROPRE.etat = 'absent'; try { showToast('Le très fort ne tient pas sur cet appareil : je passe au fort.'); } catch (_) {} return propreCharger(interactif); }
     if (c.taille === 'fort' && !window.__propreCfg && _pLS('aiko.propre.taille', 'auto') === 'auto') { window.__propreCfg = Object.assign({}, PROPRE_MODELES.petit, { device: c.device, dtype: c.device === 'webgpu' ? 'q4f16' : 'q8' }); PROPRE.etat = 'absent'; return propreCharger(interactif); }   // le fort ne tient pas : le petit
     if (interactif) try { showToast('Mon propre moteur n\'a pas pu se charger : ' + PROPRE.err.slice(0, 120)); } catch (_) {}

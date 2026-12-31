@@ -84,3 +84,23 @@ function filRejoindre(t, brut) {
     if (!r) r = _cl.apply(this, arguments);
     try { filNoter(r); } catch (_) {}
     return r; }; }
+
+/* ══ SON CERVEAU DIRIGE SON MODÈLE (31 déc., Aman : « pas un moteur, il lui faut un cerveau ») ══
+   Son modèle embarqué (sur l'appareil, sans serveur) ne recevait que cinq lignes de personnage : rien de son état, rien de ce qu'elle
+   sait de lui, rien du fil en cours. Il ne faisait que des phrases. Maintenant c'est son cerveau (son vécu, sa mémoire, le fil de
+   l'échange, ses fiches apprises) qui lui dit OÙ elle en est et CE QU'ELLE SAIT, juste avant qu'il formule. Tout vient de son code
+   et de ce qui est enregistré sur l'appareil : aucun serveur. Court exprès : un petit modèle se noie au-delà. */
+function cerveauDirige(dernier) {
+  const L = [];
+  try { const e = cxEtatVecu(); if (e && e.faits && e.faits.length) L.push('Ton état réel, là : ' + e.faits.slice(0, 2).join(', ') + '.'); if (e && e.envie) L.push('Ton envie : ' + e.envie + '.'); } catch (_) {}
+  try { const p = String(profileText() || '').replace(/\n?Ce que tu ne sais pas encore[\s\S]*$/, '').replace(/\s+/g, ' ').trim(); if (p && !/presque rien de la personne/.test(p)) L.push('Ce que tu sais de lui (sers-t\'en quand ça tombe juste, sans réciter) : ' + p.slice(0, 520)); } catch (_) {}
+  try { if (filActif()) L.push('Tu lui as posé une question juste avant : réagis d\'abord à ce qu\'il vient de te répondre, puis continue le fil.'); } catch (_) {}
+  try { const F = dernier ? apprTrouve(dernier) : []; if (F && F.length && F[0].p >= 0.5) L.push('Tu as appris ça, tu sais le faire : ' + apprTexte(F[0].f).replace(/\s+/g, ' ').slice(0, 420)); } catch (_) {}
+  return L.join('\n').slice(0, 1300);
+}
+{ const _pm = propreMessages; propreMessages = function (msgs, c) {
+    const out = _pm(msgs, c);
+    try { let d = ''; for (let i = msgs.length - 1; i > 0; i--) if (msgs[i] && msgs[i].role === 'user') { d = String(msgs[i].content || ''); break; }
+      const b = cerveauDirige(d); if (b && out[0] && out[0].role === 'system') { out[0] = { role: 'system', content: out[0].content + '\n' + b }; window.__dirige = { n: (window.__dirige ? window.__dirige.n : 0) + 1, bloc: b.length }; } } catch (_) {}
+    return out;
+  }; }
