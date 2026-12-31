@@ -1,0 +1,61 @@
+/* ══ ELLE SE LAISSE COUPER LA PAROLE EN APPEL (31 déc., point 4 : les comportements de Nora) ══
+   Avant : en appel vidéo, tant qu'elle parlait, le micro était coupé — il devait attendre la fin de sa phrase. Nora, elle, se laisse
+   interrompre. Méthode reprise de ce qui se fait (docs LiveKit, Pipecat, micdrop.dev, fish.audio ; code ouvert adewaskar/jarvis vad.ts) :
+   - pendant qu'elle parle, un micro à annulation d'écho (getUserMedia echoCancellation) mesure le niveau sonore ;
+   - le seuil suit le bruit de la pièce (plancher qui monte lentement, descend vite) : 2,6 fois le plancher, et 2,4 fois plus haut
+     pendant qu'elle parle, pour que le reste de sa propre voix ne la coupe pas ;
+   - 110 ms de voix : elle BAISSE sa voix (il veut peut-être parler) ; s'il se tait avant 600 ms, c'était un « mm », un « ouais » :
+     elle remonte et continue ; 600 ms de voix continue : elle SE TAIT et l'écoute reprend tout de suite ;
+   - son cerveau et ses outils savent qu'elle vient d'être coupée : elle ne reprend pas sa phrase.
+   Le micro n'est ouvert que pendant qu'elle parle et refermé avant que l'écoute reprenne (deux micros en même temps gênent la
+   reconnaissance vocale sur téléphone). Aucun son n'est envoyé nulle part. Interrupteur : localStorage aiko.coupe = '0'. */
+const COUPE = { on: (() => { try { return localStorage.getItem('aiko.coupe') !== '0'; } catch (_) { return true; } })(),
+  st: null, ac: null, an: null, buf: null, ouvre: false, refus: 0, plancher: 0.006, debut: 0, calme: 0, baisse: false, vol: 1, n: 0, baisses: 0, mm: 0, rms: 0, der: 0, err: '' };
+/* le jugement, séparé du micro pour pouvoir être essayé : rend 'baisse', 'remonte', 'coupe' ou '' */
+function coupeJuge(rms, parle, now) {
+  COUPE.rms = rms; COUPE.plancher += (rms - COUPE.plancher) * (rms < COUPE.plancher ? 0.02 : 0.0008);
+  if (!parle) { COUPE.debut = 0; COUPE.calme = 0; if (COUPE.baisse) { COUPE.baisse = false; return 'remonte'; } return ''; }
+  const seuil = Math.max(0.012, COUPE.plancher * 2.6) * 2.4;
+  if (rms > seuil) { COUPE.calme = 0; if (!COUPE.debut) COUPE.debut = now; const d = now - COUPE.debut;
+    if (d >= 600) { COUPE.debut = 0; COUPE.baisse = false; COUPE.n++; COUPE.der = now; return 'coupe'; }
+    if (d >= 110 && !COUPE.baisse) { COUPE.baisse = true; COUPE.baisses++; return 'baisse'; } return ''; }
+  if (rms < seuil * 0.6) { if (!COUPE.calme) COUPE.calme = now; if (now - COUPE.calme >= 250) { COUPE.debut = 0; if (COUPE.baisse) { COUPE.baisse = false; COUPE.mm++; return 'remonte'; } } }
+  return '';
+}
+async function coupeOuvrir() {
+  if (COUPE.st || COUPE.ouvre || Date.now() - COUPE.refus < 60000) return false; COUPE.ouvre = true;
+  try { const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const AC = window.AudioContext || window.webkitAudioContext; COUPE.ac = COUPE.ac || new AC(); try { await COUPE.ac.resume(); } catch (_) {}
+    const src = COUPE.ac.createMediaStreamSource(st), an = COUPE.ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    COUPE.st = st; COUPE.src = src; COUPE.an = an; COUPE.buf = new Float32Array(an.fftSize); COUPE.err = ''; return true;
+  } catch (e) { COUPE.err = String((e && e.name) || e); COUPE.refus = Date.now(); return false; } finally { COUPE.ouvre = false; }
+}
+function coupeFermer() { try { COUPE.src && COUPE.src.disconnect(); } catch (_) {} try { COUPE.st && COUPE.st.getTracks().forEach((t) => t.stop()); } catch (_) {} COUPE.st = null; COUPE.src = null; COUPE.an = null; COUPE.debut = 0; COUPE.calme = 0; }
+function coupeNiveau() { if (!COUPE.an) return 0; COUPE.an.getFloatTimeDomainData(COUPE.buf); let s = 0; for (let i = 0; i < COUPE.buf.length; i++) s += COUPE.buf[i] * COUPE.buf[i]; return Math.sqrt(s / COUPE.buf.length); }
+function coupeVoix(bas) { try { if (bas) { if (player.volume > 0.3) COUPE.vol = player.volume; player.volume = 0.25; } else player.volume = COUPE.vol || 1; } catch (_) {} }
+function coupeTic() {
+  try {
+    if (COUPE.essaiMic) return;                                             // banc d'essai seulement : le micro est tenu ouvert à la main
+    const actif = COUPE.on && VISIO.on && VISIO.mode === 'mains-libres' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+    if (!actif || !mouthOn) { if (COUPE.st) coupeFermer(); if (COUPE.baisse) { COUPE.baisse = false; coupeVoix(false); } return; }
+    if (!COUPE.st) { coupeOuvrir(); return; }
+    const a = coupeJuge(coupeNiveau(), true, performance.now());
+    if (a === 'baisse') coupeVoix(true);
+    else if (a === 'remonte') coupeVoix(false);
+    else if (a === 'coupe') { coupeVoix(false); window.__coupeDer = Date.now(); try { stopSpeech(); } catch (_) {} coupeFermer(); try { visioEtat('Je t\'écoute…'); } catch (_) {} try { VISIO.relance = Date.now() - 450; } catch (_) {} }
+  } catch (_) {}
+}
+try { setInterval(coupeTic, 50); } catch (_) {}
+{ const _bmC = brainMessages;
+  brainMessages = function (text) { const m = _bmC(text); try { if (VISIO.on && window.__coupeDer && Date.now() - window.__coupeDer < 20000 && m && m[0]) m[0] = Object.assign({}, m[0], { content: m[0].content + '\n\nIl vient de te couper la parole pendant que tu parlais : ne reprends pas ta phrase, ne t\'en plains pas, réponds à ce qu\'il dit maintenant.' }); } catch (_) {} return m; }; }
+{ const _rlQ = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(je peux te couper|tu te laisses couper|est[- ]ce que je peux te couper( la parole)?|ton [ée]coute en appel)$/.test(n))
+        return COUPE.on ? 'Oui, en appel vidéo mains libres : si tu parles pendant que je parle, je baisse la voix tout de suite, et si tu continues plus d\'une demi-seconde, je me tais et je t\'écoute. Un simple « mm » ne me coupe pas.'
+          + ' Depuis l\'ouverture de la page : coupée ' + COUPE.n + ' fois, voix baissée ' + COUPE.baisses + ' fois, dont ' + COUPE.mm + ' simple' + (COUPE.mm > 1 ? 's' : '') + ' acquiescement' + (COUPE.mm > 1 ? 's' : '') + '.' + (COUPE.err ? ' Dernier refus du micro : ' + COUPE.err + '.' : '')
+          : 'C\'est coupé dans mes réglages (aiko.coupe).'; } catch (_) {}
+    return _rlQ.apply(this, arguments);
+  }; }
+window.__coupe = { COUPE, juge: coupeJuge, ouvrir: coupeOuvrir, fermer: coupeFermer, niveau: coupeNiveau,
+  essai(seq) { const s = { plancher: COUPE.plancher, debut: COUPE.debut, calme: COUPE.calme, baisse: COUPE.baisse, n: COUPE.n, baisses: COUPE.baisses, mm: COUPE.mm, der: COUPE.der }; COUPE.plancher = 0.006; COUPE.debut = 0; COUPE.calme = 0; COUPE.baisse = false;
+    const out = []; let t = 1000; for (const [rms, ms, parle] of seq) { for (let k = 0; k < ms; k += 50) { const a = coupeJuge(rms, parle !== false, t); if (a) out.push(a + '@' + (t - 1000)); t += 50; } } Object.assign(COUPE, s); return out; } };
