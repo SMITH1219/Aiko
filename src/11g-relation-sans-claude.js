@@ -39,7 +39,7 @@ function relationLocale(t, text, joint) {
    qu'il y fait est lue comme telle (ça va mal / ça va bien / autre), elle y répond et relance, sur trois échanges au
    plus. Une vraie question de sa part, ou une tâche, ferme le fil. Aucun modèle, aucun appel réseau. */
 const FIL = { q: null, at: 0, niv: 0 };
-const FIL_NEG = /(fatigu|crev|[ée]puis|\bhs\b|dur\b|dure\b|long\b|longue|nul\b|nulle|bof|gal[èe]re|stress|\bmal\b|pas top|pas terrible|pas ouf|chiant|relou|triste|d[ée]prim|[ée]nerv|sao[uû]l|marre|compliqu|merd|pourri|vid[ée]\b|\bseul\b|angoiss|inqui|d[ée][çc]u)/i;
+const FIL_NEG = /(fatigu|crev|[ée]puis|\bhs\b|dur\b|dure\b|long\b|longue|nul\b|nulle|bof|gal[èe]re|stress|\bmal\b|pas top|pas terrible|pas ouf|chiant|relou|triste|d[ée]prim|[ée]nerv|sao[uû]l|marre|compliqu|merd|pourri|vid[ée](?![a-zà-ÿ])|\bseul\b|angoiss|inqui|d[ée][çc]u)/i;
 const FIL_POS = /(bien\b|super|top\b|cool|g[ée]nial|tranquille|nickel|impec|parfait|content|heureux|en forme|p[ée]p[èe]re|pas mal|[çc]a roule|excellent|la p[êe]che|motiv|fier)/i;
 /* Peaufinage (30 déc.) : même au milieu d'un échange, une phrase qui COMMENCE par un ordre de travail (« cherche… », « prépare… »)
    est une tâche et part comme avant ; ce qu'il confie est noté dans son journal (« ton journal »), pour qu'il en reste une trace. */
