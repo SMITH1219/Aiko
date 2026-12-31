@@ -818,7 +818,7 @@ const CORPS = { prep: false, etapes: [], t: 0, total: 0 };
 const _corpsPause = () => new Promise((r) => { if (window.scheduler && typeof window.scheduler.yield === 'function') window.scheduler.yield().then(r, r); else setTimeout(r, 0); });
 async function corpsEtape(nom, f) {
   const t = performance.now();
-  try { return await f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
+  try { return await f(); } finally { CORPS.etapes.push([nom, Math.round(performance.now() - t)]); try { loaderMsg.textContent = window.__sans3d ? '' : 'Préparation de son corps…'; } catch (_) {} await _corpsPause(); }
 }
 /* Ce qui déplace Aiko dans le monde (placement dans le hall quand la villa arrive…) attend la fin de la préparation de son corps :
    certaines étapes (sillon, plan du milieu) lisent des positions dans le monde ; un déplacement au milieu les fausserait.
