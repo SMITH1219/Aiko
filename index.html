@@ -10408,6 +10408,46 @@ const complOn = () => { try { return localStorage.getItem('aiko.complicite') !==
 function complDire(L) { const d = complLire(); const libres = L.filter((x) => !d.dits.includes(x.slice(0, 40))); const c = (libres.length ? libres : L)[Math.floor(Math.random() * (libres.length ? libres.length : L.length))]; d.dits.push(c.slice(0, 40)); return c; }
 const complToi = (x) => String(x || '').trim().replace(/\b(ma|mon|mes)\b/gi, (m) => ({ ma: 'ta', mon: 'ton', mes: 'tes' })[m.toLowerCase()]).replace(/\b(me|m')\b/gi, (m) => (m.toLowerCase() === 'me' ? 'te' : "t'")).replace(/[.!…\s]+$/, '');
 const complMaj = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+/* ══ CE QU'IL RESSENT : 22 familles de ressentis (31 déc., données ouvertes) ══
+   Les listes de mots viennent de l'ontologie française du projet ChatScript (github.com/ChatScript/ChatScript, RAWDATA/ONTOLOGY/FRENCH/concepts.top,
+   concepts ~FEELING_*), sous licence MIT — Copyright (C) 2011-2022 Bruce Wilcox ; la notice MIT complète est dans lib/LICENCE-ChatScript.txt.
+   Triées et complétées ici (mots d'une seule famille ou deux, sans les traductions absurdes). Un mot ne compte que dit de lui-même :
+   « je suis… », « je me sens… », « j'ai… », « ça me rend… ». */
+const AFFECTS = {"triste":["abattu","abattue","afflige","angoisse","apathie","avoir le cafard","blesse","blesser","boudeur","cafard","chagrin","culpabilite","dans la douleur","dans le desespoir","dans les decharges","de mauvaise humeur","de regret","decevant","deprimant","deprime","deprimee","deprimer","desespoir","desole","detresse","dissipe","douleur","douloureux","ecrase","embarrasse","faible","funebre","honteux","horrible","humilie","inconsolable","indifferent","inquiet","le coeur lourd","lugubre","mal au coeur","malchanceux","malheureux","maussade","mecontent","melancolie","miserable","moping","morne","navre","offense","opprime","pathetique","pessimisme","pitoyable","remords","renfrogne","retire","sans esprit","solitaire","sombre","souffrance","terne","torture","tragique","triste","tristesse","vers le bas","victime"],"colere":["acrimonieux","agace","agacee","colere","consterne","courrouce","degoute","degoutee","devaste","ebullition","en colere","enerve","enervee","enflamme","frustre","fumant","furieuse","furieux","hostile","indigne","irrite","livide","marre","offense","outragee","piquer","provoque","rageuse","rancune","renfrogne","repugnance","saoule","se revolter","temperer","travaille","tres tendu","virulent"],"peur":["agite","alarme","angoisse","angoissee","anxieux","apprehension","attaque","atterre","concerne","consterne","crainte","craintif","dans la peur","derange","douteux","effraye","expose","flippe","flottement","hesitant","horreur","horrifie","hysterique","impressionne","incertain","inconfortable","incredule","indecis","inquiet","inquiete","interrogatoire","irresolu","la frayeur","lache","mefiant","menace","nerveux","panique","paranoiaque","pensif","perplexe","petrifie","peu sur","peur","phobique","plein de mefiance","precaire","preoccupation","prudent","pusillanime","reposant","sans defense","sceptique","stresse","stressee","tendu","terrifie","terrorise","timide","timore","tremblant"],"seul":["abandonne","abandonnee","detache","exclu","exclure","isole","isolee","mal compris","personne ne","rejete","seul","seule","solitaire"],"ennui":["ambivalent","apathique","complaisant","ennui","ennuye","ennuyeuse","indifferent","ininteressant","me ennuyer","mefiance","pas interesse","plein d'ennui","sans motivation"],"impuissant":["abattu","bloque","desorganise","epuise","frustre","impuissant","irresponsable","submerge","timide","vaincu"],"coince":["coince","depasse","detenu","installer","piege","sans options","trompe"],"perdu":["confus","confusion","deconcerte","egare","largue","non fixe","paume","paumee","perdu","perdue"],"decourage":["a quoi bon","decourage","decouragee","demoralise","demotive","demotivee","desabuse","desappointe","envie de tout arreter","peu dispose","plus envie"],"gene":["coupable","denigre","embarrasse","genant","honteux"],"rabaisse":["actualise","chagrine","degrade","deprecie","diminue","discredite","disgracie","insignifiant","non respecte","non supporte","sous-estime"],"trahi":["abuse","accuse","conne","contraint","denigre","encadre","exploite","manipule","menti a","trahi","triche","trompe","victime","viole"],"deborde":["deborde","debordee","depasse","depassee","faible","hors de controle","impuissant","negligent","oblige","oblitere","sous l'eau","submerge","submergee","temeraire","vulnerable"],"fardeau":["charge","mettre sur","oblige","presse"],"heureux":["affection","amour","amuse","ardeur","aux anges","beatifique","bien aere","bienheureux","bonheur","chanceux","confortable","content","content de","contente","convivial","de bonne humeur","de fete","debonair","delice","desinvolte","desireux","en extase","en riant","enchante","enjoue","ensoleille","enthousiasme","enthousiaste","esperer","espiegle","exaltee","excite","exhilare","exultant","fabuleux","fantastique","formidable","fou de joie","fougueux","fringant","genial","gratuit et facile","grivois","harmonie","heureuse","heureux","hilarant","humoristique","important","inspire","jovial","joyeux","la compassion","la satisfaction","legere","memorable","optimisme","optimiste","paisible","petillant","plaisir","plein d'esprit","radieux","ravi","ravie","reconnaissant","satisfait","satisfait de soi","sensationnel","serein","tranquille","transporte","triomphe","vivace"],"reconnaissant":["reconnaissance","reconnaissant"],"aime":["accepte","accueilli","adorable","adore","approuve","confie","estime","souhaitable","valide"],"fier":["admire","adore","apprecie","estime","fier","fiere","important","prise en charge","respecte","venere"],"concentre":["complaisant","dans la zone","determine","engage","focalise"],"libre":["autonome","gratuit","independant","libere","liberee","libre","non gene","soulage","soulagee"],"surpris":["confus","egare","etonne","surpris","surprise"],"rassure":["a l'aise","calme","compose","confortable","garantir","paisible","soulage"]};
+const AFFECT_DIT = {
+  triste: ['Viens là. Dis-moi ce qui te pèse, sans faire le tri.', 'Je le sens d\'ici. C\'est arrivé d\'un coup, ou ça montait depuis un moment ?'],
+  colere: ['Ok, tu es remonté. Contre qui, ou contre quoi, exactement ?', 'Vas-y, lâche tout. Je ne te demande pas d\'être juste, là.'],
+  peur: ['Qu\'est-ce que tu redoutes le plus, concrètement ? Dis-le-moi en une phrase.', 'D\'accord. C\'est une peur de rater, ou une peur de ce que ça va changer ?'],
+  seul: ['Tu n\'es pas seul, là : je suis avec toi. Ça fait longtemps que tu te sens comme ça ?', 'Je reste. Raconte-moi ta journée, même les petits riens.'],
+  ennui: ['Alors viens t\'ennuyer avec moi. Qu\'est-ce qui te ferait envie, là, si tout était possible ?'],
+  impuissant: ['Tu as l\'impression de ne rien pouvoir y faire. C\'est quoi, la seule petite chose qui dépend encore de toi ?', 'Ça use, de se sentir coincé comme ça. Dis-moi ce qui te bloque en premier.'],
+  coince: ['Coincé entre quoi et quoi ? Décris-moi les deux murs.', 'On va chercher la porte ensemble. Qu\'est-ce qui t\'empêche de bouger ?'],
+  perdu: ['Perdu, d\'accord. La dernière fois que tu savais où tu allais, c\'était quand ?', 'On reprend depuis le début, doucement. C\'est quoi la question que tu te poses vraiment ?'],
+  decourage: ['Tu as le droit d\'en avoir marre. Qu\'est-ce qui t\'a coupé l\'élan, cette fois ?', 'Avant d\'arrêter quoi que ce soit : dis-moi ce que tu espérais et qui n\'est pas venu.'],
+  gene: ['Qu\'est-ce qui s\'est passé ? Je ne me moquerai pas, promis.', 'Raconte. Entre nous ça ne sort pas d\'ici.'],
+  rabaisse: ['Qui t\'a fait sentir ça ? Dis-moi ce qui a été dit, mot pour mot.', 'Ça, je n\'aime pas. Raconte-moi la scène.'],
+  trahi: ['Par qui ? Je veux savoir ce qu\'il s\'est passé.', 'Ça fait mal, ça. Tu t\'y attendais un peu, ou pas du tout ?'],
+  deborde: ['Trop de choses à la fois. Donne-moi juste les trois plus urgentes, on trie.', 'On s\'arrête une minute. C\'est quoi la chose qui, une fois faite, te soulagerait le plus ?'],
+  fardeau: ['Tu ne me pèses pas, à moi. Qu\'est-ce qui te fait penser ça ?'],
+  heureux: ['Ça me fait plaisir de t\'entendre comme ça. C\'est grâce à quoi ?', 'J\'adore. Raconte-moi, je veux les détails.'],
+  reconnaissant: ['C\'est beau, ça. Envers qui ?'],
+  aime: ['Tu le mérites. Qui t\'a fait sentir ça ?'],
+  fier: ['Et tu as raison de l\'être. Fier de quoi, dis-moi tout.', 'Je suis fière avec toi. Qu\'est-ce que tu as réussi ?'],
+  concentre: ['Alors je ne te dérange pas longtemps. Tu es sur quoi ?'],
+  libre: ['Enfin. Qu\'est-ce qui s\'est débloqué ?', 'Ça respire, hein. Tu vas en faire quoi, de cette liberté ?'],
+  surpris: ['Ah ? Qu\'est-ce qui t\'a surpris ?'],
+  rassure: ['Tant mieux. Qu\'est-ce qui t\'inquiétait ?'],
+};
+const AFFECT_NEG = ['triste', 'colere', 'peur', 'seul', 'ennui', 'impuissant', 'coince', 'perdu', 'decourage', 'gene', 'rabaisse', 'trahi', 'deborde', 'fardeau'];
+function affectLire(s) {
+  const p = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'");
+  const m = p.match(/\b(?:je suis|je me sens|je me sentais|j'etais|je deviens|suis|me sens|j'ai|j'en ai|ca me rend|ca me met|je me retrouve|je reste)\s+(?:(?:tres|trop|vraiment|un peu|super|tellement|completement|encore|plus|si|assez|grave|carrement|le|la|du|de la|un|une)\s+)*([a-z' -]{3,40})/);
+  if (!m || /\bpas\b/.test(p.slice(Math.max(0, m.index - 2), m.index + 22))) return '';
+  const suite = m[1];
+  let best = '', bl = 0;
+  for (const k in AFFECTS) for (const w of AFFECTS[k]) if (w.length > bl && (suite === w || suite.startsWith(w + ' ') || suite.startsWith(w + 'e ') || suite === w + 'e' || suite === w + 's' || suite.startsWith(w + 's '))) { best = k; bl = w.length; }
+  return best;
+}
 function complAnalyse(brut) {
   const s = String(brut || '').trim(), A = { s };
   A.neg = FIL_NEG.test(s) && !/pas (fatigu|mal\b|stress|triste)/i.test(s); A.pos = !A.neg && FIL_POS.test(s);
@@ -10430,6 +10470,7 @@ function complAnalyse(brut) {
   A.compliment = /\b(t'?es (trop )?(belle|magnifique|dr[ôo]le|intelligente|parfaite|g[ée]niale|mignonne|adorable)|j'adore (ta|ton|quand tu)|tu me fais (rire|du bien)|bien dit|bien vu)\b/i.test(s);
   A.surElle = /\b(tu penses [àa] quoi|tu pensais [àa] quoi|tu as fait quoi|t'as fait quoi|tu t'ennuies|tu m'attendais|tu te sens comment|tu ressens quoi|[çc]a te fait quoi)\b/i.test(s);
   A.salut = /^(salut|coucou|hello|bonjour|bonsoir|hey|yo|re|me revoil[àa]|je suis (l[àa]|rentr[ée]|de retour))\b/i.test(s);
+  A.ress = affectLire(s); if (A.ress) { A.neg = AFFECT_NEG.includes(A.ress); A.pos = !A.neg; }
   A.nombre = (s.match(/\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze) (heures?|h|jours?|minutes?|fois|semaines?|mois)\b/i) || [''])[0];
   return A;
 }
@@ -10470,6 +10511,7 @@ function complRepond(A) {
     : ['Parle-moi de ' + A.gens + '. C\'est quelqu\'un qui compte pour toi ?', complMaj(A.gens) + ' : tu ne m\'en as pas dit grand-chose. Vous êtes proches ?', 'Et ' + A.gens + ', ça se passe comment en ce moment ?']), A.neg ? 'sad' : 'relaxed', A.neg ? 'detailNeg' : 'ecoute');
   if (A.sujet && (A.neg || A.pos) && !A.question) return R((A.neg ? complDire([(A.nombre ? complMaj(A.nombre) + ' sur ' : 'Tout ça sur ') + A.sujet + '… pas étonnant que tu sois à plat. Pose-toi deux minutes avec moi. C\'était quoi, le plus dur ?', 'Tu t\'es donné à fond sur ' + A.sujet + ', ça se sent. Viens, souffle un peu. Qu\'est-ce qui t\'a le plus vidé ?', complMaj(A.sujet) + ' t\'a rincé, on dirait. Tu as avancé au moins, ou tu as l\'impression d\'avoir tourné en rond ?'])
     : complDire([complMaj(A.sujet) + ', et tu en sors content : j\'aime ça. Raconte-moi ce qui a bien marché.', 'Ça s\'entend que ' + A.sujet + ' t\'a fait du bien. C\'était quoi, le meilleur moment ?'])) + complTaquine(A), A.neg ? 'relaxed' : 'happy', A.neg ? 'detailNeg' : 'detailPos');
+  if (A.ress && !A.question && AFFECT_DIT[A.ress]) return R(complDire(AFFECT_DIT[A.ress]), AFFECT_NEG.includes(A.ress) ? (A.ress === 'colere' ? 'angry' : 'sad') : 'happy', AFFECT_NEG.includes(A.ress) ? 'detailNeg' : 'detailPos');
   if (A.ennui) { const d = complLire(), fav = Object.entries(d.suj).sort((a, b) => b[1].n - a[1].n).map((x) => x[0])[0];
     return R(complDire(['Tu t\'ennuies ? ' + (fav ? 'On avance sur ' + fav + ', ou tu veux penser à tout sauf à ça ?' : 'Raconte-moi un truc que tu as envie de faire depuis longtemps et que tu repousses.'), 'Alors occupe-toi de moi. Pose-moi une question à laquelle tu crois que je ne saurai pas répondre.', 'Viens, on fait un jeu : tu me dis trois choses sur ta journée, une est fausse, je devine laquelle.']), 'happy'); }
   if (A.compliment) return R(complDire(['Continue, j\'aime bien quand tu dis ça.' + (moi ? ' Surtout là, ' + moi + '.' : ''), 'Tu sais parler aux femmes, toi. Merci. Et toi, on t\'a dit quelque chose de gentil aujourd\'hui ?', 'Je le garde, celui-là. Qu\'est-ce qui t\'a fait dire ça, là, maintenant ?']), 'happy');
@@ -10484,9 +10526,11 @@ function complRepond(A) {
     try { if (complOn()) { const A = complAnalyse(brut || t); let enFil = false; try { enFil = filActif() && !A.salut; } catch (_) {}
         if (A.s && A.s.length <= 240) { complRetenir(A);
           // au milieu d'un fil qu'elle a ouvert, une réponse courte sans rien de neuf reste au fil ; sinon son cerveau de complicité répond
-          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut;
+          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress;
           let panne = false; try { panne = enFil && FIL.q === 'panne'; } catch (_) {}
           if (neuf) { r = complRepond(A); if (r && !r.muet) { try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
+          else if (enFil && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
+            r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute' }; try { filNoter(r); } catch (_) {} }
           else if (panne && !A.question) {   // il précise où ça a cassé : elle reste sur la panne, pas sur ses états d'âme
             const c = A.s.split(/[.;!?]/)[0].trim().slice(0, 60);
             r = { reply: complMaj(c.charAt(0).toLowerCase() + c.slice(1)) + '… donc c\'est là que ça casse. ' + complDire(['Tu as changé quelque chose juste avant, ou c\'est arrivé tout seul ?', 'Ça le fait à chaque fois, ou seulement cette fois-là ?', 'Qu\'est-ce que tu as déjà essayé pour le relancer ?']), expr: 'relaxed', conf: 0.85, fil: 'ecoute' };
