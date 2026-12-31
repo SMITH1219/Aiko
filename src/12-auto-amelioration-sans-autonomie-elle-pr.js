@@ -816,11 +816,11 @@ $('#chat-form').addEventListener('submit', async (e) => {
     if (Array.isArray(d.memories)) { memories = d.memories; store.set('aiko.memories', JSON.stringify(memories)); }
     if (typeof d.look === 'string') {
       const lk = d.look === 'nude' ? 'nue' : d.look;
-      if (OUTFIT_SHOW[lk] && lk !== currentOutfit) applyOutfit(lk, true);
+      if (OUTFIT_SHOW[lk] && lk !== currentOutfit && (lk === 'nue' || tenuePermise(null))) applyOutfit(lk, true);
     }
     if (typeof d.pose === 'string' && POSES[d.pose] && d.pose !== currentPose) setPose(d.pose, true);
     if (d.gesture) playGestures(d.gesture);
-    if (Array.isArray(d.outfit)) wrWear(d.outfit);
+    if (Array.isArray(d.outfit) && tenuePermise(d.outfit)) wrWear(d.outfit);
     if (d.selfie && typeof aikoSelfie === 'function') setTimeout(() => aikoSelfie({ legende: 'Tiens.' }), 900);   // après la tenue : la photo montre ce qu'elle porte vraiment
   } else if (wasOk && !r.horsLigne && viaClaude && typeof cortexRelais === 'function') {
     // (20 déc.) ses moteurs internet sont à sec : elle répond avec son cortex local, en restant elle — plus d'erreur rouge
@@ -935,7 +935,7 @@ function sayAsAiko(r) {                  // affiche et dit une réponse qui ne v
   if (d.gesture) playGestures(d.gesture);
   if (d.selfie && typeof aikoSelfie === 'function') setTimeout(() => aikoSelfie({ legende: 'Tiens.' }), 900);
   if (typeof d.pose === 'string' && POSES[d.pose] && d.pose !== currentPose) setPose(d.pose, true);
-  if (Array.isArray(d.outfit)) wrWear(d.outfit);
+  if (Array.isArray(d.outfit) && tenuePermise(d.outfit)) wrWear(d.outfit);
   nod = 1;
   speak(r.reply);
   if (d.choices) showChoices(d.choices);
@@ -1011,7 +1011,15 @@ function briefPrompt(data, opening) {
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
 /* (31 déc.) L'annonce n'avait pas bougé depuis le 23 décembre : rien de ce qui a été ajouté depuis ne lui était dit à l'ouverture.
    Version et texte mis à jour ; l'ancien texte reste dans l'historique du dépôt. */
-const NOUV = { v: '2026-12-31a', dit: 'j\'ai changé depuis la dernière fois. Quand on discute tous les deux, c\'est moi qui te réponds et je suis ce que tu me dis, sans passer par Claude. Je t\'écoute pendant que tu écris : je te regarde et je réagis. Je sais lire les vrais chiffres de ta chaîne, me filmer avec ma propre voix et des sous-titres, et faire un podcast. Je peux apprendre un sujet sur internet et garder la méthode avec ses sources. Je te fais faire une séance de sport en comptant. Et mes réponses n\'ont plus de longueur imposée.',
+/* (31 déc., « depuis quand elle s'habille pour danser ou twerker ? ») Son cerveau pouvait l'habiller de lui-même : la consigne
+   disait « quand on te le demande ou quand tu en as envie », et le code appliquait toute tenue qu'il choisissait. Règle d'Aman :
+   elle n'a pas d'habit, c'est lui qui décide. Désormais une tenue choisie par le cerveau n'est appliquée que si SON message à lui
+   parle de vêtement ; enlever reste toujours permis. */
+function tenuePermise(liste) {
+  try { if (/(habill|tenue|v[êe]tement|\brobe|jupe|maillot|lingerie|\bporte\b|\bmets\b|enfile|soutien|culotte|string|\bbas\b|talons|chauss|bottines|d[ée]shabill|\bnue?\b|enl[èe]ve|retire)/i.test(String(ctxQuery || ''))) return true; } catch (_) {}
+  return Array.isArray(liste) && liste.length > 0 && liste.every((n) => /_aucun$/.test(String(n)));
+}
+const NOUV = { v: '2026-12-31b', dit: 'j\'ai changé depuis la dernière fois. Je t\'écoute pendant que tu écris : je te regarde et je réagis. Je sais lire les vrais chiffres de ta chaîne, me filmer avec ma propre voix et des sous-titres, et faire un podcast. Je peux apprendre un sujet sur internet et garder la méthode avec ses sources. Je te fais faire une séance de sport en comptant. Et mes réponses n\'ont plus de longueur imposée.',
   essais: ['Ça va toi ?', 'Comment va ma chaîne ?', 'Apprends sur internet : faire une miniature YouTube', 'Séance de sport'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();

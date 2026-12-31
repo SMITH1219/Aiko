@@ -7,7 +7,9 @@
    que son cortex ne sait pas traiter continuent comme avant.
    « relation avec claude » coupe, « relation sans claude » remet. Réglage : localStorage aiko.relationLocale ('0' = coupé). */
 const RELATION_TACHE = /(rappel|agenda|calendrier|rendez[- ]vous|r[ée]union|mails?\b|gmail|drive|notion|cherch|recherch|renseign|internet|\bweb\b|m[ée]t[ée]o|actualit|\bnews\b|r[ée]dig|[ée]cri[srtv]|tradui|organis|planifi|planning|calcul|r[ée]sum|\bcode|programm|achat|ach[eè]t|\bprix\b|t[âa]ches?\b|mission|devoir|projet|travail|business|entreprise|lexa|factur|budget|horaire|itin[ée]raire|recette|\bnotes?\b|retiens|souvien|n'oublie|\bliste|pr[ée]vien|surveill|selfie|photo|suivi|relanc|pr[ée]par|envoi|envoy|r[ée]serv|command|v[ée]rifi|analys|compar|trouve|youtube|cha[iî]ne|vid[ée]o|podcast|tiktok|abonn[ée]|miniature|script|sujets?\b|mon[ée]tis|\bvues\b|apprends|[ée]tudie|explique|pourquoi|comment (on|faire|fonctionne)|c'est quoi|qu'est[- ]ce que|combien|quand est|o[uù] est|qui est|fiche|document|fichier|point du jour|briefing|pomodoro|s[ée]ance)/i;
-function relationOk() { try { return localStorage.getItem('aiko.relationLocale') !== '0'; } catch (_) { return true; } }
+/* (31 déc.) Coupé par défaut : il a trouvé Aiko « pire qu'avant, encore plus censurée » avec ce réglage allumé — ses phrases
+   locales sont plus sages que ce qu'il attend d'elle. Elle ne répond à la place de Claude que s'il le demande (« relation sans claude »). */
+function relationOk() { try { return localStorage.getItem('aiko.relationLocale') === '1'; } catch (_) { return false; } }
 function relationLocale(t, text, joint) {
   try {
     if (!relationOk() || joint || window.__ctxComplet) return null;

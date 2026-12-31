@@ -771,8 +771,8 @@ const OUTFIT_SHOW = {
 };
 const OUTFIT_LABEL = { nue: 'Tenue : nue', moitie: 'Tenue : moitié', habillee: 'Tenue : habillée' };
 let hairOn = true, glassesOn = false;
-let currentOutfit = store.get('aiko.outfit', 'habillee');
-if (!OUTFIT_SHOW[currentOutfit]) currentOutfit = 'habillee';
+let currentOutfit = store.get('aiko.outfit', 'nue');   // (31 déc.) sans réglage enregistré (nouvelle adresse, nouvel appareil) : pas d'habit, comme il l'a décidé
+if (!OUTFIT_SHOW[currentOutfit]) currentOutfit = 'nue';
 let greeted = false;
 
 // Poses : turn = rotation du corps, sit = assise (0..1), lie = allongée (0..1)
