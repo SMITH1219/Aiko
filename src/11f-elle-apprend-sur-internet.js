@@ -65,6 +65,12 @@ async function apprendreSujet(sujet) {
     let brut = ''; for (const q of reqs) { try { const r = String(await apprChercher(q) || ''); if (!/^Aucun résultat/.test(r)) brut += '\n### Recherche : ' + q + '\n' + r.slice(0, 3500); } catch (_) {} }
     if (!brut) { sayAsAiko({ reply: 'Je n\'ai rien pu trouver sur internet pour « ' + sujet + ' » : la recherche n\'a rien rendu ici. Je n\'invente pas de fiche.' }); return null; }
     const vus = new Set(), urls = []; for (const u of (brut.match(/https?:\/\/[^\s"'<>)\\\]]+/g) || [])) { const d = apprDom(u); if (d && !vus.has(d)) { vus.add(d); urls.push(u.replace(/[.,;]+$/, '')); } }
+    /* (31 déc., vu sur son site) Pour « écrire un titre de vidéo YouTube », la 2ᵉ page lue parlait de montage vidéo : elle lisait les deux
+       premières adresses venues. Elle lit maintenant celles dont la ligne de résultat parle le plus du sujet (un mot rare du sujet pèse plus). */
+    try { const plat = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), cles = [...new Set(apprMots(sujet))];
+      const lignes = brut.split('\n').filter((l) => /https?:\/\//.test(l)).map(plat), poids = {}; for (const k of cles) { const n = lignes.filter((l) => l.includes(k)).length; poids[k] = 1 / (1 + n); }
+      const note = (u) => { const l = lignes.find((x) => x.includes(plat(u))) || plat(u); let sc = 0; for (const k of cles) if (l.includes(k)) sc += poids[k]; if (/youtube\.com\/watch|youtu\.be\//.test(u)) sc -= 9; return sc; };
+      const N = urls.map((u, i) => [note(u), i, u]).sort((a, b) => b[0] - a[0] || a[1] - b[1]); urls.length = 0; for (const x of N) urls.push(x[2]); } catch (_) {}
     let lu = 0, lectures = ''; const pagesLues = []; for (const u of urls.slice(0, 2)) { try { const p = String(await apprLire(u, sujet) || ''); if (p.length > 200) { brut += '\n### Page lue : ' + u + '\n' + p.slice(0, 5000); lu++; pagesLues.push(u); lectures += '\n### Page lue : ' + u + '\n' + apprPassage(p, sujet, 1900); } } catch (_) {} }
     if (!pagesLues.length) for (const u of urls.slice(0, 3)) pagesLues.push(u);   // rien de lu en entier : les adresses des résultats eux-mêmes
     /* (31 déc., essais réels sur son site) Ses moteurs libres rendaient un JSON illisible ou tronqué : la fiche était rejetée à chaque fois.
@@ -111,7 +117,7 @@ async function apprendreSujet(sujet) {
     { const cles = [...new Set(apprMots(sujet))], besoin = Math.min(2, cles.length), sansAccent = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const parle = (u) => { const i = brut.indexOf(u); if (i < 0 || !besoin) return false; const zone = sansAccent(brut.slice(Math.max(0, i - 700), i + 2600)); return cles.filter((k) => zone.includes(k)).length >= besoin; };
       src = src.filter(parle); }
-    const f = { s: apprPropre(j.sujet || sujet, 80), resume: apprPropre(j.resume, 400), etapes: liste(j.etapes, 8, 260), regles: liste(j.regles, 6, 220), erreurs: liste(j.erreurs, 5, 220), exemple: apprPropre(j.exemple, 300), src, at: Date.now(), demande: sujet, pages: lu };
+    const f = { s: apprPropre(sujet, 80), resume: apprPropre(j.resume, 400), etapes: liste(j.etapes, 8, 260), regles: liste(j.regles, 6, 220), erreurs: liste(j.erreurs, 5, 220), exemple: apprPropre(j.exemple, 300), src, at: Date.now(), demande: sujet, pages: lu };
     try { window.__appr = { pagesWeb: APPR.pages || 0, sujet, requetes: reqs, brut: brut.length, adresses: urls.length, pagesLues: pagesLues.length, lues: pagesLues.slice(0, 3), retirees, sortie: String(out).length, debut: String(out).slice(0, 300), etapes: f.etapes.length, resume: f.resume.length, sources: src.length }; } catch (_) {}
     if (!f.resume && f.etapes.length >= 2) f.resume = apprPropre(f.etapes[0], 400);
     if (f.etapes.length < 2) { sayAsAiko({ reply: 'J\'ai cherché « ' + sujet + ' », mais je n\'en ai pas tiré de méthode fiable (' + (String(out).trim() ? 'mon moteur m\'a rendu ' + f.etapes.length + ' étape' : 'mon moteur ne m\'a rien rendu') + '). Je ne garde rien plutôt que d\'inventer.' }); return null; }
