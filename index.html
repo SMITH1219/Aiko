@@ -11317,6 +11317,10 @@ async function greet() {
   if (firstToday) { try { bd = await gatherBrief(); p2 = briefPrompt(bd, true); } catch (_) {} }
   try { const A = (life.accueils || []).slice(-3); if (A.length) p2 += ' (Tes derniers accueils disaient : ' + A.map((x) => '« ' + x + ' »').join(' ; ') + '. Ne reprends ni les mêmes sujets ni les mêmes tournures — ta tenue, le même exercice, la même relance : parle d\'autre chose.)'; } catch (_) {}
   let r = null; if (accueilEnCours) { try { r = await askClaude(p2, () => {}, null, true); } catch (_) { r = null; } }
+  /* (31 déc., vu deux fois sur son site) Son moteur libre rendait pour accueil une balise seule (« [expr:relaxed|souvenir:…] ») ou
+     recopiait la consigne (« user (il vient d'ouvrir la page) ») et la page l'affichait telle quelle. Un tel accueil compte comme muet. */
+  try { if (r && r.reply) { const nu = String(r.reply).replace(/\[[^\]]*\]/g, ' ').trim();
+      if (nu.replace(/[^a-zà-ÿ]/gi, '').length < 4 || /^\s*(user|assistant|system)\b/i.test(nu) || /vient d.ouvrir la page/i.test(nu)) r = null; } } catch (_) {}
   try { if (r && r.reply) { life.accueils = (life.accueils || []).concat(String(r.reply).slice(0, 160)).slice(-3); } } catch (_) {}
   if (!accueilEnCours) {                 // abandonné : la personne a écrit entre-temps → cet accueil n'a jamais été dit, il sort de l'historique
     const i = history.findIndex((m) => m.role === 'user' && m.content === '(elle/il vient d\'ouvrir la page)');
