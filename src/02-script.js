@@ -472,7 +472,7 @@ async function directPost(c, msgs, opts) {
   let res;
   const _sansR = (window.__sansRaison = window.__sansRaison || {});
   const _corps = (avecR) => JSON.stringify(Object.assign({ model: c.model, messages: chat, temperature: 0.8, max_tokens: Math.max((opts && opts.maxTokens) || 600, 1200) },
-    avecR && !_sansR[c.model] && /gpt-oss|reason|nemotron|think|qwq|r1\b/i.test(String(c.model || '')) ? { reasoning_effort: 'low' } : {}));
+    avecR && !_sansR[c.model] && /gpt-oss|reason|nemotron|think|qwq|r1\b|flint/i.test(String(c.model || '')) ? { reasoning_effort: 'low' } : {}));
   try { res = await fetch(c.url.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers, signal: ctl.signal, body: _corps(true) });
     /* (20 déc.) VÉRIFIÉ EN VRAI : api.llm7.io refuse maintenant reasoning_effort sur gpt-oss:20b (400 « does not support
        reasoning ») — son moteur numéro un échouait à CHAQUE message. On réessaie une fois sans, et on s'en souvient. */
