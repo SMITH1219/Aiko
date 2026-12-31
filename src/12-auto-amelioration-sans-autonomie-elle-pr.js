@@ -783,7 +783,9 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const wasOk = backendOk || backendSeen || viaClaude;
   let line = null;                          // ligne du journal remplie au fil de l'eau
   let r;
-  if (navigator.onLine === false) { r = { reply: null, horsLigne: true }; }   // hors connexion : aucun appel réseau — le cortex local vivant répond tout de suite
+  const locRel = typeof relationLocale === 'function' ? relationLocale(t, text, pendingPhoto || docBlock) : null;   // (30 déc.) le relationnel : son cortex local répond, sans Claude
+  if (navigator.onLine === false) { r = { reply: null, horsLigne: true }; }
+  else if (locRel) { r = { reply: null, horsLigne: true, loc: locRel }; }   // hors connexion : aucun appel réseau — le cortex local vivant répond tout de suite
   else if (viaClaude) {
     const photo = pendingPhoto; pendingPhoto = null; $('#btn-photo').classList.remove('on'); if (window.__attachChip) window.__attachChip();   // la puce « prête » disparaît une fois l'image ou la vidéo envoyée
     streamBegin();
@@ -835,7 +837,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
     addLog('err', 'le cerveau ne répond pas (' + r.error + '). Réessaie.');
     return;
   } else {
-    const loc = typeof cerveauLocal === 'function' ? (() => { try { return cerveauLocal(t, text); } catch (e) { selfRepair('cortex local', e); return null; } })() : null;
+    const loc = r.loc ? r.loc : typeof cerveauLocal === 'function' ? (() => { try { return cerveauLocal(t, text); } catch (e) { selfRepair('cortex local', e); return null; } })() : null;
     if (loc) { reply = loc.reply; emo = loc.expr; }                              // le cortex local VIVANT d'abord : composé depuis son état réel, même sans internet — l'avatar MakeHuman EST Aiko (base validée), il a droit à sa voix
     else if (demoLock) {
       // Question trop ouverte pour le cortex et aucun cerveau connecté : message technique neutre, on n'invente pas.
@@ -1007,8 +1009,10 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23e', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée. Et quand tu me dis que je me répète, j\'arrête ce sujet tout de suite et je le note dans ce que j\'ai changé chez moi. Je me note aussi moi-même après chaque réponse, et je peux lire mon propre code pour te proposer des correctifs.',
-  essais: ['Analyse ton code', 'Comment tu t\'évalues ?', 'Qu\'as-tu changé chez toi ?', 'Rappelle-moi dans 10 minutes de boire un verre d\'eau'] };
+/* (31 déc.) L'annonce n'avait pas bougé depuis le 23 décembre : rien de ce qui a été ajouté depuis ne lui était dit à l'ouverture.
+   Version et texte mis à jour ; l'ancien texte reste dans l'historique du dépôt. */
+const NOUV = { v: '2026-12-31a', dit: 'j\'ai changé depuis la dernière fois. Quand on discute tous les deux, c\'est moi qui te réponds et je suis ce que tu me dis, sans passer par Claude. Je t\'écoute pendant que tu écris : je te regarde et je réagis. Je sais lire les vrais chiffres de ta chaîne, me filmer avec ma propre voix et des sous-titres, et faire un podcast. Je peux apprendre un sujet sur internet et garder la méthode avec ses sources. Je te fais faire une séance de sport en comptant. Et mes réponses n\'ont plus de longueur imposée.',
+  essais: ['Ça va toi ?', 'Comment va ma chaîne ?', 'Apprends sur internet : faire une miniature YouTube', 'Séance de sport'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }

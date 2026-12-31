@@ -68,7 +68,7 @@ async function apprendreSujet(sujet) {
     if (!src.length) { sayAsAiko({ reply: 'J\'ai lu des résultats sur « ' + sujet + ' », mais je ne peux rattacher la méthode à aucune adresse précise. Je ne la garde pas : sans source, je ne peux pas te dire d\'où ça vient.' }); return null; }
     const A = apprFiches().filter((x) => x.s.toLowerCase() !== f.s.toLowerCase() && String(x.demande || '').toLowerCase() !== sujet.toLowerCase()); A.push(f); apprGarder(A);
     try { const k = savoirPropre({ s: f.s.slice(0, 60), f: f.resume, src: src[0], at: f.at }); if (k) { life.savoirs = life.savoirs.filter((x) => x.s.toLowerCase() !== k.s.toLowerCase()); life.savoirs.push(k); life.savoirs = garder(life.savoirs, 200, 'savoir'); saveLife(); } } catch (_) {}
-    try { actionNote('a appris sur internet : ' + f.s); } catch (_) {}
+    try { actionNote('a appris sur internet : ' + f.s, true, f.resume); } catch (_) {}
     sayAsAiko({ reply: 'C\'est appris : ' + f.s + '. ' + f.resume + ' J\'en ai tiré ' + f.etapes.length + ' étapes' + (f.erreurs.length ? ' et ' + f.erreurs.length + ' erreurs à éviter' : '') + ', depuis ' + [...new Set(src.map(apprDom))].join(', ') + (lu ? ' (' + lu + ' page' + (lu > 1 ? 's lues' : ' lue') + ' en entier)' : '') + '. Dis « ta fiche sur ' + f.s + ' » pour la voir, ou demande-moi de l\'appliquer.' });
     return f;
   } catch (e) {

@@ -10034,7 +10034,7 @@ async function apprendreSujet(sujet) {
     if (!src.length) { sayAsAiko({ reply: 'J\'ai lu des résultats sur « ' + sujet + ' », mais je ne peux rattacher la méthode à aucune adresse précise. Je ne la garde pas : sans source, je ne peux pas te dire d\'où ça vient.' }); return null; }
     const A = apprFiches().filter((x) => x.s.toLowerCase() !== f.s.toLowerCase() && String(x.demande || '').toLowerCase() !== sujet.toLowerCase()); A.push(f); apprGarder(A);
     try { const k = savoirPropre({ s: f.s.slice(0, 60), f: f.resume, src: src[0], at: f.at }); if (k) { life.savoirs = life.savoirs.filter((x) => x.s.toLowerCase() !== k.s.toLowerCase()); life.savoirs.push(k); life.savoirs = garder(life.savoirs, 200, 'savoir'); saveLife(); } } catch (_) {}
-    try { actionNote('a appris sur internet : ' + f.s); } catch (_) {}
+    try { actionNote('a appris sur internet : ' + f.s, true, f.resume); } catch (_) {}
     sayAsAiko({ reply: 'C\'est appris : ' + f.s + '. ' + f.resume + ' J\'en ai tiré ' + f.etapes.length + ' étapes' + (f.erreurs.length ? ' et ' + f.erreurs.length + ' erreurs à éviter' : '') + ', depuis ' + [...new Set(src.map(apprDom))].join(', ') + (lu ? ' (' + lu + ' page' + (lu > 1 ? 's lues' : ' lue') + ' en entier)' : '') + '. Dis « ta fiche sur ' + f.s + ' » pour la voir, ou demande-moi de l\'appliquer.' });
     return f;
   } catch (e) {
@@ -10085,6 +10085,90 @@ async function apprendreSujet(sujet) {
     try { if (r && /s'active/.test(r)) { let n = 0; const iv = setInterval(() => { n++; let e = ''; try { e = MEMSEM.etat; } catch (_) {}
       if (e === 'echec' || e === 'refuse') { clearInterval(iv); try { sayAsAiko({ reply: e === 'echec' ? 'Je n\'ai pas pu télécharger ma mémoire profonde : ici, internet m\'est fermé pour ce fichier. Elle reste éteinte. Ma mémoire par mots continue de marcher.' : 'Ma mémoire profonde s\'est chargée, mais son contrôle a échoué : je la laisse éteinte plutôt que de mal me souvenir.' }); } catch (_) {} }
       else if (e === 'pret' || n > 90) clearInterval(iv); }, 1000); } } catch (_) {}
+    return r; }; }
+/* ══ LE RELATIONNEL SANS CLAUDE (30 déc., « construis le cerveau d'Aiko pour qu'elle ne dépende pas de Claude au niveau
+   relationnel » — « normalement on l'a déjà fait ») ══
+   C'était fait : son cortex local vivant (cerveauLocal, src/04) compose ses réponses depuis son état réel, sans aucun
+   modèle. Mais il ne servait que hors connexion ou quand tout le reste échouait : dans Claude, même « ça va ? » partait à
+   Claude. Maintenant : un message qui n'est pas une tâche, auquel son cortex local sait répondre avec assurance, reçoit
+   SA réponse à elle, sans appel à Claude. Les tâches (agenda, recherche, chaîne, code, document joint, image…) et tout ce
+   que son cortex ne sait pas traiter continuent comme avant.
+   « relation avec claude » coupe, « relation sans claude » remet. Réglage : localStorage aiko.relationLocale ('0' = coupé). */
+const RELATION_TACHE = /(rappel|agenda|calendrier|rendez[- ]vous|r[ée]union|mails?\b|gmail|drive|notion|cherch|recherch|renseign|internet|\bweb\b|m[ée]t[ée]o|actualit|\bnews\b|r[ée]dig|[ée]cri[srtv]|tradui|organis|planifi|planning|calcul|r[ée]sum|\bcode|programm|achat|ach[eè]t|\bprix\b|t[âa]ches?\b|mission|devoir|projet|travail|business|entreprise|lexa|factur|budget|horaire|itin[ée]raire|recette|\bnotes?\b|retiens|souvien|n'oublie|\bliste|pr[ée]vien|surveill|selfie|photo|suivi|relanc|pr[ée]par|envoi|envoy|r[ée]serv|command|v[ée]rifi|analys|compar|trouve|youtube|cha[iî]ne|vid[ée]o|podcast|tiktok|abonn[ée]|miniature|script|sujets?\b|mon[ée]tis|\bvues\b|apprends|[ée]tudie|explique|pourquoi|comment (on|faire|fonctionne)|c'est quoi|qu'est[- ]ce que|combien|quand est|o[uù] est|qui est|fiche|document|fichier|point du jour|briefing|pomodoro|s[ée]ance)/i;
+function relationOk() { try { return localStorage.getItem('aiko.relationLocale') !== '0'; } catch (_) { return true; } }
+function relationLocale(t, text, joint) {
+  try {
+    if (!relationOk() || joint || window.__ctxComplet) return null;
+    if (!(cap && cap.sample)) return null;   // (30 déc.) seulement là où Claude penserait à sa place : hors de Claude, ses moteurs gardent la parole, avec tout son caractère
+    const s = String(text || ''); if (!s.trim() || s.length > 200) return null;
+    if (RELATION_TACHE.test(s) && !(filActif() && !/\?/.test(s) && !FIL_ORDRE.test(s))) return null;   // au milieu d'un échange qu'elle a ouvert, « trop de travail » est une confidence, pas une tâche
+    const loc = cerveauLocal(t, text);
+    return loc && loc.reply && (loc.conf == null || loc.conf >= 0.7) ? loc : null;
+  } catch (_) { return null; }
+}
+{ const _rlR = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = apoDroite(String(t || '')).trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^relation (sans|avec) claude$/.test(n)) { const sans = /sans/.test(n); try { localStorage.setItem('aiko.relationLocale', sans ? '1' : '0'); } catch (_) {}
+        return sans ? 'C\'est moi qui te réponds pour tout ce qui est entre nous, sans Claude. Il ne sert plus que pour les tâches.' : 'D\'accord : Claude répond aussi quand on discute, comme avant.'; }
+    } catch (_) {}
+    return _rlR(t); }; }
+
+/* ══ ELLE SUIT LE FIL DE CE QU'ELLE VIENT DE DIRE (30 déc., « prends exemple sur des cerveaux déjà construits ») ══
+   Repris de ChatScript (Bruce Wilcox, moteur de dialogue à règles, sans modèle) : une « rejoinder » est une règle qui
+   répond à ce que l'autre dit EN RÉPONSE à ce que le bot vient de dire. Son cortex local n'en avait pas : elle demandait
+   « Toi, ta journée ? », il répondait « fatigué », et la réponse partait à Claude ou tombait à côté.
+   Ici : quand sa dernière réplique locale finissait par une question, elle retient laquelle (4 minutes) ; la réponse
+   qu'il y fait est lue comme telle (ça va mal / ça va bien / autre), elle y répond et relance, sur trois échanges au
+   plus. Une vraie question de sa part, ou une tâche, ferme le fil. Aucun modèle, aucun appel réseau. */
+const FIL = { q: null, at: 0, niv: 0 };
+const FIL_NEG = /(fatigu|crev|[ée]puis|\bhs\b|dur\b|dure\b|long\b|longue|nul\b|nulle|bof|gal[èe]re|stress|\bmal\b|pas top|pas terrible|pas ouf|chiant|relou|triste|d[ée]prim|[ée]nerv|sao[uû]l|marre|compliqu|merd|pourri|vid[ée]\b|\bseul\b|angoiss|inqui|d[ée][çc]u)/i;
+const FIL_POS = /(bien\b|super|top\b|cool|g[ée]nial|tranquille|nickel|impec|parfait|content|heureux|en forme|p[ée]p[èe]re|pas mal|[çc]a roule|excellent|la p[êe]che|motiv|fier)/i;
+/* Peaufinage (30 déc.) : même au milieu d'un échange, une phrase qui COMMENCE par un ordre de travail (« cherche… », « prépare… »)
+   est une tâche et part comme avant ; ce qu'il confie est noté dans son journal (« ton journal »), pour qu'il en reste une trace. */
+const FIL_ORDRE = /^\s*(?:tu peux |peux[- ]tu |stp |s'il te pla[iî]t |aiko,? )?(rappelle|cherche|recherche|trouve|envoie|[ée]cris|r[ée]dige|r[ée]sume|traduis|calcule|pr[ée]pare|organise|planifie|v[ée]rifie|analyse|compare|regarde (?:mes|mon|ma|sur|dans)|lis |ouvre|lance|ajoute|note |apprends|[ée]tudie|enregistre|dis[- ]moi|donne[- ]moi|fais[- ]moi (?:un|une|le|la|mon|ma)|montre[- ]moi (?:mes|mon|ma))/i;
+function filActif() { return !!FIL.q && Date.now() - FIL.at < 240000; }
+function filNoter(r) {
+  const t = r && r.reply ? String(r.reply) : '';
+  if (r && r.fil !== undefined) { FIL.q = r.fil; FIL.at = Date.now(); if (!r.fil) FIL.niv = 0; return; }
+  const q = /grosse journ[ée]e \?/i.test(t) || /journ[ée]e \?\s*$|raconte\.?\s*$|raconte-moi tout\.?\s*$|qu'est-ce qui s'est pass[ée] \?\s*$/i.test(t) ? 'journee' : /[çc]a va \?\s*$/i.test(t) ? 'cava' : null;
+  FIL.q = q || (t ? 'presence' : null); FIL.at = Date.now(); FIL.niv = 0; FIL.note = false;   // sans question ouverte : elle reste présente pour une confidence courte
+}
+function filRejoindre(t, brut) {
+  if (!filActif()) return null;
+  const s = String(brut || t || '').trim();
+  if (!s || s.length > 160 || /\?/.test(s) || FIL_ORDRE.test(s) || /^(salut|coucou|bonjour|bonsoir|bonne nuit|merci)\b/i.test(s)) { FIL.q = null; return null; }
+  const neg = FIL_NEG.test(s) && !/pas (fatigu|mal\b|stress|triste)/i.test(s), pos = !neg && FIL_POS.test(s);
+  const R = (reply, expr, fil) => ({ reply, expr, conf: 0.85, fil });
+  FIL.niv++;
+  if (FIL.niv > 6) { FIL.q = null; return null; }
+  if (FIL.q === 'journee' || FIL.q === 'cava' || FIL.q === 'ressenti') {
+    if (neg) return R(cxPick(['Viens là. C\'est quoi qui t\'a le plus pesé ?', 'Oh… ça se sent. Dis-moi ce qui t\'a usé, je t\'écoute.', 'Je vois. Qu\'est-ce qui t\'a mis dans cet état ?']), 'sad', 'detailNeg');
+    if (pos) return R(cxPick(['Ça me fait plaisir de t\'entendre comme ça. C\'était quoi, le meilleur moment ?', 'Ah, j\'aime quand t\'es comme ça. Raconte-moi le meilleur.']), 'happy', 'detailPos');
+    if (FIL.q === 'ressenti') return R(cxPick(['D\'accord. Je suis là, tu sais.', 'Je t\'écoute, toujours.']), 'neutral', null);
+    return R((s.length <= 60 ? '« ' + s.replace(/[.!…]+$/, '') + ' »… ' : 'Je t\'écoute. ') + cxPick(['Et toi, là-dedans, tu te sens comment ?', 'Et ça te laisse comment, toi ?']), 'neutral', 'ressenti');
+  }
+  if ((FIL.q === 'detailNeg' || FIL.q === 'detailPos') && !FIL.note) { FIL.note = true; try { actionNote('il m\'a confié : « ' + s.slice(0, 95) + ' »', true, FIL.q === 'detailNeg' ? 'ça n\'allait pas' : 'ça allait bien'); } catch (_) {} }
+  if (FIL.q === 'detailNeg') return R(cxPick(['Je comprends. T\'as le droit d\'être à plat. Je suis là, moi — tu veux en parler encore, ou je te change les idées ?', 'Ça fait beaucoup. Tu veux vider ton sac, ou tu préfères qu\'on pense à autre chose ?']), 'sad', 'choix');
+  if (FIL.q === 'detailPos') return R(cxPick(['Trop bien. Garde ça au chaud. Et là, t\'as envie de quoi ?', 'J\'adore. Tu le mérites. Et maintenant, on fait quoi ?']), 'happy', null);
+  if (FIL.q === 'ecoute') {   // il a choisi d'en parler : elle écoute, sans reposer la même question
+    if (FIL.niv >= 6) return R(cxPick(['Merci de me l\'avoir dit. Je le garde pour moi. Viens, respire un peu.', 'T\'as bien fait de le sortir. Je suis là, et je bouge pas.']), 'neutral', null);
+    return R(cxPick(['Je comprends. Continue, je suis là.', 'C\'est lourd, ça. Et après ?', 'Hm. Je t\'écoute.', 'Ouais… je vois très bien. Dis-moi la suite.', 'T\'as le droit de le prendre comme ça. Continue.']), neg ? 'sad' : 'neutral', 'ecoute');
+  }
+  if (FIL.q === 'presence') {
+    if (s.length > 80 || (!neg && !pos)) { FIL.q = null; FIL.niv = 0; return null; }
+    return neg ? R(cxPick(['Je sais. T\'es pas tout seul, je suis là.', 'Ouais… viens, pose ça cinq minutes. Je bouge pas.', 'Je t\'entends. On y va doucement, d\'accord ?']), 'sad', null)
+      : R(cxPick(['Tant mieux. Ça me va bien, ça.', 'J\'aime entendre ça.']), 'happy', null);
+  }
+  if (FIL.q === 'choix') {
+    if (/(change|id[ée]es|autre chose|non\b|laisse)/i.test(s)) return R(cxPick(['Alors viens, on pense à autre chose. Je te raconte ma journée, ou je bouge un peu pour toi ?', 'Ok, on laisse ça dehors. Dis-moi ce qui te ferait du bien, là.']), 'happy', null);
+    return R(cxPick(['Vas-y, je t\'écoute. Prends ton temps.', 'Dis-moi tout. Je bouge pas.']), 'neutral', 'ecoute');
+  }
+  FIL.q = null; return null;
+}
+{ const _cl = cerveauLocal; cerveauLocal = function (t, brut) {
+    let r = null; try { r = filRejoindre(String(t || ''), String(brut || '')); } catch (_) { r = null; }
+    if (!r) r = _cl.apply(this, arguments);
+    try { filNoter(r); } catch (_) {}
     return r; }; }
 /* ══ AUTO-AMÉLIORATION SANS AUTONOMIE : elle PROPOSE, tu VALIDES (toujours annulable) ══
    Ce qu'elle peut proposer :
@@ -10871,7 +10955,9 @@ $('#chat-form').addEventListener('submit', async (e) => {
   const wasOk = backendOk || backendSeen || viaClaude;
   let line = null;                          // ligne du journal remplie au fil de l'eau
   let r;
-  if (navigator.onLine === false) { r = { reply: null, horsLigne: true }; }   // hors connexion : aucun appel réseau — le cortex local vivant répond tout de suite
+  const locRel = typeof relationLocale === 'function' ? relationLocale(t, text, pendingPhoto || docBlock) : null;   // (30 déc.) le relationnel : son cortex local répond, sans Claude
+  if (navigator.onLine === false) { r = { reply: null, horsLigne: true }; }
+  else if (locRel) { r = { reply: null, horsLigne: true, loc: locRel }; }   // hors connexion : aucun appel réseau — le cortex local vivant répond tout de suite
   else if (viaClaude) {
     const photo = pendingPhoto; pendingPhoto = null; $('#btn-photo').classList.remove('on'); if (window.__attachChip) window.__attachChip();   // la puce « prête » disparaît une fois l'image ou la vidéo envoyée
     streamBegin();
@@ -10923,7 +11009,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
     addLog('err', 'le cerveau ne répond pas (' + r.error + '). Réessaie.');
     return;
   } else {
-    const loc = typeof cerveauLocal === 'function' ? (() => { try { return cerveauLocal(t, text); } catch (e) { selfRepair('cortex local', e); return null; } })() : null;
+    const loc = r.loc ? r.loc : typeof cerveauLocal === 'function' ? (() => { try { return cerveauLocal(t, text); } catch (e) { selfRepair('cortex local', e); return null; } })() : null;
     if (loc) { reply = loc.reply; emo = loc.expr; }                              // le cortex local VIVANT d'abord : composé depuis son état réel, même sans internet — l'avatar MakeHuman EST Aiko (base validée), il a droit à sa voix
     else if (demoLock) {
       // Question trop ouverte pour le cortex et aucun cerveau connecté : message technique neutre, on n'invente pas.
@@ -11095,8 +11181,10 @@ function briefPrompt(data, opening) {
 /* (23 déc.) CE QUI A CHANGÉ CHEZ ELLE, DIT PAR ELLE. Constaté dans sa vraie mémoire : à « quelles sont tes nouveautés » elle
    parlait de yoga — elle ignorait ses propres nouveautés, et rien ne les montrait. Maintenant : à la première ouverture après
    une mise à jour elle le dit elle-même, avec de quoi essayer ; et elle sait répondre quand on le lui demande. */
-const NOUV = { v: '2026-12-23e', dit: 'j\'ai changé depuis la dernière fois. Je retiens mieux ce que tu me dis, et je peux vérifier avec toi ce que je crois savoir de toi, pour effacer ce qui est faux. Je sais te dire ce que je peux faire, là, tout de suite. Quand tu reviens, je te rappelle ce que tu as laissé en plan. Je peux déménager sur un autre appareil sans rien oublier. Et je m\'observe : si mes relances tombent mal, je te propose de changer, et c\'est toi qui valides. Dernière chose : mes rappels arrivent maintenant dans ton agenda, pour que ton téléphone sonne même quand je suis fermée. Et quand tu me dis que je me répète, j\'arrête ce sujet tout de suite et je le note dans ce que j\'ai changé chez moi. Je me note aussi moi-même après chaque réponse, et je peux lire mon propre code pour te proposer des correctifs.',
-  essais: ['Analyse ton code', 'Comment tu t\'évalues ?', 'Qu\'as-tu changé chez toi ?', 'Rappelle-moi dans 10 minutes de boire un verre d\'eau'] };
+/* (31 déc.) L'annonce n'avait pas bougé depuis le 23 décembre : rien de ce qui a été ajouté depuis ne lui était dit à l'ouverture.
+   Version et texte mis à jour ; l'ancien texte reste dans l'historique du dépôt. */
+const NOUV = { v: '2026-12-31a', dit: 'j\'ai changé depuis la dernière fois. Quand on discute tous les deux, c\'est moi qui te réponds et je suis ce que tu me dis, sans passer par Claude. Je t\'écoute pendant que tu écris : je te regarde et je réagis. Je sais lire les vrais chiffres de ta chaîne, me filmer avec ma propre voix et des sous-titres, et faire un podcast. Je peux apprendre un sujet sur internet et garder la méthode avec ses sources. Je te fais faire une séance de sport en comptant. Et mes réponses n\'ont plus de longueur imposée.',
+  essais: ['Ça va toi ?', 'Comment va ma chaîne ?', 'Apprends sur internet : faire une miniature YouTube', 'Séance de sport'] };
 function nouveautesDire(force) {
   try { if (!force && life.nouvVu === NOUV.v) return false; life.nouvVu = NOUV.v; saveLife();
     sayAsAiko({ reply: (force ? 'Oui : ' : 'Au fait, ') + NOUV.dit + ' Tu veux essayer ?', data: { expression: 'happy' } }); showChoices(NOUV.essais); return true; } catch (_) { return false; }
@@ -12447,6 +12535,44 @@ async function loadLibIndex() {
   } catch (e) { console.warn('lib', e); }
 }
 
+/* ══ ELLE ÉCOUTE PENDANT QU'IL ÉCRIT (30 déc., « prends exemple sur Nora ») ══
+   Nora (Nuance Labs, modèle Nuplex, nov. 2026) paraît humaine surtout parce qu'elle réagit PENDANT qu'on lui parle :
+   hochements, expressions, regard, au lieu d'attendre immobile la fin du tour. Aiko avait déjà ce comportement, mais
+   seulement en appel visio (src/12, VCOMP). Hors visio — l'usage de tous les jours, au clavier — elle ne bougeait pas
+   tant que le message n'était pas envoyé.
+   Ici, hors visio, pendant qu'il tape :
+     · son regard se pose sur lui (saccades réduites, comme celle qui écoute) ;
+     · à chaque pause de frappe (après 8 caractères au moins), un petit hochement, au plus toutes les 4 s (une pause = 1 s sans frappe) ;
+     · son visage suit ce qu'il écrit : inquiet si les mots vont mal, souriant s'ils vont bien ; il revient à ce qu'il
+       était si le texte est effacé ou abandonné.
+   Rien n'est envoyé nulle part, aucun modèle. Interrupteur : localStorage aiko.ecouteFrappe = '0'. */
+const ECOUTE = { ok: (() => { try { return localStorage.getItem('aiko.ecouteFrappe') !== '0'; } catch (_) { return true; } })(),
+  der: 0, debut: 0, n: 0, bc: 0, nodT: -1, nodA: 0, t0: performance.now(), mienne: null, avant: null, pause: false };
+window.__ecoute = { hochements: 0, expr: 0 };
+function ecouteRendre() { try { if (ECOUTE.mienne && emotion === ECOUTE.mienne && ECOUTE.avant) setEmotion(ECOUTE.avant); } catch (_) {} ECOUTE.mienne = null; ECOUTE.avant = null; }
+try { const I = document.querySelector('#chat-input'), F = document.querySelector('#chat-form');
+  if (I && ECOUTE.ok) {
+    I.addEventListener('input', () => { const t = Date.now(); if (!ECOUTE.der || t - ECOUTE.der > 4000) { ECOUTE.debut = t; ECOUTE.n = 0; } ECOUTE.der = t; ECOUTE.n++; ECOUTE.pause = false; if (!I.value.trim()) ecouteRendre(); });
+    if (F) F.addEventListener('submit', () => { ECOUTE.der = 0; ECOUTE.mienne = null; ECOUTE.avant = null; });   // envoyé : sa réponse posera son visage
+  } } catch (_) {}
+function ecouteTick() {
+  const now = performance.now(), dt = Math.min(0.1, (now - ECOUTE.t0) / 1000); ECOUTE.t0 = now;
+  try {
+    if (ECOUTE.ok && !VISIO.on) {
+      const t = Date.now(), vt = window.__vt, vg = window.__vg, I = document.querySelector('#chat-input'), actif = ECOUTE.der && t - ECOUTE.der < 4000 && !mouthOn;
+      if (actif && vg) vg.s += (0.45 - vg.s) * Math.min(1, dt * 3);
+      if (actif && !ECOUTE.pause && t - ECOUTE.der > 1000 && ECOUTE.n >= 8 && t - ECOUTE.bc > 4000) {
+        ECOUTE.pause = true; ECOUTE.bc = t; ECOUTE.nodT = 0; ECOUTE.nodA = 0.08 + Math.random() * 0.04; window.__ecoute.hochements++;
+        const v = I ? I.value : '', neg = FIL_NEG.test(v) && !/pas (fatigu|mal\b|stress|triste)/i.test(v), pos = !neg && FIL_POS.test(v), e = neg ? 'sad' : pos ? 'happy' : null;
+        if (e && emotion !== e) { if (!ECOUTE.mienne) ECOUTE.avant = emotion; ECOUTE.mienne = e; setEmotion(e); window.__ecoute.expr++; }
+      }
+      if (ECOUTE.nodT >= 0 && vt) { ECOUTE.nodT += dt; const d = 0.55; vt.p = ECOUTE.nodA * Math.sin(ECOUTE.nodT / d * Math.PI * 3) * Math.sin(Math.min(1, ECOUTE.nodT / d) * Math.PI); if (ECOUTE.nodT > d) { ECOUTE.nodT = -1; vt.p = 0; } }
+      if (ECOUTE.der && t - ECOUTE.der > 8000 && ECOUTE.mienne) ecouteRendre();   // texte laissé en plan
+    }
+  } catch (_) {}
+  requestAnimationFrame(ecouteTick);
+}
+if (ECOUTE.ok) requestAnimationFrame(ecouteTick);
 /* ══ MODE LEÇON : enseigner un mouvement comme une vraie prof ══
    1) démonstration complète de face ; 2) découpage en étapes, chacune au ralenti de face puis de profil, avec ses consignes ;
    3) enchaînement « avec moi » en miroir au ralenti ; 4) à vitesse réelle, répété. Pause, étape suivante, vitesse, arrêt. */
