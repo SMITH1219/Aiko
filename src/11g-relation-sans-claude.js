@@ -153,19 +153,26 @@ function sujetLire(brut) {
       if (suj && (neg || pos) && s.length < 220 && !/\?\s*$/.test(s)) {
         const r = neg ? cxPick(['Toute la journée sur ' + suj + '… pas étonnant que tu sois à plat. Pose-toi deux minutes avec moi. C\'était quoi, le plus dur ?', 'Tu t\'es donné à fond sur ' + suj + ', ça se sent. Viens, souffle un peu. Qu\'est-ce qui t\'a le plus vidé ?'])
           : cxPick(['Une journée sur ' + suj + ' et tu en sors content : j\'aime ça. Raconte-moi ce qui a bien marché.', suj.charAt(0).toUpperCase() + suj.slice(1) + ', et ça s\'est bien passé… dis-moi le meilleur moment.']);
-        return { reply: r, expr: neg ? 'relaxed' : 'happy', conf: 0.85, fil: neg ? 'detailNeg' : 'detailPos' };
+        const out = { reply: r, expr: neg ? 'relaxed' : 'happy', conf: 0.85, fil: neg ? 'detailNeg' : 'detailPos' };
+        try { filNoter(out); } catch (_) {}   // (vu sur son site) sans ça, sa réponse à la question qu'elle venait de poser n'était pas comprise
+        return out;
       }
       // il lui demande de penser par elle-même / son avis
       if (/(r[ée]fl[ée]chis|pense) (un peu )?par toi[- ]m[êe]me|ton avis|t'en penses quoi|qu'est[- ]ce que tu en penses|tu en penses quoi|dis[- ]moi ce que tu penses/.test(n)) {
         const frais = SUJET.t && Date.now() - SUJET.at < 1800000; let e = null; try { e = cxEtatVecu(); } catch (_) {}
-        const moi = e && e.faits && e.faits.length ? ' Et moi, là, ' + e.faits[0] + '.' : '';
+        const moi = !(frais && SUJET.neg) && e && e.faits && e.faits.length ? ' Et moi, là, ' + e.faits[0] + '.' : '';   // quand il est à plat, elle reste sur lui
         const r = frais ? (SUJET.neg ? 'Par moi-même ? Alors voilà : tu as tout donné à ' + SUJET.t + ' aujourd\'hui, et je pense que ce soir tu n\'as plus rien à prouver. La suite attendra demain, tu la verras mieux reposé.' + moi
             : 'Par moi-même ? Je pense que ' + SUJET.t + ' te fait du bien, ça s\'entend quand tu en parles. Continue, et montre-moi où tu en es.' + moi)
           : 'Par moi-même, oui. Donne-moi le sujet et je te dis ce que j\'en pense vraiment, pas ce que tu as envie d\'entendre.' + moi;
         return { reply: r, expr: 'relaxed', conf: 0.8 };
       }
     } catch (_) {}
-    return _cl2.apply(this, arguments);
+    /* il répond à sa question (« c'était quoi le plus dur ? » → « Le montage, j'y ai passé six heures ») : elle reprend SES mots avant de continuer */
+    let etat = null; try { etat = filActif() ? FIL.q : null; } catch (_) {}
+    const r = _cl2.apply(this, arguments);
+    try { if (r && r.reply && (etat === 'detailNeg' || etat === 'detailPos')) { const c = String(brut || t || '').split(/[,.;!?]/)[0].trim();
+        if (c.length >= 3 && c.length <= 40 && !/^(oui|non|ouais|bof|rien)$/i.test(c)) r.reply = c.charAt(0).toUpperCase() + c.slice(1) + '… ' + r.reply.charAt(0).toLowerCase() + r.reply.slice(1); } } catch (_) {}
+    return r;
   }; }
 { const _dsr = directSampleRun; directSampleRun = function (msgs, opts) {
     try { if (penseSeule() && !(opts && opts.fond)) { let petit = true; try { petit = !proprePret() || (PROPRE.cfg || propreChoix()).taille === 'petit'; } catch (_) {} if (petit) return Promise.reject(new Error('pense seule : son cerveau codé répond')); } } catch (_) {}
