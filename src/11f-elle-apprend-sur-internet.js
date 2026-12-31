@@ -58,11 +58,16 @@ async function apprLire(url, sujet) {
 async function apprendreSujet(sujet) {
   sujet = apprPropre(sujet, 160); APPR.on = true; APPR.pages = 0;
   try {
-    const qr = await brainCall('Tu es Aiko. Tu veux apprendre à fond, sur internet, ce sujet, pour savoir ensuite le faire toi-même : « ' + sujet + ' ».\n'
+    const court0 = !(cap && cap.sample);
+    /* (31 déc., mesuré sur son site : 4 à 8 min par sujet) Hors de Claude, chaque appel à un moteur gratuit coûte 45 s d'attente imposée plus sa réponse.
+       Les 3 requêtes sont donc écrites sans moteur ; les recherches et les lectures partent ensemble ; et un apprentissage qu'il demande ne passe plus derrière les 90 s réservées à la conversation. */
+    if (court0) { try { _derConv = 0; } catch (_) {} }
+    const qr = court0 ? '' : await brainCall('Tu es Aiko. Tu veux apprendre à fond, sur internet, ce sujet, pour savoir ensuite le faire toi-même : « ' + sujet + ' ».\n'
       + 'Écris 3 requêtes de recherche courtes et différentes : 1) la méthode pas à pas, 2) les erreurs à éviter, 3) un exemple de professionnel reconnu.\n'
       + 'Réponds uniquement en JSON : {"requetes":["","",""]}', 1500);   // (31 déc.) essai réel sur son site : à 300, son moteur libre dépensait tout en réflexion et ne rendait rien
-    let reqs = ((brainJSON(qr) || {}).requetes || []).map((x) => apprPropre(x, 120)).filter(Boolean).slice(0, 3); if (!reqs.length) reqs = [sujet];
-    let brut = ''; for (const q of reqs) { try { const r = String(await apprChercher(q) || ''); if (!/^Aucun résultat/.test(r)) brut += '\n### Recherche : ' + q + '\n' + r.slice(0, 3500); } catch (_) {} }
+    let reqs = ((brainJSON(qr) || {}).requetes || []).map((x) => apprPropre(x, 120)).filter(Boolean).slice(0, 3); if (court0) { const sj = sujet.replace(/^(comment\s+)/i, ''); reqs = ['comment ' + sj + ' étape par étape', sj + ' erreurs à éviter', sj + ' guide complet exemples']; }
+    if (!reqs.length) reqs = [sujet];
+    let brut = ''; { const R = await Promise.all(reqs.map((q) => apprChercher(q).then((r) => String(r || ''), () => ''))); reqs.forEach((q, n) => { const r = R[n]; if (r && !/^Aucun résultat/.test(r)) brut += '\n### Recherche : ' + q + '\n' + r.slice(0, 3500); }); }
     if (!brut) { sayAsAiko({ reply: 'Je n\'ai rien pu trouver sur internet pour « ' + sujet + ' » : la recherche n\'a rien rendu ici. Je n\'invente pas de fiche.' }); return null; }
     const vus = new Set(), urls = []; for (const u of (brut.match(/https?:\/\/[^\s"'<>)\\\]]+/g) || [])) { const d = apprDom(u); if (d && !vus.has(d)) { vus.add(d); urls.push(u.replace(/[.,;]+$/, '')); } }
     /* (31 déc., vu sur son site) Pour « écrire un titre de vidéo YouTube », la 2ᵉ page lue parlait de montage vidéo : elle lisait les deux
@@ -71,7 +76,7 @@ async function apprendreSujet(sujet) {
       const lignes = brut.split('\n').filter((l) => /https?:\/\//.test(l)).map(plat), poids = {}; for (const k of cles) { const n = lignes.filter((l) => l.includes(k)).length; poids[k] = 1 / (1 + n); }
       const note = (u) => { const l = lignes.find((x) => x.includes(plat(u))) || plat(u); let sc = 0; for (const k of cles) if (l.includes(k)) sc += poids[k]; if (/youtube\.com\/watch|youtu\.be\//.test(u)) sc -= 9; return sc; };
       const N = urls.map((u, i) => [note(u), i, u]).sort((a, b) => b[0] - a[0] || a[1] - b[1]); urls.length = 0; for (const x of N) urls.push(x[2]); } catch (_) {}
-    let lu = 0, lectures = ''; const pagesLues = []; for (const u of urls.slice(0, 2)) { try { const p = String(await apprLire(u, sujet) || ''); if (p.length > 200) { brut += '\n### Page lue : ' + u + '\n' + p.slice(0, 5000); lu++; pagesLues.push(u); lectures += '\n### Page lue : ' + u + '\n' + apprPassage(p, sujet, 1900); } } catch (_) {} }
+    let lu = 0, lectures = ''; const pagesLues = []; { const cibles = urls.slice(0, 2), P = await Promise.all(cibles.map((u) => apprLire(u, sujet).then((x) => String(x || ''), () => ''))); for (let n = 0; n < cibles.length; n++) { const u = cibles[n], p = P[n]; try { if (p.length > 200 && !/^Je n'arrive pas à lire/.test(p)) { brut += '\n### Page lue : ' + u + '\n' + p.slice(0, 5000); lu++; pagesLues.push(u); lectures += '\n### Page lue : ' + u + '\n' + apprPassage(p, sujet, 1900); } } catch (_) {} } }
     if (!pagesLues.length) for (const u of urls.slice(0, 3)) pagesLues.push(u);   // rien de lu en entier : les adresses des résultats eux-mêmes
     /* (31 déc., essais réels sur son site) Ses moteurs libres rendaient un JSON illisible ou tronqué : la fiche était rejetée à chaque fois.
        Le format demandé est maintenant une ligne par élément (plus simple pour un petit modèle) ; un JSON reste accepté. Le texte donné
