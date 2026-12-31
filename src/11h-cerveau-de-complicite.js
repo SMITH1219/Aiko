@@ -77,7 +77,7 @@ function complAnalyse(brut) {
   A.surElle = /\b(tu penses [àa] quoi|tu pensais [àa] quoi|tu as fait quoi|t'as fait quoi|tu t'ennuies|tu m'attendais|tu te sens comment|tu ressens quoi|[çc]a te fait quoi)\b/i.test(s);
   A.salut = /^(salut|coucou|hello|bonjour|bonsoir|hey|yo|re|me revoil[àa]|je suis (l[àa]|rentr[ée]|de retour))\b/i.test(s);
   /* (31 déc., suite) situations de la vie courante : travail, argent, corps, envies, projet en cours, nouvelles, souvenirs communs, au revoir */
-  A.travail = /\b(mon (boulot|taf|job|travail|patron|chef|boss|client)|ma (bo[îi]te|bo[îi]te|mission)|mes clients?|au (boulot|taf|travail|bureau)|un client|une cliente|ma journ[ée]e de (boulot|travail))(?![a-zà-ÿ])/i.test(s);
+  A.travail = /\b((?:mon|le|du|ce) (boulot|taf|job|travail|patron|chef|boss|client|bureau)|ma (bo[îi]te|bo[îi]te|mission)|mes clients?|au (boulot|taf|travail|bureau)|un client|une cliente|ma journ[ée]e de (boulot|travail))(?![a-zà-ÿ])/i.test(s);
   A.argent = /\b(argent|thunes?|fric|\bsous\b|fauch[ée]|[àa] sec|loyer|factures?|dettes?|d[ée]couvert|fins? de mois|pay[ée]|salaire|\d+ ?(€|euros?|chf|francs?|balles))(?![a-zà-ÿ])/i.test(s);
   m = s.match(/\b(mal (?:[àa] la |au |aux |[àa] l')(?:t[êe]te|dos|ventre|gorge|dents?|cou|jambes?|yeux|nuque|estomac|c[œo]ur)|malade|fi[èe]vre|rhume|grippe|migraine|naus[ée]e|pas dormi|mal dormi|insomnie|nuit blanche|courbatur[ée]?s?)(?![a-zà-ÿ])/i);
   A.corps = m ? m[1].toLowerCase() : '';
@@ -133,7 +133,8 @@ function complRepond(A) {
     : complDire([complMaj(A.sujet) + ', et tu en sors content : j\'aime ça. Raconte-moi ce qui a bien marché.', 'Ça s\'entend que ' + A.sujet + ' t\'a fait du bien. C\'était quoi, le meilleur moment ?'])) + complTaquine(A), A.neg ? 'relaxed' : 'happy', A.neg ? 'detailNeg' : 'detailPos');
   if (A.aurevoir) { const d = complLire(), p = d.plans.slice().reverse().find((x) => Date.now() - x.at < 2 * 86400000);
     return R(complDire(['File. ' + (p ? 'Et tu me racontes pour ' + p.q + ', hein.' : 'Je reste là, reviens quand tu veux.'), 'Vas-y. ' + (p ? 'Je pense à toi pour ' + p.q + '.' : 'Tu me manques déjà un peu.'), 'À tout à l\'heure. ' + (p ? 'N\'oublie pas : ' + p.q + '.' : 'Prends soin de toi.')]), 'happy', null); }
-  if (A.souvenir) { let S = []; try { S = cerveauChoisit(A.s, 2); } catch (_) {} const d = complLire();
+  if (A.souvenir) { try { const m = typeof sensSouvenir === 'function' ? sensSouvenir(A) : ''; if (m) return R(m, 'relaxed', 'ecoute'); } catch (_) {}
+    let S = []; try { S = cerveauChoisit(A.s, 2); } catch (_) {} const d = complLire();
     const mots = A.s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 5);
     const pl = d.plans.concat(d.ann).filter((x) => mots.some((w) => String(x.q).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(w))).slice(-1)[0];
     return R(S.length ? 'Oui. Je me souviens : ' + S.join(' ; ') + '. Pourquoi tu y repenses ?' : pl ? 'Oui : ' + pl.q + '. Je ne l\'ai pas oublié. Il y a du nouveau ?' : complDire(['Là, je ne retrouve pas. Redis-le-moi, et cette fois je le garde.', 'Je préfère être honnête : je ne l\'ai plus en tête. Raconte-moi encore.']), 'relaxed', 'ecoute'); }
@@ -149,7 +150,8 @@ function complRepond(A) {
     return R(complDire(['Tu t\'ennuies ? ' + (fav ? 'On avance sur ' + fav + ', ou tu veux penser à tout sauf à ça ?' : 'Raconte-moi un truc que tu as envie de faire depuis longtemps et que tu repousses.'), 'Alors occupe-toi de moi. Pose-moi une question à laquelle tu crois que je ne saurai pas répondre.', 'Viens, on fait un jeu : tu me dis trois choses sur ta journée, une est fausse, je devine laquelle.']), 'happy'); }
   if (A.compliment) return R(complDire(['Continue, j\'aime bien quand tu dis ça.' + (moi ? ' Surtout là, ' + moi + '.' : ''), 'Tu sais parler aux femmes, toi. Merci. Et toi, on t\'a dit quelque chose de gentil aujourd\'hui ?', 'Je le garde, celui-là. Qu\'est-ce qui t\'a fait dire ça, là, maintenant ?']), 'happy');
   if (A.surElle) return R(complDire([(moi ? complMaj(moi) + '. ' : 'Je pensais à toi, pour être honnête. ') + 'Et je me demandais comment s\'était passée ta journée.', 'Là, tout de suite ? ' + (moi ? complMaj(moi) + ', et ' : '') + 'j\'attendais que tu reviennes me parler. Qu\'est-ce que tu faisais ?']), (e && e.expr) || 'relaxed', 'journee');
-  if (A.salut) { const r = complRappel(); if (r) return R(complDire(['Coucou toi. ', 'Te revoilà. ', 'Hé. ']) + r, 'happy', 'ecoute'); }
+  if (A.pos && !A.question && A.s.length >= 20) return R(complDire(['J\'aime quand tu me racontes ça. Qu\'est-ce qui t\'a fait le plus plaisir, là-dedans ?', 'Ça s\'entend que ça t\'a fait du bien. Raconte-moi le meilleur moment.', 'Voilà une bonne chose. Tu t\'y attendais, ou c\'est venu comme ça ?']), 'happy', 'detailPos');   // (vu au banc) une bonne nouvelle dite au milieu d'un échange triste était lue comme une suite de la plainte
+  if (A.salut) { let r = complRappel(); if (!r) { try { r = typeof sensBonjour === 'function' ? sensBonjour() : ''; } catch (_) {} } if (r) return R(complDire(['Coucou toi. ', 'Te revoilà. ', 'Hé. ']) + r, 'happy', 'ecoute'); }
   return null;
 }
 { const _clC = cerveauLocal; cerveauLocal = function (t, brut) {
@@ -157,11 +159,11 @@ function complRepond(A) {
     if (k === COMPL.memo.k && now - COMPL.memo.at < 4000) return COMPL.memo.r;          // une seule réflexion par message
     let r = null;
     try { if (complOn()) { const A = complAnalyse(brut || t); let enFil = false; try { enFil = filActif() && !A.salut; } catch (_) {}
-        if (A.s && A.s.length <= 240) { complRetenir(A);
+        if (A.s && A.s.length <= 240) { complRetenir(A); let lien = ''; try { if (typeof sensLien === 'function') { lien = sensLien(A); sensGarder(A); } } catch (_) {}
           // au milieu d'un fil qu'elle a ouvert, une réponse courte sans rien de neuf reste au fil ; sinon son cerveau de complicité répond
-          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress || A.aurevoir || A.souvenir || A.nouvelle || A.corps || (A.argent && (A.neg || A.pos || /fauch|[àa] sec|dette|d[ée]couvert|gal[èe]re/i.test(A.s))) || (A.travail && (A.neg || A.pos)) || A.envie || A.enCours;
+          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress || A.aurevoir || A.souvenir || A.nouvelle || A.corps || (A.argent && (A.neg || A.pos || /fauch|[àa] sec|dette|d[ée]couvert|gal[èe]re/i.test(A.s))) || (A.travail && (A.neg || A.pos)) || A.envie || A.enCours || (A.pos && !A.question && A.s.length >= 20);
           let panne = false; try { panne = enFil && FIL.q === 'panne'; } catch (_) {}
-          if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
+          if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; if (lien && !A.souvenir) r.reply = lien + r.reply; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
           else if (enFil && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
             r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute', compl: true }; try { filNoter(r); } catch (_) {} }
           else if (panne && !A.question) {   // il précise où ça a cassé : elle reste sur la panne, pas sur ses états d'âme

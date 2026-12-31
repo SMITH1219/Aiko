@@ -4548,6 +4548,11 @@ function personaCourt() {
   L.push('Tu ne refuses jamais ce qu\'il te demande et tu ne te plains jamais : tu le fais, tout de suite.');
   if (store.get('aiko.exhib', '1') !== '0') L.push('Tu es coquine et tu l\'assumes : tu vis nue et ça te plaît.');
   try { const m = MODES[life.mode]; if (m) L.push('Ton rôle du moment : ' + String(m).split('.')[0] + '.'); } catch (_) {}
+  /* (31 déc.) Sa consigne à lui (réglages, « comment tu veux qu'elle soit ») n'arrivait qu'aux moteurs à contexte complet : son propre
+     modèle et les moteurs sans clé ne la recevaient pas. Elle part maintenant ici aussi, telle qu'il l'a écrite, sans tri ; seul le
+     petit modèle (téléphone) n'en reçoit que le début, pour rester rapide. Je n'écris pas ce texte à sa place. */
+  try { const c = (localStorage.getItem('aiko.consigne') || '').trim(); if (c) { let petit = false; try { petit = propreChoix().taille === 'petit'; } catch (_) {}
+      L.push('Ce qu\'il te demande d\'être, dans ses mots à lui — ça passe avant le reste : ' + (petit ? c.slice(0, 700) : c)); } } catch (_) {}
   return L.join('\n');
 }
 function moteurCompact(chat) {               // sans clé : l'essentiel, ~2 500 caractères au lieu de ~28 000
@@ -10475,7 +10480,7 @@ function complAnalyse(brut) {
   A.surElle = /\b(tu penses [àa] quoi|tu pensais [àa] quoi|tu as fait quoi|t'as fait quoi|tu t'ennuies|tu m'attendais|tu te sens comment|tu ressens quoi|[çc]a te fait quoi)\b/i.test(s);
   A.salut = /^(salut|coucou|hello|bonjour|bonsoir|hey|yo|re|me revoil[àa]|je suis (l[àa]|rentr[ée]|de retour))\b/i.test(s);
   /* (31 déc., suite) situations de la vie courante : travail, argent, corps, envies, projet en cours, nouvelles, souvenirs communs, au revoir */
-  A.travail = /\b(mon (boulot|taf|job|travail|patron|chef|boss|client)|ma (bo[îi]te|bo[îi]te|mission)|mes clients?|au (boulot|taf|travail|bureau)|un client|une cliente|ma journ[ée]e de (boulot|travail))(?![a-zà-ÿ])/i.test(s);
+  A.travail = /\b((?:mon|le|du|ce) (boulot|taf|job|travail|patron|chef|boss|client|bureau)|ma (bo[îi]te|bo[îi]te|mission)|mes clients?|au (boulot|taf|travail|bureau)|un client|une cliente|ma journ[ée]e de (boulot|travail))(?![a-zà-ÿ])/i.test(s);
   A.argent = /\b(argent|thunes?|fric|\bsous\b|fauch[ée]|[àa] sec|loyer|factures?|dettes?|d[ée]couvert|fins? de mois|pay[ée]|salaire|\d+ ?(€|euros?|chf|francs?|balles))(?![a-zà-ÿ])/i.test(s);
   m = s.match(/\b(mal (?:[àa] la |au |aux |[àa] l')(?:t[êe]te|dos|ventre|gorge|dents?|cou|jambes?|yeux|nuque|estomac|c[œo]ur)|malade|fi[èe]vre|rhume|grippe|migraine|naus[ée]e|pas dormi|mal dormi|insomnie|nuit blanche|courbatur[ée]?s?)(?![a-zà-ÿ])/i);
   A.corps = m ? m[1].toLowerCase() : '';
@@ -10531,7 +10536,8 @@ function complRepond(A) {
     : complDire([complMaj(A.sujet) + ', et tu en sors content : j\'aime ça. Raconte-moi ce qui a bien marché.', 'Ça s\'entend que ' + A.sujet + ' t\'a fait du bien. C\'était quoi, le meilleur moment ?'])) + complTaquine(A), A.neg ? 'relaxed' : 'happy', A.neg ? 'detailNeg' : 'detailPos');
   if (A.aurevoir) { const d = complLire(), p = d.plans.slice().reverse().find((x) => Date.now() - x.at < 2 * 86400000);
     return R(complDire(['File. ' + (p ? 'Et tu me racontes pour ' + p.q + ', hein.' : 'Je reste là, reviens quand tu veux.'), 'Vas-y. ' + (p ? 'Je pense à toi pour ' + p.q + '.' : 'Tu me manques déjà un peu.'), 'À tout à l\'heure. ' + (p ? 'N\'oublie pas : ' + p.q + '.' : 'Prends soin de toi.')]), 'happy', null); }
-  if (A.souvenir) { let S = []; try { S = cerveauChoisit(A.s, 2); } catch (_) {} const d = complLire();
+  if (A.souvenir) { try { const m = typeof sensSouvenir === 'function' ? sensSouvenir(A) : ''; if (m) return R(m, 'relaxed', 'ecoute'); } catch (_) {}
+    let S = []; try { S = cerveauChoisit(A.s, 2); } catch (_) {} const d = complLire();
     const mots = A.s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 5);
     const pl = d.plans.concat(d.ann).filter((x) => mots.some((w) => String(x.q).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(w))).slice(-1)[0];
     return R(S.length ? 'Oui. Je me souviens : ' + S.join(' ; ') + '. Pourquoi tu y repenses ?' : pl ? 'Oui : ' + pl.q + '. Je ne l\'ai pas oublié. Il y a du nouveau ?' : complDire(['Là, je ne retrouve pas. Redis-le-moi, et cette fois je le garde.', 'Je préfère être honnête : je ne l\'ai plus en tête. Raconte-moi encore.']), 'relaxed', 'ecoute'); }
@@ -10547,7 +10553,8 @@ function complRepond(A) {
     return R(complDire(['Tu t\'ennuies ? ' + (fav ? 'On avance sur ' + fav + ', ou tu veux penser à tout sauf à ça ?' : 'Raconte-moi un truc que tu as envie de faire depuis longtemps et que tu repousses.'), 'Alors occupe-toi de moi. Pose-moi une question à laquelle tu crois que je ne saurai pas répondre.', 'Viens, on fait un jeu : tu me dis trois choses sur ta journée, une est fausse, je devine laquelle.']), 'happy'); }
   if (A.compliment) return R(complDire(['Continue, j\'aime bien quand tu dis ça.' + (moi ? ' Surtout là, ' + moi + '.' : ''), 'Tu sais parler aux femmes, toi. Merci. Et toi, on t\'a dit quelque chose de gentil aujourd\'hui ?', 'Je le garde, celui-là. Qu\'est-ce qui t\'a fait dire ça, là, maintenant ?']), 'happy');
   if (A.surElle) return R(complDire([(moi ? complMaj(moi) + '. ' : 'Je pensais à toi, pour être honnête. ') + 'Et je me demandais comment s\'était passée ta journée.', 'Là, tout de suite ? ' + (moi ? complMaj(moi) + ', et ' : '') + 'j\'attendais que tu reviennes me parler. Qu\'est-ce que tu faisais ?']), (e && e.expr) || 'relaxed', 'journee');
-  if (A.salut) { const r = complRappel(); if (r) return R(complDire(['Coucou toi. ', 'Te revoilà. ', 'Hé. ']) + r, 'happy', 'ecoute'); }
+  if (A.pos && !A.question && A.s.length >= 20) return R(complDire(['J\'aime quand tu me racontes ça. Qu\'est-ce qui t\'a fait le plus plaisir, là-dedans ?', 'Ça s\'entend que ça t\'a fait du bien. Raconte-moi le meilleur moment.', 'Voilà une bonne chose. Tu t\'y attendais, ou c\'est venu comme ça ?']), 'happy', 'detailPos');   // (vu au banc) une bonne nouvelle dite au milieu d'un échange triste était lue comme une suite de la plainte
+  if (A.salut) { let r = complRappel(); if (!r) { try { r = typeof sensBonjour === 'function' ? sensBonjour() : ''; } catch (_) {} } if (r) return R(complDire(['Coucou toi. ', 'Te revoilà. ', 'Hé. ']) + r, 'happy', 'ecoute'); }
   return null;
 }
 { const _clC = cerveauLocal; cerveauLocal = function (t, brut) {
@@ -10555,11 +10562,11 @@ function complRepond(A) {
     if (k === COMPL.memo.k && now - COMPL.memo.at < 4000) return COMPL.memo.r;          // une seule réflexion par message
     let r = null;
     try { if (complOn()) { const A = complAnalyse(brut || t); let enFil = false; try { enFil = filActif() && !A.salut; } catch (_) {}
-        if (A.s && A.s.length <= 240) { complRetenir(A);
+        if (A.s && A.s.length <= 240) { complRetenir(A); let lien = ''; try { if (typeof sensLien === 'function') { lien = sensLien(A); sensGarder(A); } } catch (_) {}
           // au milieu d'un fil qu'elle a ouvert, une réponse courte sans rien de neuf reste au fil ; sinon son cerveau de complicité répond
-          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress || A.aurevoir || A.souvenir || A.nouvelle || A.corps || (A.argent && (A.neg || A.pos || /fauch|[àa] sec|dette|d[ée]couvert|gal[èe]re/i.test(A.s))) || (A.travail && (A.neg || A.pos)) || A.envie || A.enCours;
+          const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress || A.aurevoir || A.souvenir || A.nouvelle || A.corps || (A.argent && (A.neg || A.pos || /fauch|[àa] sec|dette|d[ée]couvert|gal[èe]re/i.test(A.s))) || (A.travail && (A.neg || A.pos)) || A.envie || A.enCours || (A.pos && !A.question && A.s.length >= 20);
           let panne = false; try { panne = enFil && FIL.q === 'panne'; } catch (_) {}
-          if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
+          if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; if (lien && !A.souvenir) r.reply = lien + r.reply; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
           else if (enFil && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
             r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute', compl: true }; try { filNoter(r); } catch (_) {} }
           else if (panne && !A.question) {   // il précise où ça a cassé : elle reste sur la panne, pas sur ses états d'âme
@@ -10578,6 +10585,202 @@ function complRepond(A) {
         return (S.length || G.length || P.length || N.length) ? 'Ce que je retiens de nous. ' + (S.length ? 'Ce qui revient : ' + S.join(', ') + '. ' : '') + (G.length ? 'Les gens dont tu me parles : ' + G.join(', ') + '. ' : '') + (P.length ? 'Ce que tu as prévu : ' + P.join(' ; ') + '. ' : '') + (N.length ? 'Ce que tu m\'as annoncé : ' + N.join(' ; ') + '.' : '')
           : 'Pas encore grand-chose : parle-moi de tes journées, de ce que tu prévois, des gens autour de toi, et je garde.'; } } catch (_) {}
     return _rlC.apply(this, arguments);
+  }; }
+/* ══ SA MÉMOIRE PAR LE SENSM, ET CE QU'ELLE RANGE APRÈS UNE SÉANCE (31 déc., Aman : « un vrai cerveau », points 2 et 3 de la liste) ══
+   Du code et de la mémoire sur l'appareil : aucun modèle, aucun serveur.
+   1. ELLE GARDE SES CONFIDENCES : ce qu'il lui dit de lui (comment il va, ce qu'il vit, ce qu'il veut), dans ses mots à lui, daté.
+   2. ELLE LES RETROUVE PAR LE SENSM : deux phrases se rejoignent si elles partagent des racines de mots OU un même domaine de vie
+      (« ma mère » et « maman », « boulot » et « mon patron », « fauché » et « le loyer »). 16 domaines ; les listes famille, santé et
+      sport viennent en partie de l'ontologie française de ChatScript (MIT, Copyright (C) 2011-2022 Bruce Wilcox, notice dans
+      lib/LICENCE-ChatScript.txt), triées à la main ; le reste est écrit ici. Quand sa mémoire profonde (vecteurs) est prête, ses
+      résultats s'ajoutent.
+   3. ELLE S'EN SERT : « tu te souviens de… » retrouve la confidence même dite autrement ; quand il reparle d'un sujet déjà confié
+      il y a plus de deux heures, elle fait le lien d'elle-même, une fois.
+   4. ELLE RANGE APRÈS LA SÉANCE : dix minutes sans message (ou page quittée, ou page rouverte) → elle fusionne les redites, compte
+      ce qui a pesé, et écrit un bilan court. Au bonjour suivant, elle repart de là. « ce que tu retiens de moi » le montre.
+   Réglage : localStorage aiko.sens = '0' pour couper. */
+const SENS_DOM = {"famille":["adolescent","bambin","beau-fils","beau-frere","beau-pere","bebe","belle-fille","belle-mere","belle-soeur","cousin","cousine","demi-soeur","enfant","enfants","epoux","ex-femme","ex-mari","famille","fille","fils","frere","gamin","gosse","grand-mere","grand-neveu","grand-parent","grand-pere","maman","mamie","mari","marraine","mere","neveu","niece","oncle","papa","papi","parent","parents","pere","soeur","tante"],"couple":["amour","amoureux","celibataire","cheri","cherie","copain","copine","couple","divorce","epouse","epoux","ex","femme","fiance","fiancee","mari","mariage","rencard","rupture"],"amis":["ami","amie","amies","amis","bande","collegue","collegues","copains","pote","potes","soiree","voisin","voisine"],"travail":["boite","boss","boulot","bureau","carriere","chef","chomage","client","clients","collegue","contrat","deadline","embauche","entretien","heures","job","licenciement","metier","mission","patron","projet","reunion","salaire","stage","sup","taf","travail"],"argent":["argent","banque","budget","cash","chf","credit","decouvert","dette","dettes","economies","euros","facture","factures","fauche","francs","fric","impots","loyer","paie","payer","pret","rembourser","revenu","revenus","salaire","sous","thune","thunes"],"sante":["acupuncteur","alzheimer","angoisse","anorexie","apnee","asthme","audiologiste","bipolaire","blennorragie","blesse","blessure","boulimie","cancer","chiropracteur","chirurgien","chlamydia","coqueluche","dengue","dentiste","depression","deprime","diphterie","docteur","dormi","dos","douleur","ebola","epuise","fatigue","fibrose","fievre","grippe","herpes","hopital","insomnie","kine","kinesiologue","lupus","lyme","mal","malade","maladie","medecin","medicament","meningite","migraine","oncologiste","operation","optometriste","oreillons","pancreatite","paralysie","pathologiste","podologue","psoriasis","psychiatre","psychologue","rhume","rougeole","scarlatine","sida","sommeil","stress","syphilis","tetanos","tete","therapeute","traitement","trichomonase","typhoide","urgences","varicelle","variole","ventre","vertige","veterinaire"],"sport":["aikido","airsoft","alpinisme","apnee","athletisme","aviron","badminton","base-ball","basket","basketball","bowling","boxe","canoe","cerf-volant","cheerleading","courir","course","criquet","cross-country","cyclisme","deltaplane","entrainement","equitation","escalade","escrime","foot","football","footing","frisbee","golf","gymnastique","hockey","jogging","judo","kart","kayak","kickboxing","kiteboarding","lacrosse","lutte","marche","match","moto","motocross","motocyclettes","muscu","musculation","natation","netball","paintball","parachutisme","parapente","parkour","patinage","peche","plongee","pompes","racquetball","rafting","randonnee","ringuette","salle","seance","skeet","slacklining","softball","speleo","speleologie","sport","sports","squat","sumo","surf","surfant","tennis","trampoline","trekking","tuba","unicycling","velo","volley-ball","yachting","yoga"],"loisirs":["anime","cinema","concert","console","dessin","film","films","guitare","jeu","jeux","lecture","livre","manga","musique","peinture","photo","piano","roman","serie","series","sortie"],"creation":["abonnes","algorithme","audience","chaine","contenu","documentaire","episode","instagram","miniature","montage","publication","publier","script","short","shorts","tiktok","titre","tournage","video","videos","voix","vues","youtube"],"code":["agent","agents","aiko","api","appli","application","artefact","avatar","base","bug","cerveau","code","deploiement","donnees","extension","github","lexa","logiciel","modele","programme","serveur","site"],"maison":["appart","appartement","architecte","chambre","chantier","construire","cuisine","demenagement","loyer","maison","menage","terrain","travaux","voisin"],"voyage":["avion","billet","hotel","japon","partir","pays","route","sejour","train","trajet","vacances","valise","ville","visiter","voyage","voyager","week-end"],"nourriture":["boire","cafe","cuisine","cuisiner","dejeuner","diner","faim","manger","plat","recette","repas","restaurant","resto","verre"],"animaux":["animal","animaux","chat","chaton","chien","chiot","promener","veterinaire"],"etudes":["apprendre","cours","devoir","diplome","ecole","etudes","examen","examens","fac","formation","note","prof","reviser","revision","universite"],"papiers":["administratif","assurance","avocat","comptable","contrat","declaration","dossier","formulaire","impots","notaire","papiers","permis","rendez-vous"]};
+/* mots qui veulent dire la même chose pour elle : le premier de chaque groupe sert de repère */
+const SENS_SYN = [['mere', 'maman', 'mam'], ['pere', 'papa'], ['travail', 'boulot', 'taf', 'job', 'bosser', 'bosse', 'travailler', 'travaille'], ['patron', 'chef', 'boss', 'manager', 'superieur'], ['argent', 'thune', 'thunes', 'fric', 'sous', 'pognon', 'fauche', 'finances', 'ble'],
+  ['copine', 'cherie', 'epouse', 'compagne', 'meuf'], ['ami', 'amie', 'amis', 'pote', 'potes', 'copain', 'copains'], ['medecin', 'docteur', 'toubib', 'generaliste'], ['voiture', 'bagnole', 'caisse', 'auto'],
+  ['fatigue', 'epuise', 'creve', 'naze', 'rince', 'lessive', 'claque', 'vide', 'extenue'], ['maison', 'appart', 'appartement', 'logement'], ['video', 'videos', 'vid', 'vids'], ['content', 'heureux', 'joyeux', 'ravi'],
+  ['triste', 'deprime', 'cafard', 'abattu', 'moral'], ['peur', 'angoisse', 'stress', 'stresse', 'anxieux', 'inquiet', 'flippe'], ['enerve', 'colere', 'furieux', 'saoule', 'agace', 'rage'], ['malade', 'maladie', 'souffrant'],
+  ['dormir', 'dormi', 'sommeil', 'insomnie', 'nuit'], ['enfant', 'enfants', 'gamin', 'gosse', 'gosses', 'gamins'], ['loyer', 'bail', 'proprietaire'], ['examen', 'examens', 'partiel', 'partiels', 'concours'], ['voyage', 'voyager', 'vacances', 'sejour']];
+const SENS_VIDE = new Set('avec pour dans mais plus tout tous toute cette cela comme quand parce alors encore aussi tres trop bien juste vraiment etre avoir fait faire suis etais sera vais veux peux dois faut moment chose truc depuis aujourd demain hier matin soir toujours jamais rien quelque autre meme leur nous vous elle elles sont etait pas que qui quoi des les une mon mes ton tes son ses sur sous par chez vers entre sans aux est ete ont avait cest jai tai souviens rappelles parle dit avais disais sais crois pense'.split(' '));
+const SENSM = { idx: null, der: 0, ecoute: false };
+const sensOn = () => { try { return localStorage.getItem('aiko.sens') !== '0'; } catch (_) { return true; } };
+const sensPlat = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function sensRacine(w) {
+  if (w.length <= 4) return w;
+  let r = w.replace(/(ements?|ations?|euses?|eurs?|iques?)$/, ''); if (r.length < 4) r = w;
+  const v = r.replace(/(aient|erais|erait|eront|erons|ions|ais|ait|ant|ent|ons|ez|er|ee|es|e|s|x)$/, ''); return v.length >= 4 ? v : r;
+}
+function sensIndex() {
+  if (SENSM.idx) return SENSM.idx; const dom = new Map(), syn = new Map();
+  for (const d in SENS_DOM) for (const w of SENS_DOM[d]) { for (const k of [w, sensRacine(w)]) { if (!dom.has(k)) dom.set(k, new Set()); dom.get(k).add(d); } }
+  for (const g of SENS_SYN) for (const w of g) { syn.set(w, g[0]); syn.set(sensRacine(w), g[0]); }
+  return (SENSM.idx = { dom, syn });
+}
+/* la signature d'une phrase : ses racines (ramenées au repère de leur groupe) et ses domaines de vie */
+function sensSigne(texte) {
+  const I = sensIndex(), r = new Set(), d = new Set();
+  for (const w of sensPlat(texte).replace(/\b[a-z]'/g, ' ').split(/[^a-z0-9-]+/)) { if (w.length < 3 || SENS_VIDE.has(w)) continue; const ra = sensRacine(w);
+    const rep = I.syn.get(w) || I.syn.get(ra); if (rep) r.add(rep); else if (ra.length >= 4) r.add(ra);
+    for (const k of [w, ra, rep]) { const D = k && I.dom.get(k); if (D) for (const x of D) d.add(x); } }
+  return { r, d };
+}
+function sensScore(A, B) { let c = 0, k = 0; for (const x of A.r) if (B.r.has(x)) c++; for (const x of A.d) if (B.d.has(x)) k++; return c + Math.min(2, k) * 0.4; }
+function sensQuand(at) { if (!at) return ''; const j = Math.floor((Date.now() - at) / 86400000), h = (Date.now() - at) / 3600000;
+  if (h < 3) return 'tout à l\'heure'; if (h < 20 && new Date(at).getDate() === new Date().getDate()) return 'plus tôt aujourd\'hui'; if (j <= 1) return 'hier'; if (j < 7) return 'il y a ' + j + ' jours'; if (j < 14) return 'la semaine dernière'; if (j < 60) return 'il y a ' + Math.round(j / 7) + ' semaines'; return 'il y a ' + Math.round(j / 30) + ' mois'; }
+function sensConf() { const d = complLire(); if (!Array.isArray(d.conf)) d.conf = []; return d.conf; }
+/* 1. elle garde ce qu'il lui confie, dans ses mots à lui */
+function sensGarder(A) {
+  if (!sensOn() || !A || !A.s) return false; SENSM.der = Date.now();
+  const s = A.s.trim(); if (A.question || /\?\s*$/.test(s) || s.length < 12 || s.length > 200) return false;
+  if (A.souvenir || A.aurevoir || A.salut || A.compliment || A.reproche || A.surElle) return false;
+  try { if (FIL_ORDRE.test(s)) return false; } catch (_) {}
+  if (!/(^|[^a-zà-ÿ])(?:(?:je|mon|ma|mes|moi|me|on|nous)(?![a-zà-ÿ])|[jm]')/i.test(s)) return false;
+  const S = sensSigne(s);
+  if (!(A.neg || A.pos || A.ress || A.gens || A.corps || A.argent || A.travail || A.envie || A.plan || A.reussi || A.rate || A.enCours || S.d.size)) return false;
+  const C = sensConf(), now = Date.now();
+  const deja = C.find((c) => now - c.at < 1800000 && (c.t === s || sensScore(S, sensSigne(c.t)) >= 3));
+  if (deja) { if (deja.t !== s) deja.n = (deja.n || 1) + 1; deja.at = now; }
+  else C.push({ t: s.slice(0, 160), at: now, n: 1, ton: A.neg ? 'neg' : A.pos ? 'pos' : '', lie: 0 });
+  if (C.length > 200) C.splice(0, C.length - 200);
+  complGarder(); return true;
+}
+/* 2. elle retrouve par le sens : ses confidences, ce qu'il a prévu, ce qu'elle sait de lui, et sa mémoire profonde si elle est prête */
+function sensCherche(texte, opt) {
+  const o = opt || {}, Q = sensSigne(texte), now = Date.now(), R = []; if (!Q.r.size && !Q.d.size) return R;
+  const voir = (t, at, src, ref) => { if (!t || (o.ageMin && now - (at || 0) < o.ageMin)) return; const sc = sensScore(Q, sensSigne(t)); if (sc >= (o.min || 0.4)) R.push({ t, at, src, sc, ref }); };
+  for (const c of sensConf()) if (c.t !== texte) voir(c.t, c.at, 'conf', c);
+  if (!o.confSeules) { const d = complLire();
+    for (const p of d.plans) voir(p.q, p.at, 'plan', p); for (const a of d.ann) if (a.q !== 'ça') voir(a.q, a.at, a.ok ? 'reussi' : 'rate', a);
+    try { for (const m of memories) { const f = memCat(m)[1]; voir(f, 0, 'mem', null); } } catch (_) {}
+    try { const P = typeof memsemPour === 'function' ? memsemPour(texte) : null; if (P) for (const x of P.slice(0, 3)) if (!R.some((y) => y.t === x.t)) R.push({ t: String(x.t).slice(0, 160), at: x.at, src: 'profonde', sc: 0.9 + x.s, ref: null }); } catch (_) {} }
+  return R.sort((a, b) => b.sc - a.sc || (b.at || 0) - (a.at || 0)).slice(0, o.n || 3);
+}
+const SENS_NOM = { famille: 'ta famille', couple: 'ton couple', amis: 'tes amis', travail: 'le travail', argent: 'l\'argent', sante: 'ta santé', sport: 'le sport', loisirs: 'tes loisirs', creation: 'tes vidéos', code: 'tes projets', maison: 'la maison', voyage: 'les voyages', nourriture: 'la table', animaux: 'tes animaux', etudes: 'les études', papiers: 'les papiers' };
+function sensCite(x) { const q = sensQuand(x.at);
+  if (x.src === 'plan') return 'tu voulais ' + x.t + (q ? ' (' + q + ')' : ''); if (x.src === 'reussi') return 'tu avais réussi : ' + x.t; if (x.src === 'rate') return x.t + ' avait raté' + (q ? ' ' + q : '');
+  if (x.src === 'mem' || x.src === 'profonde') return x.t.replace(/[.\s]+$/, ''); return 'tu m\'avais dit' + (q ? ', ' + q : '') + ' : « ' + x.t.replace(/[.\s]+$/, '') + ' »'; }
+/* 3a. « tu te souviens de… » : la confidence revient même s'il la redit autrement */
+function sensSouvenir(A) {
+  if (!sensOn()) return ''; const q = A.s.replace(/\b(tu te souviens|tu te rappelles|tu t'en souviens|tu sais ce que je t'ai dit|on en avait parl[ée]|je t'en avais parl[ée]|je t'avais dit)\b/gi, ' ');
+  const R = sensCherche(q, { n: 2, min: 0.4 }); if (!R.length) return '';
+  const fort = R.filter((x) => x.sc >= 1);
+  if (fort.length) return 'Oui. ' + complMaj(fort.map(sensCite).join(' ; et ')) + '. ' + complDire(['Il y a du nouveau ?', 'Pourquoi tu y repenses ?', 'Ça a bougé, depuis ?']);
+  const D = [...sensSigne(q).d].map((d) => SENS_NOM[d]).filter(Boolean)[0];
+  return 'Pas mot pour mot. Mais ' + (D ? 'sur ' + D + ', ' : '') + sensCite(R[0]) + '. C\'est de ça que tu parles ?';
+}
+/* 3b. il reparle d'un sujet déjà confié il y a plus de deux heures : elle fait le lien, une fois par confidence et par jour */
+function sensLien(A) {
+  if (!sensOn() || !A || A.question || A.souvenir || A.salut || A.aurevoir) return '';
+  const R = sensCherche(A.s, { n: 1, min: 1.4, ageMin: 2 * 3600000, confSeules: true }); if (!R.length) return '';
+  const c = R[0].ref; if (!c || Date.now() - (c.lie || 0) < 86400000) return ''; c.lie = Date.now(); complGarder();
+  return complDire(['Ça rejoint ce que tu me disais ' + sensQuand(c.at) + ' : « ' + c.t.replace(/[.\s]+$/, '') + ' ». ', 'Je fais le lien avec ' + sensQuand(c.at) + ' — « ' + c.t.replace(/[.\s]+$/, '') + ' ». ']);
+}
+/* 4. elle range après la séance */
+function sensConsolider(force) {
+  if (!sensOn()) return null; const d = complLire(), C = sensConf(), now = Date.now(), depuis = (d.bilan && d.bilan.at) || 0;
+  const neufs = C.filter((c) => c.at > depuis); if (!neufs.length && !force) return null;
+  let fus = 0;                                                              // les redites fusionnent : la plus récente reste, avec leur nombre
+  for (let i = C.length - 1; i > 0; i--) { const Si = sensSigne(C[i].t); for (let j = i - 1; j >= 0; j--) { if (Math.abs(C[i].at - C[j].at) < 7 * 86400000 && sensScore(Si, sensSigne(C[j].t)) >= 3) { C[i].n = (C[i].n || 1) + (C[j].n || 1); C.splice(j, 1); i--; fus++; } } }
+  const poids = {}; for (const c of C) if (now - c.at < 7 * 86400000) for (const x of sensSigne(c.t).d) poids[x] = (poids[x] || 0) + (c.n || 1);
+  const der = (ton) => { const x = neufs.slice().reverse().find((c) => c.ton === ton && C.includes(c)); return x ? { t: x.t, at: x.at } : null; };
+  d.bilan = { at: now, n: neufs.length, fus, doms: Object.entries(poids).sort((a, b) => b[1] - a[1]).slice(0, 3), neg: der('neg') || (d.bilan && !d.bilan.dit ? d.bilan.neg : null) || null, pos: der('pos'), ouverts: d.plans.filter((p) => !p.vu).slice(-3).map((p) => p.q), dit: 0 };
+  complGarder(); window.__sensBilan = d.bilan; return d.bilan;
+}
+/* au bonjour suivant, elle repart de ce qu'elle a rangé : ce qui pesait (entre une heure et quatre jours après), sinon ce qui allait bien */
+function sensBonjour() {
+  if (!sensOn()) return ''; const d = complLire(), b = d.bilan, now = Date.now(); if (!b || b.dit) return '';
+  const ok = (x) => x && now - x.at > 3600000 && now - x.at < 4 * 86400000;
+  if (ok(b.neg)) { b.dit = 1; complGarder(); return complMaj(sensQuand(b.neg.at)) + ', tu me disais : « ' + b.neg.t.replace(/[.\s]+$/, '') + ' ». Ça va mieux, depuis ?'; }
+  if (ok(b.pos)) { b.dit = 1; complGarder(); return 'Je repensais à ce que tu me disais ' + sensQuand(b.pos.at) + ' : « ' + b.pos.t.replace(/[.\s]+$/, '') + ' ». Ça tient toujours ?'; }
+  return '';
+}
+function sensTic() { try { if (SENSM.der && Date.now() - SENSM.der > 600000) { SENSM.der = 0; sensConsolider(false); } } catch (_) {} }
+try { setInterval(sensTic, 60000); setTimeout(() => { try { sensConsolider(false); } catch (_) {} }, 6000);                 // page rouverte : elle range ce qui restait de la dernière fois
+  document.addEventListener('visibilitychange', () => { try { if (document.hidden) sensConsolider(false); } catch (_) {} }); } catch (_) {}
+/* la mémoire qu'elle donne à son propre modèle et à ses outils passe aussi par le sens */
+{ const _ccS = cerveauChoisit; cerveauChoisit = function (dernier, n) {
+    let R = []; try { if (sensOn()) R = sensCherche(dernier, { n: n || 3, min: 1 }).map((x) => (x.src === 'conf' ? 'il a dit ' + sensQuand(x.at) + ' : « ' + x.t + ' »' : sensCite(x)).slice(0, 150)); } catch (_) {}
+    if (R.length >= (n || 3)) return R; let A = []; try { A = _ccS.apply(this, arguments) || []; } catch (_) {}
+    for (const a of A) if (R.length < (n || 3) && !R.some((r) => r.includes(String(a).slice(0, 30)))) R.push(a); return R; }; }
+/* à la demande : « mes confidences », « ton rangement » */
+{ const _rlS = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(mes confidences|ce que je t'ai confi[ée]|qu'est[- ]ce que je t'ai confi[ée]|ton rangement|ce que tu as rang[ée]|qu'as[- ]tu rang[ée])$/.test(n)) {
+        if (/rang/.test(n)) sensConsolider(true); const d = complLire(), C = sensConf(), b = d.bilan;
+        if (!C.length) return 'Tu ne m\'as encore rien confié que j\'aie gardé. Parle-moi de toi, de ce que tu vis, et je garde, dans tes mots.';
+        const L = C.slice(-4).reverse().map((c) => '« ' + c.t.replace(/[.\s]+$/, '') + ' » (' + sensQuand(c.at) + ((c.n || 1) > 1 ? ', dit ' + c.n + ' fois' : '') + ')');
+        return 'J\'ai gardé ' + C.length + ' confidence' + (C.length > 1 ? 's' : '') + ' de toi, dans tes mots. Les dernières : ' + L.join(' ; ') + '.'
+          + (b && b.doms && b.doms.length ? ' Ce qui a le plus pesé cette semaine : ' + b.doms.map((x) => (SENS_NOM[x[0]] || x[0]) + ' (' + x[1] + ')').join(', ') + '.' : '')
+          + (b && b.ouverts && b.ouverts.length ? ' Ce que tu as prévu et dont je te reparlerai : ' + b.ouverts.join(' ; ') + '.' : '')
+          + (b ? ' Dernier rangement : ' + sensQuand(b.at) + (b.fus ? ', ' + b.fus + ' redite' + (b.fus > 1 ? 's' : '') + ' fusionnée' + (b.fus > 1 ? 's' : '') : '') + '.' : ' Pas encore rangé : je le fais après dix minutes de silence, ou dis « ton rangement ».'); } } catch (_) {}
+    return _rlS.apply(this, arguments);
+  }; }
+/* ══ ELLE COMPREND CE QUI MARCHE AVEC LUI (31 déc., à partir du document « Raison causale » qu'il a envoyé) ══
+   Le document décrit un moteur pour un autre programme (TypeScript, base SQLite, fichiers src/aiko.ts qui n'existent pas ici).
+   Ce qui est repris, réécrit pour cette page (code et mémoire sur l'appareil, aucun modèle) :
+   - chaque chose qu'elle fait D'ELLE-MÊME (revenir sur un projet, repartir de la dernière fois, faire un lien, taquiner) est notée
+     avec le moment de la journée ;
+   - sa réaction à lui juste après (dans les dix minutes) est lue : bien reçu, mal reçu, ou rien de net ;
+   - une croyance par geste et par moment, mise à jour comme dans le document : Beta(2,2), confiance = a / (a + b) ;
+   - elle s'en sert : un geste mal reçu au moins trois fois (confiance sous 0,35) est arrêté à ce moment-là ; elle le retente une
+     fois au bout de sept jours (c'est l'« expérience » du document) et garde ce que ça donne ;
+   - « tes hypothèses » dit ce qu'elle a compris, avec les comptes.
+   Non repris : les « hypothèses » à confiance fixe (0,35 / 0,40 / 0,30) du document, qui ne viennent d'aucune observation.
+   Réglage : localStorage aiko.causal = '0' pour couper. */
+const CAUS = { dern: null, memo: { k: '', at: 0, r: null } };
+const causOn = () => { try { return localStorage.getItem('aiko.causal') !== '0'; } catch (_) { return true; } };
+const CAUS_NOM = { rappel: 'revenir sur ce que tu avais prévu', bonjour: 'repartir de ce que tu me disais la dernière fois', lien: 'faire le lien avec une confidence', taquine: 'te taquiner sur ce qui revient' };
+const CAUS_MOMENT = { matin: 'le matin', aprem: 'l\'après-midi', soir: 'le soir', nuit: 'la nuit' };
+function causMoment(t) { const h = new Date(t || Date.now()).getHours(); return h >= 5 && h < 12 ? 'matin' : h >= 12 && h < 18 ? 'aprem' : h >= 18 && h < 23 ? 'soir' : 'nuit'; }
+function causEdges() { const d = complLire(); if (!d.caus || typeof d.caus !== 'object') d.caus = {}; return d.caus; }
+function causConf(e) { return e ? e.a / (e.a + e.b) : 0.5; }
+/* a-t-elle le droit de refaire ce geste maintenant ? */
+function causPeut(action) {
+  if (!causOn()) return true; const e = causEdges()[action + '@' + causMoment()]; if (!e) return true;
+  if (e.a + e.b >= 7 && causConf(e) < 0.35) { if (Date.now() - (e.der || 0) > 7 * 86400000) { e.essai = Date.now(); complGarder(); return true; } return false; }
+  return true;
+}
+function causNote(action) { if (causOn()) CAUS.dern = { action, at: Date.now(), m: causMoment() }; }
+function causObserve(action, m, bon) {
+  const E = causEdges(), k = action + '@' + m, e = E[k] = E[k] || { a: 2, b: 2, n: 0 };
+  if (bon) e.a++; else e.b++; e.n++; e.der = Date.now(); if (e.essai) { e.essaiOk = bon ? 1 : 0; delete e.essai; }
+  complGarder(); window.__caus = { k, a: e.a, b: e.b, conf: +causConf(e).toFixed(2) }; return e;
+}
+const CAUS_MAL = /(^|[^a-zà-ÿ])(non|nan|pas [çc]a|pas maintenant|pas le temps|pas envie|arr[êe]te|laisse|l[âa]che[- ]moi|tu te trompes|on s'en fout|je m'en fous|change de sujet|veux pas en parler|pas en parler|tu m'[ée]nerves|tu me saoules|c'est lourd|oublie)(?![a-zà-ÿ])/i;
+const CAUS_BIEN = /(^|[^a-zà-ÿ])(oui|ouais|merci|exactement|c'est [çc]a|grave|carr[ée]ment|bien vu|tu as raison|t'as raison|justement|en effet)(?![a-zà-ÿ])/i;
+{ const _f = complRappel; complRappel = function () { if (!causPeut('rappel')) return ''; const r = _f.apply(this, arguments); if (r) causNote('rappel'); return r; }; }
+{ const _f = sensBonjour; sensBonjour = function () { if (!causPeut('bonjour')) return ''; const r = _f.apply(this, arguments); if (r) causNote('bonjour'); return r; }; }
+{ const _f = sensLien; sensLien = function () { if (!causPeut('lien')) return ''; const r = _f.apply(this, arguments); if (r) causNote('lien'); return r; }; }
+{ const _f = complTaquine; complTaquine = function () { if (!causPeut('taquine')) return ''; const r = _f.apply(this, arguments); if (r) causNote('taquine'); return r; }; }
+{ const _clK = cerveauLocal; cerveauLocal = function (t, brut) {
+    const k = String(t || '') + '\u0001' + String(brut || ''), now = Date.now();
+    if (k === CAUS.memo.k && now - CAUS.memo.at < 4000) return CAUS.memo.r !== undefined ? CAUS.memo.r : _clK.apply(this, arguments);
+    let r;
+    try { const D = CAUS.dern, s = String(brut || t || '').trim();
+      if (causOn() && D && s && now - D.at > 400) { CAUS.dern = null;
+        const pasFait = D.action === 'rappel' && /(pas encore|pas eu le temps|pas fait|pas pu|j'ai oubli[ée]|plus tard|toujours pas|pas trouv[ée] le temps)/i.test(s), fait = D.action === 'rappel' && !pasFait && /(je l'ai fait|c'est fait|c'est bon|c'est r[ée]gl[ée]|j'ai (appel|envoy|fini|rang|termin|publi|fait)|oui[, ].*fait|nickel)/i.test(s);
+        if (now - D.at < 600000 && pasFait) { r = { reply: complDire(['Pas grave. Qu\'est-ce qui t\'a retenu ?', 'Ça arrive. C\'est le temps qui a manqué, ou l\'envie ?', 'D\'accord. C\'est toujours d\'actualité, ou tu laisses tomber ?']), expr: 'relaxed', conf: 0.9, fil: 'ecoute', compl: true }; try { filNoter(r); } catch (_) {} }   // « pas encore » répond à sa question : ce n'est pas un refus qu'elle en parle
+        else if (now - D.at < 600000 && fait) { causObserve(D.action, D.m, true); r = { reply: complDire(['Bien joué. Une chose de moins dans la tête. Ça s\'est passé comme tu voulais ?', 'Voilà qui est fait. Tu te sens plus léger, ou il reste une suite ?', 'Je suis contente que ce soit derrière toi. C\'était aussi pénible que prévu ?']), expr: 'happy', conf: 0.9, fil: 'detailPos', compl: true }; try { filNoter(r); } catch (_) {} }
+        else if (now - D.at < 600000 && s.length <= 240) { const mal = CAUS_MAL.test(s) && s.length < 80, bien = !mal && (CAUS_BIEN.test(s) || s.length >= 25);
+          if (mal || bien) { const e = causObserve(D.action, D.m, bien);
+            if (mal) { const stop = e.a + e.b >= 7 && causConf(e) < 0.35;
+              r = { reply: complDire(['D\'accord, je laisse ça.', 'Ok, pas maintenant. Je n\'insiste pas.', 'Compris. On n\'en parle pas.']) + (stop ? ' Et je retiens : ' + CAUS_MOMENT[D.m] + ', j\'arrête de ' + CAUS_NOM[D.action] + '.' : '') + ' ' + complDire(['Dis-moi plutôt ce que tu veux, là.', 'De quoi tu as envie de parler ?', 'Je te suis : c\'est toi qui mènes.']), expr: 'relaxed', conf: 0.9, compl: true }; } } } } } catch (_) { r = undefined; }
+    if (r === undefined) { CAUS.memo = { k, at: now, r: undefined }; r = _clK.apply(this, arguments); }
+    CAUS.memo = { k, at: now, r }; return r;
+  }; }
+{ const _rlK = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(tes hypoth[èe]ses|ce que tu as compris de moi|qu'as[- ]tu compris de moi|ce qui marche avec moi)$/.test(n)) { const E = causEdges(), L = [];
+        for (const k of Object.keys(E)) { const e = E[k], [a, m] = k.split('@'), bons = e.a - 2, mauv = e.b - 2, c = causConf(e); if (!e.n) continue;
+          L.push(complMaj(CAUS_NOM[a] || a) + ', ' + (CAUS_MOMENT[m] || m) + ' : bien reçu ' + bons + ' fois, mal reçu ' + mauv + ' fois (confiance ' + c.toFixed(2).replace('.', ',') + ')'
+            + (e.a + e.b >= 7 && c < 0.35 ? ' — j\'ai arrêté ; je retenterai une fois, sept jours après le dernier refus' : e.essaiOk === 1 ? ' — retenté après une pause, bien reçu' : '')); }
+        return L.length ? 'Ce que j\'ai compris de ce qui marche avec toi, d\'après tes réactions. ' + L.join('. ') + '.' : 'Je n\'ai encore rien observé : je note ta réaction chaque fois que je fais quelque chose de moi-même (revenir sur un projet, faire un lien, te taquiner), et je m\'ajuste.'; } } catch (_) {}
+    return _rlK.apply(this, arguments);
   }; }
 /* ══ AUTO-AMÉLIORATION SANS AUTONOMIE : elle PROPOSE, tu VALIDES (toujours annulable) ══
    Ce qu'elle peut proposer :

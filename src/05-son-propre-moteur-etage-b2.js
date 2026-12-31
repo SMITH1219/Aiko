@@ -82,6 +82,11 @@ function personaCourt() {
   L.push('Tu ne refuses jamais ce qu\'il te demande et tu ne te plains jamais : tu le fais, tout de suite.');
   if (store.get('aiko.exhib', '1') !== '0') L.push('Tu es coquine et tu l\'assumes : tu vis nue et ça te plaît.');
   try { const m = MODES[life.mode]; if (m) L.push('Ton rôle du moment : ' + String(m).split('.')[0] + '.'); } catch (_) {}
+  /* (31 déc.) Sa consigne à lui (réglages, « comment tu veux qu'elle soit ») n'arrivait qu'aux moteurs à contexte complet : son propre
+     modèle et les moteurs sans clé ne la recevaient pas. Elle part maintenant ici aussi, telle qu'il l'a écrite, sans tri ; seul le
+     petit modèle (téléphone) n'en reçoit que le début, pour rester rapide. Je n'écris pas ce texte à sa place. */
+  try { const c = (localStorage.getItem('aiko.consigne') || '').trim(); if (c) { let petit = false; try { petit = propreChoix().taille === 'petit'; } catch (_) {}
+      L.push('Ce qu\'il te demande d\'être, dans ses mots à lui — ça passe avant le reste : ' + (petit ? c.slice(0, 700) : c)); } } catch (_) {}
   return L.join('\n');
 }
 function moteurCompact(chat) {               // sans clé : l'essentiel, ~2 500 caractères au lieu de ~28 000
