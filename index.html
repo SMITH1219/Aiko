@@ -10328,7 +10328,7 @@ const penseSeule = () => { try { return localStorage.getItem('aiko.seule') === '
     try { const m = String(t || '').match(/^\s*(pense seule|pense toute seule|pense avec tout|pense normalement)\s*[.!?]*\s*$/i);
       if (m) { const seule = /seule/i.test(m[1]); try { localStorage.setItem('aiko.seule', seule ? '1' : '0'); } catch (_) {}
         let etat = ''; try { etat = propreResume(); } catch (_) {}
-        return { reply: seule ? (typeof proprePret === 'function' && proprePret() ? 'D\'accord : je pense seule, avec mon propre modèle, sans aucun serveur. ' : 'Je penserai seule dès que mon modèle sera prêt (pour l\'instant : ' + etat + '). ') + 'Dis « pense avec tout » pour revenir.' : 'D\'accord : je reprends tous mes moteurs.' }; } } catch (_) {}
+        return seule ? (typeof proprePret === 'function' && proprePret() ? 'D\'accord : je pense seule, avec mon propre modèle, sans aucun serveur. ' : 'Je penserai seule dès que mon modèle sera prêt (pour l\'instant : ' + etat + '). ') + 'Dis « pense avec tout » pour revenir.' : 'D\'accord : je reprends tous mes moteurs.'; } } catch (_) {}
     return _rl2.apply(this, arguments);
   }; }
 /* ══ AUTO-AMÉLIORATION SANS AUTONOMIE : elle PROPOSE, tu VALIDES (toujours annulable) ══
