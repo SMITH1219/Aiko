@@ -559,7 +559,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
       const rep = metaReponse(P, META_OUI.test(t)); addLog('ai', rep); speak(rep); persist(); return; } }
   { const P = life.propEnAttente; if (P && Date.now() - P.at < 600000) {
       const oui = /^\s*(oui|ouais|ok|okay|d'accord|vas[- ]y|note[- ]le|note|stp|s'il te pla[iî]t|volontiers|carr[ée]ment|grave|yes)\b/i.test(t);
-      const rap = /^\s*(rappelle[- ]moi|rappel|demain)\b/i.test(t) && !/\b(à|a)\s*\d/.test(t);
+      const rap = /^\s*(rappelle[- ]moi\b|rappel\b|demain(\s+matin)?\s*[.!]?\s*$)/i.test(t) && !/\b(à|a)\s*\d/.test(t);   // (31 déc.) « Demain je dois appeler le comptable » n'est pas une réponse à sa proposition : vu en réel, la phrase était avalée sans réponse
       const non = /^\s*(non|nan|pas besoin|laisse|c'est bon|non merci)\b/i.test(t);
       if (P.type && P.type !== 'tache' && (oui || non)) { meLine.dataset.local = '1'; life.propEnAttente = null; saveLife();
         if (non) { addLog('ai', 'D\'accord.'); return; }
