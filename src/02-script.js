@@ -298,6 +298,7 @@ const _attendre = (ms, sig) => new Promise((ok, ko) => { if (sig && sig.aborted)
 // délai d'abandon d'un moteur, calé sur SA vitesse réelle (moyenne glissante) : un moteur pendu ne bloque plus 60 s
 function delaiMoteur(id, opts) {
   const st = (brainState().eng || {})[id] || {}, img = !!(opts && opts.images && opts.images.length);
+  if (opts && opts.fond && (opts.maxTokens || 0) >= 2000) return 170000;   // (31 déc., vu sur son site) un long travail de fond (fiche, mission) : son moteur libre réfléchit longtemps, 60 s le coupaient
   if (!(st.ok >= 3 && st.ms > 0)) return 60000;                          // moteur encore mal connu : marge large
   return Math.round(Math.min(60000, Math.max(img ? 25000 : 15000, st.ms * 3 + 5000)));
 }
