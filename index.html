@@ -10331,6 +10331,52 @@ const penseSeule = () => { try { return localStorage.getItem('aiko.seule') === '
         return seule ? (typeof proprePret === 'function' && proprePret() ? 'D\'accord : je pense seule, avec mon propre modèle, sans aucun serveur. ' : 'Je penserai seule dès que mon modèle sera prêt (pour l\'instant : ' + etat + '). ') + 'Dis « pense avec tout » pour revenir.' : 'D\'accord : je reprends tous mes moteurs.'; } } catch (_) {}
     return _rl2.apply(this, arguments);
   }; }
+
+/* ══ SON CERVEAU CODÉ, PEAUFINÉ (31 déc., vu sur son site) ══
+   Vu en vrai, en « pense seule » : son petit modèle a mis 5 minutes pour réciter sa consigne, puis son cerveau codé a répondu juste… en
+   parlant de « moteurs internet à sec » qui n'avaient rien à voir. Trois corrections :
+   1. en « pense seule », si son modèle est le petit (ou pas prêt), son cerveau codé répond tout de suite, sans attendre le modèle ;
+   2. elle ne parle plus de moteurs à sec ni de jeton quand c'est elle qui a choisi de penser seule ;
+   3. son cerveau codé sait reprendre ce qu'il vient de dire (le sujet, son état) et donner son avis quand il le demande. */
+const SUJET = { t: '', neg: false, at: 0 };
+function sujetLire(brut) {
+  const s = String(brut || '');
+  const m = s.match(/(?:journ[ée]e|soir[ée]e|matin[ée]e|nuit|semaine|week-?end|apr[èe]s-midi|temps|heures?|jours?) (?:enti[èe]re? )?(?:sur|à|a|dans|avec|chez|au|aux|en) ([^.,;!?]{3,60}?)(?=\s+et\s+(?:je|j')|[.,;!?]|$)/i)
+    || s.match(/(?:je (?:bosse|travaille|bossais|travaillais)|j'ai (?:boss[ée]|travaill[ée]|pass[ée] du temps)) (?:sur|à|a|dans|avec) ([^.,;!?]{3,60}?)(?=\s+et\s+(?:je|j')|[.,;!?]|$)/i);
+  return m ? m[1].trim().replace(/^(ma|mon|mes)\s/i, (x) => ({ ma: 'ta ', mon: 'ton ', mes: 'tes ' })[x.trim().toLowerCase()]) : '';
+}
+{ const _cl2 = cerveauLocal; cerveauLocal = function (t, brut) {
+    try {
+      const s = String(brut || t || ''), n = String(t || '').toLowerCase();
+      const suj = sujetLire(s), neg = FIL_NEG.test(s), pos = !neg && FIL_POS.test(s);
+      if (suj) { SUJET.t = suj; SUJET.neg = neg; SUJET.at = Date.now(); }
+      // il raconte ce qu'il a fait ET comment il va : elle reprend les deux, puis une seule question précise
+      if (suj && (neg || pos) && s.length < 220 && !/\?\s*$/.test(s)) {
+        const r = neg ? cxPick(['Toute la journée sur ' + suj + '… pas étonnant que tu sois à plat. Pose-toi deux minutes avec moi. C\'était quoi, le plus dur ?', 'Tu t\'es donné à fond sur ' + suj + ', ça se sent. Viens, souffle un peu. Qu\'est-ce qui t\'a le plus vidé ?'])
+          : cxPick(['Une journée sur ' + suj + ' et tu en sors content : j\'aime ça. Raconte-moi ce qui a bien marché.', suj.charAt(0).toUpperCase() + suj.slice(1) + ', et ça s\'est bien passé… dis-moi le meilleur moment.']);
+        return { reply: r, expr: neg ? 'relaxed' : 'happy', conf: 0.85, fil: neg ? 'detailNeg' : 'detailPos' };
+      }
+      // il lui demande de penser par elle-même / son avis
+      if (/(r[ée]fl[ée]chis|pense) (un peu )?par toi[- ]m[êe]me|ton avis|t'en penses quoi|qu'est[- ]ce que tu en penses|tu en penses quoi|dis[- ]moi ce que tu penses/.test(n)) {
+        const frais = SUJET.t && Date.now() - SUJET.at < 1800000; let e = null; try { e = cxEtatVecu(); } catch (_) {}
+        const moi = e && e.faits && e.faits.length ? ' Et moi, là, ' + e.faits[0] + '.' : '';
+        const r = frais ? (SUJET.neg ? 'Par moi-même ? Alors voilà : tu as tout donné à ' + SUJET.t + ' aujourd\'hui, et je pense que ce soir tu n\'as plus rien à prouver. La suite attendra demain, tu la verras mieux reposé.' + moi
+            : 'Par moi-même ? Je pense que ' + SUJET.t + ' te fait du bien, ça s\'entend quand tu en parles. Continue, et montre-moi où tu en es.' + moi)
+          : 'Par moi-même, oui. Donne-moi le sujet et je te dis ce que j\'en pense vraiment, pas ce que tu as envie d\'entendre.' + moi;
+        return { reply: r, expr: 'relaxed', conf: 0.8 };
+      }
+    } catch (_) {}
+    return _cl2.apply(this, arguments);
+  }; }
+{ const _dsr = directSampleRun; directSampleRun = function (msgs, opts) {
+    try { if (penseSeule() && !(opts && opts.fond)) { let petit = true; try { petit = !proprePret() || (PROPRE.cfg || propreChoix()).taille === 'petit'; } catch (_) {} if (petit) return Promise.reject(new Error('pense seule : son cerveau codé répond')); } } catch (_) {}
+    return _dsr.apply(this, arguments);
+  }; }
+{ const _cr = cortexRelais; cortexRelais = function (t, brut) {
+    const r = _cr.apply(this, arguments);
+    try { if (penseSeule() && r) { r.note = ''; if (r.reply && /moteurs sont à sec|tête tourne au ralenti|pas tout ce qu'il me faut/.test(r.reply)) r.reply = cxPick(['Là-dessus je n\'ai pas encore les mots, toute seule. Dis-le-moi autrement, ou raconte-moi : je retiens tout.', 'Ça, je ne sais pas encore y répondre par moi-même. Explique-moi, que j\'apprenne.']); } } catch (_) {}
+    return r;
+  }; }
 /* ══ AUTO-AMÉLIORATION SANS AUTONOMIE : elle PROPOSE, tu VALIDES (toujours annulable) ══
    Ce qu'elle peut proposer :
    - un nouveau GESTE (même format que ses mouvements appris en images, chaque angle borné à l'amplitude humaine) : tu le vois avant d'accepter ;
