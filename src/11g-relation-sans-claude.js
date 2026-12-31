@@ -90,17 +90,43 @@ function filRejoindre(t, brut) {
    sait de lui, rien du fil en cours. Il ne faisait que des phrases. Maintenant c'est son cerveau (son vécu, sa mémoire, le fil de
    l'échange, ses fiches apprises) qui lui dit OÙ elle en est et CE QU'ELLE SAIT, juste avant qu'il formule. Tout vient de son code
    et de ce qui est enregistré sur l'appareil : aucun serveur. Court exprès : un petit modèle se noie au-delà. */
+/* (31 déc., après recherche) Mesure publiée sur téléphone : 52 jetons de consigne → premier mot en 3,8 s ; 1 213 jetons → 77 s. Son cerveau
+   ne donne donc plus à son modèle tout ce qu'elle sait, mais ce qui compte pour CE message, en quatre temps (méthode « mémoire d'abord »
+   des études de jeu de rôle) : où elle en est (ancrer), les 3 souvenirs qui touchent ce qu'il vient de dire (choisir), ne rien inventer
+   sur lui (borner), puis répondre depuis ça (incarner). 450 caractères au plus. */
+function cerveauChoisit(dernier, n) {
+  const plat = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const Q = new Set(plat(dernier).split(/[^a-z0-9]+/).filter((w) => w.length >= 4)); if (!Q.size) return [];
+  const N = [];
+  for (const m of memories) { let f = ''; try { f = memCat(m)[1]; } catch (_) { f = String(m); } if (!f) continue;
+    let sc = 0; for (const w of new Set(plat(f).split(/[^a-z0-9]+/))) if (w.length >= 4 && Q.has(w)) sc++;
+    if (sc) { let fo = 0; try { fo = memForce(m) || 0; } catch (_) {} N.push([sc + Math.min(1, fo) * 0.5, f]); } }
+  return N.sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => String(x[1]).slice(0, 110));
+}
 function cerveauDirige(dernier) {
   const L = [];
-  try { const e = cxEtatVecu(); if (e && e.faits && e.faits.length) L.push('Ton état réel, là : ' + e.faits.slice(0, 2).join(', ') + '.'); if (e && e.envie) L.push('Ton envie : ' + e.envie + '.'); } catch (_) {}
-  try { const p = String(profileText() || '').replace(/\n?Ce que tu ne sais pas encore[\s\S]*$/, '').replace(/\s+/g, ' ').trim(); if (p && !/presque rien de la personne/.test(p)) L.push('Ce que tu sais de lui (sers-t\'en quand ça tombe juste, sans réciter) : ' + p.slice(0, 520)); } catch (_) {}
-  try { if (filActif()) L.push('Tu lui as posé une question juste avant : réagis d\'abord à ce qu\'il vient de te répondre, puis continue le fil.'); } catch (_) {}
-  try { const F = dernier ? apprTrouve(dernier) : []; if (F && F.length && F[0].p >= 0.5) L.push('Tu as appris ça, tu sais le faire : ' + apprTexte(F[0].f).replace(/\s+/g, ' ').slice(0, 420)); } catch (_) {}
-  return L.join('\n').slice(0, 1300);
+  try { const e = cxEtatVecu(); if (e && e.faits && e.faits.length) L.push('Là, ' + e.faits[0] + '.'); } catch (_) {}
+  try { const S = cerveauChoisit(dernier, 3); if (S.length) L.push('Tu sais de lui : ' + S.join(' ; ') + '.'); } catch (_) {}
+  try { if (filActif()) L.push('Tu viens de lui poser une question : réagis d\'abord à sa réponse.'); } catch (_) {}
+  try { const F = dernier ? apprTrouve(dernier) : []; if (F && F.length && F[0].p >= 0.5) L.push('Tu as appris : ' + String(F[0].f.resume || '').slice(0, 140)); } catch (_) {}
+  L.push('N\'invente rien sur lui : ce que tu ne sais pas, demande-le.');
+  return L.join(' ').slice(0, 450);
 }
 { const _pm = propreMessages; propreMessages = function (msgs, c) {
     const out = _pm(msgs, c);
     try { let d = ''; for (let i = msgs.length - 1; i > 0; i--) if (msgs[i] && msgs[i].role === 'user') { d = String(msgs[i].content || ''); break; }
       const b = cerveauDirige(d); if (b && out[0] && out[0].role === 'system') { out[0] = { role: 'system', content: out[0].content + '\n' + b }; window.__dirige = { n: (window.__dirige ? window.__dirige.n : 0) + 1, bloc: b.length }; } } catch (_) {}
     return out;
+  }; }
+
+/* « Pense seule » (31 déc.) : tant que c'est demandé, seul son modèle embarqué répond — aucun serveur, aucun autre moteur, pas Claude.
+   « Pense avec tout » revient à l'ordre normal. Sert aussi à voir, sur un appareil donné, ce que vaut son cerveau quand il est seul. */
+const penseSeule = () => { try { return localStorage.getItem('aiko.seule') === '1'; } catch (_) { return false; } };
+{ const _eo = engineOrder; engineOrder = function (b, opts) { const o = _eo(b, opts); try { if (penseSeule() && typeof proprePret === 'function' && proprePret()) { const p = engineList().filter((e) => e.propre); if (p.length) return p; } } catch (_) {} return o; }; }
+{ const _rl2 = reflexeLocal; reflexeLocal = function (t) {
+    try { const m = String(t || '').match(/^\s*(pense seule|pense toute seule|pense avec tout|pense normalement)\s*[.!?]*\s*$/i);
+      if (m) { const seule = /seule/i.test(m[1]); try { localStorage.setItem('aiko.seule', seule ? '1' : '0'); } catch (_) {}
+        let etat = ''; try { etat = propreResume(); } catch (_) {}
+        return { reply: seule ? (typeof proprePret === 'function' && proprePret() ? 'D\'accord : je pense seule, avec mon propre modèle, sans aucun serveur. ' : 'Je penserai seule dès que mon modèle sera prêt (pour l\'instant : ' + etat + '). ') + 'Dis « pense avec tout » pour revenir.' : 'D\'accord : je reprends tous mes moteurs.' }; } } catch (_) {}
+    return _rl2.apply(this, arguments);
   }; }
