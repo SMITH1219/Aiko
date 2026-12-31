@@ -141,7 +141,7 @@ const SUJET = { t: '', neg: false, at: 0 };
 function sujetLire(brut) {
   const s = String(brut || '');
   const m = s.match(/(?:journ[ée]e|soir[ée]e|matin[ée]e|nuit|semaine|week-?end|apr[èe]s-midi|temps|heures?|jours?) (?:enti[èe]re? )?(?:sur|à|a|dans|avec|chez|au|aux|en) ([^.,;!?]{3,60}?)(?=\s+et\s+(?:je|j')|[.,;!?]|$)/i)
-    || s.match(/(?:je (?:bosse|travaille|bossais|travaillais)|j'ai (?:boss[ée]|travaill[ée]|pass[ée] du temps)) (?:sur|à|a|dans|avec) ([^.,;!?]{3,60}?)(?=\s+et\s+(?:je|j')|[.,;!?]|$)/i);
+    || s.match(/(?:je (?:bosse|travaille|bossais|travaillais)|j'ai (?:encore |beaucoup |trop |bien |un peu )?(?:boss[ée]|travaill[ée]|pass[ée] du temps|avanc[ée])) (?:sur|à|a|dans|avec) ([^.,;!?]{3,60}?)(?=\s+et\s+(?:je|j')|[.,;!?]|$)/i);
   return m ? m[1].trim().replace(/^(ma|mon|mes)\s/i, (x) => ({ ma: 'ta ', mon: 'ton ', mes: 'tes ' })[x.trim().toLowerCase()]) : '';
 }
 { const _cl2 = cerveauLocal; cerveauLocal = function (t, brut) {
@@ -171,7 +171,7 @@ function sujetLire(brut) {
     let etat = null; try { etat = filActif() ? FIL.q : null; } catch (_) {}
     const r = _cl2.apply(this, arguments);
     try { if (r && r.reply && (etat === 'detailNeg' || etat === 'detailPos')) { const c = String(brut || t || '').split(/[,.;!?]/)[0].trim();
-        if (c.length >= 3 && c.length <= 40 && !/^(oui|non|ouais|bof|rien)$/i.test(c)) r.reply = c.charAt(0).toUpperCase() + c.slice(1) + '… ' + r.reply.charAt(0).toLowerCase() + r.reply.slice(1); } } catch (_) {}
+        if (c.length >= 3 && c.length <= 40 && !/^(oui|non|ouais|bof|rien|salut|coucou|bonjour|bonsoir|hello|hey|re|merci)$/i.test(c)) r.reply = c.charAt(0).toUpperCase() + c.slice(1) + '… ' + r.reply.charAt(0).toLowerCase() + r.reply.slice(1); } } catch (_) {}
     return r;
   }; }
 { const _dsr = directSampleRun; directSampleRun = function (msgs, opts) {
