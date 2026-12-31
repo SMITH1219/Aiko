@@ -89,3 +89,4 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - 30 déc., 4 h 30 : ouvertures refaites (film et Short 008 commencent sur les deux enfants et le génie de lumière, comme la miniature). Vidéos : film 357bc223-a138-42d1-b816-d38eb894e2b4, Short a74a5791-7ddb-43ec-abe4-d8377a9e1e14.
 - RÉVISIONS À JOUR : film 0e975f61, Short 008 a85bbe03, Short Blue Beam 58262b34 (toutes les autres sont périmées).
 - Règle : la première image d'une vidéo doit reprendre la miniature (promesse tenue dans les 2 premières secondes).
+- 31 déc., 1 h 10 : YouTube refuse la miniature d'Edmund (youtube_custom_thumbnail_permission_denied). Aucune des 4 posée, pas de nouvel essai avant qu'Aman ait activé les miniatures personnalisées (Studio > Paramètres > Chaîne > Éligibilité). La miniature du film 008 risque le même refus le 2 janv. Garder 20 crédits vidIQ pour les 4 poses.
