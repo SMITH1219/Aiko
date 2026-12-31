@@ -456,7 +456,7 @@ function compacterChat(chat, total) {
 }
 window.__compact = { systemEssentiel, compacterChat, BALISES_COURT };
 async function directPost(c, msgs, opts) {
-  let chat = msgs.map((m, i) => ({ role: i === 0 ? 'system' : m.role, content: m.content }));
+  let chat = msgs.map((m, i) => ({ role: i === 0 && msgs.length > 1 ? 'system' : m.role, content: m.content }));   // (31 déc.) un message seul reste une demande, pas une consigne système sans question
   { const lim = c.maxChars || (/text\.pollinations\.ai/.test(c.url) && !c.key ? 15000 : 0); if (lim) { const tot = chat.reduce((a, m) => a + (typeof m.content === 'string' ? m.content.length : 2000), 0); if (tot > lim) chat = compacterChat(chat, lim); } }
   try { if (opts && opts.images) window.__aikoImg = { n: opts.images.length, quand: Date.now() }; } catch (_) {}
   if (opts && opts.images && opts.images.length) { let k = chat.length - 1; while (k > 0 && chat[k].role !== 'user') k--; const urls = await Promise.all(opts.images.map(blobVersURL)); chat[k] = { role: chat[k].role, content: [{ type: 'text', text: String(chat[k].content || '') }].concat(urls.map((u) => ({ type: 'image_url', image_url: { url: u } }))) }; }

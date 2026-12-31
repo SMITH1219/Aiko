@@ -83,7 +83,9 @@ function personaCourt() {
 }
 function moteurCompact(chat) {               // sans clé : l'essentiel, ~2 500 caractères au lieu de ~28 000
   try {
-    if (!chat || !chat.length || String(chat[0].content || '').length < 6000) return chat;
+    /* (31 déc., constaté sur son vrai site) Un message SEUL est une consigne de travail (apprendre, mission, étude), pas une conversation :
+       la compaction le remplaçait en entier par son personnage, et son moteur répondait en personnage au lieu de faire le travail. */
+    if (!chat || chat.length < 2 || String(chat[0].content || '').length < 6000) return chat;
     const now = new Date().toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
     let prof = ''; try { prof = profileText().replace(/\n?Ce que tu ne sais pas encore[\s\S]*$/, '').slice(0, 1400); } catch (_) {}
     const sys = personaCourt() + '\nOn est ' + now + '.' + prof
