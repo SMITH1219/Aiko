@@ -24,7 +24,7 @@ function propreChoix() {
   // Modèle au choix (🧠) : n'importe quel dépôt Hugging Face au format ONNX pour Transformers.js. Aiko ne filtre pas ce choix : c'est le moteur d'Aman.
   const perso = _pLS('aiko.propre.modele', '').trim();
   if (force === 'perso' && /^[\w.-]+\/[\w.-]+$/.test(perso)) return { modele: perso, taille: 'perso', poids: 'taille selon le modèle', histo: 12, max: 400, sansCpu: !!gpu, device: gpu ? 'webgpu' : 'wasm', dtype: _pLS('aiko.propre.dtype', '') || (gpu ? 'q4f16' : 'q8') };
-  const fort = force === 'fort' || (force !== 'petit' && force !== 'tresfort' && gpu && !mobile && mem >= 8);
+  const fort = force === 'fort' || (force !== 'petit' && force !== 'tresfort' && gpu && mem >= 8);   // (31 déc., Aman : « puissant sur téléphone comme sur ordi ») un téléphone avec WebGPU et 8 Go essaie aussi le fort ; s'il ne tient pas, elle retombe sur le petit (plus bas)
   const m = Object.assign({}, PROPRE_MODELES[force === 'tresfort' && gpu ? 'tresfort' : fort ? 'fort' : 'petit']);
   m.device = gpu ? 'webgpu' : 'wasm'; m.dtype = gpu ? 'q4f16' : 'q8';
   return m;

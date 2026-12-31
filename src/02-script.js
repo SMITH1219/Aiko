@@ -41,8 +41,11 @@ let DIRECT = IN_APP || /\.github\.io$/.test(location.host); try { if (localStora
 // Réglage « sans Claude » (durable) : Claude n est jamais appelé ; elle pense avec ses propres moteurs (et ton serveur s il répond)
 /* Mode de pensée : 'internet' (par défaut) = ses moteurs internet d'abord, Claude seulement en secours ;
    'hybride' = Claude pour la compétence, ses moteurs internet dès qu'il refuse ou échoue ; 'jamais' = jamais Claude. Anciens réglages : 'claude' → 'hybride', « sans Claude » → 'jamais'. */
+/* (31 déc., Aman : « ne pas du tout dépendre de Claude mais utiliser Claude si besoin ») Une seule fois, le réglage enregistré passe à
+   « ses moteurs d'abord, Claude en secours » ; il reste modifiable ensuite (« sans claude », « hybride »). */
+try { if (localStorage.getItem('aiko.cerveau31') !== '1') { localStorage.setItem('aiko.cerveau', 'internet'); localStorage.removeItem('aiko.sansClaude'); localStorage.setItem('aiko.cerveau31', '1'); } } catch (_) {}
 const modeCerveau = () => { try { const v = localStorage.getItem('aiko.cerveau'); if (v === 'internet' || v === 'jamais' || v === 'hybride') return v; if (v === 'claude') return 'hybride'; if (localStorage.getItem('aiko.sansClaude') === '1') return 'jamais'; } catch (_) {}
-  return 'jamais'; };   // défaut (demande d'Aman, 4 déc. : « je ne veux pas que Claude réponde ») : jamais Claude, seulement ses moteurs
+  return 'internet'; };   // défaut depuis le 31 déc. : ses moteurs d'abord (le sien en tête), Claude seulement en secours — avant (demande d'Aman, 4 déc. : « je ne veux pas que Claude réponde ») : jamais Claude, seulement ses moteurs
 
 /* Refus d'un modèle : formule de refus EN OUVERTURE (listes de mots-clés usuelles de la recherche sur les refus, FR + EN)
    ET un signe que ce n'est pas Aiko qui parle (pas de balise [expr:…] ou vocabulaire d'assistant). « Je ne peux pas venir
@@ -199,7 +202,7 @@ async function kiloDecouvrir(force) {
 function engineList() {
   const c = directCfg(), L = [];
   const custom = !(c.url === DIRECT_DEFAULT.url && !c.key && (c.model === DIRECT_DEFAULT.model || c.model === 'openai'));   // 'openai' : ancien défaut sans clé (remplacé par openai-fast)
-  if (typeof proprePret === 'function' && proprePret()) { const pc = PROPRE.cfg || propreChoix(), d = propreMode() === 'dabord' && pc.taille !== 'petit';   /* (19 déc.) « D'abord » garde tout son sens avec un modèle fort ou très fort : il répond mieux et sans dépendre de personne. Mais sur téléphone le choix auto est « petit » (Qwen3 0,6 B) : avec 14 000 caractères de personnalité à tenir, il répond court et plat, et il passait AVANT tous les moteurs d'internet. Mesuré ce 19 déc. : c'est l'explication la plus probable de « elle parle comme une bonne sœur ». Le petit reste utilisé — juste après les autres, et toujours seul quand il n'y a pas de réseau. */ L.push({ id: 'propre-' + pc.taille, name: 'Son propre moteur · ' + pc.taille + ' (sur l\'appareil, sans clé)', propre: true, vision: false, pref: d, q: d ? (pc.taille === 'fort' ? 5 : 6) : (propreMode() === 'dabord' ? 1 : -1) }); }   // 06b : il tourne sur l'appareil
+  if (typeof proprePret === 'function' && proprePret()) { const pc = PROPRE.cfg || propreChoix(), d = propreMode() === 'dabord';   /* (31 déc., Aman : « ne pas du tout dépendre de Claude mais utiliser Claude si besoin ») son propre moteur passe en premier quelle que soit sa taille ; les autres ne servent que s'il n'est pas prêt ou échoue */   /* (19 déc.) « D'abord » garde tout son sens avec un modèle fort ou très fort : il répond mieux et sans dépendre de personne. Mais sur téléphone le choix auto est « petit » (Qwen3 0,6 B) : avec 14 000 caractères de personnalité à tenir, il répond court et plat, et il passait AVANT tous les moteurs d'internet. Mesuré ce 19 déc. : c'est l'explication la plus probable de « elle parle comme une bonne sœur ». Le petit reste utilisé — juste après les autres, et toujours seul quand il n'y a pas de réseau. */ L.push({ id: 'propre-' + pc.taille, name: 'Son propre moteur · ' + pc.taille + ' (sur l\'appareil, sans clé)', propre: true, vision: false, pref: d, q: d ? (pc.taille === 'fort' ? 5 : 6) : (propreMode() === 'dabord' ? 1 : -1) }); }   // 06b : il tourne sur l'appareil
   if (custom) L.push({ id: 'perso', name: 'Ton moteur (' + (c.model || '?') + ')', url: c.url, model: c.model, key: c.key, pref: true });
   let extra = []; try { extra = JSON.parse(localStorage.getItem('aiko.engines')) || []; } catch (_) {}   // moteurs supplémentaires (🧠) : Lexa les essaie TOUS, notés sur leurs vrais résultats
   extra.forEach((x, i) => { if (x && x.url) L.push({ id: 'x' + i + '-' + String(x.model || '').slice(0, 24), name: (x.name || 'Moteur') + ' (' + (x.model || '?') + ')', url: x.url, model: x.model, key: x.key || '' }); });
@@ -652,7 +655,8 @@ scene.add(rimA, rimB);
 
 /* (29 déc.) AVATAR : lumière moins plate + peau satinée + bas du visage affiné, comparés en photo de son visage dans la page. Le flash qui suit la caméra
    (0,45) et l'ambiance (0,75) écrasaient le modelé. Retour à l'ancien, les trois d'un coup : localStorage aiko.avatar29 = '0'. */
-const AV29 = (() => { try { return localStorage.getItem('aiko.avatar29') !== '0'; } catch (_) { return true; } })();
+/* (31 déc.) Aman : « l'avatar a encore baissé en qualité ». Ces trois réglages du 29 déc. (lumière, peau satinée, bas du visage) ne s'appliquent plus : retour à son apparence d'avant. Pour les revoir : localStorage aiko.avatar29 = '1'. */
+const AV29 = (() => { try { return localStorage.getItem('aiko.avatar29') === '1'; } catch (_) { return false; } })();
 const camFill = new THREE.DirectionalLight(0xfff1e8, window.__fill ?? (AV29 ? 0.12 : 0.45)); scene.add(camFill, camFill.target); window.__camFill = camFill; window.__scene = scene;   // flash doux qui suit la caméra (0,75 aplatissait le modelé et surexposait les épaules ; mesuré)
 const rim = new THREE.DirectionalLight(0xffe2d0, 0.55); window.__rim = rim;   // contour pêche doux (l'orange-rouge donnait des fesses rouges vues de dos)
 rim.position.set(-2.5, 1.4, -2.2);
@@ -1017,7 +1021,7 @@ for (const [S, s2] of [['Left', 'left'], ['Right', 'right']]) {
 /* (29 déc.) SON SOURIRE — vu dans sa vraie page : à 0,75 le sourire « content » étirait la bouche en grimace et écrasait le bas du visage ;
    c'est ce visage-là qu'elle montrait à chaque accueil. À 0,4 de cette force le sourire reste doux et le visage garde sa forme (comparé en photo).
    Retour à l'ancien : localStorage aiko.sourire = '1'. */
-const SOURIRE_K = window.__sourire ?? (() => { try { const v = parseFloat(localStorage.getItem('aiko.sourire')); return isFinite(v) && v > 0 ? Math.min(1.2, v) : 0.4; } catch (_) { return 0.4; } })();
+const SOURIRE_K = window.__sourire ?? (() => { try { const v = parseFloat(localStorage.getItem('aiko.sourire')); return isFinite(v) && v > 0 ? Math.min(1.2, v) : 1; } catch (_) { return 1; } })();   // (31 déc.) retour au sourire d'avant le 29 déc. (0,4 : localStorage aiko.sourire = '0.4')
 const GLB_EXPR = {
   happy: { mouthSmileLeft: 0.75 * SOURIRE_K, mouthSmileRight: 0.75 * SOURIRE_K, cheekSquintLeft: 0.45 * SOURIRE_K, cheekSquintRight: 0.45 * SOURIRE_K, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
   relaxed: { mouthSmileLeft: 0.32, mouthSmileRight: 0.32, eyeSquintLeft: 0.12, eyeSquintRight: 0.12 },
