@@ -402,6 +402,22 @@ async function googlePages(q, key) {
   return [];
 }
 const WEB_SOURCE = { dernier: '' };
+function yahooParse(md) {
+  const re = /###\s+([^\]\n]{3,200})\]\((https?:\/\/[^)\s]+)\)\s*([^\[\n]{0,400})/g, vu = new Set(), L = [], V = []; let m;
+  while ((m = re.exec(String(md || '')))) {
+    const url = m[2]; if (/(^|\.)yahoo\.com|yimg\.com|bing\.com/i.test(url.replace(/^https?:\/\//, '').split('/')[0])) continue;
+    const k = url.replace(/#.*$/, ''); if (vu.has(k)) continue; vu.add(k);
+    const r = { t: m[1].replace(/[*_`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160), url, snip: m[3].replace(/\*+/g, '').replace(/\s+/g, ' ').replace(/\s*\d+\.\s*$/, '').trim().slice(0, 240) };
+    (/youtube\.com\/watch|youtu\.be\//i.test(url) ? V : L).push(r);   // les pages qui se lisent d'abord ; une vidéo ne se lit pas
+  }
+  return L.concat(V).slice(0, 8);
+}
+async function yahooPages(q, key) {
+  try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch('https://r.jina.ai/https://search.yahoo.com/search?p=' + encodeURIComponent(q), { signal: ctl.signal, headers: key ? { Authorization: 'Bearer ' + key } : {} }); clearTimeout(tm);
+    if (r.ok) return yahooParse(await r.text()); } catch (_) {}
+  return [];
+}
 async function webPages(q) {
   const e = encodeURIComponent(q); let key = ''; try { key = localStorage.getItem('aiko.jinakey') || ''; } catch (_) {}
   const fmt = (r) => '• ' + r.t + (r.snip ? ' : ' + r.snip : '') + ' (source : ' + r.url + ')';
@@ -411,6 +427,9 @@ async function webPages(q) {
         if (L.length) return L.map(fmt); } } catch (_) {} }
   { let moteurW = 'google'; try { moteurW = localStorage.getItem('aiko.recherche') || 'google'; } catch (_) {}
     if (moteurW !== 'duckduckgo') { const G = await googlePages(q, key); if (G.length) return G.map(fmt); } }   // Google d'abord (réglage « aiko.recherche » = duckduckgo pour l'inverse)
+  /* (31 déc., mesuré sur son site) Google, Startpage, DuckDuckGo, Brave et Mojeek refusent le lecteur r.jina.ai (vide, 429, 403) et Bing
+     lui rend des résultats sans rapport : la recherche de pages rendait 0. Yahoo, lui, répond avec de vrais résultats. */
+  { const Y = await yahooPages(q, key); if (Y.length >= 2) { WEB_SOURCE.dernier = 'yahoo'; return Y.map(fmt); } }
   WEB_SOURCE.dernier = 'duckduckgo';
   try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
     const r = await fetch('https://r.jina.ai/https://html.duckduckgo.com/html/?q=' + e, { signal: ctl.signal, headers: key ? { Authorization: 'Bearer ' + key } : {} }); clearTimeout(tm);
