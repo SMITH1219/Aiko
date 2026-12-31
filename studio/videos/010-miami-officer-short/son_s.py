@@ -24,7 +24,7 @@ q=np.arange(int(.5*SR))/SR; pu=np.sin(2*np.pi*(46*q+5*(1-np.exp(-q*30))))*np.exp
 while x<J["lignes"][-1]["deb"]: place(dry,pu,x,.20); place(dry,pu,x+.27,.11); x+=1.05 if D=="A" else 1.18
 q=np.arange(int(2.4*SR))/SR; im=np.sin(2*np.pi*(38*q+18*(1-np.exp(-q*9))))*np.exp(-q*2.3)+.25*filt(rng.normal(0,1,len(q)),500)*np.exp(-q*9)
 def montee(d): q=np.arange(int(d*SR))/SR; return filt(rng.normal(0,1,len(q)),300,1600)*(q/d)**3
-fr=("a","c","f","h","j") if D=="A" else ("a","c","e","f","i")
+fr=("a","c","f","h","j") if D=="A" else ("a","c","e","f","i","k")
 for n in fr: place(dry,im,P[n]["deb"],.26)
 for n in fr[1:]: place(dry,montee(.9),P[n]["deb"]-.9,.13)
 for p in J["plans"][1:]: m=int(.36*SR); place(dry,filt(rng.normal(0,1,m),500,3500)*np.hanning(m)**2,p["deb"]-.18,.05,rng.uniform(-.5,.5))
@@ -46,6 +46,6 @@ v=np.zeros(N)
 for p in J["lignes"]:
     a,sr=sf.read(f"{D}/voix/{p['n']}.wav"); a=np.interp(np.arange(int(len(a)*SR/sr))*sr/SR,np.arange(len(a)),a); i=int(p["voix"]*SR); n=min(len(a),N-i); v[i:i+n]+=a[:n]
 v=filt(v,75,k="high"); v=v+.3*filt(v,90,240)+.14*filt(v,3200,7500); v=desser(v); e=np.sqrt(np.maximum(filt(v*v,14),1e-9)); ref=np.sqrt((v[np.abs(v)>.02]**2).mean()); v*=np.minimum(1,(ref/np.maximum(e,ref*.2))**.4); v/=np.sqrt((v[np.abs(v)>.02]**2).mean())
-en=np.repeat(np.convolve(np.abs(v)[::480],np.ones(20)/20,"same"),480)[:N]; en=np.pad(en,(0,N-len(en))); pa=np.clip(filt((en>.12)*1.,1.8),0,1); lit/=np.sqrt((lit**2).mean()); GA=dict(a=1.5,b=-1,c=0,d=-1.5,e=1.5,f=-3,g=0,h=-3,i=1.5,j=.5); xs=[];ys=[]
+en=np.repeat(np.convolve(np.abs(v)[::480],np.ones(20)/20,"same"),480)[:N]; en=np.pad(en,(0,N-len(en))); pa=np.clip(filt((en>.12)*1.,1.8),0,1); lit/=np.sqrt((lit**2).mean()); GA=dict(a=1.5,b=-1,c=0,d=-1.5,e=1.5,f=-3,g=0,h=-3,i=1.5,j=-1,k=1.5,l=-2); xs=[];ys=[]
 for p in J["lignes"]: xs+=[p["deb"]+.1,p["fin"]-.1]; ys+=[1.2*GA[p["n"]]]*2
-rel=10**(np.interp(t,xs,ys)/20); mix=v*.14*rel+lit*rel**.5*10**(-12.5*pa/20)*.14; mix*=np.clip((T-t)/.35,0,1); sf.write(D+"/mix.wav",np.tanh(mix).T,SR)
+rel=10**(np.interp(t,xs,ys)/20); mix=v*.14*rel+lit*rel**.5*10**(-12.5*pa/20)*.14; pj=P["j"]; v0=pj["voix"]+1.05; v1=P["k"]["voix"]-.12; coupe=1-np.clip((t-v0)/.02,0,1)*np.clip((v1-t)/.02,0,1); mix=v*.14*rel+(mix-v*.14*rel)*coupe; mix*=np.clip((T-t)/.05,0,1); sf.write(D+"/mix.wav",np.tanh(mix).T,SR)

@@ -94,6 +94,6 @@ Marché Mandela (recherche vidIQ, 50 vidéos des 3 derniers mois triées par per
 - Miniature d'Edmund refusée une 2e fois le 31 déc. à 19 h 03. Relevé : film Edmund 255 vues, 21 abonnés.
 
 ## 31 déc. 2026, 21 h 30 — Short Miami « le policier »
-- Demandé par Aman (« ajoute le témoignage du policier… mall Miami »). La vidéo 005 en ligne ne peut pas être modifiée : nouveau Short de 51 s fabriqué (`studio/videos/010-miami-officer-short/`).
+- Demandé par Aman (« ajoute le témoignage du policier… mall Miami »). La vidéo 005 en ligne ne peut pas être modifiée : nouveau Short de 53 s fabriqué, fin refaite en boucle à sa demande (`studio/videos/010-miami-officer-short/`).
 - PAS publié : attend son accord. Proposition : 1er janvier (3e anniversaire) à 15 h à la place du Short Blue Beam, Blue Beam décalé au 3 janvier.
 - La vidéo 005 dit qu'aucune image de police n'existe : périmé depuis avril 2026 (cqNNDmvJA2c).

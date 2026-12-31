@@ -4,7 +4,9 @@ c|0.2|ombre|Then a figure came toward him, like a film with missing frames.
 d|0.25|figes|His partner kept repeating that it had said his name.
 e|0.3|duo,badge|Then, he says, another officer told him: you were working alone.
 f|0.25|schema_vues|The story is viral right now. So we checked it.
-g|0.25|feux,schema_actes|He recalls news of a small fire, and two people held. The reports say fireworks, fights, and four teenagers arrested.
+g|0.25|feux,schema_actes|He recalls a small fire, and two people held. The reports say fireworks, fights, and four teenagers arrested.
 h|0.3|schema_date|The text is anonymous. The oldest copy we found: July 2025, on a horror channel.
 i|0.25|camera,autos|But in April 2026, real police body camera video came out. Two and a half hours.
-j|0.6|v_cam,geant2|Some of it has no sound. So if this officer is real, where is he on that tape?
+j|0.75|v_cam|Some of it has no sound.
+k|0.35|duo2,flicz|If his story is true, look for two officers on that tape. Not one.
+l|0.12|geantf|So, who wrote this?

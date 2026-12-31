@@ -31,6 +31,12 @@ def plan(s, tt):
         s2 = dict(s, img="mall"); f = _pl(s2, tt); q = tt - s["deb"]; M = cv2.getRotationMatrix2D((W/2, H/2), 1.6 * math.sin(q * 3.1), 1.13); M[0, 2] += 22 * math.sin(q * 5.2); M[1, 2] += 16 * abs(math.sin(q * 5.2)); f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); return vhs(f, tt, .7)
     if s["img"] == "ombre":   # « images manquantes » : la silhouette saute d'une position a l'autre
         q = tt - s["deb"]; pas = (s["fin"] - s["deb"]) / 5; n = min(4, int(q / pas)); f = _pl(dict(s, img=f"om{n}"), s["deb"] + n * pas); return vhs(f, tt, 2.4) if n and q - n * pas < .10 else f
+    if s["img"] == "duo2":   # le collegue reapparait
+        q = (tt - s["deb"]) / (s["fin"] - s["deb"]); a = dou((q - .30) / .30); return cv2.addWeighted(_pl(dict(s, img="flic1"), tt), 1 - a, _pl(dict(s, img="duo"), tt), a, 0)
+    if s["img"] == "flicz":   # « pas un seul » : il est de nouveau seul, d'un coup
+        q = tt - s["deb"]; f = _pl(dict(s, img="flic1"), tt); return vhs(f, tt, 2.4) if q < .10 else f
+    if s["img"] == "geantf":   # rejoint exactement la premiere image : la boucle ne se voit pas
+        s0 = S[0]; u = (tt - s["deb"]) / (s["fin"] - s["deb"]); return _pl(s0, s0["deb"] + (1 - dou(u)) * (s0["fin"] - s0["deb"]) * .9)
     if s["img"] == "duo":   # le collegue s'efface
         q = (tt - s["deb"]) / (s["fin"] - s["deb"]); a = dou((q - .35) / .35); g = _pl(dict(s, img="flic1"), tt); f = _pl(s, tt); return cv2.addWeighted(f, 1 - a, g, a, 0)
     return _pl(s, tt)
@@ -64,8 +70,9 @@ _pose0 = pose
 VO = image
 OMB_ = (1 - .62 * np.clip(1 - np.abs(np.arange(330) - 150) / 170., 0, 1) ** .8)[:, None, None].astype(np.float32)
 def finale(tt):
-    f = VO(tt); a = COIN[..., 3:].astype(np.float32) / 255 * .8; r = f[70:182, 456:624]; r[:] = (r * (1 - a) + COIN[..., :3] * .8).clip(0, 255).astype(np.uint8); f = legende(f, tt); a = dou((tt - LG[-1]["deb"] - .4) / .3) * (1 - dou((tt - S[-1]["deb"] + .25) / .2))
-    if a > 0: b, c = surf(); police(c, "Inter", 36, True); w = larg(c, "WATCH AND TELL US", 3) + 56; c.set_source_rgba(1, .78, .16, a); c.rectangle(W/2 - w / 2, 318, w, 66); c.fill(); centre(c, "WATCH AND TELL US", W/2, 364, 3, a, (.08, .07, .05)); police(c, SER, 100, True); centre(c, "The Miami Mall Case", W/2, 480, 0, a); o = np.zeros_like(b); o[..., 3] = cv2.resize(cv2.GaussianBlur(cv2.resize(cv2.dilate(b[..., 3], np.ones((9, 9))), (270, 480)), (0, 0), 7), (W, H)); f = pose(pose(f, o, .9), b)
+    f = VO(tt); a = COIN[..., 3:].astype(np.float32) / 255 * .8; r = f[70:182, 456:624]; r[:] = (r * (1 - a) + COIN[..., :3] * .8).clip(0, 255).astype(np.uint8); f = legende(f, tt); K_ = next(l for l in LG if l["n"] == "k"); a = dou((tt - K_["deb"] - .5) / .3) * (1 - dou((tt - K_["fin"] + .2) / .2))
+    if a > 0:
+        b, c = surf(); police(c, "Inter", 40, True); w = larg(c, "TELL US WHAT YOU SEE", 3) + 60; c.set_source_rgba(1, .78, .16, a); c.rectangle(W/2 - w / 2, 330, w, 74); c.fill(); centre(c, "TELL US WHAT YOU SEE", W/2, 381, 3, a, (.08, .07, .05)); f = pose(f, b)
     return f
 json.dump(dict(total=TOTAL, plans=[{k: s[k] for k in ("n", "cle", "img", "deb", "fin")} for s in S], lignes=[{k: s[k] for k in ("n", "voix", "deb", "fin")} for s in LG]), open(D + "/temps.json", "w"))
 if sys.argv[1] == "apercu":
