@@ -35,7 +35,9 @@ function apprTexte(f) {
 }
 async function apprChercher(q) {
   const t = TOOLS.mcp && TOOLS.list.find((x) => /^web_search$/i.test(x.name));
-  if (!t) return webSearch(q);
+  /* (31 déc., vu sur son site) Hors de Claude, sa recherche générale met Wikipédia en tête : pour « comment faire… », elle rendait des
+     articles sans rapport (Gmail, Rubik's Cube…) et la fiche était vide. Pour apprendre, les vraies pages web passent d'abord. */
+  if (!t) { let P = []; try { P = await webPages(q); } catch (_) {} APPR.pages = (APPR.pages || 0) + P.length; if (P.length) return 'Pages web :\n' + P.join('\n'); return webSearch(q); }
   let r; try { r = await TOOLS.mcp.callTool(t.server, t.name, { objective: q, search_queries: [q] }); } catch (_) { r = await TOOLS.mcp.callTool(t.server, t.name, { query: q }); }
   let o = r && r.payload !== undefined ? r.payload : r && r.content; o = typeof o === 'string' ? o : JSON.stringify(o || '');
   return o && o.length > 20 ? o : 'Aucun résultat trouvé pour « ' + q + ' ».';
@@ -47,7 +49,7 @@ async function apprLire(url, sujet) {
   const o = r && r.payload !== undefined ? r.payload : r && r.content; return typeof o === 'string' ? o : JSON.stringify(o || '');
 }
 async function apprendreSujet(sujet) {
-  sujet = apprPropre(sujet, 160); APPR.on = true;
+  sujet = apprPropre(sujet, 160); APPR.on = true; APPR.pages = 0;
   try {
     const qr = await brainCall('Tu es Aiko. Tu veux apprendre à fond, sur internet, ce sujet, pour savoir ensuite le faire toi-même : « ' + sujet + ' ».\n'
       + 'Écris 3 requêtes de recherche courtes et différentes : 1) la méthode pas à pas, 2) les erreurs à éviter, 3) un exemple de professionnel reconnu.\n'
@@ -75,7 +77,7 @@ async function apprendreSujet(sujet) {
     let src = liste(j.sources, 5, 300).filter((u) => /^https?:\/\//.test(u) && brut.includes(u));
     if (!src.length) src = pagesLues.slice(0, 3);
     const f = { s: apprPropre(j.sujet || sujet, 80), resume: apprPropre(j.resume, 400), etapes: liste(j.etapes, 8, 260), regles: liste(j.regles, 6, 220), erreurs: liste(j.erreurs, 5, 220), exemple: apprPropre(j.exemple, 300), src, at: Date.now(), demande: sujet, pages: lu };
-    try { window.__appr = { sujet, requetes: reqs, brut: brut.length, adresses: urls.length, pagesLues: pagesLues.length, sortie: String(out).length, debut: String(out).slice(0, 300), etapes: f.etapes.length, resume: f.resume.length, sources: src.length }; } catch (_) {}
+    try { window.__appr = { pagesWeb: APPR.pages || 0, sujet, requetes: reqs, brut: brut.length, adresses: urls.length, pagesLues: pagesLues.length, sortie: String(out).length, debut: String(out).slice(0, 300), etapes: f.etapes.length, resume: f.resume.length, sources: src.length }; } catch (_) {}
     if (!f.resume && f.etapes.length >= 2) f.resume = apprPropre(f.etapes[0], 400);
     if (f.etapes.length < 2) { sayAsAiko({ reply: 'J\'ai cherché « ' + sujet + ' », mais je n\'en ai pas tiré de méthode fiable (' + (String(out).trim() ? 'mon moteur m\'a rendu ' + f.etapes.length + ' étape' : 'mon moteur ne m\'a rien rendu') + '). Je ne garde rien plutôt que d\'inventer.' }); return null; }
     if (!src.length) { sayAsAiko({ reply: 'J\'ai lu des résultats sur « ' + sujet + ' », mais je ne peux rattacher la méthode à aucune adresse précise. Je ne la garde pas : sans source, je ne peux pas te dire d\'où ça vient.' }); return null; }
