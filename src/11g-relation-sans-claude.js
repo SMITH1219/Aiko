@@ -9,20 +9,24 @@
 const RELATION_TACHE = /(rappel|agenda|calendrier|rendez[- ]vous|r[ée]union|mails?\b|gmail|drive|notion|cherch|recherch|renseign|internet|\bweb\b|m[ée]t[ée]o|actualit|\bnews\b|r[ée]dig|[ée]cri[srtv]|tradui|organis|planifi|planning|calcul|r[ée]sum|\bcode|programm|achat|ach[eè]t|\bprix\b|t[âa]ches?\b|mission|devoir|projet|travail|business|entreprise|lexa|factur|budget|horaire|itin[ée]raire|recette|\bnotes?\b|retiens|souvien|n'oublie|\bliste|pr[ée]vien|surveill|selfie|photo|suivi|relanc|pr[ée]par|envoi|envoy|r[ée]serv|command|v[ée]rifi|analys|compar|trouve|youtube|cha[iî]ne|vid[ée]o|podcast|tiktok|abonn[ée]|miniature|script|sujets?\b|mon[ée]tis|\bvues\b|apprends|[ée]tudie|explique|pourquoi|comment (on|faire|fonctionne)|c'est quoi|qu'est[- ]ce que|combien|quand est|o[uù] est|qui est|fiche|document|fichier|point du jour|briefing|pomodoro|s[ée]ance)/i;
 /* (31 déc.) Coupé par défaut : il a trouvé Aiko « pire qu'avant, encore plus censurée » avec ce réglage allumé — ses phrases
    locales sont plus sages que ce qu'il attend d'elle. Elle ne répond à la place de Claude que s'il le demande (« relation sans claude »). */
-function relationOk() { try { return localStorage.getItem('aiko.relationLocale') === '1'; } catch (_) { return false; } }
+/* (31 déc., Aman : « Aiko doit dépendre exclusivement de son cerveau ; Claude est un outil pour Aiko, comme pour moi ») De nouveau allumé,
+   et partout : son cerveau répond d'abord. Claude et les autres moteurs ne sont appelés que pour ce que son cerveau ne sait pas encore
+   dire ou faire (tâches, questions ouvertes). Pour couper : « relation avec claude » (localStorage aiko.cerveauDabord = '0'). */
+function relationOk() { try { return localStorage.getItem('aiko.cerveauDabord') !== '0'; } catch (_) { return true; } }
 function relationLocale(t, text, joint) {
   try {
     if (!relationOk() || joint || window.__ctxComplet) return null;
-    if (!(cap && cap.sample)) return null;   // (30 déc.) seulement là où Claude penserait à sa place : hors de Claude, ses moteurs gardent la parole, avec tout son caractère
-    const s = String(text || ''); if (!s.trim() || s.length > 200) return null;
-    if (RELATION_TACHE.test(s) && !(filActif() && !/\?/.test(s) && !FIL_ORDRE.test(s))) return null;   // au milieu d'un échange qu'elle a ouvert, « trop de travail » est une confidence, pas une tâche
-    const loc = cerveauLocal(t, text);
-    return loc && loc.reply && (loc.conf == null || loc.conf >= 0.7) ? loc : null;
+    const s = String(text || ''); if (!s.trim() || s.length > 240) return null;
+    if (FIL_ORDRE.test(s)) return null;                                   // un ordre ou une demande de travail : ses outils
+    const loc = cerveauLocal(t, text); if (!loc || !loc.reply) return null;
+    if (loc.compl) return loc;                                            // son cerveau de complicité a reconnu la situation : c'est elle qui répond
+    if (RELATION_TACHE.test(s) && !(filActif() && !/\?/.test(s))) return null;   // une tâche : ses outils (au milieu d'un échange qu'elle a ouvert, « trop de travail » reste une confidence)
+    return (loc.conf == null || loc.conf >= 0.85) ? loc : null;
   } catch (_) { return null; }
 }
 { const _rlR = reflexeLocal; reflexeLocal = function (t) {
     try { const n = apoDroite(String(t || '')).trim().toLowerCase().replace(/\s*[?.!]+$/, '');
-      if (/^relation (sans|avec) claude$/.test(n)) { const sans = /sans/.test(n); try { localStorage.setItem('aiko.relationLocale', sans ? '1' : '0'); } catch (_) {}
+      if (/^relation (sans|avec) claude$/.test(n)) { const sans = /sans/.test(n); try { localStorage.setItem('aiko.relationLocale', sans ? '1' : '0'); localStorage.setItem('aiko.cerveauDabord', sans ? '1' : '0'); } catch (_) {}
         return sans ? 'C\'est moi qui te réponds pour tout ce qui est entre nous, sans Claude. Il ne sert plus que pour les tâches.' : 'D\'accord : Claude répond aussi quand on discute, comme avant.'; }
     } catch (_) {}
     return _rlR(t); }; }

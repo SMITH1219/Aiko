@@ -134,12 +134,12 @@ function complRepond(A) {
           // au milieu d'un fil qu'elle a ouvert, une réponse courte sans rien de neuf reste au fil ; sinon son cerveau de complicité répond
           const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress;
           let panne = false; try { panne = enFil && FIL.q === 'panne'; } catch (_) {}
-          if (neuf) { r = complRepond(A); if (r && !r.muet) { try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
+          if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
           else if (enFil && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
-            r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute' }; try { filNoter(r); } catch (_) {} }
+            r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute', compl: true }; try { filNoter(r); } catch (_) {} }
           else if (panne && !A.question) {   // il précise où ça a cassé : elle reste sur la panne, pas sur ses états d'âme
             const c = A.s.split(/[.;!?]/)[0].trim().slice(0, 60);
-            r = { reply: complMaj(c.charAt(0).toLowerCase() + c.slice(1)) + '… donc c\'est là que ça casse. ' + complDire(['Tu as changé quelque chose juste avant, ou c\'est arrivé tout seul ?', 'Ça le fait à chaque fois, ou seulement cette fois-là ?', 'Qu\'est-ce que tu as déjà essayé pour le relancer ?']), expr: 'relaxed', conf: 0.85, fil: 'ecoute' };
+            r = { reply: complMaj(c.charAt(0).toLowerCase() + c.slice(1)) + '… donc c\'est là que ça casse. ' + complDire(['Tu as changé quelque chose juste avant, ou c\'est arrivé tout seul ?', 'Ça le fait à chaque fois, ou seulement cette fois-là ?', 'Qu\'est-ce que tu as déjà essayé pour le relancer ?']), expr: 'relaxed', conf: 0.85, fil: 'ecoute', compl: true };
             try { filNoter(r); } catch (_) {} } } } } catch (_) { r = null; }
     if (r && r.muet) { COMPL.memo = { k, at: now, r: null }; return null; }
     if (!r) r = _clC.apply(this, arguments);
