@@ -13365,6 +13365,9 @@ async function moteurEssai() {
 }
 { const _rlM = reflexeLocal; reflexeLocal = function (t) {
     try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(?:ton moteur|moteur) fort sur (?:le )?processeur$/.test(n)) { if (MOTEUR_ESSAI.enCours) return 'Une mesure est en cours : attends qu\'elle finisse.';   // pour juger ses réponses là où il n'y a pas de carte graphique : lent, mais c'est bien le modèle fort qui parle
+        try { localStorage.setItem('aiko.propre.taille', 'fort'); propreOublier(); window.__propreSansGpu = true; window.__propreCfg = Object.assign({}, PROPRE_MODELES.fort, { device: 'wasm', dtype: 'q8' }); } catch (_) {}
+        moteurEssai(); return 'Je charge mon moteur fort sur le processeur, sans carte graphique (≈ 1,7 Go). Ce sera lent : c\'est pour juger ses réponses, pas sa vitesse. Je te donne la ligne à la fin.'; }
       const mt = n.match(/^(?:ton moteur|prends ton moteur|passe (?:au|sur le|sur ton) moteur|moteur) (petit|fort|tr[èe]s fort|auto)$/);
       if (mt) { if (MOTEUR_ESSAI.enCours) return 'Une mesure est en cours : attends qu\'elle finisse.'; const v = /tr/.test(mt[1]) ? 'tresfort' : mt[1];
         try { localStorage.setItem('aiko.propre.taille', v); window.__propreCfg = null; window.__propreSansGpu = false; propreOublier(); } catch (_) {}
