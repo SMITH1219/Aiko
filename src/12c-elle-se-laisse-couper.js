@@ -59,3 +59,11 @@ try { setInterval(coupeTic, 50); } catch (_) {}
 window.__coupe = { COUPE, juge: coupeJuge, ouvrir: coupeOuvrir, fermer: coupeFermer, niveau: coupeNiveau,
   essai(seq) { const s = { plancher: COUPE.plancher, debut: COUPE.debut, calme: COUPE.calme, baisse: COUPE.baisse, n: COUPE.n, baisses: COUPE.baisses, mm: COUPE.mm, der: COUPE.der }; COUPE.plancher = 0.006; COUPE.debut = 0; COUPE.calme = 0; COUPE.baisse = false;
     const out = []; let t = 1000; for (const [rms, ms, parle] of seq) { for (let k = 0; k < ms; k += 50) { const a = coupeJuge(rms, parle !== false, t); if (a) out.push(a + '@' + (t - 1000)); t += 50; } } Object.assign(COUPE, s); return out; } };
+
+/* (1er janv. 2027) le plafond de son sourire se règle dans la conversation, sans bouton */
+{ const _rlS2 = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(sourire d'avant|ton sourire d'avant|remets ton sourire d'avant|grand sourire)$/.test(n)) { SOURIRE_PLAFOND.v = 1; try { localStorage.setItem('aiko.sourireMax', '1'); } catch (_) {} return 'C\'est remis : mon sourire n\'a plus de plafond, comme avant. « sourire doux » pour revenir au sourire retenu.'; }
+      if (/^(sourire doux|ton sourire doux|sourire retenu)$/.test(n)) { SOURIRE_PLAFOND.v = 0.5; try { localStorage.setItem('aiko.sourireMax', '0.5'); } catch (_) {} return 'Sourire retenu : il ne dépasse plus la moitié de sa course, pour ne plus tirer mes lèvres en V. « sourire d\'avant » pour l\'enlever.'; } } catch (_) {}
+    return _rlS2.apply(this, arguments);
+  }; }

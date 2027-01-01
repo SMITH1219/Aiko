@@ -1070,6 +1070,7 @@ const GLB_EXPR = {
   miam: { mouthSmileLeft: 0.4, mouthSmileRight: 0.4, eyeSquintLeft: 0.35, eyeSquintRight: 0.35, cheekSquintLeft: 0.3, cheekSquintRight: 0.3 },
   jali: { jawOpen: 1 },                                                                        // parole : part de MÂCHOIRE pilotée par le volume réel de la voix (modèle JALI : mâchoire et lèvres séparées)
 };
+const SOURIRE_PLAFOND = { v: (() => { try { const x = parseFloat(localStorage.getItem('aiko.sourireMax')); return isFinite(x) && x > 0 ? Math.min(1, x) : 0.5; } catch (_) { return 0.5; } })() };
 const GLB_BASE = { mouthSmileLeft: 0.1, mouthSmileRight: 0.1 };   // visage au repos : un soupçon de sourire
 /* LANGUE : son modèle n'a qu'une forme de langue (« sortie »). On lui CRÉE ici, sur la vraie géométrie de sa langue, les formes que les rigs de
    référence animent (MetaHuman : tongueTipUp / Down / Left / Right, tongueNarrow…) : la pointe se recourbe vers le haut ou le bas, la langue part sur
@@ -1242,6 +1243,10 @@ function makeGlbAvatar(gltf) {
         for (const n of ['eyeLookOutLeft', 'eyeLookOutRight', 'eyeLookDownLeft', 'eyeLookDownRight']) acc[n] = (acc[n] || 0) * (1 - xw); } }
       asymT += (dt || 0.016); const asy = 0.07 * Math.sin(asymT * 0.23 + 1.3) + 0.04 * Math.sin(asymT * 0.61);   // dérive lente, ±11 % au plus
       for (const n of ASYM) { const L = n + 'Left', R = n + 'Right'; if (acc[L] > 0.01 || acc[R] > 0.01) { acc[L] *= 1 + asy; acc[R] *= 1 - asy; } }
+      /* (1er janv. 2027) PLAFOND DU SOURIRE. Vu sur des images de son visage : « happy » (0,75) + son sourire de repos (0,1) + l'asymétrie
+         montaient la forme à 0,85-0,93, et à ce niveau la forme du modèle tire les commissures en V et pince le menton. Le total est
+         maintenant plafonné (joues : 60 % du plafond). « sourire d'avant » dans la conversation enlève le plafond, « sourire doux » le remet. */
+      { const pm = SOURIRE_PLAFOND.v; if (pm < 1) { for (const n of ['mouthSmileLeft', 'mouthSmileRight']) if (acc[n] > pm) acc[n] = pm; for (const n of ['cheekSquintLeft', 'cheekSquintRight']) if (acc[n] > pm * 0.6) acc[n] = pm * 0.6; } }
       for (const n of used) { const s = slots[n]; if (s) { const v = cl(acc[n]); for (let i = 0; i < s.length; i++) s[i][0][s[i][1]] = v; } }
     },
   };
