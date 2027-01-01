@@ -71,11 +71,11 @@ function filmLegendes(phrases) {
     for (const g of gr) { const d = (p.t1 - p.t0) * (g.length + 2) / tot; out.push({ t0: t, t1: t + d, texte: g }); t += d; } }
   return out;
 }
-function filmLegendeDessine(g, W, H, texte) {
+function filmLegendeDessine(g, W, H, texte, bas) {
   if (!texte) return; const taille = 46; g.font = '800 ' + taille + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const mots = texte.split(' '), lignes = []; let l = '';
   for (const m of mots) { const e = l ? l + ' ' + m : m; if (g.measureText(e).width > W - 110 && l) { lignes.push(l); l = m; } else l = e; } if (l) lignes.push(l);
-  const y0 = H * (H > W ? 0.70 : 0.84) - (lignes.length - 1) * taille * 0.62;
+  const y0 = H * (bas ? 0.9 : H > W ? 0.70 : 0.84) - (lignes.length - 1) * taille * (bas ? 1.24 : 0.62);   // présentatrice : sous la bouche, le texte monte vers le haut s'il fait plusieurs lignes
   lignes.forEach((x, i) => { const y = y0 + i * taille * 1.24; g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,0.88)'; g.strokeText(x, W / 2, y); g.fillStyle = '#ffffff'; g.fillText(x, W / 2, y); });
 }
 async function filmEnregistrer(blob, nom, lien) {       // dans claude.ai : la capacité « downloads » ; ailleurs le lien suffit
@@ -92,12 +92,12 @@ function filmLien(p, blob, nom, libelle) {
 }
 function filmNom(prefixe, ext) { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return prefixe + '-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + '-' + z(d.getMinutes()) + '.' + ext; }
 /* « Enregistre une vidéo : texte » : sa voix, puis le tournage */
-async function filmAvecSaVoix(texte, legendes) {
+async function filmAvecSaVoix(texte, legendes, plus) {
   const note = addLog('sys', '↻ je prépare ma voix…');
   let v; try { v = await voixFichier(texte, (i, n) => { note.textContent = '↻ je prépare ma voix… phrase ' + (i + 1) + ' sur ' + n; }); }
   catch (e) { note.textContent = '✗ ma voix locale n\'a pas démarré'; filmDit('Je n\'ai pas réussi à fabriquer ma voix ici (' + String((e && e.message) || e).slice(0, 110) + '). Donne-moi le fichier son et je me filme dessus.'); filmChoisir(texte, legendes); return; }
   note.textContent = '✓ ma voix est prête : ' + Math.round(v.duree) + ' secondes';
-  await filmTourner({ octets: v.octets, type: 'audio/wav' }, { texte, legendes: legendes ? filmLegendes(v.phrases) : null });
+  await filmTourner({ octets: v.octets, type: 'audio/wav' }, Object.assign({ texte, legendes: legendes ? filmLegendes(v.phrases) : null }, plus || {}));
 }
 /* « Enregistre un podcast : texte » : le son seul. Les fichiers .wav et .mp3 ne peuvent pas être enregistrés depuis claude.ai : le son est mis dans un fichier .webm ou .mp4 */
 async function podcastFaire(texte) {
@@ -141,7 +141,7 @@ function docImages(segs, large, legendes) {
   };
   try { inp.click(); } catch (_) {}
 }
-async function docTourner(segs, large, legendes) {
+async function docTourner(segs, large, legendes, presente) {
   const sans = segs.filter((s) => s.mode === 'vo' && !s.img).length;
   if (sans) filmDit(sans + ' plan' + (sans > 1 ? 's' : '') + ' en voix off n\'' + (sans > 1 ? 'ont' : 'a') + ' pas d\'image : on me verra à la place.');
   const note = addLog('sys', '↻ je prépare ma voix…');
@@ -150,7 +150,7 @@ async function docTourner(segs, large, legendes) {
   note.textContent = '✓ ma voix est prête : ' + Math.round(v.duree) + ' secondes, ' + segs.length + ' plans';
   const plan = v.blocs.map((b, i) => ({ t0: b.t0, t1: b.t1, mode: segs[i].mode, img: segs[i].img }));
   try { window.__docPlan = plan.map((x) => ({ t0: +x.t0.toFixed(2), t1: +x.t1.toFixed(2), mode: x.mode, img: !!x.img })); } catch (_) {}
-  await filmTourner({ octets: v.octets, type: 'audio/wav' }, { texte: segs.map((s) => s.texte).join(' '), legendes: legendes ? filmLegendes(v.phrases) : null, plan, large });
+  await filmTourner({ octets: v.octets, type: 'audio/wav' }, { texte: segs.map((s) => s.texte).join(' '), legendes: legendes ? filmLegendes(v.phrases) : null, plan, large, presente: !!(presente || FILM.docPres) });
 }
 function filmChoisir(texte, legendes) {              // ouvre le choix du fichier son (dans le geste de l'envoi du message)
   FILM.texte = texte || ''; FILM.legendes = legendes !== false;
@@ -159,6 +159,28 @@ function filmChoisir(texte, legendes) {              // ouvre le choix du fichie
     inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) f.arrayBuffer().then((b) => filmTourner({ octets: new Uint8Array(b), type: f.type || 'audio/mpeg' }, { texte: FILM.texte, legendes: FILM.legendes && FILM.texte ? 'auto' : null })).catch((e) => { console.warn('film', e); filmDit('Je n\'ai pas réussi à me filmer : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; }); }); }
   try { inp.click(); } catch (_) {}
 }
+/* LA PRÉSENTATRICE. Pendant un tournage « en présentatrice », la caméra de l'écran devient une caméra de portrait : devant son visage,
+   à hauteur d'yeux, plan serré (tête et cou : elle n'a pas de vêtement, rien d'autre n'entre dans l'image), objectif de 30°. Son « devant »
+   est pris sur ses épaules ; la visée suit ses yeux avec douceur (la tête bouge dans le cadre, le cadre ne tremble pas). Comme c'est la
+   vraie caméra de la page qui bouge, sa tête et son regard la suivent comme d'habitude : elle regarde l'objectif. */
+function filmPresMaj() {
+  const P = FILM.pres; if (!P || !FILM.on) return false; const c = selfieCadrage(); if (!c) return P.ok; const k = typeof body !== 'undefined' && body.k ? body.k : 1;
+  const vise = c.visage.clone(); vise.y += (P.dy == null ? -0.02 : P.dy) * k; const pos = vise.clone().addScaledVector(c.avant, (P.dist || 0.45) * k);   // gros plan : du haut du front au bas du menton
+  if (!P.ok) { P.vise.copy(vise); P.pos.copy(pos); P.ok = true; } else { P.vise.lerp(vise, 0.06); P.pos.lerp(pos, 0.06); }
+  /* tête droite et regard dans l'objectif : à 55 cm, une tête penchée de 15° se voit comme un visage filmé d'en haut (vu sur les images
+     d'essai). L'inclinaison réelle de sa tête est mesurée à chaque image et ramenée à l'horizontale par le réglage de tête déjà prévu
+     pour la visio (window.__vt) ; ses hochements et ses gestes restent, autour de cette position droite. Ses yeux visent l'objectif. */
+  try { if (!P.qh) { P.qh = new THREE.Quaternion(); P.vf = new THREE.Vector3(); P.tp = 0; P.vtAvant = window.__vt; }
+    P.vf.set(0, 0, 1).applyQuaternion(bones.head.getWorldQuaternion(P.qh)); P.fy = P.vf.y;
+    { const err = P.vf.y - 0.02;                                            // mise en place AVANT la première image, puis réglage figé : aucun balancement pendant le film
+      if (!P.pret) { if (!P.amorce) { P.amorce = true; P.tp = 1.5 * err; } else P.tp += err * 0.15; P.bons = Math.abs(err) < 0.03 ? (P.bons || 0) + 1 : 0; if (P.bons >= 6) P.pret = true; }
+      P.tp = Math.max(-0.7, Math.min(0.4, P.tp)); window.__vt = { p: P.tp, y: 0, r: 0 }; }
+    if (vrm.lookAt) { if (!P.regard) { P.regard = new THREE.Object3D(); scene.add(P.regard); P.regAvant = vrm.lookAt.target; } P.regard.position.copy(P.pos); if (vrm.lookAt.target !== P.regard) vrm.lookAt.target = P.regard; } } catch (_) {}
+  P.m.lookAt(P.pos, P.vise, camera.up); P.q.setFromRotationMatrix(P.m);
+  camera.position.copy(P.pos); camera.quaternion.copy(P.q); if (camera.fov !== 30) { camera.fov = 30; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(true);
+  return true;
+}
+{ const _ucF = updateCamera; updateCamera = function () { const r = _ucF.apply(this, arguments); try { filmPresMaj(); } catch (e) { try { window.__filmPresErr = String((e && e.stack) || e).slice(0, 300); } catch (_) {} } return r; }; }
 function filmDit(t) { try { addLog('ai', t); } catch (_) {} }
 async function filmTourner(fichier, opt) {
   if (FILM.on) return; opt = opt || {}; const texteDit = opt.texte || '';
@@ -185,8 +207,12 @@ async function filmTourner(fichier, opt) {
       else if (!large) couvre(s, sw, sh, 1);
       else { g.save(); try { g.filter = 'blur(28px) brightness(0.55)'; } catch (_) {} couvre(s, sw, sh, 1); g.restore(); const hh = H, ww = hh * sw / sh; g.drawImage(s, 0, 0, sw, sh, (W - ww) / 2, 0, ww, hh); }   // format large : son cadre entier au centre, le même plan flouté derrière
     } catch (_) {}
-    if (legendes && t >= 0) { const L = legendes.find((x) => t >= x.t0 && t < x.t1); if (L) try { filmLegendeDessine(g, W, H, L.texte); } catch (_) {} } };
+    if (legendes && t >= 0) { const L = legendes.find((x) => t >= x.t0 && t < x.t1); if (L) try { filmLegendeDessine(g, W, H, L.texte, !!FILM.pres); } catch (_) {} } };
+  /* (1er janv. 2027) LA PRÉSENTATRICE : sa version « chaîne » (voir filmPresMaj plus bas). Sans « en présentatrice », rien ne change. */
+  FILM.pres = opt.presente ? { pos: new THREE.Vector3(), vise: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false, fov0: camera.fov, m: new THREE.Matrix4() } : null;
+  const presFin = () => { const P = FILM.pres; FILM.pres = null; if (P) { try { camera.fov = P.fov0; camera.updateProjectionMatrix(); } catch (_) {} try { if (P.qh) window.__vt = P.vtAvant || null; } catch (_) {} try { if (P.regard) { if (vrm.lookAt && vrm.lookAt.target === P.regard) vrm.lookAt.target = P.regAvant; scene.remove(P.regard); } } catch (_) {} } };
   const rendu = renderer.render; renderer.render = function () { const r = rendu.apply(this, arguments); try { if (FILM.on && renderer.getRenderTarget() === null) copie(); } catch (_) {} return r; };
+  try { window.__filmPres = FILM.pres; } catch (_) {}
   /* le son : joué pour être entendu ET envoyé dans la vidéo ; son lecteur habituel tourne en muet pour caler les lèvres */
   const sortie = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = son; src.connect(sortie); src.connect(ac.destination);
   const flux = toile.captureStream(30); for (const p of sortie.stream.getAudioTracks()) flux.addTrack(p);
@@ -201,6 +227,7 @@ async function filmTourner(fichier, opt) {
     const jeton = speakToken; player.muted = true;
     if (texteDit) { try { lipPrep(texteDit, 'audio'); } catch (_) {} }
     filmDit('Je me filme : ' + Math.round(son.duration) + ' secondes. Ne touche pas l\'écran, ce que tu vois est ce qui est filmé.');
+    if (FILM.pres) { const t0 = performance.now(); while (FILM.pres && !FILM.pres.pret && performance.now() - t0 < (window.__presAttente || 7000)) await new Promise((r) => setTimeout(r, 100)); if (FILM.pres) FILM.pres.pret = true; }           // présentatrice : le temps que la caméra et sa tête se placent, avant la première image
     rec.start(1000); await new Promise((r) => setTimeout(r, 350));          // un tiers de seconde d'image avant la voix
     try { await ac.resume(); } catch (_) {}
     src.start(); tSon = performance.now(); try { playBytes(octets, fichier.type || 'audio/mpeg', jeton, 1); } catch (_) {}
@@ -209,7 +236,7 @@ async function filmTourner(fichier, opt) {
     await new Promise((r) => setTimeout(r, 450));                           // et un peu d'image après le dernier mot
     arret(); await fini;
   } finally {
-    renderer.render = rendu; player.muted = muet; FILM.on = false; FILM.rec = null; FILM.fin = null;
+    renderer.render = rendu; presFin(); player.muted = muet; FILM.on = false; FILM.rec = null; FILM.fin = null;
     try { stopSpeech(); } catch (_) {} try { ac.close(); } catch (_) {}
   }
   const ext = /mp4/.test(mime) ? 'mp4' : 'webm', blob = new Blob(morceaux, { type: mime.split(';')[0] });
@@ -224,16 +251,21 @@ async function filmTourner(fichier, opt) {
       const s = String(t || '');
       if (FILM.ok && FILM.on && FILM_STOP.test(s)) { try { FILM.fin && FILM.fin(); } catch (_) {} return 'Je coupe.'; }
       const doc = FILM.ok && !FILM.on && s.match(DOC_Q);
-      if (doc) { const segs = docDecoupe(doc[6]), large = !/vertical/i.test(doc[5] || ''), leg = !/sans (les )?sous[- ]?titres?/i.test(doc[5] || '');
+      if (doc) { FILM.docPres = /pr[ée]sentatrice|face cam[ée]ra/i.test(doc[5] || ''); const segs = docDecoupe(doc[6]), large = !/vertical/i.test(doc[5] || ''), leg = !/sans (les )?sous[- ]?titres?/i.test(doc[5] || '');
         if (segs.length) { const nvo = segs.filter((x) => x.mode === 'vo').length;
           if (nvo) { docImages(segs, large, leg); return 'Choisis les ' + nvo + ' image' + (nvo > 1 ? 's' : '') + ' de tes plans en voix off, dans l\'ordre du texte. Je prépare ensuite ma voix et je tourne les ' + segs.length + ' plans d\'une traite.'; }
-          docTourner(segs, large, leg).catch((e) => { console.warn('film', e); filmDit('Le documentaire n\'a pas abouti : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; });
+          docTourner(segs, large, leg, /pr[ée]sentatrice|face cam[ée]ra/i.test(doc[5] || '')).catch((e) => { console.warn('film', e); filmDit('Le documentaire n\'a pas abouti : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; });
           return 'Je prépare ma voix, puis je tourne les ' + segs.length + ' plans. Ne touche pas l\'écran pendant le tournage.'; } }
       const pod = FILM.ok && !FILM.on && s.match(POD_Q);
       if (pod) { podcastFaire(pod[3].trim()).catch((e) => { console.warn('film', e); filmDit('Le podcast n\'a pas abouti : ' + String((e && e.message) || e).slice(0, 120) + '.'); }); return 'Je prépare le podcast avec ma voix.'; }
+      const pr = FILM.ok && !FILM.on && s.match(/^\s*pr[ée]sente(?:[- ]toi)?\b([^:]{0,40}):\s*([\s\S]+)$/i);
+      if (pr) { const lg = /\b(en large|horizontal|paysage|16.?9)\b/i.test(pr[1] || ''), leg = !/sans (les )?sous[- ]?titres?/i.test(pr[1] || '');
+        filmAvecSaVoix(pr[2].trim(), leg, { presente: true, large: lg }).catch((e) => { console.warn('film', e); filmDit('Je n\'ai pas réussi à me filmer : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; });
+        return 'Je prépare ma voix, puis je me filme en présentatrice : plan serré sur mon visage, face à l\'objectif' + (lg ? ', en large' : ', en vertical') + '. Ne touche pas l\'écran pendant le tournage.'; }
       const m = FILM.ok && !FILM.on && s.match(FILM_Q);
       if (m) { const texte = (m[4] || '').trim(), leg = !/sans (les )?sous[- ]?titres?/i.test(m[3] || '');
-        if (texte) { filmAvecSaVoix(texte, leg).catch((e) => { console.warn('film', e); filmDit('Je n\'ai pas réussi à me filmer : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; }); return 'Je prépare ma voix, puis je me filme. Ne touche pas l\'écran pendant le tournage : ce que tu vois est ce qui est filmé.'; }
+        const pres = /pr[ée]sentatrice|face cam[ée]ra/i.test(m[3] || ''), lg = /\b(en large|horizontal|paysage|16.?9)\b/i.test(m[3] || '');
+        if (texte) { filmAvecSaVoix(texte, leg, { presente: pres, large: lg }).catch((e) => { console.warn('film', e); filmDit('Je n\'ai pas réussi à me filmer : ' + String((e && e.message) || e).slice(0, 120) + '.'); FILM.on = false; }); return pres ? 'Je prépare ma voix, puis je me filme en présentatrice : plan serré sur mon visage, face à l\'objectif' + (lg ? ', en large' : ', en vertical') + '. Ne touche pas l\'écran pendant le tournage.' : 'Je prépare ma voix, puis je me filme. Ne touche pas l\'écran pendant le tournage : ce que tu vois est ce qui est filmé.'; }
         filmChoisir('', leg); return 'Choisis le fichier son de la voix (mp3, wav, m4a). Je me filme dès que je l\'ai, en bougeant les lèvres dessus.'; }
     } catch (e) { console.warn('film', e); }
     return _rl6(t);
