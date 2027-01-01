@@ -59,7 +59,7 @@ function sensGarder(A) {
   if (deja) { if (deja.t !== s) deja.n = (deja.n || 1) + 1; deja.at = now; }
   else C.push({ t: s.slice(0, 160), at: now, n: 1, ton: A.neg ? 'neg' : A.pos ? 'pos' : '', lie: 0 });
   if (C.length > 200) C.splice(0, C.length - 200);
-  complGarder(); return true;
+  complGarder(); try { if (typeof memsemSync === 'function') { MEMSEM.meta.clear(); memsemSync(8); } } catch (_) {} return true;
 }
 /* 2. elle retrouve par le sens : ses confidences, ce qu'il a prévu, ce qu'elle sait de lui, et sa mémoire profonde si elle est prête */
 function sensCherche(texte, opt) {
@@ -69,7 +69,11 @@ function sensCherche(texte, opt) {
   if (!o.confSeules) { const d = complLire();
     for (const p of d.plans) voir(p.q, p.at, 'plan', p); for (const a of d.ann) if (a.q !== 'ça') voir(a.q, a.at, a.ok ? 'reussi' : 'rate', a);
     try { for (const m of memories) { const f = memCat(m)[1]; voir(f, 0, 'mem', null); } } catch (_) {}
-    try { const P = typeof memsemPour === 'function' ? memsemPour(texte) : null; if (P) for (const x of P.slice(0, 3)) if (!R.some((y) => y.t === x.t)) R.push({ t: String(x.t).slice(0, 160), at: x.at, src: 'profonde', sc: 0.9 + x.s, ref: null }); } catch (_) {} }
+    /* sa mémoire profonde (vecteurs de sens) : la phrase entière de sa question y a été cherchée juste avant ; c'est elle qui retrouve
+       « l'embrouille avec mon frangin » dans « je me suis disputé avec mon frère », sans aucune liste de mots */
+    try { const P = typeof memsemPour === 'function' ? memsemPour(o.brut || texte) : null; let pris = 0;
+      if (P) for (const x of P) { if (pris >= 2) break; const tx = String(x.t || ''); if (!tx || tx === (o.brut || texte) || R.some((y) => y.t === tx.slice(0, 160))) continue; if (x.k !== 'confidence' && x.k !== 'souvenir' && x.k !== 'note') continue;
+        const c = x.k === 'confidence' ? sensConf().find((y) => y.t === tx) : null; R.push({ t: tx.slice(0, 160), at: x.at || (c && c.at) || 0, src: x.k === 'confidence' ? 'conf' : 'profonde', sc: 1 + x.s - pris * 0.2, ref: c || null, sens: true }); pris++; } } catch (_) {} }
   return R.sort((a, b) => b.sc - a.sc || (b.at || 0) - (a.at || 0)).slice(0, o.n || 3);
 }
 const SENS_NOM = { famille: 'ta famille', couple: 'ton couple', amis: 'tes amis', travail: 'le travail', argent: 'l\'argent', sante: 'ta santé', sport: 'le sport', loisirs: 'tes loisirs', creation: 'tes vidéos', code: 'tes projets', maison: 'la maison', voyage: 'les voyages', nourriture: 'la table', animaux: 'tes animaux', etudes: 'les études', papiers: 'les papiers' };
@@ -79,7 +83,7 @@ function sensCite(x) { const q = sensQuand(x.at);
 /* 3a. « tu te souviens de… » : la confidence revient même s'il la redit autrement */
 function sensSouvenir(A) {
   if (!sensOn()) return ''; const q = A.s.replace(/\b(tu te souviens|tu te rappelles|tu t'en souviens|tu sais ce que je t'ai dit|on en avait parl[ée]|je t'en avais parl[ée]|je t'avais dit)\b/gi, ' ');
-  const R = sensCherche(q, { n: 2, min: 0.4 }); if (!R.length) return '';
+  const R = sensCherche(q, { n: 2, min: 0.4, brut: A.s }); if (!R.length) return '';
   const fort = R.filter((x) => x.sc >= 1);
   if (fort.length) return 'Oui. ' + complMaj(fort.map(sensCite).join(' ; et ')) + '. ' + complDire(['Il y a du nouveau ?', 'Pourquoi tu y repenses ?', 'Ça a bougé, depuis ?']);
   const D = [...sensSigne(q).d].map((d) => SENS_NOM[d]).filter(Boolean)[0];

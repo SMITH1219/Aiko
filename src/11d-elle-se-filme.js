@@ -165,7 +165,9 @@ function filmChoisir(texte, legendes) {              // ouvre le choix du fichie
    vraie caméra de la page qui bouge, sa tête et son regard la suivent comme d'habitude : elle regarde l'objectif. */
 function filmPresMaj() {
   const P = FILM.pres; if (!P || !FILM.on) return false; const c = selfieCadrage(); if (!c) return P.ok; const k = typeof body !== 'undefined' && body.k ? body.k : 1;
-  const vise = c.visage.clone(); vise.y += (P.dy == null ? -0.02 : P.dy) * k; const pos = vise.clone().addScaledVector(c.avant, (P.dist || 0.45) * k);   // gros plan : du haut du front au bas du menton
+  const vise = c.visage.clone(); vise.y += (P.dy == null ? -0.02 : P.dy) * k;
+  const bande = P.large ? Math.min(1, (camera.aspect || 1) * 9 / 16) : 1;   // en large, seule une bande 16:9 au milieu de l'écran est gardée : la caméra recule d'autant, pour que le visage y tienne en entier
+  const pos = vise.clone().addScaledVector(c.avant, (P.dist || 0.45) * k / bande * (P.large ? 1.15 : 1));   // gros plan : du haut du front au bas du menton
   if (!P.ok) { P.vise.copy(vise); P.pos.copy(pos); P.ok = true; } else { P.vise.lerp(vise, 0.06); P.pos.lerp(pos, 0.06); }
   /* tête droite et regard dans l'objectif : à 55 cm, une tête penchée de 15° se voit comme un visage filmé d'en haut (vu sur les images
      d'essai). L'inclinaison réelle de sa tête est mesurée à chaque image et ramenée à l'horizontale par le réglage de tête déjà prévu
@@ -205,11 +207,12 @@ async function filmTourner(fichier, opt) {
     try {
       if (P && P.img) couvre(P.img, P.img.width, P.img.height, 1 + 0.08 * Math.min(1, Math.max(0, (t - P.t0) / Math.max(0.5, P.t1 - P.t0))));   // image d'archive : zoom lent
       else if (!large) couvre(s, sw, sh, 1);
+      else if (FILM.pres && FILM.pres.large) couvre(s, sw, sh, 1);        // présentatrice en large : l'image remplit tout le 16:9 (la caméra a reculé pour ça), plus de bandes floues
       else { g.save(); try { g.filter = 'blur(28px) brightness(0.55)'; } catch (_) {} couvre(s, sw, sh, 1); g.restore(); const hh = H, ww = hh * sw / sh; g.drawImage(s, 0, 0, sw, sh, (W - ww) / 2, 0, ww, hh); }   // format large : son cadre entier au centre, le même plan flouté derrière
     } catch (_) {}
     if (legendes && t >= 0) { const L = legendes.find((x) => t >= x.t0 && t < x.t1); if (L) try { filmLegendeDessine(g, W, H, L.texte, !!FILM.pres); } catch (_) {} } };
   /* (1er janv. 2027) LA PRÉSENTATRICE : sa version « chaîne » (voir filmPresMaj plus bas). Sans « en présentatrice », rien ne change. */
-  FILM.pres = opt.presente ? { pos: new THREE.Vector3(), vise: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false, fov0: camera.fov, m: new THREE.Matrix4() } : null;
+  FILM.pres = opt.presente ? { pos: new THREE.Vector3(), vise: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false, fov0: camera.fov, m: new THREE.Matrix4(), large: !!opt.large } : null;
   const presFin = () => { const P = FILM.pres; FILM.pres = null; if (P) { try { camera.fov = P.fov0; camera.updateProjectionMatrix(); } catch (_) {} try { if (P.qh) window.__vt = P.vtAvant || null; } catch (_) {} try { if (P.regard) { if (vrm.lookAt && vrm.lookAt.target === P.regard) vrm.lookAt.target = P.regAvant; scene.remove(P.regard); } } catch (_) {} } };
   const rendu = renderer.render; renderer.render = function () { const r = rendu.apply(this, arguments); try { if (FILM.on && renderer.getRenderTarget() === null) copie(); } catch (_) {} return r; };
   try { window.__filmPres = FILM.pres; } catch (_) {}

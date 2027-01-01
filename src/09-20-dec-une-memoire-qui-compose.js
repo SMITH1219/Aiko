@@ -147,6 +147,7 @@ function memsemSources() {
   try { for (const s of life.savoirs) add((s.s || '') + ' — ' + (s.f || ''), 'savoir', s.at); } catch (_) {}
   try { for (const f of life.follow) add(f.text, 'suivi', f.at); } catch (_) {}
   try { for (const it of ARCH.items) add(it.t, 'archive:' + it.k, it.at); } catch (_) {}
+  try { for (const c of (complLire().conf || [])) add(c.t, 'confidence', c.at); } catch (_) {}   // (1er janv. 2027) ses confidences entrent dans sa mémoire profonde : elle les retrouve par le sens, sans dépendre de listes de mots
   const vus = new Set(); return L.filter((x) => (vus.has(x.cle) ? false : vus.add(x.cle)));
 }
 /* ── auto-diagnostic : le modèle comprend-il le SENS ? (calibre aussi le plancher de pertinence) ── */

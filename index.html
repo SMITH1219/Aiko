@@ -6778,6 +6778,7 @@ function memsemSources() {
   try { for (const s of life.savoirs) add((s.s || '') + ' — ' + (s.f || ''), 'savoir', s.at); } catch (_) {}
   try { for (const f of life.follow) add(f.text, 'suivi', f.at); } catch (_) {}
   try { for (const it of ARCH.items) add(it.t, 'archive:' + it.k, it.at); } catch (_) {}
+  try { for (const c of (complLire().conf || [])) add(c.t, 'confidence', c.at); } catch (_) {}   // (1er janv. 2027) ses confidences entrent dans sa mémoire profonde : elle les retrouve par le sens, sans dépendre de listes de mots
   const vus = new Set(); return L.filter((x) => (vus.has(x.cle) ? false : vus.add(x.cle)));
 }
 /* ── auto-diagnostic : le modèle comprend-il le SENS ? (calibre aussi le plancher de pertinence) ── */
@@ -9855,7 +9856,9 @@ function filmChoisir(texte, legendes) {              // ouvre le choix du fichie
    vraie caméra de la page qui bouge, sa tête et son regard la suivent comme d'habitude : elle regarde l'objectif. */
 function filmPresMaj() {
   const P = FILM.pres; if (!P || !FILM.on) return false; const c = selfieCadrage(); if (!c) return P.ok; const k = typeof body !== 'undefined' && body.k ? body.k : 1;
-  const vise = c.visage.clone(); vise.y += (P.dy == null ? -0.02 : P.dy) * k; const pos = vise.clone().addScaledVector(c.avant, (P.dist || 0.45) * k);   // gros plan : du haut du front au bas du menton
+  const vise = c.visage.clone(); vise.y += (P.dy == null ? -0.02 : P.dy) * k;
+  const bande = P.large ? Math.min(1, (camera.aspect || 1) * 9 / 16) : 1;   // en large, seule une bande 16:9 au milieu de l'écran est gardée : la caméra recule d'autant, pour que le visage y tienne en entier
+  const pos = vise.clone().addScaledVector(c.avant, (P.dist || 0.45) * k / bande * (P.large ? 1.15 : 1));   // gros plan : du haut du front au bas du menton
   if (!P.ok) { P.vise.copy(vise); P.pos.copy(pos); P.ok = true; } else { P.vise.lerp(vise, 0.06); P.pos.lerp(pos, 0.06); }
   /* tête droite et regard dans l'objectif : à 55 cm, une tête penchée de 15° se voit comme un visage filmé d'en haut (vu sur les images
      d'essai). L'inclinaison réelle de sa tête est mesurée à chaque image et ramenée à l'horizontale par le réglage de tête déjà prévu
@@ -9895,11 +9898,12 @@ async function filmTourner(fichier, opt) {
     try {
       if (P && P.img) couvre(P.img, P.img.width, P.img.height, 1 + 0.08 * Math.min(1, Math.max(0, (t - P.t0) / Math.max(0.5, P.t1 - P.t0))));   // image d'archive : zoom lent
       else if (!large) couvre(s, sw, sh, 1);
+      else if (FILM.pres && FILM.pres.large) couvre(s, sw, sh, 1);        // présentatrice en large : l'image remplit tout le 16:9 (la caméra a reculé pour ça), plus de bandes floues
       else { g.save(); try { g.filter = 'blur(28px) brightness(0.55)'; } catch (_) {} couvre(s, sw, sh, 1); g.restore(); const hh = H, ww = hh * sw / sh; g.drawImage(s, 0, 0, sw, sh, (W - ww) / 2, 0, ww, hh); }   // format large : son cadre entier au centre, le même plan flouté derrière
     } catch (_) {}
     if (legendes && t >= 0) { const L = legendes.find((x) => t >= x.t0 && t < x.t1); if (L) try { filmLegendeDessine(g, W, H, L.texte, !!FILM.pres); } catch (_) {} } };
   /* (1er janv. 2027) LA PRÉSENTATRICE : sa version « chaîne » (voir filmPresMaj plus bas). Sans « en présentatrice », rien ne change. */
-  FILM.pres = opt.presente ? { pos: new THREE.Vector3(), vise: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false, fov0: camera.fov, m: new THREE.Matrix4() } : null;
+  FILM.pres = opt.presente ? { pos: new THREE.Vector3(), vise: new THREE.Vector3(), q: new THREE.Quaternion(), ok: false, fov0: camera.fov, m: new THREE.Matrix4(), large: !!opt.large } : null;
   const presFin = () => { const P = FILM.pres; FILM.pres = null; if (P) { try { camera.fov = P.fov0; camera.updateProjectionMatrix(); } catch (_) {} try { if (P.qh) window.__vt = P.vtAvant || null; } catch (_) {} try { if (P.regard) { if (vrm.lookAt && vrm.lookAt.target === P.regard) vrm.lookAt.target = P.regAvant; scene.remove(P.regard); } } catch (_) {} } };
   const rendu = renderer.render; renderer.render = function () { const r = rendu.apply(this, arguments); try { if (FILM.on && renderer.getRenderTarget() === null) copie(); } catch (_) {} return r; };
   try { window.__filmPres = FILM.pres; } catch (_) {}
@@ -10684,7 +10688,7 @@ function sensGarder(A) {
   if (deja) { if (deja.t !== s) deja.n = (deja.n || 1) + 1; deja.at = now; }
   else C.push({ t: s.slice(0, 160), at: now, n: 1, ton: A.neg ? 'neg' : A.pos ? 'pos' : '', lie: 0 });
   if (C.length > 200) C.splice(0, C.length - 200);
-  complGarder(); return true;
+  complGarder(); try { if (typeof memsemSync === 'function') { MEMSEM.meta.clear(); memsemSync(8); } } catch (_) {} return true;
 }
 /* 2. elle retrouve par le sens : ses confidences, ce qu'il a prévu, ce qu'elle sait de lui, et sa mémoire profonde si elle est prête */
 function sensCherche(texte, opt) {
@@ -10694,7 +10698,11 @@ function sensCherche(texte, opt) {
   if (!o.confSeules) { const d = complLire();
     for (const p of d.plans) voir(p.q, p.at, 'plan', p); for (const a of d.ann) if (a.q !== 'ça') voir(a.q, a.at, a.ok ? 'reussi' : 'rate', a);
     try { for (const m of memories) { const f = memCat(m)[1]; voir(f, 0, 'mem', null); } } catch (_) {}
-    try { const P = typeof memsemPour === 'function' ? memsemPour(texte) : null; if (P) for (const x of P.slice(0, 3)) if (!R.some((y) => y.t === x.t)) R.push({ t: String(x.t).slice(0, 160), at: x.at, src: 'profonde', sc: 0.9 + x.s, ref: null }); } catch (_) {} }
+    /* sa mémoire profonde (vecteurs de sens) : la phrase entière de sa question y a été cherchée juste avant ; c'est elle qui retrouve
+       « l'embrouille avec mon frangin » dans « je me suis disputé avec mon frère », sans aucune liste de mots */
+    try { const P = typeof memsemPour === 'function' ? memsemPour(o.brut || texte) : null; let pris = 0;
+      if (P) for (const x of P) { if (pris >= 2) break; const tx = String(x.t || ''); if (!tx || tx === (o.brut || texte) || R.some((y) => y.t === tx.slice(0, 160))) continue; if (x.k !== 'confidence' && x.k !== 'souvenir' && x.k !== 'note') continue;
+        const c = x.k === 'confidence' ? sensConf().find((y) => y.t === tx) : null; R.push({ t: tx.slice(0, 160), at: x.at || (c && c.at) || 0, src: x.k === 'confidence' ? 'conf' : 'profonde', sc: 1 + x.s - pris * 0.2, ref: c || null, sens: true }); pris++; } } catch (_) {} }
   return R.sort((a, b) => b.sc - a.sc || (b.at || 0) - (a.at || 0)).slice(0, o.n || 3);
 }
 const SENS_NOM = { famille: 'ta famille', couple: 'ton couple', amis: 'tes amis', travail: 'le travail', argent: 'l\'argent', sante: 'ta santé', sport: 'le sport', loisirs: 'tes loisirs', creation: 'tes vidéos', code: 'tes projets', maison: 'la maison', voyage: 'les voyages', nourriture: 'la table', animaux: 'tes animaux', etudes: 'les études', papiers: 'les papiers' };
@@ -10704,7 +10712,7 @@ function sensCite(x) { const q = sensQuand(x.at);
 /* 3a. « tu te souviens de… » : la confidence revient même s'il la redit autrement */
 function sensSouvenir(A) {
   if (!sensOn()) return ''; const q = A.s.replace(/\b(tu te souviens|tu te rappelles|tu t'en souviens|tu sais ce que je t'ai dit|on en avait parl[ée]|je t'en avais parl[ée]|je t'avais dit)\b/gi, ' ');
-  const R = sensCherche(q, { n: 2, min: 0.4 }); if (!R.length) return '';
+  const R = sensCherche(q, { n: 2, min: 0.4, brut: A.s }); if (!R.length) return '';
   const fort = R.filter((x) => x.sc >= 1);
   if (fort.length) return 'Oui. ' + complMaj(fort.map(sensCite).join(' ; et ')) + '. ' + complDire(['Il y a du nouveau ?', 'Pourquoi tu y repenses ?', 'Ça a bougé, depuis ?']);
   const D = [...sensSigne(q).d].map((d) => SENS_NOM[d]).filter(Boolean)[0];
@@ -13357,6 +13365,10 @@ async function moteurEssai() {
 }
 { const _rlM = reflexeLocal; reflexeLocal = function (t) {
     try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      const mt = n.match(/^(?:ton moteur|prends ton moteur|passe (?:au|sur le|sur ton) moteur|moteur) (petit|fort|tr[èe]s fort|auto)$/);
+      if (mt) { if (MOTEUR_ESSAI.enCours) return 'Une mesure est en cours : attends qu\'elle finisse.'; const v = /tr/.test(mt[1]) ? 'tresfort' : mt[1];
+        try { localStorage.setItem('aiko.propre.taille', v); window.__propreCfg = null; window.__propreSansGpu = false; propreOublier(); } catch (_) {}
+        moteurEssai(); return 'Je passe sur mon moteur ' + mt[1] + ' : je le charge (' + propreChoix().poids + '), puis je le mesure sur cet appareil et je te donne la ligne. S\'il ne tient pas ici, je te le dis.'; }
       if (/^(teste|mesure|essaie) ton (propre )?(moteur|mod[èe]le|cerveau de langage)$/.test(n)) { if (MOTEUR_ESSAI.enCours) return 'La mesure est en cours.'; moteurEssai(); return 'Je mesure mon propre moteur sur cet appareil : le modèle, la carte graphique ou non, le temps avant le premier mot, la vitesse, et deux vraies réponses. Je te donne la ligne dès que c\'est fini.'; } } catch (_) {}
     return _rlM.apply(this, arguments);
   }; }

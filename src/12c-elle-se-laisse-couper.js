@@ -96,6 +96,10 @@ async function moteurEssai() {
 }
 { const _rlM = reflexeLocal; reflexeLocal = function (t) {
     try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      const mt = n.match(/^(?:ton moteur|prends ton moteur|passe (?:au|sur le|sur ton) moteur|moteur) (petit|fort|tr[èe]s fort|auto)$/);
+      if (mt) { if (MOTEUR_ESSAI.enCours) return 'Une mesure est en cours : attends qu\'elle finisse.'; const v = /tr/.test(mt[1]) ? 'tresfort' : mt[1];
+        try { localStorage.setItem('aiko.propre.taille', v); window.__propreCfg = null; window.__propreSansGpu = false; propreOublier(); } catch (_) {}
+        moteurEssai(); return 'Je passe sur mon moteur ' + mt[1] + ' : je le charge (' + propreChoix().poids + '), puis je le mesure sur cet appareil et je te donne la ligne. S\'il ne tient pas ici, je te le dis.'; }
       if (/^(teste|mesure|essaie) ton (propre )?(moteur|mod[èe]le|cerveau de langage)$/.test(n)) { if (MOTEUR_ESSAI.enCours) return 'La mesure est en cours.'; moteurEssai(); return 'Je mesure mon propre moteur sur cet appareil : le modèle, la carte graphique ou non, le temps avant le premier mot, la vitesse, et deux vraies réponses. Je te donne la ligne dès que c\'est fini.'; } } catch (_) {}
     return _rlM.apply(this, arguments);
   }; }
