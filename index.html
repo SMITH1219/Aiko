@@ -13328,6 +13328,38 @@ window.__coupe = { COUPE, juge: coupeJuge, ouvrir: coupeOuvrir, fermer: coupeFer
       if (/^(sourire doux|ton sourire doux|sourire retenu)$/.test(n)) { SOURIRE_PLAFOND.v = 0.5; try { localStorage.setItem('aiko.sourireMax', '0.5'); } catch (_) {} return 'Sourire retenu : il ne dépasse plus la moitié de sa course, pour ne plus tirer mes lèvres en V. « sourire d\'avant » pour l\'enlever.'; } } catch (_) {}
     return _rlS2.apply(this, arguments);
   }; }
+
+/* (1er janv. 2027, point 5) « teste ton moteur » : elle mesure SON PROPRE modèle de langage sur CET appareil et donne les chiffres —
+   quel modèle, sur carte graphique (WebGPU) ou sur processeur, le délai avant le premier mot, la vitesse, et deux vraies réponses.
+   C'est la seule façon de savoir ce que vaut son modèle fort sur le téléphone d'Aman : aucun banc d'essai ne le remplace. */
+const MOTEUR_ESSAI = { enCours: false };
+async function moteurEssai() {
+  if (MOTEUR_ESSAI.enCours) return; MOTEUR_ESSAI.enCours = true;
+  const dit = (t) => { try { addLog('ai', t); } catch (_) {} };
+  try {
+    let carte = 'pas de WebGPU'; try { if (navigator.gpu) { const a = await navigator.gpu.requestAdapter(); carte = a ? 'WebGPU disponible' + (a.info && (a.info.vendor || a.info.architecture) ? ' (' + [a.info.vendor, a.info.architecture].filter(Boolean).join(' ') + ')' : '') : 'WebGPU présent mais sans carte utilisable'; } } catch (_) { carte = 'WebGPU en erreur'; }
+    const memo = navigator.deviceMemory ? navigator.deviceMemory + ' Go annoncés' : 'mémoire non annoncée';
+    if (!proprePret()) { dit('Je charge mon moteur avant de le mesurer (' + propreChoix().poids + '). Appareil : ' + carte + ', ' + memo + '.'); try { propreCharger(true); } catch (_) {}
+      const t0 = Date.now(); while (!proprePret() && Date.now() - t0 < 900000) { await new Promise((r) => setTimeout(r, 1500)); if (PROPRE.etat === 'erreur' || PROPRE.etat === 'echec') break; }
+      if (!proprePret()) { dit('Mon moteur ne s\'est pas chargé sur cet appareil' + (PROPRE.err ? ' : ' + String(PROPRE.err).slice(0, 160) : '') + '. Appareil : ' + carte + ', ' + memo + '.'); return; } }
+    const c = PROPRE.cfg || propreChoix(), R = [];
+    for (const q of ['Dis-moi bonjour en une phrase.', 'Je suis fatigué ce soir et j\'ai envie de parler un peu. Réponds-moi en deux phrases.']) {
+      const t0 = performance.now(); let t1 = 0, txt = '';
+      try { const r = await propreGenerer([{ role: 'system', content: personaCourt() }, { role: 'user', content: q }], { maxTokens: 70, onText: (x) => { if (!t1) t1 = performance.now(); txt = x.text; } }); txt = r.text || txt; } catch (e) { txt = '(échec : ' + String((e && e.message) || e).slice(0, 80) + ')'; }
+      const fin = performance.now(), mots = txt.split(/\s+/).filter(Boolean).length; R.push({ q, txt: txt.slice(0, 220), premier: t1 ? (t1 - t0) / 1000 : 0, total: (fin - t0) / 1000, vit: t1 && fin > t1 ? mots / ((fin - t1) / 1000) : 0 }); }
+    const f = (x) => x.toFixed(1).replace('.', ',');
+    const ligne = 'Mesure de mon moteur — ' + c.taille + ' (' + String(c.modele).split('/').pop() + '), sur ' + (c.device === 'webgpu' ? 'carte graphique' : 'processeur') + ' ' + (c.dtype || '') + '. Appareil : ' + carte + ', ' + memo + '. '
+      + R.map((r, i) => 'Essai ' + (i + 1) + ' : premier mot en ' + f(r.premier) + ' s, ' + f(r.vit) + ' mots par seconde, ' + f(r.total) + ' s en tout → « ' + r.txt + ' »').join(' ');
+    try { localStorage.setItem('aiko.propre.mesure', JSON.stringify({ at: Date.now(), ligne })); } catch (_) {}
+    dit(ligne);
+  } catch (e) { dit('La mesure n\'a pas abouti : ' + String((e && e.message) || e).slice(0, 140) + '.'); }
+  finally { MOTEUR_ESSAI.enCours = false; }
+}
+{ const _rlM = reflexeLocal; reflexeLocal = function (t) {
+    try { const n = String(t || '').trim().toLowerCase().replace(/\s*[?.!]+$/, '');
+      if (/^(teste|mesure|essaie) ton (propre )?(moteur|mod[èe]le|cerveau de langage)$/.test(n)) { if (MOTEUR_ESSAI.enCours) return 'La mesure est en cours.'; moteurEssai(); return 'Je mesure mon propre moteur sur cet appareil : le modèle, la carte graphique ou non, le temps avant le premier mot, la vitesse, et deux vraies réponses. Je te donne la ligne dès que c\'est fini.'; } } catch (_) {}
+    return _rlM.apply(this, arguments);
+  }; }
 /* ══ MODE LEÇON : enseigner un mouvement comme une vraie prof ══
    1) démonstration complète de face ; 2) découpage en étapes, chacune au ralenti de face puis de profil, avec ses consignes ;
    3) enchaînement « avec moi » en miroir au ralenti ; 4) à vitesse réelle, répété. Pause, étape suivante, vitesse, arrêt. */
