@@ -164,7 +164,7 @@ function complRepond(A) {
           const neuf = A.reussi || A.rate || A.plan || A.doute || A.reproche || A.ennui || A.compliment || A.surElle || (A.sujet && (A.neg || A.pos)) || A.gens || A.salut || A.ress || A.aurevoir || A.souvenir || A.nouvelle || A.corps || (A.argent && (A.neg || A.pos || /fauch|[àa] sec|dette|d[ée]couvert|gal[èe]re/i.test(A.s))) || (A.travail && (A.neg || A.pos)) || A.envie || A.enCours || (A.pos && !A.question && A.s.length >= 20);
           let panne = false; try { panne = enFil && FIL.q === 'panne'; } catch (_) {}
           if (neuf) { r = complRepond(A); if (r && !r.muet) { r.compl = true; if (lien && !A.souvenir) r.reply = lien + r.reply; try { filNoter(r); } catch (_) {} window.__compl = { n: ((window.__compl || {}).n || 0) + 1 }; } }
-          else if (enFil && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
+          else if (enFil && !A.question && !/\?\s*$/.test(A.s) && /\bje (ne |n')?(suis|me sens|vais) (pas|plus)(?! l[àa]\b)\b|\b(non|pas du tout|m[êe]me pas)\b/i.test(A.s) && A.s.length < 60) {   // il la corrige (« je ne suis pas triste ») : elle n'insiste pas sur un état qu'il vient de nier
             r = { reply: complDire(['D\'accord, je me trompais. Alors dis-moi comment tu te sens, avec tes mots à toi.', 'Ok, pas ça. C\'est quoi, alors ? Je t\'écoute.']), expr: 'relaxed', conf: 0.85, fil: 'ecoute', compl: true }; try { filNoter(r); } catch (_) {} }
           else if (panne && !A.question) {   // il précise où ça a cassé : elle reste sur la panne, pas sur ses états d'âme
             const c = A.s.split(/[.;!?]/)[0].trim().slice(0, 60);
